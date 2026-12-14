@@ -24,6 +24,7 @@ remotes.Parent = ReplicatedStorage
 type Session = {
 	player: Player,
 	auto: boolean,
+	speed: number,
 	unlocked: number,
 	running: boolean,
 	waitingFor: string?,
@@ -56,7 +57,7 @@ local function runBattle(session: Session, fightIndex: number)
 	while not session.closed do
 		local events, canAct = battle:startTurn()
 		send(session, { type = "turn", events = events, state = battle:snapshot() })
-		task.wait(TURN_START_DELAY)
+		task.wait(TURN_START_DELAY / session.speed)
 
 		if canAct then
 			local choice: number? = nil
@@ -72,7 +73,7 @@ local function runBattle(session: Session, fightIndex: number)
 			end
 			local actionEvents = battle:resolveAction(choice)
 			send(session, { type = "action", events = actionEvents, state = battle:snapshot() })
-			task.wait(ACTION_DELAY)
+			task.wait(ACTION_DELAY / session.speed)
 		end
 
 		local result = battle:endTurn()
@@ -121,6 +122,10 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 			return
 		end
 		session.choiceSignal:Fire(choice)
+	elseif action == "setSpeed" then
+		if value == 1 or value == 2 then
+			session.speed = value
+		end
 	elseif action == "setAuto" then
 		if typeof(value) ~= "boolean" then
 			return
@@ -136,6 +141,7 @@ local function onPlayerAdded(player: Player)
 	sessions[player] = {
 		player = player,
 		auto = false,
+		speed = 1,
 		unlocked = 1,
 		running = false,
 		waitingFor = nil,

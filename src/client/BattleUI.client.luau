@@ -236,6 +236,8 @@ local attackButton = button({
 attackButton.Parent = root
 local autoButton = button({ Position = UDim2.fromScale(0.765, 0.895), Size = UDim2.fromScale(0.105, 0.085), Text = "Auto: OFF" })
 autoButton.Parent = root
+local speedButton = button({ Position = UDim2.fromScale(0.88, 0.895), Size = UDim2.fromScale(0.105, 0.085), Text = "Speed: 1x" })
+speedButton.Parent = root
 
 -- Hero card popup (D-065)
 local cardPopup = make("Frame", {
@@ -624,30 +626,43 @@ end
 
 -- Animations --------------------------------------------------------------------------
 
+-- Floating numbers queue up per unit so they never sit on top of each other.
+local speed = 1
+local floatQueue: { [string]: number } = {} -- time the next float on this unit may start
+
 local function floatText(id: string, text: string, color: Color3)
 	local card = cards[id]
 	if not card then
 		return
 	end
-	local pos = card.frame.Position
-	local t = label({
-		Text = text,
-		TextColor3 = color,
-		Size = UDim2.fromScale(0.16, 0.08),
-		Position = UDim2.new(pos.X.Scale - 0.015, 0, pos.Y.Scale + 0.02, 0),
-		ZIndex = 10,
-		TextStrokeTransparency = 0.3,
-		MaxText = 24,
-	})
-	t.Parent = battlefield
-	local tween = TweenService:Create(t, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Position = UDim2.new(pos.X.Scale - 0.015, 0, pos.Y.Scale - 0.1, 0),
-		TextTransparency = 1,
-		TextStrokeTransparency = 1,
-	})
-	tween:Play()
-	tween.Completed:Once(function()
-		t:Destroy()
+	local gap = 0.28 / speed
+	local now = os.clock()
+	local startAt = math.max(now, floatQueue[id] or 0)
+	floatQueue[id] = startAt + gap
+	task.delay(startAt - now, function()
+		if not card.frame.Parent then
+			return
+		end
+		local pos = card.frame.Position
+		local t = label({
+			Text = text,
+			TextColor3 = color,
+			Size = UDim2.fromScale(0.16, 0.07),
+			Position = UDim2.new(pos.X.Scale - 0.015, 0, pos.Y.Scale + 0.02, 0),
+			ZIndex = 10,
+			TextStrokeTransparency = 0.2,
+			MaxText = 24,
+		})
+		t.Parent = battlefield
+		local tween = TweenService:Create(t, TweenInfo.new(0.9 / speed, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = UDim2.new(pos.X.Scale - 0.015, 0, pos.Y.Scale - 0.12, 0),
+			TextTransparency = 1,
+			TextStrokeTransparency = 1,
+		})
+		tween:Play()
+		tween.Completed:Once(function()
+			t:Destroy()
+		end)
 	end)
 end
 
@@ -767,6 +782,13 @@ end
 
 attackButton.Activated:Connect(function()
 	choose(0)
+end)
+
+speedButton.Activated:Connect(function()
+	speed = if speed == 1 then 2 else 1
+	speedButton.Text = string.format("Speed: %dx", speed)
+	speedButton.BackgroundColor3 = if speed == 2 then Color3.fromRGB(60, 100, 150) else COLORS.panelLight
+	battleAction:FireServer("setSpeed", speed)
 end)
 
 autoButton.Activated:Connect(function()
