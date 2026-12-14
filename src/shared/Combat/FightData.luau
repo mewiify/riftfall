@@ -22,7 +22,7 @@ local FightData: { Fight } = {
 		name = "Fight 2",
 		info = "Starters again. Tougher enemies.",
 		team = { Front = { "Guard" }, Back = { "Kindler", "Stoker" } },
-		enemies = { Front = { "Grunt", "Brute" }, Back = { "Slinger", "Slinger" } },
+		enemies = { Front = { "Grunt", "Brute" }, Back = { "Slinger" } },
 	},
 	{
 		name = "Fight 3",

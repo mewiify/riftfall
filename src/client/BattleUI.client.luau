@@ -367,9 +367,10 @@ local function cardPosition(side: string, row: string, slot: number, rowCount: n
 	else
 		x = if row == "Front" then 0.58 else 0.8
 	end
-	local spacing = 1 / (rowCount + 1)
-	local y = spacing * slot - 0.14
-	return UDim2.fromScale(x, math.clamp(y, 0.02, 0.72))
+	local cardHeight, gap = 0.3, 0.03
+	local total = rowCount * cardHeight + (rowCount - 1) * gap
+	local y = (1 - total) / 2 + (slot - 1) * (cardHeight + gap)
+	return UDim2.fromScale(x, y)
 end
 
 local function badge(parent: Instance, name: string, color: Color3, order: number): TextLabel
@@ -497,7 +498,15 @@ local function buildPortraits(state: { [string]: any })
 			LayoutOrder = order,
 			Size = UDim2.fromScale(0.17, 0.85),
 			BackgroundColor3 = COLORS.panelLight,
-		}, { corner(0.12), make("UIStroke", { Name = "Stroke", Color = COLORS.active, Thickness = 0 }) })
+		}, {
+			corner(0.12),
+			make("UIStroke", {
+				Name = "Stroke",
+				Color = COLORS.active,
+				Thickness = 0,
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			}),
+		})
 		local face = make("Frame", {
 			Size = UDim2.fromScale(0.5, 0.42),
 			Position = UDim2.fromScale(0.25, 0.04),
@@ -522,6 +531,7 @@ local function buildPortraits(state: { [string]: any })
 		for i, ability in def.abilities do
 			local dot = button({
 				Name = ability.name,
+				LayoutOrder = i,
 				Size = UDim2.fromScale(0.3, 1),
 				Text = string.sub(ability.name, 1, 1),
 				BackgroundColor3 = COLORS.ready,
@@ -609,7 +619,7 @@ local function render(state: { [string]: any })
 			chip.Parent = turnStrip
 		end
 	end
-	stageInfo.Text = string.format("Turn %d of %d max", state.turn, state.turnLimit)
+	stageInfo.Text = string.format("Round %d", math.max(1, state.round))
 end
 
 -- Animations --------------------------------------------------------------------------
@@ -827,7 +837,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		local title = if message.result == "win" then "Victory!" else "Defeat"
 		local sub = if message.hitLimit
 			then "The fight went too long (turn limit). Attackers lose."
-			else string.format("Finished in %d turns.", message.turns)
+			else string.format("Finished in %d rounds.", message.turns)
 		showMenu(title, sub)
 	end
 end)

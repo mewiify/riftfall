@@ -41,15 +41,20 @@ export type Unit = {
 
 export type Event = { [string]: any }
 
-local SAFETY_TURN_LIMIT = 60
-local GUARD_SHIELD = 200
-local BULWARK_SHIELD = 250
-local BOSS_SHIELD = 600
-local MEND_HEAL = 300
-local WARDEN_HEAL_RATIO = 0.15
-
 local BattleEngine = {}
 BattleEngine.__index = BattleEngine
+
+-- Placeholder numbers, tuned in playtests.
+local Tuning = {
+	SAFETY_ROUND_LIMIT = 60, -- D-015: hidden limit far beyond normal fights, counted in rounds
+	GUARD_SHIELD = 120,
+	BULWARK_SHIELD = 400,
+	BOSS_SHIELD = 600,
+	MEND_HEAL = 300,
+	WARDEN_HEAL_RATIO = 0.15,
+	SMASH_MULT = 4,
+}
+BattleEngine.Tuning = Tuning
 
 export type Battle = typeof(setmetatable(
 	{} :: {
@@ -248,7 +253,7 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 		for _, ally in self:aliveOn(target.side) do
 			if ally.def.passive.id == "HealOnShieldBreak" then
 				table.insert(events, { type = "passive", source = ally.id, text = "Shield broke, so Warden heals" })
-				self:heal(target, math.floor(target.maxHp * WARDEN_HEAL_RATIO), ally.id, events)
+				self:heal(target, math.floor(target.maxHp * Tuning.WARDEN_HEAL_RATIO), ally.id, events)
 			end
 		end
 	end
@@ -327,13 +332,13 @@ function BattleEngine.useAbility(self: Battle, unit: Unit, index: number, events
 	elseif id == "Bulwark" then
 		for _, ally in self:aliveOn(unit.side) do
 			if ally.row == "Front" then
-				self:addShield(ally, BULWARK_SHIELD, unit.id, events)
+				self:addShield(ally, Tuning.BULWARK_SHIELD, unit.id, events)
 			end
 		end
 	elseif id == "Mend" then
 		local target = weakest(self:aliveOn(unit.side))
 		if target then
-			self:heal(target, MEND_HEAL, unit.id, events)
+			self:heal(target, Tuning.MEND_HEAL, unit.id, events)
 		end
 	elseif id == "Flare" then
 		for _, foe in self:aliveOn(foeSide) do
@@ -369,7 +374,7 @@ function BattleEngine.useAbility(self: Battle, unit: Unit, index: number, events
 			foes = self:aliveOn(foeSide)
 		end
 		for _, foe in foes do
-			self:hit(unit, foe, unit.atk * 1.5, true, events)
+			self:hit(unit, foe, unit.atk * Tuning.SMASH_MULT, true, events)
 		end
 	end
 end
@@ -456,10 +461,10 @@ function BattleEngine.startTurn(self: Battle): ({ Event }, boolean)
 	if passive == "ShieldWeakestAtTurnStart" then
 		local target = weakest(self:aliveOn(u.side))
 		if target then
-			self:addShield(target, GUARD_SHIELD, u.id, events)
+			self:addShield(target, Tuning.GUARD_SHIELD, u.id, events)
 		end
 	elseif passive == "ShieldEvery3" and u.turnsTaken % 3 == 0 then
-		self:addShield(u, BOSS_SHIELD, u.id, events)
+		self:addShield(u, Tuning.BOSS_SHIELD, u.id, events)
 	end
 	return events, true
 end
@@ -501,7 +506,7 @@ function BattleEngine.endTurn(self: Battle): string?
 		self.result = "win"
 	elseif #self:aliveOn("P") == 0 then
 		self.result = "lose"
-	elseif self.turn >= SAFETY_TURN_LIMIT then
+	elseif self.round > Tuning.SAFETY_ROUND_LIMIT then
 		self.result = "lose"
 	end
 	return self.result
@@ -535,7 +540,8 @@ function BattleEngine.snapshot(self: Battle): { [string]: any }
 	return {
 		units = units,
 		turn = self.turn,
-		turnLimit = SAFETY_TURN_LIMIT,
+		round = self.round,
+		roundLimit = Tuning.SAFETY_ROUND_LIMIT,
 		current = if self.current then self.current.id else nil,
 		upcoming = self:upcoming(8),
 	}

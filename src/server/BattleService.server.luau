@@ -85,8 +85,8 @@ local function runBattle(session: Session, fightIndex: number)
 				result = result,
 				fight = fightIndex,
 				unlocked = session.unlocked,
-				turns = battle.turn,
-				hitLimit = result == "lose" and battle.turn >= 60,
+				turns = battle.round,
+				hitLimit = result == "lose" and battle.round > BattleEngine.Tuning.SAFETY_ROUND_LIMIT,
 			})
 			break
 		end
