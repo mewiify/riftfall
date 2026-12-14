@@ -106,7 +106,15 @@ local function makeUnit(def: UnitDef, side: string, row: string, slot: number, i
 	}
 end
 
-function BattleEngine.new(team: { Front: { string }, Back: { string } }, enemies: { Front: { string }, Back: { string } }): Battle
+-- opts.heroMult[heroId] scales a hero's health and attack (levels and stars);
+-- opts.enemyScale scales every enemy (campaign difficulty).
+export type Options = { heroMult: { [string]: number }?, enemyScale: number? }
+
+function BattleEngine.new(
+	team: { Front: { string }, Back: { string } },
+	enemies: { Front: { string }, Back: { string } },
+	opts: Options?
+): Battle
 	local self = setmetatable({
 		units = {},
 		byId = {},
@@ -117,7 +125,7 @@ function BattleEngine.new(team: { Front: { string }, Back: { string } }, enemies
 		result = nil,
 	}, BattleEngine)
 
-	local function add(layout, side, defs)
+	local function add(layout, side, defs, multFor)
 		local n = 0
 		for _, row in { "Front", "Back" } do
 			for slot, defId in layout[row] do
@@ -125,13 +133,25 @@ function BattleEngine.new(team: { Front: { string }, Back: { string } }, enemies
 				assert(def, "Unknown unit " .. tostring(defId))
 				n += 1
 				local unit = makeUnit(def, side, row, slot, side .. n)
+				local mult = multFor(defId)
+				if mult ~= 1 then
+					unit.maxHp = math.floor(unit.maxHp * mult)
+					unit.hp = unit.maxHp
+					unit.atk = math.floor(unit.atk * mult)
+				end
 				table.insert(self.units, unit)
 				self.byId[unit.id] = unit
 			end
 		end
 	end
-	add(team, "P", HeroData)
-	add(enemies, "E", EnemyData)
+	local heroMult = if opts and opts.heroMult then opts.heroMult else {}
+	local enemyScale = if opts and opts.enemyScale then opts.enemyScale else 1
+	add(team, "P", HeroData, function(id)
+		return heroMult[id] or 1
+	end)
+	add(enemies, "E", EnemyData, function()
+		return enemyScale
+	end)
 	return self
 end
 

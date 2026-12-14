@@ -1,0 +1,203 @@
+--!strict
+-- Hub actions outside battle: summoning, hero growth, team, offline rewards.
+-- The client asks; the server checks everything and changes the saved data.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local PlayerData = require(script.Parent.PlayerData)
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Progression.Config)
+local Rules = require(Shared.Progression.Rules)
+local HeroData = require(Shared.Combat.HeroData)
+
+local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
+local hubRequest = Instance.new("RemoteFunction")
+hubRequest.Name = "HubRequest"
+hubRequest.Parent = remotes
+
+local rng = Random.new()
+
+local heroesByRarity: { [string]: { string } } = {}
+for id, def in HeroData do
+	heroesByRarity[def.rarity] = heroesByRarity[def.rarity] or {}
+	table.insert(heroesByRarity[def.rarity], id)
+end
+for _, list in heroesByRarity do
+	table.sort(list)
+end
+
+local function rollRarity(): string
+	local roll = rng:NextNumber(0, 100)
+	local total = 0
+	for _, entry in Config.RarityOdds do
+		total += entry.chance
+		if roll < total then
+			return entry.rarity
+		end
+	end
+	return Config.RarityOdds[1].rarity
+end
+
+local function atLeast(rarity: string, minimum: string): string
+	if Config.RarityRank[rarity] >= Config.RarityRank[minimum] then
+		return rarity
+	end
+	return minimum
+end
+
+-- One summon, with pity per rarity (D-032). Returns the hero id and whether it was new.
+local function summonOne(data: PlayerData.Data, forceAtLeast: string?): (string, string, boolean)
+	local rarity = rollRarity()
+	if forceAtLeast then
+		rarity = atLeast(rarity, forceAtLeast)
+	end
+	-- Higher pity wins; pity counts summons since the last hero of that rarity or better.
+	if data.pity.Legendary + 1 >= Config.Pity.Legendary then
+		rarity = atLeast(rarity, "Legendary")
+	elseif data.pity.Epic + 1 >= Config.Pity.Epic then
+		rarity = atLeast(rarity, "Epic")
+	end
+	local rank = Config.RarityRank[rarity]
+	data.pity.Epic = if rank >= Config.RarityRank.Epic then 0 else data.pity.Epic + 1
+	data.pity.Legendary = if rank >= Config.RarityRank.Legendary then 0 else data.pity.Legendary + 1
+
+	local pool = heroesByRarity[rarity]
+	local heroId = pool[rng:NextInteger(1, #pool)]
+	local owned = data.heroes[heroId]
+	if owned then
+		owned.dupes += 1
+		return heroId, rarity, false
+	end
+	data.heroes[heroId] = { level = 1, stars = 1, dupes = 0, goldSpent = 0, coresSpent = 0 }
+	return heroId, rarity, true
+end
+
+local handlers: { [string]: (Player, PlayerData.Data, any) -> (boolean, any) } = {}
+
+handlers.get = function()
+	return true, nil
+end
+
+handlers.summon = function(_player, data, count)
+	if count ~= 1 and count ~= 10 then
+		return false, "Bad summon"
+	end
+	local cost = if count == 10 then Config.SummonTenCost else Config.SummonCost
+	if data.gems < cost then
+		return false, "Not enough " .. Config.CurrencyNames.gems
+	end
+	data.gems -= cost
+	local results = {}
+	local bestRank = 0
+	for i = 1, count do
+		-- D-066: the first 10-summon guarantees at least an Epic on its last pull if none came earlier.
+		local force = nil
+		if count == 10 and not data.firstTenDone and i == 10 and bestRank < Config.RarityRank[Config.FirstTenGuarantee] then
+			force = Config.FirstTenGuarantee
+		end
+		local heroId, rarity, isNew = summonOne(data, force)
+		bestRank = math.max(bestRank, Config.RarityRank[rarity])
+		table.insert(results, { id = heroId, rarity = rarity, new = isNew })
+	end
+	if count == 10 then
+		data.firstTenDone = true
+	end
+	return true, results
+end
+
+handlers.levelUp = function(_player, data, heroId)
+	local hero = typeof(heroId) == "string" and data.heroes[heroId]
+	if not hero then
+		return false, "Unknown hero"
+	end
+	local gold, cores = Rules.levelCost(hero)
+	if not gold then
+		return false, "Already max level"
+	end
+	if data.gold < gold then
+		return false, "Not enough " .. Config.CurrencyNames.gold
+	end
+	if data.cores < cores then
+		return false, string.format("Needs %d %s (from harder stages)", cores, Config.CurrencyNames.cores)
+	end
+	data.gold -= gold
+	data.cores -= cores
+	hero.goldSpent += gold
+	hero.coresSpent += cores
+	hero.level += 1
+	return true, nil
+end
+
+handlers.starUp = function(_player, data, heroId)
+	local hero = typeof(heroId) == "string" and data.heroes[heroId]
+	if not hero then
+		return false, "Unknown hero"
+	end
+	local cost = Rules.starCost(hero)
+	if not cost then
+		return false, "Already max stars"
+	end
+	if hero.dupes < cost then
+		return false, string.format("Needs %d duplicate(s)", cost)
+	end
+	hero.dupes -= cost -- D-037: duplicates are never refunded
+	hero.stars += 1
+	return true, nil
+end
+
+-- D-035: reset levels and get part of the cost back.
+handlers.reset = function(_player, data, heroId)
+	local hero = typeof(heroId) == "string" and data.heroes[heroId]
+	if not hero or hero.level <= 1 then
+		return false, "Nothing to reset"
+	end
+	local gold, cores = Rules.refund(hero)
+	data.gold += gold
+	data.cores += cores
+	hero.level = 1
+	hero.goldSpent = 0
+	hero.coresSpent = 0
+	return true, { gold = gold, cores = cores }
+end
+
+handlers.setTeam = function(_player, data, team)
+	local slots = Config.teamSlots(Rules.playerLevel(data.xp))
+	if not Rules.validTeam(team, data.heroes, slots) then
+		return false, "That team doesn't fit"
+	end
+	data.team = { Front = table.clone(team.Front), Back = table.clone(team.Back) }
+	return true, nil
+end
+
+handlers.autoFill = function(_player, data)
+	data.team = Rules.autoFill(data.heroes, Config.teamSlots(Rules.playerLevel(data.xp)))
+	return true, nil
+end
+
+handlers.claimOffline = function(_player, data)
+	local gold, xp, minutes = Rules.offline(os.time() - data.lastOfflineClaim, data.stage)
+	if minutes < 1 then
+		return false, "Nothing to collect yet"
+	end
+	data.gold += gold
+	data.xp += xp
+	data.lastOfflineClaim = os.time()
+	return true, { gold = gold, xp = xp, minutes = minutes }
+end
+
+hubRequest.OnServerInvoke = function(player: Player, action: any, arg: any)
+	if typeof(action) ~= "string" or not handlers[action] then
+		return { ok = false, message = "Unknown request" }
+	end
+	local data = PlayerData.wait(player)
+	if not data then
+		return { ok = false, message = "Still loading" }
+	end
+	local ok, result = handlers[action](player, data, arg)
+	return {
+		ok = ok,
+		message = if ok then nil else result,
+		result = if ok then result else nil,
+		view = PlayerData.view(player),
+	}
+end

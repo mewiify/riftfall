@@ -1,12 +1,16 @@
 --!strict
--- Runs combat-test battles on the server (D-069). The client only animates and sends choices.
+-- Runs campaign battles on the server (D-069). The client only animates and sends choices.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Combat = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Combat")
-local BattleEngine = require(Combat:WaitForChild("BattleEngine"))
-local FightData = require(Combat:WaitForChild("FightData"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BattleEngine = require(Shared:WaitForChild("Combat"):WaitForChild("BattleEngine"))
+local Progression = Shared:WaitForChild("Progression")
+local Campaign = require(Progression:WaitForChild("Campaign"))
+local Config = require(Progression:WaitForChild("Config"))
+local Rules = require(Progression:WaitForChild("Rules"))
+local PlayerData = require(script.Parent.PlayerData)
 
 local TURN_START_DELAY = 0.45
 local ACTION_DELAY = 0.9
@@ -25,7 +29,6 @@ type Session = {
 	player: Player,
 	auto: boolean,
 	speed: number,
-	unlocked: number,
 	running: boolean,
 	waitingFor: string?,
 	choiceSignal: BindableEvent,
@@ -40,15 +43,28 @@ local function send(session: Session, message: { [string]: any })
 	end
 end
 
-local function runBattle(session: Session, fightIndex: number)
-	local fight = FightData[fightIndex]
-	local battle = BattleEngine.new(fight.team, fight.enemies)
+local function runBattle(session: Session, stageIndex: number)
+	local data = PlayerData.get(session.player)
+	if not data then
+		return
+	end
+	local stage = Campaign[stageIndex]
+	local slots = Config.teamSlots(Rules.playerLevel(data.xp))
+	if not Rules.validTeam(data.team, data.heroes, slots) then
+		data.team = Rules.autoFill(data.heroes, slots)
+	end
+	local heroMult = {}
+	for id, hero in data.heroes do
+		heroMult[id] = Rules.multiplier(hero)
+	end
+	local battle = BattleEngine.new(data.team, stage.enemies, { heroMult = heroMult, enemyScale = stage.scale })
+
 	session.running = true
 	send(session, {
 		type = "start",
-		fight = fightIndex,
-		name = fight.name,
-		info = fight.info,
+		fight = stageIndex,
+		name = "Stage " .. stage.name,
+		info = "",
 		state = battle:snapshot(),
 		auto = session.auto,
 	})
@@ -78,14 +94,32 @@ local function runBattle(session: Session, fightIndex: number)
 
 		local result = battle:endTurn()
 		if result then
-			if result == "win" and fightIndex == session.unlocked and fightIndex < #FightData then
-				session.unlocked += 1
+			-- Placeholder reward rule: gold, XP and cores on every win; gems only on the first clear.
+			local rewards = nil
+			local firstClear = false
+			local current = PlayerData.get(session.player)
+			if result == "win" and current then
+				firstClear = stageIndex == current.stage and not current.campaignDone
+				local r = stage.rewards
+				rewards = { gold = r.gold, xp = r.xp, cores = r.cores, gems = if firstClear then r.gems else 0 }
+				current.gold += rewards.gold
+				current.xp += rewards.xp
+				current.cores += rewards.cores
+				current.gems += rewards.gems
+				if firstClear then
+					if current.stage < #Campaign then
+						current.stage += 1
+					else
+						current.campaignDone = true
+					end
+				end
 			end
 			send(session, {
 				type = "end",
 				result = result,
-				fight = fightIndex,
-				unlocked = session.unlocked,
+				fight = stageIndex,
+				rewards = rewards,
+				firstClear = firstClear,
 				turns = battle.round,
 				hitLimit = result == "lose" and battle.round > BattleEngine.Tuning.SAFETY_ROUND_LIMIT,
 			})
@@ -102,13 +136,14 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 	end
 
 	if action == "hello" then
-		send(session, { type = "menu", unlocked = session.unlocked, fights = #FightData, auto = session.auto })
+		send(session, { type = "menu", auto = session.auto })
 	elseif action == "start" then
 		if session.running or typeof(value) ~= "number" then
 			return
 		end
 		local index = math.floor(value)
-		if index < 1 or index > session.unlocked then
+		local data = PlayerData.get(player)
+		if not data or index < 1 or index > math.min(data.stage, #Campaign) then
 			return
 		end
 		task.spawn(runBattle, session, index)
@@ -142,7 +177,6 @@ local function onPlayerAdded(player: Player)
 		player = player,
 		auto = false,
 		speed = 1,
-		unlocked = 1,
 		running = false,
 		waitingFor = nil,
 		choiceSignal = Instance.new("BindableEvent"),
@@ -164,3 +198,4 @@ Players.PlayerRemoving:Connect(function(player)
 		sessions[player] = nil
 	end
 end)
+

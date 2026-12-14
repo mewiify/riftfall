@@ -1,0 +1,148 @@
+--!strict
+-- Loads and saves each player's progress with ProfileStore (D-071).
+-- Keys use the player's UserId so data can be found and erased per player.
+-- In Studio without API access ProfileStore keeps data in memory only (nothing is saved).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local ProfileStore = require(script.Parent.Packages.ProfileStore)
+local Progression = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression")
+local Config = require(Progression:WaitForChild("Config"))
+local Rules = require(Progression:WaitForChild("Rules"))
+local Campaign = require(Progression:WaitForChild("Campaign"))
+
+local function starterHeroes()
+	local heroes = {}
+	for _, id in Config.StarterHeroes do
+		heroes[id] = { level = 1, stars = 1, dupes = 0, goldSpent = 0, coresSpent = 0 }
+	end
+	return heroes
+end
+
+local TEMPLATE = {
+	gold = Config.StartingGold,
+	gems = Config.StartingGems,
+	cores = 0,
+	xp = 0,
+	heroes = starterHeroes(),
+	team = { Front = { "Guard" }, Back = { "Kindler", "Stoker" } },
+	stage = 1, -- highest unlocked campaign stage
+	campaignDone = false,
+	pity = { Epic = 0, Legendary = 0 },
+	firstTenDone = false,
+	lastOfflineClaim = 0, -- os.time(); 0 means "set on first load"
+}
+
+local store = ProfileStore.New("RiftfallPlayers_v1", TEMPLATE)
+
+local PlayerData = {}
+local profiles: { [Player]: any } = {}
+local loaded = Instance.new("BindableEvent")
+
+export type Data = typeof(TEMPLATE)
+
+function PlayerData.get(player: Player): Data?
+	local profile = profiles[player]
+	return if profile then profile.Data else nil
+end
+
+-- Waits up to `timeout` seconds for the player's data.
+function PlayerData.wait(player: Player, timeout: number?): Data?
+	local deadline = os.clock() + (timeout or 15)
+	while not profiles[player] and player.Parent and os.clock() < deadline do
+		loaded.Event:Wait()
+	end
+	return PlayerData.get(player)
+end
+
+-- What the client sees: everything it needs to draw the hub screens.
+function PlayerData.view(player: Player): { [string]: any }?
+	local data = PlayerData.get(player)
+	if not data then
+		return nil
+	end
+	local level = Rules.playerLevel(data.xp)
+	local heroes = {}
+	for id, hero in data.heroes do
+		local gold, cores = Rules.levelCost(hero)
+		local refundGold, refundCores = Rules.refund(hero)
+		table.insert(heroes, {
+			id = id,
+			level = hero.level,
+			stars = hero.stars,
+			dupes = hero.dupes,
+			power = Rules.power(id, hero),
+			mult = Rules.multiplier(hero),
+			levelGold = gold,
+			levelCores = cores,
+			starCost = Rules.starCost(hero),
+			refundGold = refundGold,
+			refundCores = refundCores,
+		})
+	end
+	table.sort(heroes, function(a, b)
+		return a.power > b.power
+	end)
+	local offGold, offXp, offMinutes = Rules.offline(os.time() - data.lastOfflineClaim, data.stage)
+	return {
+		gold = data.gold,
+		gems = data.gems,
+		cores = data.cores,
+		level = level,
+		xpInLevel = data.xp % Config.PlayerXpPerLevel,
+		xpPerLevel = Config.PlayerXpPerLevel,
+		slots = Config.teamSlots(level),
+		heroes = heroes,
+		team = data.team,
+		stage = data.stage,
+		campaignDone = data.campaignDone,
+		stageCount = #Campaign,
+		pity = data.pity,
+		firstTenDone = data.firstTenDone,
+		offline = { gold = offGold, xp = offXp, minutes = offMinutes },
+	}
+end
+
+local function onPlayerAdded(player: Player)
+	local profile = store:StartSessionAsync("Player_" .. player.UserId, {
+		Cancel = function()
+			return player.Parent ~= Players
+		end,
+	})
+	if not profile then
+		player:Kick("Your data could not be loaded. Please rejoin.")
+		return
+	end
+	profile:AddUserId(player.UserId)
+	profile:Reconcile()
+	profile.OnSessionEnd:Connect(function()
+		profiles[player] = nil
+		player:Kick("Your data was loaded on another server. Please rejoin.")
+	end)
+	if player.Parent ~= Players then
+		profile:EndSession()
+		return
+	end
+	if profile.Data.lastOfflineClaim == 0 then
+		profile.Data.lastOfflineClaim = os.time()
+	end
+	profiles[player] = profile
+	loaded:Fire()
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+for _, player in Players:GetPlayers() do
+	task.spawn(onPlayerAdded, player)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	local profile = profiles[player]
+	profiles[player] = nil
+	if profile then
+		profile:EndSession()
+	end
+	loaded:Fire()
+end)
+
+return PlayerData

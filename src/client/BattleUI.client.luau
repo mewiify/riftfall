@@ -15,84 +15,18 @@ local Combat = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Combat")
 local Effects = require(Combat:WaitForChild("Effects"))
 local HeroData = require(Combat:WaitForChild("HeroData"))
 local EnemyData = require(Combat:WaitForChild("EnemyData"))
-local FightData = require(Combat:WaitForChild("FightData"))
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
 local battleAction = remotes:WaitForChild("BattleAction") :: RemoteEvent
 
--- Look ---------------------------------------------------------------------------
-
-local COLORS = {
-	bg = Color3.fromRGB(24, 22, 34),
-	panel = Color3.fromRGB(40, 36, 56),
-	panelLight = Color3.fromRGB(60, 54, 82),
-	text = Color3.fromRGB(240, 236, 250),
-	muted = Color3.fromRGB(170, 162, 190),
-	hp = Color3.fromRGB(90, 210, 110),
-	hpEnemy = Color3.fromRGB(230, 80, 80),
-	ready = Color3.fromRGB(255, 205, 70),
-	cooling = Color3.fromRGB(70, 66, 90),
-	active = Color3.fromRGB(255, 230, 120),
-	heal = Color3.fromRGB(110, 240, 140),
-	damage = Color3.fromRGB(255, 255, 255),
-}
-
-local RARITY_COLORS = {
-	Common = Color3.fromRGB(180, 180, 180),
-	Rare = Color3.fromRGB(80, 150, 255),
-	Epic = Color3.fromRGB(180, 90, 255),
-	Legendary = Color3.fromRGB(255, 170, 40),
-	Mythic = Color3.fromRGB(255, 80, 120),
-}
-
-local function make(className: string, props: { [string]: any }, children: { Instance }?): any
-	local inst = Instance.new(className)
-	for k, v in props do
-		(inst :: any)[k] = v
-	end
-	if children then
-		for _, child in children do
-			child.Parent = inst
-		end
-	end
-	return inst
-end
-
-local function corner(radius: number?): UICorner
-	return make("UICorner", { CornerRadius = UDim.new(radius or 0.15, 0) })
-end
-
-local function label(props: { [string]: any }): TextLabel
-	local base = {
-		BackgroundTransparency = 1,
-		TextColor3 = COLORS.text,
-		Font = Enum.Font.GothamBold,
-		TextScaled = true,
-	}
-	for k, v in props do
-		if k ~= "MaxText" then
-			base[k] = v
-		end
-	end
-	return make("TextLabel", base, { make("UITextSizeConstraint", { MaxTextSize = props.MaxText or 22 }) })
-end
-
-local function button(props: { [string]: any }): TextButton
-	local base = {
-		BackgroundColor3 = COLORS.panelLight,
-		TextColor3 = COLORS.text,
-		Font = Enum.Font.GothamBold,
-		TextScaled = true,
-		AutoButtonColor = true,
-	}
-	for k, v in props do
-		if k ~= "MaxText" then
-			base[k] = v
-		end
-	end
-	return make("TextButton", base, { corner(0.2), make("UITextSizeConstraint", { MaxTextSize = props.MaxText or 22 }) })
-end
+local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local COLORS = UIKit.COLORS
+local RARITY_COLORS = UIKit.RARITY_COLORS
+local make = UIKit.make
+local corner = UIKit.corner
+local label = UIKit.label
+local button = UIKit.button
 
 local function defFor(defId: string)
 	return HeroData[defId] or EnemyData[defId]
@@ -116,7 +50,7 @@ local banner = make("Frame", {
 	BackgroundColor3 = COLORS.panel,
 }, { corner(0.25) })
 banner.Parent = root
-local stageName = label({ Size = UDim2.fromScale(1, 0.55), Text = "Riftfall: Combat Test", MaxText = 26 })
+local stageName = label({ Size = UDim2.fromScale(1, 0.55), Text = "Riftfall", MaxText = 26 })
 stageName.Parent = banner
 local stageInfo = label({
 	Position = UDim2.fromScale(0, 0.55),
@@ -156,6 +90,7 @@ leftColumn.Parent = root
 local navButtons = {}
 for _, name in { "Modes", "Units", "Social" } do
 	local b = button({ Size = UDim2.fromScale(1, 0.28), Text = name })
+	b.Name = "Nav" .. name
 	b.Parent = leftColumn
 	table.insert(navButtons, b)
 end
@@ -184,9 +119,9 @@ local function showToast(text: string)
 		end
 	end)
 end
-for _, b in { settingsButton, eventsButton, table.unpack(navButtons) } do
+for _, b in { settingsButton, eventsButton, navButtons[1], navButtons[3] } do
 	(b :: TextButton).Activated:Connect(function()
-		showToast("Not in the combat test yet")
+		showToast("Not in this test yet")
 	end)
 end
 
@@ -268,34 +203,6 @@ closeCard.Activated:Connect(function()
 	cardPopup.Visible = false
 end)
 
--- Fight menu / results overlay
-local overlay = make("Frame", {
-	Position = UDim2.fromScale(0.3, 0.22),
-	Size = UDim2.fromScale(0.4, 0.46),
-	BackgroundColor3 = COLORS.panel,
-	ZIndex = 25,
-}, { corner(0.06) })
-overlay.Parent = root
-local overlayTitle = label({ Position = UDim2.fromScale(0.05, 0.04), Size = UDim2.fromScale(0.9, 0.16), Text = "Combat Test", ZIndex = 26, MaxText = 30 })
-overlayTitle.Parent = overlay
-local overlaySub = label({
-	Position = UDim2.fromScale(0.05, 0.2),
-	Size = UDim2.fromScale(0.9, 0.1),
-	Text = "Pick a fight",
-	Font = Enum.Font.Gotham,
-	TextColor3 = COLORS.muted,
-	ZIndex = 26,
-	MaxText = 18,
-})
-overlaySub.Parent = overlay
-local fightList = make("Frame", {
-	Position = UDim2.fromScale(0.1, 0.33),
-	Size = UDim2.fromScale(0.8, 0.62),
-	BackgroundTransparency = 1,
-	ZIndex = 26,
-}, { make("UIListLayout", { Padding = UDim.new(0.03, 0) }) })
-fightList.Parent = overlay
-
 -- State ----------------------------------------------------------------------------
 
 local snapshot: { [string]: any }? = nil
@@ -305,7 +212,6 @@ local portraits: { [string]: { [string]: any } } = {}
 local awaitingUnit: string? = nil
 local readyList: { number } = {}
 local autoOn = false
-local unlocked = 1
 
 local function nameOf(id: string?): string
 	if id and unitById[id] then
@@ -747,37 +653,6 @@ local function playEvents(events: { any })
 	end
 end
 
--- Menu ----------------------------------------------------------------------------------
-
-local function showMenu(title: string, subtitle: string)
-	overlay.Visible = true
-	overlayTitle.Text = title
-	overlaySub.Text = subtitle
-	for _, child in fightList:GetChildren() do
-		if child:IsA("TextButton") then
-			child:Destroy()
-		end
-	end
-	for i, fight in FightData do
-		local isUnlocked = i <= unlocked
-		local b = button({
-			Size = UDim2.fromScale(1, 0.2),
-			Text = if isUnlocked then fight.name else fight.name .. " (locked)",
-			BackgroundColor3 = if isUnlocked then COLORS.panelLight else COLORS.cooling,
-			TextColor3 = if isUnlocked then COLORS.text else COLORS.muted,
-			ZIndex = 27,
-			LayoutOrder = i,
-		})
-		b.Parent = fightList
-		b.Activated:Connect(function()
-			if isUnlocked then
-				overlay.Visible = false
-				battleAction:FireServer("start", i)
-			end
-		end)
-	end
-end
-
 -- Input ---------------------------------------------------------------------------------
 
 attackButton.Activated:Connect(function()
@@ -823,11 +698,7 @@ applyInputLayout()
 
 battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	local kind = message.type
-	if kind == "menu" then
-		unlocked = message.unlocked
-		showMenu("Combat Test", "Pick a fight")
-	elseif kind == "start" then
-		overlay.Visible = false
+	if kind == "start" then
 		cardPopup.Visible = false
 		stageName.Text = message.name
 		logLabel.Text = ""
@@ -855,12 +726,8 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	elseif kind == "end" then
 		awaitingUnit = nil
 		attackButton.Visible = false
-		unlocked = message.unlocked
-		local title = if message.result == "win" then "Victory!" else "Defeat"
-		local sub = if message.hitLimit
-			then "The fight went too long (turn limit). Attackers lose."
-			else string.format("Finished in %d rounds.", message.turns)
-		showMenu(title, sub)
+		logLabel.Text = if message.result == "win" then "Victory!" else "Defeat"
+		cardPopup.Visible = false
 	end
 end)
 
