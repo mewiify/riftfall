@@ -1,0 +1,4 @@
+# Tools for this project. Run `rokit install` in this folder.
+# Check https://github.com/rojo-rbx/rojo/releases for the newest version before installing.
+[tools]
+rojo = "rojo-rbx/rojo@7.6.1"
