@@ -372,9 +372,8 @@ function BattleEngine.hit(self: Battle, attacker: Unit, target: Unit, base: numb
 	if passive == "BurnAndDouble" then
 		-- Stoker: the double damage check above runs first, so only later hits benefit from this Burn.
 		self:addBurn(target, attacker, events)
-	elseif passive == "PoisonOnHit" then
+	elseif passive == "PoisonAndMark" then
 		self:addPoison(target, attacker, events)
-	elseif passive == "MarkOnAttack" then
 		target.marked = true
 		table.insert(events, { type = "marked", target = target.id, source = attacker.id })
 	elseif passive == "LongBurnOnAttack" and not isAbility then

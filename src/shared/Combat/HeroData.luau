@@ -79,7 +79,7 @@ local HeroData: { [string]: UnitDef } = {
 		row = "Back",
 		rowBuff = { Back = { atk = 0.15 } },
 		rowBuffText = "Back row: +15% attack",
-		passive = { id = "PoisonOnHit", text = "My hits Poison the target." },
+		passive = { id = "PoisonAndMark", text = "My hits Poison and Mark the target." },
 		abilities = {
 			{ id = "Volley", name = "Volley", cooldown = 2, text = "Light hit on all enemies." },
 		},

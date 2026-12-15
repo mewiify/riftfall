@@ -78,7 +78,7 @@ return function(root,hero)
 	if scout then
 		local badge = add(right,UI.make("Frame",{BackgroundTransparency=1,Position=UDim2.fromScale(.01,.51),Size=UDim2.fromScale(.14,.15)}))
 		Art.icon(badge,2)
-		label(right,.18,.51,.8,.15,"Poison   /   Every hit",18,gold)
+		label(right,.18,.51,.8,.15,"Poison + Mark   /   Every hit",18,gold)
 	end
 	label(right,0,.79,1,.065,hero.rowBuffText,15,light)
 	local close = btn(right, 0, .88, 1, .11, "Back", berry)
