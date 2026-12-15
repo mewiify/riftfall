@@ -4,6 +4,7 @@
 -- In Studio without API access ProfileStore keeps data in memory only (nothing is saved).
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ProfileStore = require(script.Parent.Packages.ProfileStore)
@@ -126,6 +127,10 @@ local function onPlayerAdded(player: Player)
 	end
 	if profile.Data.lastOfflineClaim == 0 then
 		profile.Data.lastOfflineClaim = os.time()
+	end
+	-- Testing only: in Studio every session starts with plenty of gems. Never applies in the live game.
+	if RunService:IsStudio() then
+		profile.Data.gems = math.max(profile.Data.gems, Config.StudioTestGems)
 	end
 	profiles[player] = profile
 	loaded:Fire()
