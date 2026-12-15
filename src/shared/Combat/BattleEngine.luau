@@ -18,6 +18,7 @@ local EnemyData = require(script.Parent.EnemyData)
 type UnitDef = HeroData.UnitDef
 
 export type Burn = { dmg: number, ticks: number, source: string }
+export type Regen = { ratio: number, ticks: number, source: string }
 
 export type Unit = {
 	id: string,
@@ -32,6 +33,8 @@ export type Unit = {
 	spd: number,
 	shield: number,
 	burns: { Burn },
+	poisons: { Burn }, -- same shape as a Burn; any Poison also weakens its owner
+	regen: Regen?,
 	marked: boolean,
 	taunt: number, -- own turns left of drawing enemy attacks
 	cooldowns: { number },
@@ -101,6 +104,8 @@ local function makeUnit(def: UnitDef, side: string, row: string, slot: number, i
 		spd = def.spd,
 		shield = 0,
 		burns = {},
+		poisons = {},
+		regen = nil,
 		marked = false,
 		taunt = 0,
 		cooldowns = cooldowns,
@@ -283,6 +288,8 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 	if target.hp <= 0 then
 		target.alive = false
 		target.burns = {}
+		target.poisons = {}
+		target.regen = nil
 		target.marked = false
 		target.taunt = 0
 		target.shield = 0
@@ -303,6 +310,28 @@ function BattleEngine.addBurn(self: Battle, target: Unit, source: Unit, events: 
 	table.insert(events, { type = "burnApplied", target = target.id, source = source.id })
 end
 
+-- Each hit adds its own Poison damage. The weakening does not stack (see hit).
+function BattleEngine.addPoison(self: Battle, target: Unit, source: Unit, events: { Event })
+	if not target.alive then
+		return
+	end
+	table.insert(target.poisons, {
+		dmg = math.max(1, math.floor(source.atk * Effects.POISON_RATIO)),
+		ticks = Effects.POISON_TICKS,
+		source = source.id,
+	})
+	table.insert(events, { type = "poisonApplied", target = target.id, source = source.id })
+end
+
+-- Regen does not stack: a new one replaces the old one.
+function BattleEngine.addRegen(self: Battle, target: Unit, sourceId: string, events: { Event })
+	if not target.alive then
+		return
+	end
+	target.regen = { ratio = Effects.REGEN_RATIO, ticks = Effects.REGEN_TICKS, source = sourceId }
+	table.insert(events, { type = "regenGain", target = target.id, source = sourceId })
+end
+
 function BattleEngine.addShield(self: Battle, target: Unit, amount: number, sourceId: string, events: { Event })
 	if not target.alive then
 		return
@@ -317,7 +346,10 @@ function BattleEngine.hit(self: Battle, attacker: Unit, target: Unit, base: numb
 		return
 	end
 	local dmg = base
-	if attacker.def.passive.id == "DoubleVsBurning" and #target.burns > 0 then
+	if #attacker.poisons > 0 then
+		dmg *= 1 - Effects.POISON_WEAKEN
+	end
+	if attacker.def.passive.id == "BurnAndDouble" and #target.burns > 0 then
 		dmg *= 2
 		table.insert(events, { type = "combo", source = attacker.id, target = target.id, text = "Burning: double damage" })
 	end
@@ -337,8 +369,11 @@ function BattleEngine.hit(self: Battle, attacker: Unit, target: Unit, base: numb
 		return
 	end
 	local passive = attacker.def.passive.id
-	if passive == "BurnOnAttack" then
+	if passive == "BurnAndDouble" then
+		-- Stoker: the double damage check above runs first, so only later hits benefit from this Burn.
 		self:addBurn(target, attacker, events)
+	elseif passive == "PoisonOnHit" then
+		self:addPoison(target, attacker, events)
 	elseif passive == "MarkOnAttack" then
 		target.marked = true
 		table.insert(events, { type = "marked", target = target.id, source = attacker.id })
@@ -490,18 +525,30 @@ function BattleEngine.startTurn(self: Battle): ({ Event }, boolean)
 		end
 	end
 
-	local remaining = {}
-	for _, b in u.burns do
-		self:applyDamage(u, b.dmg, b.source, "burn", events)
-		if not u.alive then
-			return events, false
-		end
-		b.ticks -= 1
-		if b.ticks > 0 then
-			table.insert(remaining, b)
+	-- Regen heals before Burn and Poison hurt, so it can save a hero.
+	local regen = u.regen
+	if regen then
+		self:heal(u, math.floor(u.maxHp * regen.ratio), regen.source, events)
+		regen.ticks -= 1
+		if regen.ticks <= 0 then
+			u.regen = nil
 		end
 	end
-	u.burns = remaining
+
+	for _, dot in { { list = "burns", kind = "burn" }, { list = "poisons", kind = "poison" } } do
+		local remaining = {}
+		for _, b in (u :: any)[dot.list] do
+			self:applyDamage(u, b.dmg, b.source, dot.kind, events)
+			if not u.alive then
+				return events, false
+			end
+			b.ticks -= 1
+			if b.ticks > 0 then
+				table.insert(remaining, b)
+			end
+		end
+		(u :: any)[dot.list] = remaining
+	end
 
 	local passive = u.def.passive.id
 	if passive == "ShieldEvery3" and u.turnsTaken % 3 == 0 then
@@ -536,6 +583,12 @@ function BattleEngine.resolveAction(self: Battle, choice: number?): { Event }
 		if target then
 			table.insert(events, { type = "attack", source = u.id, target = target.id })
 			self:hit(u, target, u.atk, false, events)
+			if u.def.passive.id == "RegenOnAttack" then
+				local ally = weakest(self:aliveOn(u.side))
+				if ally then
+					self:addRegen(ally, u.id, events)
+				end
+			end
 		end
 	end
 	return events
@@ -572,6 +625,8 @@ function BattleEngine.snapshot(self: Battle): { [string]: any }
 			shield = u.shield,
 			burnCount = #u.burns,
 			burnTotal = burnTotal,
+			poisonCount = #u.poisons,
+			regen = u.regen ~= nil,
 			marked = u.marked,
 			taunt = u.taunt,
 			cooldowns = table.clone(u.cooldowns),

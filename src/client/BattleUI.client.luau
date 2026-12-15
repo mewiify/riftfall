@@ -444,6 +444,8 @@ local function buildCards(state: { [string]: any })
 		})
 		badges.Parent = frame
 		local burnBadge = badge(badges, "Burn", Effects.Info.Burn.color, 1)
+		local poisonBadge = badge(badges, "Poison", Effects.Info.Poison.color, 5)
+		local regenBadge = badge(badges, "Regen", Effects.Info.Regen.color, 6)
 		local shieldBadge = badge(badges, "Shield", Effects.Info.Shield.color, 2)
 		local markBadge = badge(badges, "Mark", Effects.Info.Mark.color, 3)
 		local tauntBadge = badge(badges, "Taunt", Effects.Info.Taunt.color, 4)
@@ -459,6 +461,8 @@ local function buildCards(state: { [string]: any })
 			hpFill = hpFill,
 			shieldFill = shieldFill,
 			burnBadge = burnBadge,
+			poisonBadge = poisonBadge,
+			regenBadge = regenBadge,
 			shieldBadge = shieldBadge,
 			markBadge = markBadge,
 			tauntBadge = tauntBadge,
@@ -577,6 +581,9 @@ local function render(state: { [string]: any })
 			card.shieldFill.Size = UDim2.fromScale(math.clamp(u.shield / u.maxHp, 0, 1), 0.5)
 			card.burnBadge.Visible = u.burnCount > 0
 			card.burnBadge.Text = if u.burnCount > 1 then "Burn x" .. u.burnCount else "Burn"
+			card.poisonBadge.Visible = u.poisonCount > 0
+			card.poisonBadge.Text = if u.poisonCount > 1 then "Poison x" .. u.poisonCount else "Poison"
+			card.regenBadge.Visible = u.regen
 			card.shieldBadge.Visible = u.shield > 0
 			card.markBadge.Visible = u.marked
 			card.tauntBadge.Visible = (u.taunt or 0) > 0
@@ -761,7 +768,7 @@ local function playEvents(events: { any })
 			if not (cards[e.source] and cards[e.source].actor) then lunge(e.source) end
 		elseif e.type == "damage" then
 			if e.amount > 0 then
-				local color = if e.kind == "burn" then Effects.Info.Burn.color else COLORS.damage
+				local color = if e.kind == "burn" then Effects.Info.Burn.color elseif e.kind == "poison" then Effects.Info.Poison.color else COLORS.damage
 				floatText(e.target, "-" .. e.amount, color)
 				flash(e.target, Color3.fromRGB(255, 80, 80))
 			end
@@ -772,6 +779,10 @@ local function playEvents(events: { any })
 			floatText(e.target, "+" .. e.amount, COLORS.heal)
 		elseif e.type == "burnApplied" then
 			floatText(e.target, "Burn!", Effects.Info.Burn.color)
+		elseif e.type == "poisonApplied" then
+			floatText(e.target, "Poison!", Effects.Info.Poison.color)
+		elseif e.type == "regenGain" then
+			floatText(e.target, "Regen!", Effects.Info.Regen.color)
 		elseif e.type == "marked" then
 			floatText(e.target, "Marked!", Effects.Info.Mark.color)
 		elseif e.type == "shieldGain" then

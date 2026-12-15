@@ -11,7 +11,7 @@ export type Stage = {
 }
 
 local Campaign: { Stage } = {
-	{ name = "1-1", enemies = { Front = { "Grunt" }, Back = { "Slinger" } }, scale = 1.2, hpScale = 1.8, rewards = { gold = 100, gems = 350, xp = 60, cores = 0 } },
+	{ name = "1-1", enemies = { Front = { "Grunt" }, Back = { "Slinger" } }, scale = 1.35, hpScale = 1.9, rewards = { gold = 100, gems = 350, xp = 60, cores = 0 } },
 	{ name = "1-2", enemies = { Front = { "Grunt", "Grunt" }, Back = { "Slinger" } }, scale = 1.0, hpScale = 1.2, rewards = { gold = 120, gems = 350, xp = 70, cores = 0 } },
 	{ name = "1-3", enemies = { Front = { "Grunt", "Brute" }, Back = { "Slinger" } }, scale = 0.9, hpScale = 1.2, rewards = { gold = 140, gems = 350, xp = 80, cores = 0 } },
 	{ name = "1-4", enemies = { Front = { "Brute", "Grunt" }, Back = { "Slinger", "Slinger" } }, scale = 1.15, rewards = { gold = 160, gems = 350, xp = 90, cores = 0 } },

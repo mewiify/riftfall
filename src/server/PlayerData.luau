@@ -12,6 +12,7 @@ local Progression = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progr
 local Config = require(Progression:WaitForChild("Config"))
 local Rules = require(Progression:WaitForChild("Rules"))
 local Campaign = require(Progression:WaitForChild("Campaign"))
+local HeroData = require(ReplicatedStorage.Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
 
 local function starterHeroes()
 	local heroes = {}
@@ -27,7 +28,7 @@ local TEMPLATE = {
 	cores = 0,
 	xp = 0,
 	heroes = starterHeroes(),
-	team = { Front = { "Guard" }, Back = { "Kindler", "Stoker" } },
+	team = { Front = { "Guard" }, Back = { "Herbalist", "Stoker" } },
 	stage = 1, -- highest unlocked campaign stage
 	campaignDone = false,
 	pity = { Epic = 0, Legendary = 0 },
@@ -105,6 +106,30 @@ function PlayerData.view(player: Player): { [string]: any }?
 	}
 end
 
+-- Keeps old saves working when a hero leaves the game: drops it and adds any missing starter.
+local function updateRoster(data: any)
+	for id in table.clone(data.heroes) do
+		if not HeroData[id] then
+			data.heroes[id] = nil
+		end
+	end
+	for id, hero in starterHeroes() do
+		if not data.heroes[id] then
+			data.heroes[id] = hero
+		end
+	end
+	for _, row in { data.team.Front, data.team.Back } do
+		for i = #row, 1, -1 do
+			if not HeroData[row[i]] then
+				table.remove(row, i)
+			end
+		end
+	end
+	if Rules.teamSize(data.team) == 0 then
+		data.team = Rules.autoFill(data.heroes, Config.teamSlots(Rules.playerLevel(data.xp)))
+	end
+end
+
 local function onPlayerAdded(player: Player)
 	local profile = store:StartSessionAsync("Player_" .. player.UserId, {
 		Cancel = function()
@@ -117,6 +142,7 @@ local function onPlayerAdded(player: Player)
 	end
 	profile:AddUserId(player.UserId)
 	profile:Reconcile()
+	updateRoster(profile.Data)
 	profile.OnSessionEnd:Connect(function()
 		profiles[player] = nil
 		player:Kick("Your data was loaded on another server. Please rejoin.")

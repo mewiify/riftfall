@@ -1,5 +1,5 @@
 --!strict
--- The 6 combat-test heroes approved in D-076 (working labels, placeholder stats).
+-- The heroes built so far (working labels, placeholder stats). Full list: Roster Plan in the vault.
 -- Each hero: stats, one passive, 0-3 abilities, a suggested row with a personal row buff (D-027, D-061).
 
 export type Ability = {
@@ -25,19 +25,19 @@ export type UnitDef = {
 }
 
 local HeroData: { [string]: UnitDef } = {
-	Kindler = {
-		id = "Kindler",
-		name = "Kindler",
+	Herbalist = {
+		id = "Herbalist",
+		name = "Herbalist",
 		rarity = "Common",
-		hp = 900,
-		atk = 110,
+		hp = 950,
+		atk = 100,
 		spd = 105,
 		row = "Back",
 		rowBuff = { Back = { atk = 0.15 } },
 		rowBuffText = "Back row: +15% attack",
-		passive = { id = "BurnOnAttack", text = "My attacks Burn the target." },
+		passive = { id = "RegenOnAttack", text = "My attacks also give the weakest ally Regen." },
 		abilities = {},
-		color = Color3.fromRGB(235, 110, 60),
+		color = Color3.fromRGB(110, 190, 110),
 	},
 	Guard = {
 		id = "Guard",
@@ -65,7 +65,7 @@ local HeroData: { [string]: UnitDef } = {
 		row = "Back",
 		rowBuff = { Back = { atk = 0.15 } },
 		rowBuffText = "Back row: +15% attack",
-		passive = { id = "DoubleVsBurning", text = "I deal double damage to Burning enemies." },
+		passive = { id = "BurnAndDouble", text = "My attacks Burn the target. I deal double damage to Burning enemies." },
 		abilities = {},
 		color = Color3.fromRGB(200, 70, 50),
 	},
@@ -79,7 +79,7 @@ local HeroData: { [string]: UnitDef } = {
 		row = "Back",
 		rowBuff = { Back = { atk = 0.15 } },
 		rowBuffText = "Back row: +15% attack",
-		passive = { id = "MarkOnAttack", text = "My attacks Mark the target." },
+		passive = { id = "PoisonOnHit", text = "My hits Poison the target." },
 		abilities = {
 			{ id = "Volley", name = "Volley", cooldown = 2, text = "Light hit on all enemies." },
 		},

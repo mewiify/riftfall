@@ -15,13 +15,13 @@ local FightData: { Fight } = {
 	{
 		name = "Fight 1",
 		info = "Your 3 starter heroes.",
-		team = { Front = { "Guard" }, Back = { "Kindler", "Stoker" } },
+		team = { Front = { "Guard" }, Back = { "Herbalist", "Stoker" } },
 		enemies = { Front = { "Grunt", "Grunt" }, Back = { "Slinger" } },
 	},
 	{
 		name = "Fight 2",
 		info = "Starters again. Tougher enemies.",
-		team = { Front = { "Guard" }, Back = { "Kindler", "Stoker" } },
+		team = { Front = { "Guard" }, Back = { "Herbalist", "Stoker" } },
 		enemies = { Front = { "Grunt", "Brute" }, Back = { "Slinger" } },
 	},
 	{

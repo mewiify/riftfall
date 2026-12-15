@@ -1,5 +1,5 @@
 --!strict
--- The 3 shared effects used in the combat test (D-076).
+-- The shared effects every hero draws from (D-020, D-076, D-091).
 -- Numbers are placeholders to tune during playtesting.
 
 local Effects = {}
@@ -8,6 +8,11 @@ Effects.BURN_TICKS = 2 -- how many of the victim's turns a Burn lasts unless the
 Effects.PYRE_ATTACK_BURN_TICKS = 3 -- Pyre's normal attacks Burn for this many turns
 Effects.FLARE_BURN_TICKS = 2 -- Flare Burns for this many turns
 Effects.BURN_RATIO = 0.5 -- each Burn tick deals this share of the burner's attack
+Effects.POISON_RATIO = 0.15 -- each Poison tick deals this share of the poisoner's attack
+Effects.POISON_TICKS = 3 -- how many of the victim's turns a Poison lasts
+Effects.POISON_WEAKEN = 0.1 -- a Poisoned unit deals this much less damage (does not stack)
+Effects.REGEN_RATIO = 0.05 -- each Regen tick heals this share of max health
+Effects.REGEN_TICKS = 2 -- how many of the owner's turns a Regen lasts
 Effects.MARK_BONUS = 0.25 -- Marked targets take this much extra damage from all attacks
 Effects.SHIELD_REDUCTION = 0.5 -- a Shield blocks this share of each hit until it breaks
 
@@ -17,6 +22,16 @@ Effects.Info = {
 		name = "Burn",
 		color = Color3.fromRGB(255, 140, 40),
 		text = "Deals 50% of the applying unit's attack as damage every turn it is active.",
+	},
+	Poison = {
+		name = "Poison",
+		color = Color3.fromRGB(150, 215, 60),
+		text = "Deals 15% of the applying unit's attack as damage every turn for 3 turns. A Poisoned unit deals 10% less damage.",
+	},
+	Regen = {
+		name = "Regen",
+		color = Color3.fromRGB(90, 230, 150),
+		text = "Heals 5% of max health every turn for 2 turns.",
 	},
 	Shield = {
 		name = "Shield",
