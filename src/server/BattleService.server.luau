@@ -281,13 +281,16 @@ local function runTutorial(session: Session)
 			if battle:needsChoice(false) then
 				local ready = battle:readyAbilities(unit)
 				local only: number? = nil -- the one move this lesson allows
-				if not taught.attack then
-					show("attack")
-					only, ready = 0, {}
-				elseif not taught.protect then
-					show("protect")
-					only = 1
-				elseif not taught.pick then
+				for _, move in Tutorial.MOVES do
+					local possible = move.ability == 0 or table.find(ready, move.ability) ~= nil
+					if not taught[move.step] and move.hero == unit.def.id and possible then
+						show(move.step)
+						only = move.ability
+						ready = if only > 0 then { only } else {}
+						break
+					end
+				end
+				if not only and not taught.pick then
 					show("pick")
 				end
 				session.waitingFor = unit.id
@@ -309,6 +312,7 @@ local function runTutorial(session: Session)
 				if event.type == "combo" and not taught.combo then
 					task.wait(0.5) -- let the big number be seen first
 					lesson("combo")
+					lesson("synergy")
 				end
 			end
 		end

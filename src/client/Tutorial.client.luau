@@ -27,11 +27,14 @@ local STEPS: { [string]: Step } = {
 	hello = { text = "Hey, I'm Guard! Let me show you how to fight.", tap = true, move = "Protect" },
 	turns = { text = "This bar shows whose turn is next. The fastest go first.", look = "TurnOrder", tap = true },
 	attack = { text = "It's my turn! Tap Attack to hit the enemy.", look = "AttackButton" },
-	combo = { text = "See that? Stoker Burns enemies, then hits Burning ones twice as hard. That's a combo!", tap = true },
+	flare = { text = "Meet Pyre! She's helping us for this fight. Tap Flare to Burn every enemy.", look = "Flare" },
+	combo = { text = "See that? Pyre's Burn made Stoker hit twice as hard. That's a synergy!", tap = true },
+	synergy = { text = "Every hero has a passive. Pick heroes that help each other, and your team gets much stronger.", tap = true },
+	detonate = { text = "Stoker adds Burn too, so they help each other. Tap Detonate to turn it into one big hit!", look = "Detonate" },
 	protect = { text = "I'm getting hurt. Tap my ability, Protect, to Shield whoever is weakest.", look = "Protect" },
 	finish = { text = "The Shield takes part of each hit. Next time I can choose a move, you pick!", open = true },
-	pick = { text = "Your pick! Tap Attack or Protect.", open = true },
-	summon = { text = "Nice work! Now let's find you some new heroes. Tap Summon 10.", look = "SummonTen", low = true, move = "Protect" },
+	pick = { text = "Your pick! Tap Attack or a ready ability.", open = true },
+	summon = { text = "Nice work! Pyre has to go now, but you can find heroes like her. Tap Summon 10.", look = "SummonTen", low = true, move = "Protect" },
 }
 
 local gui = make("ScreenGui", { Name = "TutorialGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 10, ClipToDeviceSafeArea = false, Enabled = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
@@ -74,6 +77,7 @@ skip.Parent = root
 
 local step: Step? = nil
 local stepName = ""
+local shownAt = 0
 local guide: any = nil
 
 -- The art faces right, but the guide has to face the middle of the screen. The real actor plays
@@ -130,6 +134,7 @@ local function show(name: string)
 	end
 	step = new
 	stepName = name
+	shownAt = os.clock()
 	line.Text = new.text
 	line.Size = UDim2.fromScale(0.92, if new.tap then 0.62 else 0.84)
 	hint.Visible = new.tap == true
@@ -191,7 +196,8 @@ RunService.PreRender:Connect(function()
 end)
 
 local function goOn()
-	if step and step.tap then
+	-- A tap right as the words change was meant for something else, so it does not skip them.
+	if step and step.tap and os.clock() - shownAt > 0.6 then
 		battleAction:FireServer("guideNext", stepName)
 	end
 end
