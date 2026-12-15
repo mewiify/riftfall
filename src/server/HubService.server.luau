@@ -3,11 +3,13 @@
 -- The client asks; the server checks everything and changes the saved data.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local PlayerData = require(script.Parent.PlayerData)
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Progression.Config)
 local Rules = require(Shared.Progression.Rules)
+local Tower = require(Shared.Progression.Tower)
 local HeroData = require(Shared.Combat.HeroData)
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
@@ -180,6 +182,13 @@ for action, key in { setTowerTeam = "towerTeam", setBossTeam = "bossTeam" } do
 		if not Rules.validTeam(team, data.heroes, slots) then
 			return false, "That team doesn't fit"
 		end
+		if key == "towerTeam" then
+			-- Some floor rules limit who may fight on the next floor.
+			local problem = Tower.saveProblem(Tower.floor(data.towerBest + 1), PlayerData.modeTeam(data, key), team)
+			if problem then
+				return false, problem
+			end
+		end
 		(data :: any)[key] = { Front = table.clone(team.Front), Back = table.clone(team.Back) }
 		return true, nil
 	end
@@ -199,6 +208,24 @@ handlers.claimOffline = function(_player, data)
 	data.xp += xp
 	data.lastOfflineClaim = os.time()
 	return true, { gold = gold, xp = xp, minutes = minutes }
+end
+
+-- Studio only: opens the Tower at any floor with every hero at one level, to test floor rules.
+-- From the client command bar: HubRequest:InvokeServer("debugTower", { floor = 60, level = 25, stars = 3 })
+if RunService:IsStudio() then
+	handlers.debugTower = function(_player, data, arg)
+		if typeof(arg) ~= "table" or typeof(arg.floor) ~= "number" or typeof(arg.level) ~= "number" then
+			return false, "Needs a floor and a level"
+		end
+		for id in HeroData do
+			data.heroes[id] = { level = math.clamp(arg.level // 1, 1, Config.MaxLevel), stars = math.clamp(arg.stars or 1, 1, Config.MaxStars), dupes = 0, goldSpent = 0, coresSpent = 0 }
+		end
+		data.tutorialDone = true
+		data.stage = math.max(data.stage, Tower.UNLOCK_STAGE + 1)
+		data.xp = math.max(data.xp, Config.PlayerXpPerLevel * (Config.SlotUnlocks[5] - 1))
+		data.towerBest = math.max(0, arg.floor // 1 - 1)
+		return true, nil
+	end
 end
 
 hubRequest.OnServerInvoke = function(player: Player, action: any, arg: any)

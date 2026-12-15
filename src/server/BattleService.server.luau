@@ -101,20 +101,29 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 	if not Rules.validTeam(team, data.heroes, slots) then
 		team = data.team
 	end
+	if floor and Tower.teamProblem(floor, team) then
+		return nil -- the Tower screen explains why
+	end
 	local heroMult = {}
 	for id, hero in data.heroes do
 		heroMult[id] = Rules.multiplier(hero)
+	end
+	local ruleIds, ruleNames = {}, {}
+	for _, rule in if floor then floor.rules else {} do
+		table.insert(ruleIds, rule.id)
+		table.insert(ruleNames, rule.name)
 	end
 	local battle = BattleEngine.new(team, stage.enemies, {
 		heroMult = heroMult,
 		enemyScale = stage.scale,
 		enemyHpScale = stage.hpScale,
-		rule = if floor and floor.rule then floor.rule.id else nil,
+		rules = ruleIds,
 	})
 
 	session.running = true
 	session.quit = false
-	local info = if floor and floor.rule then floor.rule.text else ""
+	-- There is room for one rule in full. Two rules show their names.
+	local info = if floor and #floor.rules == 1 then floor.rules[1].text else table.concat(ruleNames, " + ")
 	if boss then
 		info = string.format("Shards %d/%d", data.shards, BossChallenge.SHARDS_NEEDED)
 		if session.replayWins > 0 then
@@ -208,7 +217,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				rewards = rewards,
 				firstClear = firstClear,
 				turns = battle.round,
-				hitLimit = result == "lose" and battle.round > BattleEngine.Tuning.SAFETY_ROUND_LIMIT,
+				hitLimit = result == "lose" and battle.round > battle.roundLimit,
 			})
 			break
 		end

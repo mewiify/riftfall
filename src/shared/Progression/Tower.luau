@@ -3,11 +3,17 @@
 -- Heroes start every floor at full health and can be used on every floor. Each floor pays once.
 -- All numbers are placeholders to tune in playtests.
 
+local HeroData = require(script.Parent.Parent.Combat.HeroData)
+
 local Tower = {}
 
 Tower.UNLOCK_STAGE = 5 -- campaign stage to clear first
 Tower.RULE_EVERY = 5 -- these floors add a rule
 Tower.BOSS_EVERY = 10 -- these floors also have a boss
+Tower.TWO_RULES_FROM = 60 -- boss floors from here on have two rules
+Tower.SEALED_SLOTS = 4 -- heroes allowed on a "Sealed slot" floor
+Tower.SEALED_FROM = 50 -- "Sealed slot" never shows up before this floor
+Tower.HUMBLE_RARITIES = { Common = true, Rare = true } :: { [string]: boolean }
 
 export type Layout = { Front: { string }, Back: { string } }
 export type Rewards = { gold: number, gems: number, xp: number, cores: number }
@@ -17,19 +23,107 @@ export type Floor = {
 	enemies: Layout,
 	scale: number,
 	hpScale: number,
-	rule: Rule?,
+	rules: { Rule }, -- none, one, or two on late boss floors
 	boss: boolean,
 	rewards: Rewards,
 }
 
--- The battle engine applies these by id (BattleEngine.applyRule).
+-- The battle engine applies these by id (BattleEngine.applyRules), except Humble and Sealed, which
+-- limit the team instead (Tower.teamProblem). Rule floors go through this list in order, then start
+-- over: floor 5 is the first one, floor 30 is Thorns and floor 90 is Sealed slot.
 Tower.RULES = {
 	{ id = "Shielded", name = "Shielded", text = "Enemies start with a 25% Shield." },
 	{ id = "Chilled", name = "Cold start", text = "Your heroes start with Chill." },
 	{ id = "HalfHealing", name = "Weak healing", text = "All healing is halved." },
 	{ id = "Rallied", name = "Fired up", text = "Enemies start with Rally." },
 	{ id = "Swift", name = "Swift", text = "Enemies are 20% faster." },
+	{ id = "Thorns", name = "Thorns", text = "Enemies deal 20% of hit damage back to the attacker." },
+	{ id = "Enrage", name = "Enrage", text = "Enemies below half health deal 50% more damage." },
+	{ id = "RiftSurge", name = "Rift Surge", text = "Every effect lasts 1 turn longer, for both sides." },
+	{ id = "LastStand", name = "Last Stand", text = "The last enemy standing has double attack." },
+	{ id = "Regrowth", name = "Regrowth", text = "Enemies start with Regen." },
+	{ id = "GuardedBack", name = "Guarded back row", text = "The enemy back row starts with a 50% Shield." },
+	{ id = "Flipped", name = "Flipped", text = "Enemies attack your back row first." },
+	{ id = "Cooldowns", name = "Locked abilities", text = "Your heroes' abilities start on cooldown." },
+	{ id = "Exposed", name = "Exposed", text = "Your back row starts Marked." },
+	{ id = "Humble", name = "Humble floor", text = "Only Common and Rare heroes can fight." },
+	{ id = "ShortFuse", name = "Short fuse", text = "Win within 20 rounds or you lose." },
+	{ id = "Proof", name = "Proof", text = "Enemies ignore one effect." }, -- shown as one of PROOFS
+	{ id = "Sealed", name = "Sealed slot", text = "Only 4 heroes can fight." },
 } :: { Rule }
+
+-- "Proof" takes the next one of these each time it shows up.
+local PROOFS = {
+	{ id = "BurnProof", name = "Burn-proof", text = "Enemies cannot be given Burn." },
+	{ id = "PoisonProof", name = "Poison-proof", text = "Enemies cannot be given Poison." },
+	{ id = "ChillProof", name = "Chill-proof", text = "Enemies cannot be given Chill." },
+} :: { Rule }
+
+-- Rules that never share a floor: they cancel out, do the same job, or pile up too hard.
+local CONFLICTS = {
+	{ "Humble", "Sealed" },
+	{ "HalfHealing", "Regrowth" },
+	{ "Shielded", "GuardedBack" },
+	{ "Enrage", "LastStand" },
+	{ "Flipped", "Exposed" },
+}
+
+local function conflict(a: string, b: string): boolean
+	for _, pair in CONFLICTS do
+		if (pair[1] == a and pair[2] == b) or (pair[1] == b and pair[2] == a) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Which entries of Tower.RULES the k-th rule floor uses.
+local function rulePicks(k: number): (number, number?)
+	local count = #Tower.RULES
+	local n = k * Tower.RULE_EVERY
+	local first = (k - 1) % count + 1
+	if n < Tower.TWO_RULES_FROM or n % Tower.BOSS_EVERY ~= 0 then
+		return first, nil
+	end
+	-- The second rule walks through the same list, one step per boss floor. It skips rules players
+	-- have not met yet, and the rules of the rule floors right before and after this one.
+	local start = (n - Tower.TWO_RULES_FROM) // Tower.BOSS_EVERY
+	for step = 0, count - 1 do
+		local second = (start + step) % count + 1
+		local near = second == first or second == (k - 2) % count + 1 or second == k % count + 1
+		local id = Tower.RULES[second].id
+		local tooEarly = second > k or (id == "Sealed" and n < Tower.SEALED_FROM)
+		if not near and not tooEarly and not conflict(Tower.RULES[first].id, id) then
+			return first, second
+		end
+	end
+	return first, nil
+end
+
+local function rulesFor(n: number): { Rule }
+	if n % Tower.RULE_EVERY ~= 0 then
+		return {}
+	end
+	local k = n // Tower.RULE_EVERY
+	local first, second = rulePicks(k)
+	local rules = { Tower.RULES[first] }
+	if second then
+		table.insert(rules, Tower.RULES[second])
+	end
+	for i, rule in rules do
+		if rule.id == "Proof" then
+			local seen = 0
+			for earlier = 1, k - 1 do
+				local a, b = rulePicks(earlier)
+				if Tower.RULES[a].id == "Proof" or (b and Tower.RULES[b].id == "Proof") then
+					seen += 1
+				end
+			end
+			rules[i] = PROOFS[seen % #PROOFS + 1]
+		end
+	end
+	return rules
+end
 
 local GROUPS: { Layout } = {
 	{ Front = { "Grunt", "Grunt" }, Back = { "Slinger" } },
@@ -78,7 +172,8 @@ end
 
 function Tower.floor(n: number): Floor
 	local boss = n % Tower.BOSS_EVERY == 0
-	local hasRule = n % Tower.RULE_EVERY == 0
+	local rules = rulesFor(n)
+	local hasRule = #rules > 0
 	local scale = FIRST_SCALE + SCALE_PER_FLOOR * (n - 1)
 	if boss then
 		scale *= BOSS_SCALE
@@ -88,7 +183,7 @@ function Tower.floor(n: number): Floor
 		enemies = groupFor(n),
 		scale = scale,
 		hpScale = scale,
-		rule = if hasRule then Tower.RULES[(n // Tower.RULE_EVERY - 1) % #Tower.RULES + 1] else nil,
+		rules = rules,
 		boss = boss,
 		rewards = {
 			gold = 150 + 20 * n,
@@ -97,6 +192,54 @@ function Tower.floor(n: number): Floor
 			cores = if boss then 3 elseif hasRule then 1 else 0,
 		},
 	}
+end
+
+local function hasRuleId(floor: Floor, id: string): boolean
+	for _, rule in floor.rules do
+		if rule.id == id then
+			return true
+		end
+	end
+	return false
+end
+
+local function heroAllowed(floor: Floor, heroId: string): boolean
+	return not hasRuleId(floor, "Humble") or Tower.HUMBLE_RARITIES[HeroData[heroId].rarity] == true
+end
+
+local HUMBLE_TEXT = "Only Common and Rare heroes can fight on this floor."
+local SEALED_TEXT = string.format("Only %d heroes can fight on this floor.", Tower.SEALED_SLOTS)
+
+-- Why this team cannot start the floor, or nil if it can.
+function Tower.teamProblem(floor: Floor, team: Layout): string?
+	for _, row in { team.Front, team.Back } do
+		for _, id in row do
+			if not heroAllowed(floor, id) then
+				return HUMBLE_TEXT
+			end
+		end
+	end
+	if hasRuleId(floor, "Sealed") and #team.Front + #team.Back > Tower.SEALED_SLOTS then
+		return SEALED_TEXT
+	end
+	return nil
+end
+
+-- Why this change to the saved team is refused, or nil. Only adding a hero can be refused, so a team
+-- that breaks the rule can still be fixed one hero at a time.
+function Tower.saveProblem(floor: Floor, before: Layout, after: Layout): string?
+	for _, row in { after.Front, after.Back } do
+		for _, id in row do
+			if not table.find(before.Front, id) and not table.find(before.Back, id) then
+				if not heroAllowed(floor, id) then
+					return HUMBLE_TEXT
+				elseif hasRuleId(floor, "Sealed") and #after.Front + #after.Back > Tower.SEALED_SLOTS then
+					return SEALED_TEXT
+				end
+			end
+		end
+	end
+	return nil
 end
 
 -- stage = the highest open campaign stage

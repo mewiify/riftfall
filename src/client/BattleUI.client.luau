@@ -806,6 +806,8 @@ local function describe(e: { [string]: any }): string?
 		return string.format("%s's Shield broke.", nameOf(e.target))
 	elseif e.type == "passive" then
 		return e.text
+	elseif e.type == "rule" then -- a Tower floor rule did something
+		return string.format("%s: %s", nameOf(e.target), e.text)
 	elseif e.type == "skipped" then
 		return string.format("%s is frozen and skips a turn.", nameOf(e.target))
 	elseif e.type == "rescue" then
@@ -875,6 +877,8 @@ local function playEvents(events: { any })
 			floatText(e.target, "Skips turn", Effects.Info.Chill.color)
 		elseif e.type == "rallyGain" then
 			floatText(e.target, "Rally!", Effects.Info.Rally.color)
+		elseif e.type == "rule" then
+			floatText(e.target, e.text, COLORS.ready)
 		elseif e.type == "cleanse" then
 			floatText(e.target, "Cleansed!", COLORS.heal)
 		elseif e.type == "rescue" then

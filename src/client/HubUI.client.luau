@@ -539,7 +539,10 @@ corner(0.3).Parent = ruleLabel
 ruleLabel.Parent = towerPanel
 Keywords.attach(ruleLabel)
 local floorEnemyRow = cardRow(0.17, towerPanel)
-local towerTeamTitle = heading(towerPanel, "Your team", UDim2.fromScale(0.33, 0.4), UDim2.fromScale(0.4, 0.07), Color3.fromRGB(150, 232, 120))
+local towerTeamTitle = heading(towerPanel, "Your team", UDim2.fromScale(0.33, 0.4), UDim2.fromScale(0.22, 0.07), Color3.fromRGB(150, 232, 120))
+-- Says why the team cannot fight on this floor.
+local teamProblemLabel = label({ Position = UDim2.fromScale(0.56, 0.41), Size = UDim2.fromScale(0.42, 0.055), Text = "", TextColor3 = Color3.fromRGB(255, 132, 132), TextXAlignment = Enum.TextXAlignment.Right, MaxText = 17, ZIndex = 7 })
+teamProblemLabel.Parent = towerPanel
 local towerTeamRow = cardRow(0.47, towerPanel)
 local floorRewardRow = rewardRow:Clone()
 floorRewardRow.Parent = towerPanel
@@ -561,10 +564,10 @@ local function drawTower()
 		local cleared = n < nextFloor
 		local b = button({
 			Size = UDim2.new(1, -14, 0, 42),
-			Text = f.name .. (if cleared then "  ✓" elseif f.boss then "  Boss" elseif f.rule then "  " .. f.rule.name else ""),
+			Text = f.name .. (if cleared then "  ✓" elseif f.boss then "  Boss" elseif f.rules[1] then "  " .. f.rules[1].name else ""),
 			Icon = if n > nextFloor then "Lock" else nil,
 			IconSide = "Left",
-			BackgroundColor3 = if n == selectedFloor then COLORS.yellow elseif cleared then COLORS.green elseif n == nextFloor then COLORS.blue elseif f.boss then COLORS.red:Lerp(COLORS.cooling, 0.55) elseif f.rule then COLORS.purple:Lerp(COLORS.cooling, 0.55) else COLORS.cooling,
+			BackgroundColor3 = if n == selectedFloor then COLORS.yellow elseif cleared then COLORS.green elseif n == nextFloor then COLORS.blue elseif f.boss then COLORS.red:Lerp(COLORS.cooling, 0.55) elseif f.rules[1] then COLORS.purple:Lerp(COLORS.cooling, 0.55) else COLORS.cooling,
 			TextColor3 = if n <= nextFloor or n == selectedFloor then COLORS.text else COLORS.muted,
 			LayoutOrder = n,
 			ZIndex = 7,
@@ -580,10 +583,17 @@ local function drawTower()
 	local f = Tower.floor(selectedFloor)
 	floorTitle.Text = f.name
 	towerResultLabel.Text = towerResult
-	ruleLabel.Visible = f.rule ~= nil
-	if f.rule then
-		ruleLabel.Text = string.format("<b>%s:</b> %s", f.rule.name, Keywords.mark(f.rule.text))
+	local ruleLines = {}
+	for _, rule in f.rules do
+		table.insert(ruleLines, string.format("<b>%s:</b> %s", rule.name, Keywords.mark(rule.text)))
 	end
+	ruleLabel.Visible = #ruleLines > 0
+	ruleLabel.Text = table.concat(ruleLines, "\n")
+	-- Two rules need two lines, so the enemy cards make room.
+	local extra = if #ruleLines > 1 then 0.05 else 0
+	ruleLabel.Size = UDim2.fromScale(0.51, 0.055 + extra)
+	floorEnemyRow.Position = UDim2.fromScale(0.33, 0.17 + extra)
+	floorEnemyRow.Size = UDim2.fromScale(0.65, 0.235 - extra)
 	drawEnemies(floorEnemyRow, f)
 	drawTeam(towerTeamRow, towerTeamTitle, "towerTeam")
 	clear(floorRewardRow)
@@ -598,8 +608,10 @@ local function drawTower()
 			rewardChip(3, "Cores", tostring(f.rewards.cores), floorRewardRow)
 		end
 	end
-	local ready = inBattle or selectedFloor == nextFloor
-	climbButton.Text = if inBattle then "Back to battle" elseif ready then "Climb!" else "Go to floor " .. nextFloor
+	local problem = if selectedFloor == nextFloor then Tower.teamProblem(f, view.towerTeam) else nil
+	teamProblemLabel.Text = problem or ""
+	local ready = inBattle or (selectedFloor == nextFloor and not problem)
+	climbButton.Text = if inBattle then "Back to battle" elseif problem then "Change your team" elseif ready then "Climb!" else "Go to floor " .. nextFloor
 	climbButton.BackgroundColor3 = if ready then COLORS.yellow else COLORS.panelLight
 end
 
@@ -1213,6 +1225,9 @@ climbButton.Activated:Connect(function()
 	elseif selectedFloor ~= view.towerBest + 1 then
 		selectedFloor = view.towerBest + 1
 		drawTower()
+	elseif Tower.teamProblem(Tower.floor(selectedFloor), view.towerTeam) then
+		editing = "towerTeam"
+		open("units")
 	else
 		towerResult = ""
 		battleAction:FireServer("startTower")

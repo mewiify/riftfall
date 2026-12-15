@@ -41,6 +41,7 @@ export type Unit = {
 	rally: number, -- own turns left of dealing more damage
 	extraRound: number, -- last round this unit earned an extra turn
 	undoUsed: boolean, -- Timekeeper's once-per-battle rescue
+	enraged: boolean, -- below half health on an Enrage floor (only used to announce it)
 	marked: boolean,
 	taunt: number, -- own turns left of drawing enemy attacks
 	cooldowns: { number },
@@ -66,6 +67,11 @@ local Tuning = {
 	RULE_SHIELD_RATIO = 0.25, -- Tower floor rules
 	RULE_SWIFT = 0.2,
 	RULE_HEALING = 0.5,
+	RULE_THORNS = 0.2, -- share of each hit that goes back to the attacker
+	RULE_ENRAGE = 0.5, -- extra damage below half health
+	RULE_LAST_STAND = 2, -- attack multiplier of the last enemy
+	RULE_BACK_SHIELD_RATIO = 0.5,
+	RULE_ROUND_LIMIT = 20, -- Short fuse
 	SMASH_MULT = 4,
 }
 BattleEngine.Tuning = Tuning
@@ -82,6 +88,10 @@ export type Battle = typeof(setmetatable(
 		started: boolean,
 		lastAbility: { [string]: HeroData.Ability }, -- per side, for Encore
 		healScale: number,
+		rules: { [string]: boolean }, -- Tower floor rules by id
+		extraTurns: number, -- added to every effect that lasts a number of turns (Rift Surge)
+		roundLimit: number,
+		lastStandDone: boolean,
 	},
 	BattleEngine
 ))
@@ -123,6 +133,7 @@ local function makeUnit(def: UnitDef, side: string, row: string, slot: number, i
 		rally = 0,
 		extraRound = 0,
 		undoUsed = false,
+		enraged = false,
 		marked = false,
 		taunt = 0,
 		cooldowns = cooldowns,
@@ -135,8 +146,8 @@ end
 -- opts.heroMult[heroId] scales a hero's health and attack (levels and stars);
 -- opts.enemyScale scales every enemy (campaign difficulty);
 -- opts.enemyHpScale replaces it for enemy health only;
--- opts.rule is the id of a Tower floor rule (Progression/Tower).
-export type Options = { heroMult: { [string]: number }?, enemyScale: number?, enemyHpScale: number?, rule: string? }
+-- opts.rules holds the ids of the Tower floor rules (Progression/Tower).
+export type Options = { heroMult: { [string]: number }?, enemyScale: number?, enemyHpScale: number?, rules: { string }? }
 
 function BattleEngine.new(
 	team: { Front: { string }, Back: { string } },
@@ -154,6 +165,10 @@ function BattleEngine.new(
 		started = false,
 		lastAbility = {},
 		healScale = 1,
+		rules = {},
+		extraTurns = 0,
+		roundLimit = Tuning.SAFETY_ROUND_LIMIT,
+		lastStandDone = false,
 	}, BattleEngine)
 
 	local function add(layout, side, defs, multFor)
@@ -185,8 +200,8 @@ function BattleEngine.new(
 	add(enemies, "E", EnemyData, function()
 		return enemyScale, enemyHpScale
 	end)
-	if opts and opts.rule then
-		self:applyRule(opts.rule)
+	if opts and opts.rules then
+		self:applyRules(opts.rules)
 	end
 	return self
 end
@@ -207,22 +222,51 @@ function BattleEngine.addHero(self: Battle, heroId: string, row: string)
 	self.byId[unit.id] = unit
 end
 
--- Tower floor rules change how a fight starts.
-function BattleEngine.applyRule(self: Battle, rule: string)
-	if rule == "HalfHealing" then
+-- Tower floor rules. Most change how a fight starts; the others are checked by name during it:
+-- Thorns and Enrage (hit), Last Stand (checkRules), Flipped (pickTarget) and the Proofs (immune).
+function BattleEngine.applyRules(self: Battle, rules: { string })
+	for _, rule in rules do
+		self.rules[rule] = true
+	end
+	-- First, because the starting effects below also last longer.
+	if self.rules.RiftSurge then
+		self.extraTurns = 1
+	end
+	if self.rules.HalfHealing then
 		self.healScale = Tuning.RULE_HEALING
+	end
+	if self.rules.ShortFuse then
+		self.roundLimit = Tuning.RULE_ROUND_LIMIT
 	end
 	for _, u in self.units do
 		if u.side == "P" then
-			if rule == "Chilled" then
-				u.chill = Effects.CHILL_TICKS
+			if self.rules.Chilled then
+				u.chill = Effects.CHILL_TICKS + self.extraTurns
 			end
-		elseif rule == "Shielded" then
-			u.shield = math.floor(u.maxHp * Tuning.RULE_SHIELD_RATIO)
-		elseif rule == "Rallied" then
-			u.rally = Effects.RALLY_TICKS
-		elseif rule == "Swift" then
-			u.spd *= 1 + Tuning.RULE_SWIFT
+			if self.rules.Cooldowns then
+				for i, ability in u.def.abilities do
+					u.cooldowns[i] = ability.cooldown
+				end
+			end
+			if self.rules.Exposed and u.row == "Back" then
+				u.marked = true
+			end
+		else
+			if self.rules.Shielded then
+				u.shield = math.floor(u.maxHp * Tuning.RULE_SHIELD_RATIO)
+			end
+			if self.rules.GuardedBack and u.row == "Back" then
+				u.shield = math.floor(u.maxHp * Tuning.RULE_BACK_SHIELD_RATIO)
+			end
+			if self.rules.Rallied then
+				u.rally = Effects.RALLY_TICKS + self.extraTurns
+			end
+			if self.rules.Regrowth then
+				u.regen = { ratio = Effects.REGEN_RATIO, ticks = Effects.REGEN_TICKS + self.extraTurns, source = u.id }
+			end
+			if self.rules.Swift then
+				u.spd *= 1 + Tuning.RULE_SWIFT
+			end
 		end
 	end
 end
@@ -309,7 +353,41 @@ local function mostEffects(list: { Unit }): Unit?
 	return best
 end
 
+local function belowHalf(u: Unit): boolean
+	return u.hp < u.maxHp * 0.5
+end
+
+-- Floor rules that react to what just happened: Last Stand, and the notice for Enrage.
+function BattleEngine.checkRules(self: Battle, events: { Event })
+	if self.rules.Enrage then
+		for _, u in self:aliveOn("E") do
+			if belowHalf(u) and not u.enraged then
+				table.insert(events, { type = "rule", target = u.id, text = "Enraged!" })
+			end
+			u.enraged = belowHalf(u)
+		end
+	end
+	if self.rules.LastStand and not self.lastStandDone then
+		local enemies = self:aliveOn("E")
+		if #enemies == 1 then
+			self.lastStandDone = true
+			enemies[1].atk *= Tuning.RULE_LAST_STAND
+			table.insert(events, { type = "rule", target = enemies[1].id, text = "Last Stand!" })
+		end
+	end
+end
+
+-- True when a floor rule keeps this effect off the target (Burn-proof and so on).
+function BattleEngine.immune(self: Battle, target: Unit, effect: string, events: { Event }): boolean
+	if target.side ~= "E" or not self.rules[effect .. "Proof"] then
+		return false
+	end
+	table.insert(events, { type = "rule", target = target.id, text = effect .. "-proof!" })
+	return true
+end
+
 -- Front row first (D-012), then lowest slot, so targeting is easy to read.
+-- On a Flipped floor, enemies aim at the back row first instead.
 function BattleEngine.pickTarget(self: Battle, side: string, attacker: Unit?): Unit?
 	-- A Taunting unit draws single-target attacks.
 	for _, u in self:aliveOn(side) do
@@ -328,13 +406,14 @@ function BattleEngine.pickTarget(self: Battle, side: string, attacker: Unit?): U
 			end
 		end
 	end
+	local firstRow = if self.rules.Flipped and side == "P" then "Back" else "Front"
 	local best: Unit? = nil
 	for _, u in self:aliveOn(side) do
 		if not best then
 			best = u
 		else
 			local b = best :: Unit
-			if (u.row == "Front" and b.row ~= "Front") or (u.row == b.row and u.slot < b.slot) then
+			if (u.row == firstRow and b.row ~= firstRow) or (u.row == b.row and u.slot < b.slot) then
 				best = u
 			end
 		end
@@ -432,6 +511,9 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 		amount -= absorbed
 		broke = target.shield <= 0
 	end
+	if kind == "thorns" then
+		amount = math.min(amount, target.hp - 1) -- Thorns never defeats anyone
+	end
 	target.hp = math.max(0, target.hp - amount)
 	table.insert(events, {
 		type = "damage",
@@ -461,7 +543,7 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 				if foe.def.passive.id == "SpreadPoison" then
 					for _, victim in self:aliveOn(target.side) do
 						for _, p in target.poisons do
-							table.insert(victim.poisons, { dmg = p.dmg, ticks = Effects.POISON_TICKS, source = p.source })
+							table.insert(victim.poisons, { dmg = p.dmg, ticks = Effects.POISON_TICKS + self.extraTurns, source = p.source })
 						end
 						table.insert(events, { type = "poisonApplied", target = victim.id, source = foe.id })
 					end
@@ -484,12 +566,12 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 end
 
 function BattleEngine.addBurn(self: Battle, target: Unit, source: Unit, events: { Event }, ticks: number?)
-	if not target.alive then
+	if not target.alive or self:immune(target, "Burn", events) then
 		return
 	end
 	table.insert(target.burns, {
 		dmg = math.max(1, math.floor(source.atk * Effects.BURN_RATIO)),
-		ticks = ticks or Effects.BURN_TICKS,
+		ticks = (ticks or Effects.BURN_TICKS) + self.extraTurns,
 		source = source.id,
 	})
 	table.insert(events, { type = "burnApplied", target = target.id, source = source.id })
@@ -497,12 +579,12 @@ end
 
 -- Each hit adds its own Poison damage. The weakening does not stack (see hit).
 function BattleEngine.addPoison(self: Battle, target: Unit, source: Unit, events: { Event })
-	if not target.alive then
+	if not target.alive or self:immune(target, "Poison", events) then
 		return
 	end
 	table.insert(target.poisons, {
 		dmg = math.max(1, math.floor(source.atk * Effects.POISON_RATIO)),
-		ticks = Effects.POISON_TICKS,
+		ticks = Effects.POISON_TICKS + self.extraTurns,
 		source = source.id,
 	})
 	table.insert(events, { type = "poisonApplied", target = target.id, source = source.id })
@@ -513,7 +595,7 @@ function BattleEngine.addRegen(self: Battle, target: Unit, sourceId: string, eve
 	if not target.alive then
 		return
 	end
-	target.regen = { ratio = Effects.REGEN_RATIO, ticks = ticks or Effects.REGEN_TICKS, source = sourceId }
+	target.regen = { ratio = Effects.REGEN_RATIO, ticks = (ticks or Effects.REGEN_TICKS) + self.extraTurns, source = sourceId }
 	table.insert(events, { type = "regenGain", target = target.id, source = sourceId })
 end
 
@@ -527,10 +609,10 @@ end
 
 -- A slowed unit moves back in the current round right away if it has not acted yet.
 function BattleEngine.addChill(self: Battle, target: Unit, source: Unit, events: { Event })
-	if not target.alive then
+	if not target.alive or self:immune(target, "Chill", events) then
 		return
 	end
-	target.chill = Effects.CHILL_TICKS
+	target.chill = Effects.CHILL_TICKS + self.extraTurns
 	local at = table.find(self.queue, target.id)
 	if at then
 		table.remove(self.queue, at)
@@ -546,11 +628,11 @@ function BattleEngine.addChill(self: Battle, target: Unit, source: Unit, events:
 	table.insert(events, { type = "chillApplied", target = target.id, source = source.id })
 end
 
-function BattleEngine.addRally(_self: Battle, target: Unit, sourceId: string, events: { Event }, ticks: number?)
+function BattleEngine.addRally(self: Battle, target: Unit, sourceId: string, events: { Event }, ticks: number?)
 	if not target.alive then
 		return
 	end
-	target.rally = math.max(target.rally, ticks or Effects.RALLY_TICKS)
+	target.rally = math.max(target.rally, (ticks or Effects.RALLY_TICKS) + self.extraTurns)
 	table.insert(events, { type = "rallyGain", target = target.id, source = sourceId })
 end
 
@@ -617,6 +699,9 @@ function BattleEngine.hit(
 	if attacker.rally > 0 then
 		dmg *= 1 + Effects.RALLY_BONUS
 	end
+	if self.rules.Enrage and attacker.side == "E" and belowHalf(attacker) then
+		dmg *= 1 + Tuning.RULE_ENRAGE
+	end
 	local own = attacker.def.passive
 	local value = own.value or 0
 	if own.id == "MarkAndHunt" and target.marked then
@@ -641,7 +726,15 @@ function BattleEngine.hit(
 		dmg *= 1 + Effects.MARK_BONUS
 		table.insert(events, { type = "combo", source = attacker.id, target = target.id, text = "Marked: extra damage" })
 	end
+	local hpBefore = target.hp
 	self:applyDamage(target, math.floor(dmg), attacker.id, if isAbility then "ability" else "attack", events)
+	if self.rules.Thorns and target.side == "E" and attacker.side == "P" then
+		-- Only the health the enemy lost counts, and it is plain damage: no effects, no Thorns back.
+		local back = math.floor((hpBefore - target.hp) * Tuning.RULE_THORNS)
+		if back > 0 then
+			self:applyDamage(attacker, back, target.id, "thorns", events)
+		end
+	end
 
 	if isAbility and wasMarked and target.alive then
 		target.marked = false
@@ -775,7 +868,7 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 			self:addShield(target, math.floor(target.maxHp * Tuning.PROTECT_SHIELD_RATIO), unit.id, events)
 		end
 	elseif id == "Taunt" then
-		unit.taunt = Tuning.TAUNT_TURNS
+		unit.taunt = Tuning.TAUNT_TURNS + self.extraTurns
 		table.insert(events, { type = "taunt", target = unit.id, source = unit.id })
 	elseif id == "Bulwark" then
 		self:addShield(unit, math.floor(unit.maxHp * Tuning.BULWARK_SHIELD_RATIO), unit.id, events)
@@ -847,7 +940,7 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 			self:hit(unit, foe, if badEffects(foe) > 0 then power * 2 else power, true, events)
 		end
 	elseif id == "EnGarde" then
-		unit.taunt = Tuning.TAUNT_TURNS
+		unit.taunt = Tuning.TAUNT_TURNS + self.extraTurns
 		table.insert(events, { type = "taunt", target = unit.id, source = unit.id })
 	elseif id == "Flurry" then
 		local target = self:pickTarget(foeSide, unit)
@@ -1050,6 +1143,7 @@ function BattleEngine.startTurn(self: Battle): ({ Event }, boolean)
 			end
 		end
 	end
+	self:checkRules(events)
 	if u.taunt > 0 then
 		u.taunt -= 1
 		if u.taunt == 0 then
@@ -1119,6 +1213,7 @@ function BattleEngine.startTurn(self: Battle): ({ Event }, boolean)
 		self:addShield(u, math.floor(u.maxHp * (u.def.passive.value or 0)), u.id, events)
 		table.insert(events, { type = "passive", source = u.id, text = u.name .. " is winding up! Break its Shield before its next turn." })
 	end
+	self:checkRules(events)
 	return events, true
 end
 
@@ -1154,6 +1249,7 @@ function BattleEngine.resolveAction(self: Battle, choice: number?): { Event }
 			end
 		end
 	end
+	self:checkRules(events)
 	return events
 end
 
@@ -1167,7 +1263,7 @@ function BattleEngine.endTurn(self: Battle): string?
 		self.result = "win"
 	elseif #self:aliveOn("P") == 0 then
 		self.result = "lose"
-	elseif self.round > Tuning.SAFETY_ROUND_LIMIT then
+	elseif self.round > self.roundLimit then
 		self.result = "lose"
 	end
 	return self.result
@@ -1215,7 +1311,7 @@ function BattleEngine.snapshot(self: Battle): { [string]: any }
 		units = units,
 		turn = self.turn,
 		round = self.round,
-		roundLimit = Tuning.SAFETY_ROUND_LIMIT,
+		roundLimit = self.roundLimit,
 		current = if self.current then self.current.id else nil,
 		upcoming = self:upcoming(8),
 	}
