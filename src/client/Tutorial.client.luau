@@ -1,5 +1,5 @@
 --!strict
--- New player start: Guard stands in the bottom right and walks a new player through one short
+-- New player start: Guard leans in from the bottom right and walks a new player through one short
 -- battle, then points at their first 10-summon. The server runs the fight and says which step
 -- it is on; this script draws Guard, his speech bubble and the spotlight.
 
@@ -52,25 +52,65 @@ local glow = make("Frame", { BackgroundTransparency = 1, ZIndex = 2 }, { UIKit.c
 glow.Parent = root
 
 -- Guard and his bubble
-local standing = make("Frame", { Position = UDim2.fromScale(0.875, 0.7), Size = UDim2.fromScale(0.115, 0.285), BackgroundTransparency = 1, ZIndex = 3 })
+-- He is sized by the screen's height, and the bottom of the screen cuts him off at mid-thigh.
+local GUIDE_SIZE = 0.85
+local standing = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.85, 0.8),
+	Size = UDim2.fromScale(GUIDE_SIZE, GUIDE_SIZE),
+	SizeConstraint = Enum.SizeConstraint.RelativeYY,
+	BackgroundTransparency = 1,
+	ZIndex = 3,
+})
 standing.Parent = root
-local bubble = make("Frame", { Size = UDim2.fromScale(0.36, 0.135), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 4 }, { UIKit.corner(0.2), UIKit.outline(3) })
+local bubble = make("Frame", { Size = UDim2.fromScale(0.34, 0.13), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 4 }, { UIKit.corner(0.2), UIKit.outline(3) })
 bubble.Parent = root
 local line = UIKit.label({ Position = UDim2.fromScale(0.04, 0.08), Size = UDim2.fromScale(0.92, 0.62), Text = "", TextColor3 = COLORS.outline, Outline = false, TextWrapped = true, MaxText = 28, ZIndex = 5 })
 line.Parent = bubble
 local hint = UIKit.label({ Position = UDim2.fromScale(0.04, 0.72), Size = UDim2.fromScale(0.92, 0.22), Text = "Tap to go on", TextColor3 = COLORS.purple, Outline = false, MaxText = 18, ZIndex = 5 })
 hint.Parent = bubble
-local skip = UIKit.button({ Position = UDim2.fromScale(0.77, 0.905), Size = UDim2.fromScale(0.085, 0.07), Text = "Skip", ZIndex = 4 })
+local skip = UIKit.button({ Position = UDim2.fromScale(0.5475, 0.905), Size = UDim2.fromScale(0.085, 0.07), Text = "Skip", ZIndex = 4 })
 skip.Parent = root
 
 local step: Step? = nil
 local stepName = ""
 local guide: any = nil
 
+-- The art faces right, but the guide has to face the middle of the screen. The real actor plays
+-- just outside the screen, and `standing` shows a mirrored copy of each of its layers.
+local mirrored: { [ImageLabel]: ImageLabel } = {}
+local function mirroredActor(): any
+	local source = make("Frame", { Name = "Source", Position = UDim2.fromScale(4, 0), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+	source.Parent = standing
+	local actor = GuideArt.actor(source, 1)
+	mirrored = {}
+	for _, layer in source:GetDescendants() do
+		if layer:IsA("ImageLabel") then
+			local copy = layer:Clone()
+			copy.Parent = standing
+			mirrored[layer] = copy
+		end
+	end
+	return actor
+end
+local function mirrorLayers()
+	for layer, copy in mirrored do
+		local at, size, offset = layer.Position, layer.ImageRectSize, layer.ImageRectOffset
+		copy.Visible = layer.Visible
+		copy.Position = UDim2.fromScale(1 - at.X.Scale, at.Y.Scale)
+		copy.Size = layer.Size
+		copy.Rotation = -layer.Rotation
+		-- A negative width draws the picture back to front.
+		copy.ImageRectOffset = Vector2.new(offset.X + size.X, offset.Y)
+		copy.ImageRectSize = Vector2.new(-size.X, size.Y)
+	end
+end
+
 local function close()
 	step = nil
 	stepName = ""
 	gui.Enabled = false
+	mirrored = {}
 	standing:ClearAllChildren()
 	guide = nil
 	gameGui:SetAttribute("Tutorial", false) -- gives Auto and Speed their corner back
@@ -82,9 +122,9 @@ local function show(name: string)
 		return
 	end
 	if not guide then
-		guide = if GuideArt then GuideArt.actor(standing, 1.9) else nil
+		guide = if GuideArt then mirroredActor() else nil
 		if not guide then -- the art could not load
-			UIKit.token(HeroData.Guard).Parent = standing
+			UIKit.token(HeroData.Guard, { Size = UDim2.fromScale(0.5, 0.5) }).Parent = standing
 			guide = { play = function() end }
 		end
 	end
@@ -93,8 +133,8 @@ local function show(name: string)
 	line.Text = new.text
 	line.Size = UDim2.fromScale(0.92, if new.tap then 0.62 else 0.84)
 	hint.Visible = new.tap == true
-	-- Above the hero bar during a fight; in the empty bottom strip when a tab is open.
-	bubble.Position = if new.low then UDim2.fromScale(0.4, 0.82) else UDim2.fromScale(0.51, 0.65)
+	-- Above the hero bar during a fight; under the open tab at the end.
+	bubble.Position = if new.low then UDim2.fromScale(0.345, 0.745) else UDim2.fromScale(0.345, 0.65)
 	gui.Enabled = true
 	if new.move then
 		guide.play(new.move)
@@ -120,6 +160,7 @@ RunService.PreRender:Connect(function()
 	if not now then
 		return
 	end
+	mirrorLayers()
 	local w, h = root.AbsoluteSize.X, root.AbsoluteSize.Y
 	local x0, y0, x1, y1 = 0, 0, 0, 0
 	local target = if now.look then findLook(now.look) else nil
@@ -129,8 +170,8 @@ RunService.PreRender:Connect(function()
 		x0, y0 = at.X - pad, at.Y - pad
 		x1, y1 = at.X + target.AbsoluteSize.X + pad, at.Y + target.AbsoluteSize.Y + pad
 	elseif now.open then
-		-- The battlefield and the hero bar work; the tabs at the sides wait until the fight is over.
-		x0, y0, x1, y1 = w * 0.13, h * 0.1, w * 0.872, h
+		-- The battlefield and the fight's controls work.
+		x0, y0, x1, y1 = 0, h * 0.1, w * 0.69, h
 	end
 	x0, y0, x1, y1 = math.round(x0), math.round(y0), math.round(x1), math.round(y1)
 	local over = math.round(w * 0.2) -- reaches past the notch on phones

@@ -221,13 +221,18 @@ speedButton.Parent = root
 local endButton = button({ Position = UDim2.fromScale(0.88, 0.795), Size = UDim2.fromScale(0.105, 0.085), Text = "End Battle", Icon = "End", IconSide = "Left", Visible = false })
 endButton.Parent = root
 
--- The guided first battle (Tutorial.client.luau) puts Guard in this corner and his words over the log.
+-- In the guided first battle (Tutorial.client.luau) Guard fills the right side, so the side buttons
+-- go away and the fight's controls move left.
 gui:GetAttributeChangedSignal("Tutorial"):Connect(function()
 	local guided = gui:GetAttribute("Tutorial") == true
 	autoButton.Visible = not guided
 	speedButton.Visible = not guided
 	settingsButton.Visible = not guided
 	logLabel.Visible = not guided
+	eventsButton.Visible = not guided
+	bottomBar.Position = UDim2.fromScale(if guided then 0.02 else 0.13, 0.795)
+	bottomBar.Size = UDim2.fromScale(if guided then 0.5 else 0.62, 0.19)
+	attackButton.Position = UDim2.fromScale(if guided then 0.535 else 0.765, 0.795)
 end)
 
 -- Hero card (D-065). It takes the battlefield's place while it is open.
@@ -958,8 +963,9 @@ end)
 -- Phone layout: collapse the left column into one Menu button (D-060).
 local function applyInputLayout()
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	menuButton.Visible = touch
-	leftColumn.Visible = not touch
+	local guided = gui:GetAttribute("Tutorial") == true -- no side buttons then
+	menuButton.Visible = touch and not guided
+	leftColumn.Visible = not touch and not guided
 	if touch then
 		leftColumn.Position = UDim2.fromScale(0.01, 0.26)
 	else
@@ -970,6 +976,7 @@ menuButton.Activated:Connect(function()
 	leftColumn.Visible = not leftColumn.Visible
 end)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(applyInputLayout)
+gui:GetAttributeChangedSignal("Tutorial"):Connect(applyInputLayout)
 applyInputLayout()
 
 -- Roblox's own buttons sit in the top corners, so Settings starts after them.

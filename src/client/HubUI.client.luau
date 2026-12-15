@@ -234,6 +234,11 @@ local summonButton = button({ Position = UDim2.fromScale(0.89, 0.45), Size = UDi
 summonButton.Parent = gui
 local rewardsButton = button({ Position = UDim2.fromScale(0.89, 0.58), Size = UDim2.fromScale(0.1, 0.11), Text = "Rewards", Icon = "Rewards", BackgroundColor3 = COLORS.pink, MaxText = 20 })
 rewardsButton.Parent = gui
+battleGui:GetAttributeChangedSignal("Tutorial"):Connect(function()
+	for _, side in { campaignButton, summonButton, rewardsButton } do
+		side.Visible = battleGui:GetAttribute("Tutorial") ~= true
+	end
+end)
 
 local function openPreview(id: string)
 	if gui:FindFirstChild("PyreShowcase") then
