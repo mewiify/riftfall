@@ -7,7 +7,7 @@ local Effects = {}
 Effects.BURN_TICKS = 2 -- how many of the victim's turns a Burn lasts unless the source says otherwise
 Effects.PYRE_ATTACK_BURN_TICKS = 3 -- Pyre's normal attacks Burn for this many turns
 Effects.FLARE_BURN_TICKS = 2 -- Flare Burns for this many turns
-Effects.BURN_RATIO = 0.3 -- each Burn tick deals this share of the burner's attack
+Effects.BURN_RATIO = 0.5 -- each Burn tick deals this share of the burner's attack
 Effects.MARK_BONUS = 0.25 -- Marked targets take this much extra damage from all attacks
 Effects.SHIELD_REDUCTION = 0.5 -- a Shield blocks this share of each hit until it breaks
 
@@ -16,7 +16,7 @@ Effects.Info = {
 	Burn = {
 		name = "Burn",
 		color = Color3.fromRGB(255, 140, 40),
-		text = "Deals 30% of the applying unit's attack as damage every turn it is active.",
+		text = "Deals 50% of the applying unit's attack as damage every turn it is active.",
 	},
 	Shield = {
 		name = "Shield",
