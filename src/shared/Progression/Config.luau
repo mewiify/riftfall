@@ -15,7 +15,6 @@ Config.CurrencyNames = {
 Config.StarterHeroes = { "Herbalist", "Guard", "Stoker" }
 Config.StartingGems = 1000 -- enough for one 10-summon
 Config.StartingGold = 500
-Config.StudioTestGems = 1000000 -- Studio playtests only (see PlayerData)
 
 -- Summoning (D-031, D-032 pity per rarity). Odds must be shown before spending (Roblox paid random items rules).
 Config.SummonCost = 100 -- gems per summon
