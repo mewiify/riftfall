@@ -400,7 +400,7 @@ local function drawUnits()
 	local def = HeroData[h.id]
 	local lines = {
 		string.format(
-			'<font size="22"><b>%s</b></font>  <font color="%s">%s</font>  %s',
+			'<b>%s</b>  <font color="%s">%s</font>  %s',
 			def.name,
 			hex(RARITY_COLORS[def.rarity] or COLORS.muted),
 			def.rarity,

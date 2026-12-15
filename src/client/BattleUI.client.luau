@@ -243,7 +243,7 @@ local function showCard(defId: string, unit: { [string]: any }?)
 	table.insert(
 		lines,
 		string.format(
-			'<font size="24"><b>%s</b></font>  <font color="#%s">%s</font>',
+			'<b>%s</b>  <font color="#%s">%s</font>',
 			def.name,
 			rarityColor:ToHex(),
 			def.rarity
