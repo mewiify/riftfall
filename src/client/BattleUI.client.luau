@@ -317,7 +317,7 @@ local function showCard(defId: string, unit: { [string]: any }?)
 	table.insert(lines, "")
 	table.insert(lines, "<b>Passive:</b> " .. Keywords.mark(def.passive.text))
 	for i, ability in def.abilities do
-		local cd = if unit and unit.cooldowns[i] and unit.cooldowns[i] > 0 then string.format(" (ready in %d)", unit.cooldowns[i]) else " (ready)"
+		local cd = if unit and unit.cooldowns[i] and unit.cooldowns[i] > 0 then string.format(" (ready in %d)", unit.cooldowns[i]) elseif unit and unit.blocked and unit.blocked[i] then " (no use right now)" else " (ready)"
 		table.insert(lines, string.format("<b>%s</b> [cooldown %d]%s: %s", ability.name, ability.cooldown, if unit then cd else "", Keywords.mark(ability.text)))
 	end
 	if def.rowBuffText ~= "" then
@@ -446,6 +446,8 @@ local function buildCards(state: { [string]: any })
 		local burnBadge = badge(badges, "Burn", Effects.Info.Burn.color, 1)
 		local poisonBadge = badge(badges, "Poison", Effects.Info.Poison.color, 5)
 		local regenBadge = badge(badges, "Regen", Effects.Info.Regen.color, 6)
+		local chillBadge = badge(badges, "Chill", Effects.Info.Chill.color, 7)
+		local rallyBadge = badge(badges, "Rally", Effects.Info.Rally.color, 8)
 		local shieldBadge = badge(badges, "Shield", Effects.Info.Shield.color, 2)
 		local markBadge = badge(badges, "Mark", Effects.Info.Mark.color, 3)
 		local tauntBadge = badge(badges, "Taunt", Effects.Info.Taunt.color, 4)
@@ -463,6 +465,9 @@ local function buildCards(state: { [string]: any })
 			burnBadge = burnBadge,
 			poisonBadge = poisonBadge,
 			regenBadge = regenBadge,
+			chillBadge = chillBadge,
+			rallyBadge = rallyBadge,
+			badges = badges,
 			shieldBadge = shieldBadge,
 			markBadge = markBadge,
 			tauntBadge = tauntBadge,
@@ -584,9 +589,22 @@ local function render(state: { [string]: any })
 			card.poisonBadge.Visible = u.poisonCount > 0
 			card.poisonBadge.Text = if u.poisonCount > 1 then "Poison x" .. u.poisonCount else "Poison"
 			card.regenBadge.Visible = u.regen
+			card.chillBadge.Visible = u.chill or u.frozen
+			card.chillBadge.Text = if u.frozen then "Frozen" else "Chill"
+			card.rallyBadge.Visible = u.rally
 			card.shieldBadge.Visible = u.shield > 0
 			card.markBadge.Visible = u.marked
 			card.tauntBadge.Visible = (u.taunt or 0) > 0
+			-- Badges share the row, so many effects shrink them instead of running into the next unit.
+			local shown = {}
+			for _, b in card.badges:GetChildren() do
+				if b:IsA("TextLabel") and b.Visible then
+					table.insert(shown, b)
+				end
+			end
+			for _, b in shown do
+				b.Size = UDim2.fromScale(math.min(0.32, 1.08 / #shown - 0.02), 1)
+			end
 			local stroke = card.body:FindFirstChild("Stroke") :: UIStroke
 			stroke.Thickness = if state.current == u.id then 4 else 0
 		end
@@ -600,10 +618,16 @@ local function render(state: { [string]: any })
 				local ability = defFor(u.defId).abilities[i]
 				local icon = dot:FindFirstChild("SpellIcon") :: ImageLabel?
 				if icon then icon.Visible = cd == 0 end
+				local blocked = u.blocked ~= nil and u.blocked[i] == true
+				if icon then icon.ImageTransparency = if blocked then 0.65 else 0 end
 				if cd > 0 then
 					dot.BackgroundColor3 = COLORS.cooling
 					dot.TextColor3 = COLORS.muted
 					dot.Text = tostring(cd)
+				elseif blocked and not icon then
+					dot.BackgroundColor3 = COLORS.cooling
+					dot.TextColor3 = COLORS.muted
+					dot.Text = string.sub(ability.name, 1, 1)
 				else
 					dot.BackgroundColor3 = COLORS.ready
 					dot.TextColor3 = Color3.new(0, 0, 0)
@@ -728,6 +752,12 @@ local function describe(e: { [string]: any }): string?
 		return string.format("%s's Shield broke.", nameOf(e.target))
 	elseif e.type == "passive" then
 		return e.text
+	elseif e.type == "skipped" then
+		return string.format("%s is frozen and skips a turn.", nameOf(e.target))
+	elseif e.type == "rescue" then
+		return string.format("%s saves %s!", nameOf(e.source), nameOf(e.target))
+	elseif e.type == "extraTurn" then
+		return string.format("%s gets an extra turn!", nameOf(e.target))
 	elseif e.type == "defeat" then
 		return string.format("%s is defeated.", nameOf(e.target))
 	end
@@ -783,6 +813,20 @@ local function playEvents(events: { any })
 			floatText(e.target, "Poison!", Effects.Info.Poison.color)
 		elseif e.type == "regenGain" then
 			floatText(e.target, "Regen!", Effects.Info.Regen.color)
+		elseif e.type == "chillApplied" then
+			floatText(e.target, "Chill!", Effects.Info.Chill.color)
+		elseif e.type == "frozen" then
+			floatText(e.target, "Frozen!", Effects.Info.Chill.color)
+		elseif e.type == "skipped" then
+			floatText(e.target, "Skips turn", Effects.Info.Chill.color)
+		elseif e.type == "rallyGain" then
+			floatText(e.target, "Rally!", Effects.Info.Rally.color)
+		elseif e.type == "cleanse" then
+			floatText(e.target, "Cleansed!", COLORS.heal)
+		elseif e.type == "rescue" then
+			floatText(e.target, "Rescued!", COLORS.ready)
+		elseif e.type == "extraTurn" then
+			floatText(e.target, "Extra turn!", COLORS.ready)
 		elseif e.type == "marked" then
 			floatText(e.target, "Marked!", Effects.Info.Mark.color)
 		elseif e.type == "shieldGain" then

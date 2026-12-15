@@ -18,7 +18,7 @@ local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Keywords = {}
 
 -- Add a keyword here (and its entry in Effects.Info) to give it a hint.
-local ORDER = { "Burn", "Poison", "Regen", "Shield", "Mark", "Taunt" }
+local ORDER = { "Burn", "Poison", "Regen", "Chill", "Rally", "Shield", "Mark", "Taunt" }
 local WIDTH = 300
 local MOUSE_PAD = 3 -- extra pixels around a word that still count as hovering it
 local TOUCH_PAD = 12 -- fingers are less precise than a mouse

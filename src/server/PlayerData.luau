@@ -31,7 +31,7 @@ local TEMPLATE = {
 	team = { Front = { "Guard" }, Back = { "Herbalist", "Stoker" } },
 	stage = 1, -- highest unlocked campaign stage
 	campaignDone = false,
-	pity = { Epic = 0, Legendary = 0 },
+	pity = { Epic = 0, Legendary = 0, Mythic = 0 },
 	firstTenDone = false,
 	lastOfflineClaim = 0, -- os.time(); 0 means "set on first load"
 }

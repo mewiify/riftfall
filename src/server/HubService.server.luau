@@ -3,6 +3,7 @@
 -- The client asks; the server checks everything and changes the saved data.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local PlayerData = require(script.Parent.PlayerData)
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -19,8 +20,10 @@ local rng = Random.new()
 
 local heroesByRarity: { [string]: { string } } = {}
 for id, def in HeroData do
-	heroesByRarity[def.rarity] = heroesByRarity[def.rarity] or {}
-	table.insert(heroesByRarity[def.rarity], id)
+	if not Config.ShardHeroes[id] or RunService:IsStudio() then
+		heroesByRarity[def.rarity] = heroesByRarity[def.rarity] or {}
+		table.insert(heroesByRarity[def.rarity], id)
+	end
 end
 for _, list in heroesByRarity do
 	table.sort(list)
@@ -52,7 +55,9 @@ local function summonOne(data: PlayerData.Data, forceAtLeast: string?): (string,
 		rarity = atLeast(rarity, forceAtLeast)
 	end
 	-- Higher pity wins; pity counts summons since the last hero of that rarity or better.
-	if data.pity.Legendary + 1 >= Config.Pity.Legendary then
+	if data.pity.Mythic + 1 >= Config.Pity.Mythic then
+		rarity = atLeast(rarity, "Mythic")
+	elseif data.pity.Legendary + 1 >= Config.Pity.Legendary then
 		rarity = atLeast(rarity, "Legendary")
 	elseif data.pity.Epic + 1 >= Config.Pity.Epic then
 		rarity = atLeast(rarity, "Epic")
@@ -60,6 +65,7 @@ local function summonOne(data: PlayerData.Data, forceAtLeast: string?): (string,
 	local rank = Config.RarityRank[rarity]
 	data.pity.Epic = if rank >= Config.RarityRank.Epic then 0 else data.pity.Epic + 1
 	data.pity.Legendary = if rank >= Config.RarityRank.Legendary then 0 else data.pity.Legendary + 1
+	data.pity.Mythic = if rank >= Config.RarityRank.Mythic then 0 else data.pity.Mythic + 1
 
 	local pool = heroesByRarity[rarity]
 	local heroId = pool[rng:NextInteger(1, #pool)]

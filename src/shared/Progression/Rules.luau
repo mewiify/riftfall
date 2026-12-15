@@ -40,10 +40,43 @@ function Rules.multiplier(hero: HeroSave): number
 	return Config.statMultiplier(hero.level, hero.stars)
 end
 
+-- How strong each level 1 hero is in practice, measured by the balance test (6,000 random teams on
+-- the late campaign stages); 1 is average. Health and attack alone ranked plain Commons above
+-- heroes with strong kits. Re-measure after big changes to the heroes.
+local STRENGTH: { [string]: number } = {
+	Stoker = 1.35,
+	Tracker = 1.31,
+	Warden = 1.25,
+	Pyre = 1.22,
+	Beekeeper = 1.16,
+	Riftwalker = 1.03,
+	FrostKnight = 1.04,
+	Lamplighter = 1.02,
+	IceFisher = 1.02,
+	Sniper = 1.02,
+	Duelist = 1.01,
+	Bellringer = 1,
+	Acrobat = 1,
+	Alchemist = 0.98,
+	Timekeeper = 0.98,
+	Conductor = 0.96,
+	StormCaller = 0.96,
+	Guard = 0.95,
+	Lancer = 0.95,
+	Falconer = 0.92,
+	Brawler = 0.92,
+	Puppeteer = 0.91,
+	Mason = 0.9,
+	Drummer = 0.9,
+	Skater = 0.86,
+	Baker = 0.86,
+	Brewer = 0.86,
+	Herbalist = 0.82,
+}
+
 -- A rough single number for sorting heroes and auto-fill.
 function Rules.power(heroId: string, hero: HeroSave): number
-	local def = HeroData[heroId]
-	return math.floor((def.hp / 4 + def.atk * 2) * Rules.multiplier(hero))
+	return math.floor(500 * (STRENGTH[heroId] or 1) * Rules.multiplier(hero))
 end
 
 function Rules.teamSize(team: Layout): number

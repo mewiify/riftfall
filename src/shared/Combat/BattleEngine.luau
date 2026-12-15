@@ -35,6 +35,12 @@ export type Unit = {
 	burns: { Burn },
 	poisons: { Burn }, -- same shape as a Burn; any Poison also weakens its owner
 	regen: Regen?,
+	chill: number, -- own turns left of being slowed
+	frozen: boolean, -- skips the next turn
+	skippedLast: boolean, -- skipped the last turn, so it cannot be frozen again yet
+	rally: number, -- own turns left of dealing more damage
+	extraRound: number, -- last round this unit earned an extra turn
+	undoUsed: boolean, -- Timekeeper's once-per-battle rescue
 	marked: boolean,
 	taunt: number, -- own turns left of drawing enemy attacks
 	cooldowns: { number },
@@ -71,6 +77,7 @@ export type Battle = typeof(setmetatable(
 		current: Unit?,
 		result: string?,
 		started: boolean,
+		lastAbility: { [string]: HeroData.Ability }, -- per side, for Encore
 	},
 	BattleEngine
 ))
@@ -106,6 +113,12 @@ local function makeUnit(def: UnitDef, side: string, row: string, slot: number, i
 		burns = {},
 		poisons = {},
 		regen = nil,
+		chill = 0,
+		frozen = false,
+		skippedLast = false,
+		rally = 0,
+		extraRound = 0,
+		undoUsed = false,
 		marked = false,
 		taunt = 0,
 		cooldowns = cooldowns,
@@ -134,6 +147,7 @@ function BattleEngine.new(
 		current = nil,
 		result = nil,
 		started = false,
+		lastAbility = {},
 	}, BattleEngine)
 
 	local function add(layout, side, defs, multFor)
@@ -170,10 +184,16 @@ end
 
 -- Helpers -------------------------------------------------------------------
 
+local function speedOf(u: Unit): number
+	return if u.chill > 0 then u.spd * (1 - Effects.CHILL_SLOW) else u.spd
+end
+
 local function speedOrder(a: Unit, b: Unit): boolean
-	if a.spd ~= b.spd then
-		return a.spd > b.spd
+	local speedA, speedB = speedOf(a), speedOf(b)
+	if speedA ~= speedB then
+		return speedA > speedB
 	end
+
 	if a.side ~= b.side then
 		return a.side == "P"
 	end
@@ -205,12 +225,62 @@ local function totalBurn(u: Unit): number
 	return total
 end
 
+-- Bad effects: Burn, Poison, Mark, Chill and being frozen. Each kind counts once per unit.
+local function badEffects(u: Unit): number
+	return (if #u.burns > 0 then 1 else 0)
+		+ (if #u.poisons > 0 then 1 else 0)
+		+ (if u.marked then 1 else 0)
+		+ (if u.chill > 0 then 1 else 0)
+		+ (if u.frozen then 1 else 0)
+end
+
+local function leastHealth(list: { Unit }): Unit?
+	local best: Unit? = nil
+	for _, u in list do
+		if not best or u.hp < best.hp then
+			best = u
+		end
+	end
+	return best
+end
+
+local function highestAttack(list: { Unit }, except: Unit?): Unit?
+	local best: Unit? = nil
+	for _, u in list do
+		if u ~= except and (not best or u.atk > best.atk) then
+			best = u
+		end
+	end
+	return best
+end
+
+local function mostEffects(list: { Unit }): Unit?
+	local best: Unit? = nil
+	for _, u in list do
+		if badEffects(u) > 0 and (not best or badEffects(u) > badEffects(best)) then
+			best = u
+		end
+	end
+	return best
+end
+
 -- Front row first (D-012), then lowest slot, so targeting is easy to read.
-function BattleEngine.pickTarget(self: Battle, side: string): Unit?
+function BattleEngine.pickTarget(self: Battle, side: string, attacker: Unit?): Unit?
 	-- A Taunting unit draws single-target attacks.
 	for _, u in self:aliveOn(side) do
 		if u.taunt > 0 then
 			return u
+		end
+	end
+	-- Heroes that break the front-row rule (D-012).
+	local passive = if attacker then attacker.def.passive.id else ""
+	if passive == "HuntWeakest" then
+		return leastHealth(self:aliveOn(side))
+	elseif passive == "JumpToBack" then
+		for _, u in self:aliveOn(side) do
+			if u.row == "Back" then
+				return u
+			end
 		end
 	end
 	local best: Unit? = nil
@@ -240,8 +310,32 @@ end
 function BattleEngine.readyAbilities(self: Battle, unit: Unit): { number }
 	local ready = {}
 	for i, cd in unit.cooldowns do
-		-- Bulwark cannot be used while its user already has a Shield.
-		local blocked = unit.def.abilities[i].id == "Bulwark" and unit.shield > 0
+		-- Abilities that would do nothing right now are not offered.
+		local id = unit.def.abilities[i].id
+		local blocked = false
+		if id == "Bulwark" or id == "IceArmor" then
+			blocked = unit.shield > 0
+		elseif id == "Encore" then
+			local last = self.lastAbility[unit.side]
+			blocked = not last or ((last.id == "Bulwark" or last.id == "IceArmor") and unit.shield > 0)
+		elseif id == "Catalyst" then
+			blocked = true
+			for _, foe in self:aliveOn(other(unit.side)) do
+				blocked = blocked and #foe.poisons == 0
+			end
+		elseif id == "Tangle" then
+			local foes = self:aliveOn(other(unit.side))
+			blocked = #foes < 2 or mostEffects(foes) == nil
+		elseif id == "Rewind" then
+			blocked = true
+			for _, ally in self:aliveOn(unit.side) do
+				for _, left in ally.cooldowns do
+					blocked = blocked and (ally == unit or left <= 0)
+				end
+			end
+		elseif id == "FastForward" then
+			blocked = #self:aliveOn(unit.side) < 2
+		end
 		if cd <= 0 and not blocked then
 			table.insert(ready, i)
 		end
@@ -257,6 +351,18 @@ function BattleEngine.heal(self: Battle, target: Unit, amount: number, sourceId:
 	end
 	local before = target.hp
 	target.hp = math.min(target.maxHp, target.hp + amount)
+	local extra = before + amount - target.maxHp
+	if extra > 0 then
+		for _, ally in self:aliveOn(target.side) do
+			if ally.def.passive.id == "OverhealToShield" then
+				local cap = math.floor(target.maxHp * (ally.def.passive.value or 0))
+				if target.shield < cap then
+					self:addShield(target, math.min(cap, target.shield + extra), ally.id, events)
+				end
+				break
+			end
+		end
+	end
 	table.insert(events, { type = "heal", target = target.id, source = sourceId, amount = target.hp - before })
 end
 
@@ -286,7 +392,33 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 		table.insert(events, { type = "shieldBreak", target = target.id })
 	end
 	if target.hp <= 0 then
+		-- Timekeeper rescues one other ally per battle.
+		for _, ally in self:aliveOn(target.side) do
+			if ally ~= target and ally.def.passive.id == "UndoDefeat" and not ally.undoUsed then
+				ally.undoUsed = true
+				target.hp = math.max(1, math.floor(target.maxHp * (ally.def.passive.value or 0)))
+				self:cleanse(target)
+				table.insert(events, { type = "rescue", target = target.id, source = ally.id })
+				return
+			end
+		end
 		target.alive = false
+		if #target.poisons > 0 then
+			for _, foe in self:aliveOn(other(target.side)) do
+				if foe.def.passive.id == "SpreadPoison" then
+					for _, victim in self:aliveOn(target.side) do
+						for _, p in target.poisons do
+							table.insert(victim.poisons, { dmg = p.dmg, ticks = Effects.POISON_TICKS, source = p.source })
+						end
+						table.insert(events, { type = "poisonApplied", target = victim.id, source = foe.id })
+					end
+					break
+				end
+			end
+		end
+		target.chill = 0
+		target.frozen = false
+		target.rally = 0
 		target.burns = {}
 		target.poisons = {}
 		target.regen = nil
@@ -324,12 +456,79 @@ function BattleEngine.addPoison(self: Battle, target: Unit, source: Unit, events
 end
 
 -- Regen does not stack: a new one replaces the old one.
-function BattleEngine.addRegen(self: Battle, target: Unit, sourceId: string, events: { Event })
+function BattleEngine.addRegen(self: Battle, target: Unit, sourceId: string, events: { Event }, ticks: number?)
 	if not target.alive then
 		return
 	end
-	target.regen = { ratio = Effects.REGEN_RATIO, ticks = Effects.REGEN_TICKS, source = sourceId }
+	target.regen = { ratio = Effects.REGEN_RATIO, ticks = ticks or Effects.REGEN_TICKS, source = sourceId }
 	table.insert(events, { type = "regenGain", target = target.id, source = sourceId })
+end
+
+function BattleEngine.addMark(self: Battle, target: Unit, source: Unit, events: { Event })
+	if not target.alive then
+		return
+	end
+	target.marked = true
+	table.insert(events, { type = "marked", target = target.id, source = source.id })
+end
+
+-- A slowed unit moves back in the current round right away if it has not acted yet.
+function BattleEngine.addChill(self: Battle, target: Unit, source: Unit, events: { Event })
+	if not target.alive then
+		return
+	end
+	target.chill = Effects.CHILL_TICKS
+	local at = table.find(self.queue, target.id)
+	if at then
+		table.remove(self.queue, at)
+		local spot = #self.queue + 1
+		for i, id in self.queue do
+			if speedOrder(target, self.byId[id]) then
+				spot = i
+				break
+			end
+		end
+		table.insert(self.queue, spot, target.id)
+	end
+	table.insert(events, { type = "chillApplied", target = target.id, source = source.id })
+end
+
+function BattleEngine.addRally(_self: Battle, target: Unit, sourceId: string, events: { Event }, ticks: number?)
+	if not target.alive then
+		return
+	end
+	target.rally = math.max(target.rally, ticks or Effects.RALLY_TICKS)
+	table.insert(events, { type = "rallyGain", target = target.id, source = sourceId })
+end
+
+function BattleEngine.cleanse(_self: Battle, target: Unit)
+	target.burns = {}
+	target.poisons = {}
+	target.marked = false
+	target.chill = 0
+	target.frozen = false
+end
+
+-- Copies bad effects without removing them. A copied Burn or Poison keeps its damage and turns.
+function BattleEngine.copyEffects(self: Battle, from: Unit, to: Unit, source: Unit, events: { Event })
+	if #from.burns > 0 then
+		for _, b in from.burns do
+			table.insert(to.burns, table.clone(b))
+		end
+		table.insert(events, { type = "burnApplied", target = to.id, source = source.id })
+	end
+	if #from.poisons > 0 then
+		for _, p in from.poisons do
+			table.insert(to.poisons, table.clone(p))
+		end
+		table.insert(events, { type = "poisonApplied", target = to.id, source = source.id })
+	end
+	if from.marked then
+		self:addMark(to, source, events)
+	end
+	if from.chill > 0 then
+		self:addChill(to, source, events)
+	end
 end
 
 function BattleEngine.addShield(self: Battle, target: Unit, amount: number, sourceId: string, events: { Event })
@@ -341,8 +540,17 @@ function BattleEngine.addShield(self: Battle, target: Unit, amount: number, sour
 end
 
 -- One hit from attacker to target. Applies Mark bonus, passives, and Mark use-up.
-function BattleEngine.hit(self: Battle, attacker: Unit, target: Unit, base: number, isAbility: boolean, events: { Event })
-	if not target.alive then
+-- counter: this hit is a strike back, which never triggers another strike back.
+function BattleEngine.hit(
+	self: Battle,
+	attacker: Unit,
+	target: Unit,
+	base: number,
+	isAbility: boolean,
+	events: { Event },
+	counter: boolean?
+)
+	if not target.alive or not attacker.alive then
 		return
 	end
 	local dmg = base
@@ -352,6 +560,28 @@ function BattleEngine.hit(self: Battle, attacker: Unit, target: Unit, base: numb
 	if attacker.def.passive.id == "BurnAndDouble" and #target.burns > 0 then
 		dmg *= 2
 		table.insert(events, { type = "combo", source = attacker.id, target = target.id, text = "Burning: double damage" })
+	end
+	if attacker.rally > 0 then
+		dmg *= 1 + Effects.RALLY_BONUS
+	end
+	local own = attacker.def.passive
+	local value = own.value or 0
+	if own.id == "MarkAndHunt" and target.marked then
+		dmg *= 1 + value
+	elseif own.id == "StrongWhileShielded" and attacker.shield > 0 then
+		dmg *= 1 + value
+		table.insert(events, { type = "combo", source = attacker.id, target = target.id, text = "Shielded: extra damage" })
+	elseif own.id == "StrongWhileHurt" then
+		dmg *= 1 + value * (1 - attacker.hp / attacker.maxHp)
+	elseif own.id == "FrostStance" and attacker.row == "Front" and target.chill > 0 then
+		dmg *= 1 + value
+		table.insert(events, { type = "combo", source = attacker.id, target = target.id, text = "Chilled: shattered for extra damage" })
+	elseif own.id == "RiftPower" then
+		local count = 0
+		for _, foe in self:aliveOn(target.side) do
+			count += badEffects(foe)
+		end
+		dmg *= 1 + value * count
 	end
 	local wasMarked = target.marked
 	if wasMarked then
@@ -365,20 +595,85 @@ function BattleEngine.hit(self: Battle, attacker: Unit, target: Unit, base: numb
 		table.insert(events, { type = "markConsumed", target = target.id })
 	end
 
+	local passive = attacker.def.passive.id
 	if not target.alive then
+		if passive == "HuntWeakest" and wasMarked and attacker.extraRound ~= self.round then
+			attacker.extraRound = self.round
+			table.insert(self.queue, 1, attacker.id)
+			table.insert(events, { type = "extraTurn", target = attacker.id, source = attacker.id })
+		end
 		return
 	end
-	local passive = attacker.def.passive.id
+	if target.def.passive.id == "StrikeBack" and not counter and target.side ~= attacker.side then
+		self:hit(target, attacker, target.atk * (target.def.passive.value or 0), false, events, true)
+	end
 	if passive == "BurnAndDouble" then
 		-- Stoker: the double damage check above runs first, so only later hits benefit from this Burn.
 		self:addBurn(target, attacker, events)
 	elseif passive == "PoisonAndMark" then
 		self:addPoison(target, attacker, events)
-		target.marked = true
-		table.insert(events, { type = "marked", target = target.id, source = attacker.id })
+		self:addMark(target, attacker, events)
+	elseif passive == "MarkAndHunt" then
+		self:addMark(target, attacker, events)
+	elseif passive == "PoisonOnAttack" and not isAbility then
+		self:addPoison(target, attacker, events)
+	elseif passive == "ChillOnAttack" then
+		self:addChill(target, attacker, events)
 	elseif passive == "LongBurnOnAttack" and not isAbility then
 		-- Pyre: normal attacks Burn. Abilities do not, so Detonate does not re-Burn its target.
 		self:addBurn(target, attacker, events, Effects.PYRE_ATTACK_BURN_TICKS)
+	end
+end
+
+-- Passives that follow a whole basic attack rather than each single hit.
+function BattleEngine.afterAttack(self: Battle, u: Unit, target: Unit, chilledBefore: boolean, events: { Event })
+	local passive = u.def.passive
+	local value = passive.value or 0
+	local foes = self:aliveOn(other(u.side))
+	if passive.id == "RegenOnAttack" then
+		local ally = weakest(self:aliveOn(u.side))
+		if ally then
+			self:addRegen(ally, u.id, events)
+		end
+	elseif passive.id == "RallyOnAttack" then
+		local ally = highestAttack(self:aliveOn(u.side), u)
+		if ally then
+			self:addRally(ally, u.id, events)
+		end
+	elseif passive.id == "Pierce" then
+		for _, foe in foes do
+			if foe ~= target and foe.row == "Back" then
+				self:hit(u, foe, u.atk * value, false, events)
+				break
+			end
+		end
+	elseif passive.id == "FreezeChilled" then
+		if chilledBefore and target.alive and not target.frozen and not target.skippedLast then
+			target.frozen = true
+			table.insert(events, { type = "frozen", target = target.id, source = u.id })
+		end
+	elseif passive.id == "ChainLightning" then
+		for _, foe in foes do
+			if foe ~= target and badEffects(foe) > 0 then
+				self:hit(u, foe, u.atk * value, false, events)
+			end
+		end
+	elseif passive.id == "CopyEffects" then
+		if target.alive and badEffects(target) > 0 then
+			local to: Unit? = nil
+			for _, foe in foes do
+				if foe ~= target and (not to or badEffects(foe) < badEffects(to)) then
+					to = foe
+				end
+			end
+			if to then
+				self:copyEffects(target, to, u, events)
+			end
+		end
+	elseif passive.id == "FrostStance" and u.row == "Back" then
+		for _, foe in foes do
+			self:addChill(foe, u, events)
+		end
 	end
 end
 
@@ -388,8 +683,33 @@ function BattleEngine.useAbility(self: Battle, unit: Unit, index: number, events
 	local ability = unit.def.abilities[index]
 	unit.cooldowns[index] = ability.cooldown
 	table.insert(events, { type = "ability", source = unit.id, name = ability.name, index = index })
+	if ability.id == "Encore" then
+		local last = self.lastAbility[unit.side]
+		if last then
+			self:runAbility(unit, last, events)
+		end
+		return
+	end
+	self:runAbility(unit, ability, events)
+	if unit.def.id ~= "Conductor" then
+		self.lastAbility[unit.side] = ability
+	end
+end
+
+function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Ability, events: { Event })
 	local foeSide = other(unit.side)
 	local id = ability.id
+	local power = unit.atk * (ability.value or 0)
+
+	local function hitAll(afterHit: ((Unit) -> ())?)
+		for _, foe in self:aliveOn(foeSide) do
+			self:hit(unit, foe, power, true, events)
+			if afterHit then
+				afterHit(foe)
+			end
+		end
+	end
+
 
 	if id == "Volley" then
 		for _, foe in self:aliveOn(foeSide) do
@@ -422,6 +742,156 @@ function BattleEngine.useAbility(self: Battle, unit: Unit, index: number, events
 			target.burns = {}
 			table.insert(events, { type = "detonate", source = unit.id, target = target.id, total = total })
 			self:hit(unit, target, math.max(total, unit.atk * 0.5), true, events)
+		end
+	elseif id == "RibbonDance" or id == "VoidStep" then
+		local target = leastHealth(self:aliveOn(foeSide))
+		if target then
+			self:hit(unit, target, power, true, events)
+		end
+	elseif id == "Swarm" or id == "ToxicCloud" then
+		hitAll(function(foe)
+			self:addPoison(foe, unit, events)
+		end)
+	elseif id == "IceHook" or id == "GlacierCut" then
+		local target = self:pickTarget(foeSide, unit)
+		if target then
+			self:hit(unit, target, power, true, events)
+			self:addChill(target, unit, events)
+		end
+	elseif id == "FreshBread" then
+		for _, ally in self:aliveOn(unit.side) do
+			self:heal(ally, math.floor(ally.maxHp * (ability.value or 0)), unit.id, events)
+			self:addRegen(ally, unit.id, events)
+		end
+	elseif id == "GreatBell" then
+		for _, ally in self:aliveOn(unit.side) do
+			if badEffects(ally) > 0 then
+				self:cleanse(ally)
+				table.insert(events, { type = "cleanse", target = ally.id, source = unit.id })
+			end
+		end
+		hitAll()
+	elseif id == "Charge" then
+		local front = {}
+		for _, foe in self:aliveOn(foeSide) do
+			if foe.row == "Front" then
+				table.insert(front, foe)
+			end
+		end
+		if #front == 0 then
+			front = self:aliveOn(foeSide)
+		end
+		for _, foe in front do
+			self:hit(unit, foe, power, true, events)
+		end
+	elseif id == "StaticField" then
+		hitAll(function(foe)
+			self:addMark(foe, unit, events)
+		end)
+	elseif id == "Thunderclap" then
+		for _, foe in self:aliveOn(foeSide) do
+			self:hit(unit, foe, if badEffects(foe) > 0 then power * 2 else power, true, events)
+		end
+	elseif id == "EnGarde" then
+		unit.taunt = Tuning.TAUNT_TURNS
+		table.insert(events, { type = "taunt", target = unit.id, source = unit.id })
+	elseif id == "Flurry" then
+		local target = self:pickTarget(foeSide, unit)
+		for _ = 1, 3 do
+			if target then
+				self:hit(unit, target, power, true, events)
+			end
+		end
+	elseif id == "PullStrings" then
+		local puppet = highestAttack(self:aliveOn(foeSide))
+		if puppet then
+			local victim: Unit = puppet
+			for _, foe in self:aliveOn(foeSide) do
+				if foe ~= puppet then
+					victim = foe
+					break
+				end
+			end
+			self:hit(puppet, victim, puppet.atk * (ability.value or 1), true, events)
+		end
+	elseif id == "Tangle" then
+		local foes = self:aliveOn(foeSide)
+		local from = mostEffects(foes)
+		if from then
+			for _, foe in foes do
+				if foe ~= from then
+					self:copyEffects(from, foe, unit, events)
+				end
+			end
+		end
+	elseif id == "LineUp" or id == "LongShot" then
+		local target = leastHealth(self:aliveOn(foeSide))
+		if target then
+			self:hit(unit, target, power, true, events)
+			if id == "LineUp" then
+				self:addMark(target, unit, events)
+			end
+		end
+	elseif id == "WarmLight" then
+		local target = weakest(self:aliveOn(unit.side))
+		if target then
+			self:heal(target, math.floor(target.maxHp * (ability.value or 0)), unit.id, events)
+		end
+	elseif id == "Fireflies" then
+		for _, ally in self:aliveOn(unit.side) do
+			self:heal(ally, math.floor(ally.maxHp * (ability.value or 0)), unit.id, events)
+		end
+	elseif id == "Catalyst" then
+		local dealt = 0
+		for _, foe in self:aliveOn(foeSide) do
+			local total = 0
+			for _, p in foe.poisons do
+				total += p.dmg * p.ticks
+			end
+			if total > 0 then
+				foe.poisons = {}
+				local before = foe.hp
+				self:applyDamage(foe, total, unit.id, "ability", events)
+				dealt += math.max(0, before - foe.hp)
+			end
+		end
+		local team = self:aliveOn(unit.side)
+		for _, ally in team do
+			self:heal(ally, math.floor(dealt * (ability.value or 0) / #team), unit.id, events)
+		end
+	elseif id == "IceArmor" then
+		self:addShield(unit, math.floor(unit.maxHp * (ability.value or 0)), unit.id, events)
+	elseif id == "Crescendo" then
+		for _, ally in self:aliveOn(unit.side) do
+			self:addRally(ally, unit.id, events)
+		end
+	elseif id == "Unravel" then
+		local target = self:pickTarget(foeSide, unit)
+		if target then
+			self:hit(unit, target, power, true, events)
+			self:addBurn(target, unit, events)
+			self:addPoison(target, unit, events)
+			self:addChill(target, unit, events)
+		end
+	elseif id == "RiftTear" then
+		hitAll()
+	elseif id == "SlowTime" then
+		hitAll(function(foe)
+			self:addChill(foe, unit, events)
+		end)
+	elseif id == "FastForward" then
+		local ally = highestAttack(self:aliveOn(unit.side), unit)
+		if ally then
+			table.insert(self.queue, 1, ally.id)
+			table.insert(events, { type = "extraTurn", target = ally.id, source = unit.id })
+		end
+	elseif id == "Rewind" then
+		for _, ally in self:aliveOn(unit.side) do
+			if ally ~= unit then
+				for i in ally.cooldowns do
+					ally.cooldowns[i] = 0
+				end
+			end
 		end
 	elseif id == "Smash" then
 		local foes = {}
@@ -502,6 +972,16 @@ function BattleEngine.startTurn(self: Battle): ({ Event }, boolean)
 	if not self.started then
 		self.started = true
 		for _, owner in self.units do
+			local start = owner.def.passive
+			if start.id == "RallyFrontAtStart" or start.id == "RallyTeamAtStart" or start.id == "RegenTeamAtStart" then
+				for _, ally in self:aliveOn(owner.side) do
+					if start.id == "RegenTeamAtStart" then
+						self:addRegen(ally, owner.id, events, start.turns)
+					elseif start.id == "RallyTeamAtStart" or ally.row == "Front" then
+						self:addRally(ally, owner.id, events, start.turns)
+					end
+				end
+			end
 			if owner.alive and owner.def.passive.id == "FrontShieldAtStart" then
 				for _, ally in self:aliveOn(owner.side) do
 					if ally.row == "Front" then
@@ -536,10 +1016,16 @@ function BattleEngine.startTurn(self: Battle): ({ Event }, boolean)
 
 	for _, dot in { { list = "burns", kind = "burn" }, { list = "poisons", kind = "poison" } } do
 		local remaining = {}
-		for _, b in (u :: any)[dot.list] do
+		local list = (u :: any)[dot.list]
+		for _, b in list do
 			self:applyDamage(u, b.dmg, b.source, dot.kind, events)
 			if not u.alive then
 				return events, false
+			end
+			if (u :: any)[dot.list] ~= list then
+				-- Timekeeper just rescued this unit, which cleared its bad effects.
+				remaining = {}
+				break
 			end
 			b.ticks -= 1
 			if b.ticks > 0 then
@@ -549,7 +1035,25 @@ function BattleEngine.startTurn(self: Battle): ({ Event }, boolean)
 		(u :: any)[dot.list] = remaining
 	end
 
+	if u.chill > 0 then
+		u.chill -= 1
+	end
+	if u.frozen then
+		u.frozen = false
+		u.skippedLast = true
+		table.insert(events, { type = "skipped", target = u.id })
+		return events, false
+	end
+	u.skippedLast = false
+
 	local passive = u.def.passive.id
+	if passive == "CleanseOnTurn" then
+		local ally = mostEffects(self:aliveOn(u.side))
+		if ally then
+			self:cleanse(ally)
+			table.insert(events, { type = "cleanse", target = ally.id, source = u.id })
+		end
+	end
 	if passive == "ShieldEvery3" and u.turnsTaken % 3 == 0 then
 		self:addShield(u, Tuning.BOSS_SHIELD, u.id, events)
 	end
@@ -578,15 +1082,13 @@ function BattleEngine.resolveAction(self: Battle, choice: number?): { Event }
 	if pick and pick > 0 then
 		self:useAbility(u, pick, events)
 	else
-		local target = self:pickTarget(other(u.side))
+		local target = self:pickTarget(other(u.side), u)
 		if target then
 			table.insert(events, { type = "attack", source = u.id, target = target.id })
+			local chilledBefore = target.chill > 0
 			self:hit(u, target, u.atk, false, events)
-			if u.def.passive.id == "RegenOnAttack" then
-				local ally = weakest(self:aliveOn(u.side))
-				if ally then
-					self:addRegen(ally, u.id, events)
-				end
+			if u.alive then
+				self:afterAttack(u, target, chilledBefore, events)
 			end
 		end
 	end
@@ -595,6 +1097,10 @@ end
 
 -- Checks for a winner after a turn. Returns "win", "lose" or nil.
 function BattleEngine.endTurn(self: Battle): string?
+	local u = self.current
+	if u and u.rally > 0 then
+		u.rally -= 1
+	end
 	if #self:aliveOn("E") == 0 then
 		self.result = "win"
 	elseif #self:aliveOn("P") == 0 then
@@ -610,6 +1116,12 @@ function BattleEngine.snapshot(self: Battle): { [string]: any }
 	local units = {}
 	for _, u in self.units do
 		local burnTotal = totalBurn(u)
+		-- Off cooldown but useless right now, so the button can look unavailable.
+		local blocked = {}
+		local ready = self:readyAbilities(u)
+		for i, cd in u.cooldowns do
+			blocked[i] = cd <= 0 and not table.find(ready, i)
+		end
 		table.insert(units, {
 			id = u.id,
 			defId = u.def.id,
@@ -626,9 +1138,13 @@ function BattleEngine.snapshot(self: Battle): { [string]: any }
 			burnTotal = burnTotal,
 			poisonCount = #u.poisons,
 			regen = u.regen ~= nil,
+			chill = u.chill > 0,
+			frozen = u.frozen,
+			rally = u.rally > 0,
 			marked = u.marked,
 			taunt = u.taunt,
 			cooldowns = table.clone(u.cooldowns),
+			blocked = blocked,
 			alive = u.alive,
 			rowBuffActive = u.rowBuffActive,
 		})

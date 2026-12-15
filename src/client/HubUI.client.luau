@@ -501,6 +501,7 @@ local function drawSummon()
 	table.insert(lines, "<b>Guarantees</b>")
 	table.insert(lines, string.format("Epic or better within %d summons (%d so far)", Config.Pity.Epic, view.pity.Epic))
 	table.insert(lines, string.format("Legendary within %d summons (%d so far)", Config.Pity.Legendary, view.pity.Legendary))
+	table.insert(lines, string.format("Mythic within %d summons (%d so far)", Config.Pity.Mythic, view.pity.Mythic))
 	if not view.firstTenDone then
 		table.insert(lines, '<font color="' .. hex(COLORS.ready) .. '">Your first 10-summon includes at least one Epic.</font>')
 	end

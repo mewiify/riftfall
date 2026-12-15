@@ -21,15 +21,21 @@ Config.StudioTestGems = 1000000 -- Studio playtests only (see PlayerData)
 Config.SummonCost = 100 -- gems per summon
 Config.SummonTenCost = 1000
 Config.RarityOdds = {
-	{ rarity = "Common", chance = 70 },
+	{ rarity = "Common", chance = 69.5 },
 	{ rarity = "Rare", chance = 22 },
 	{ rarity = "Epic", chance = 6.5 },
 	{ rarity = "Legendary", chance = 1.5 },
+	{ rarity = "Mythic", chance = 0.5 },
 }
 Config.Pity = { -- summons without that rarity (or better) before it is guaranteed
 	Epic = 30,
 	Legendary = 100,
+	Mythic = 300,
 }
+-- D-033: one Mythic is earned with shards, not summoned. Shards are not built yet, so only
+-- Studio playtests can summon it.
+Config.ShardHeroes = { Timekeeper = true } :: { [string]: boolean }
+
 Config.FirstTenGuarantee = "Epic" -- D-066: the first 10-summon guarantees at least this rarity
 Config.RarityRank = { Common = 1, Rare = 2, Epic = 3, Legendary = 4, Mythic = 5 }
 

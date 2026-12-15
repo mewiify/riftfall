@@ -13,6 +13,10 @@ Effects.POISON_TICKS = 3 -- how many of the victim's turns a Poison lasts
 Effects.POISON_WEAKEN = 0.1 -- a Poisoned unit deals this much less damage (does not stack)
 Effects.REGEN_RATIO = 0.05 -- each Regen tick heals this share of max health
 Effects.REGEN_TICKS = 2 -- how many of the owner's turns a Regen lasts
+Effects.CHILL_SLOW = 0.4 -- a Chilled unit loses this share of its speed
+Effects.CHILL_TICKS = 2 -- how many of the victim's turns a Chill lasts
+Effects.RALLY_BONUS = 0.35 -- a Rallied unit deals this much more damage
+Effects.RALLY_TICKS = 2 -- how many of the owner's turns a Rally lasts unless the source says otherwise
 Effects.MARK_BONUS = 0.25 -- Marked targets take this much extra damage from all attacks
 Effects.SHIELD_REDUCTION = 0.5 -- a Shield blocks this share of each hit until it breaks
 
@@ -32,6 +36,16 @@ Effects.Info = {
 		name = "Regen",
 		color = Color3.fromRGB(90, 230, 150),
 		text = "Heals 5% of max health every turn for 2 turns.",
+	},
+	Chill = {
+		name = "Chill",
+		color = Color3.fromRGB(140, 220, 255),
+		text = "40% less speed for 2 turns, so the unit acts later in the round.",
+	},
+	Rally = {
+		name = "Rally",
+		color = Color3.fromRGB(255, 205, 80),
+		text = "Deals 35% more damage for 2 turns, unless the text says otherwise.",
 	},
 	Shield = {
 		name = "Shield",
