@@ -362,6 +362,11 @@ function BattleEngine.readyAbilities(self: Battle, unit: Unit): { number }
 					blocked = blocked and (ally == unit or left <= 0)
 				end
 			end
+		elseif id == "Mend" then
+			blocked = true
+			for _, ally in self:aliveOn(unit.side) do
+				blocked = blocked and ally.hp >= ally.maxHp
+			end
 		elseif id == "FastForward" then
 			blocked = #self:aliveOn(unit.side) < 2
 		end
@@ -862,7 +867,7 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 				self:addMark(target, unit, events)
 			end
 		end
-	elseif id == "WarmLight" then
+	elseif id == "WarmLight" or id == "Mend" then
 		local target = weakest(self:aliveOn(unit.side))
 		if target then
 			self:heal(target, math.floor(target.maxHp * (ability.value or 0)), unit.id, events)

@@ -46,6 +46,7 @@ local inBattle = false
 local current = "campaign" -- which tab shows when the middle of the screen is on "panel"
 local selectedStage = 1
 local selectedHero: string? = nil
+local selectedIndex: string? = nil -- the hero open in the Index
 local lastResult = ""
 local summonResults: { any } = {}
 local selectedFloor = 1
@@ -398,6 +399,14 @@ local function drawTeam(row: Frame, title: TextLabel, which: string)
 	end
 end
 
+-- Picks the newest stage and brings it into view in the list.
+local function selectNewestStage()
+	selectedStage = math.min((view :: any).stage, #Campaign)
+	task.delay(0.1, function()
+		stageList.CanvasPosition = Vector2.new(0, math.max(0, selectedStage - 2) * 50)
+	end)
+end
+
 local function drawCampaign()
 	if not view then
 		return
@@ -583,13 +592,31 @@ local function drawTower()
 end
 
 -- Units panel (hero growth + team builder) -----------------------------------------------
+-- The Index is the same screen in view-only form, listing every hero in the game.
+
+local indexHeroes: { string } = {}
+for _, entry in Config.RarityOdds do -- Common first, Mythic last
+	local ids = {}
+	for id, def in HeroData do
+		if def.rarity == entry.rarity then
+			table.insert(ids, id)
+		end
+	end
+	table.sort(ids, function(a, b)
+		return HeroData[a].name < HeroData[b].name
+	end)
+	table.move(ids, 1, #ids, #indexHeroes + 1, indexHeroes)
+end
+selectedIndex = indexHeroes[1]
 
 local unitsPanel = panel()
-local teamText = textBlock({ Position = UDim2.fromScale(0.02, 0.02), Size = UDim2.fromScale(0.58, 0.09), ZIndex = 6, Text = "" })
+local teamText = textBlock({ Position = UDim2.fromScale(0.02, 0.02), Size = UDim2.fromScale(0.57, 0.09), ZIndex = 6, Text = "" })
 teamText.Parent = unitsPanel
-local autoFillButton = button({ Position = UDim2.fromScale(0.62, 0.02), Size = UDim2.fromScale(0.17, 0.08), Text = "Auto-fill", Icon = "Auto", IconSide = "Left", BackgroundColor3 = COLORS.green, ZIndex = 6 })
+local indexButton = button({ Position = UDim2.fromScale(0.6, 0.02), Size = UDim2.fromScale(0.115, 0.08), Text = "Index", BackgroundColor3 = COLORS.blue, ZIndex = 6 })
+indexButton.Parent = unitsPanel
+local autoFillButton = button({ Position = UDim2.fromScale(0.725, 0.02), Size = UDim2.fromScale(0.125, 0.08), Text = "Auto-fill", Icon = "Auto", IconSide = "Left", BackgroundColor3 = COLORS.green, ZIndex = 6 })
 autoFillButton.Parent = unitsPanel
-local unitsBack = button({ Position = UDim2.fromScale(0.81, 0.02), Size = UDim2.fromScale(0.17, 0.08), Text = "Back", ZIndex = 6 })
+local unitsBack = button({ Position = UDim2.fromScale(0.86, 0.02), Size = UDim2.fromScale(0.12, 0.08), Text = "Back", ZIndex = 6 })
 unitsBack.Parent = unitsPanel
 local heroList = scroller(unitsPanel, UDim2.fromScale(0.02, 0.13), UDim2.fromScale(0.42, 0.85))
 make("UIPadding", { PaddingLeft = UDim.new(0, 5), PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 8) }).Parent = heroList
@@ -641,7 +668,12 @@ artStage.Parent = artButton
 
 local previewLabel = label({Text = "Preview", MaxText = 18, TextColor3 = COLORS.ready, Position = UDim2.fromScale(0, 0.84), Size = UDim2.fromScale(1, 0.12)})
 previewLabel.Parent = artButton
-artButton.Activated:Connect(function() if selectedHero and hasArt(selectedHero) then openPreview(selectedHero) end end)
+artButton.Activated:Connect(function()
+	local id = if current == "index" then selectedIndex else selectedHero
+	if id and hasArt(id) then
+		openPreview(id)
+	end
+end)
 
 local function smallButton(text: string, x: number, y: number): TextButton
 	local b = button({ Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(0.16, 0.13), Text = text, ZIndex = 6, MaxText = 16 })
@@ -662,9 +694,12 @@ local function drawUnits()
 	if not view then
 		return
 	end
+	local index = current == "index"
+	local shown = if index then selectedIndex else selectedHero
 	local team = view[editing]
 	local count = #team.Front + #team.Back
-	autoFillButton.Visible = editing == "team" -- D-065: auto-fill is campaign only
+	indexButton.Visible = not index
+	autoFillButton.Visible = not index and editing == "team" -- D-065: auto-fill is campaign only
 	teamText.Text = string.format(
 		"<b>%s team %d/%d</b>  (%s)\n%s",
 		if editing == "team" then "Campaign" else "Tower",
@@ -675,9 +710,24 @@ local function drawUnits()
 			else string.format("more slots at player level %d and %d", Config.SlotUnlocks[4], Config.SlotUnlocks[5]),
 		string.gsub(unitList(team), "\n", "   ")
 	)
+	if index then
+		teamText.Text = string.format("<b>Index</b>  You own %d of %d heroes\nTap a hero to see its card.", #view.heroes, #indexHeroes)
+	end
 
 	clear(heroList)
-	for i, h in view.heroes do
+	if index then
+		for i, id in indexHeroes do
+			local owned = heroView(id) ~= nil
+			local footer = if owned then "Owned" else '<font color="' .. hex(COLORS.muted) .. '">Not owned</font>'
+			local tile = unitCard(id, footer, { LayoutOrder = i, ZIndex = 7, Selected = id == shown })
+			tile.Parent = heroList
+			tile.Activated:Connect(function()
+				selectedIndex = id
+				drawUnits()
+			end)
+		end
+	end
+	for i, h in if index then {} else view.heroes do
 		local def = HeroData[h.id]
 		local row = rowOf(h.id)
 		local tile = unitCard(
@@ -706,7 +756,7 @@ local function drawUnits()
 		end)
 	end
 
-	local h = if selectedHero then heroView(selectedHero) else nil
+	local h = if index then { id = shown, mult = 1 } :: any elseif selectedHero then heroView(selectedHero) else nil
 	local showArt = h ~= nil and hasArt(h.id)
 	artButton.Visible = h ~= nil
 	heroBar.Visible = h ~= nil
@@ -728,9 +778,10 @@ local function drawUnits()
 		UIKit.token(HeroData[h.id], { Size = UDim2.fromScale(0.72, 0.72), Position = UDim2.fromScale(0.5, 0.6) }).Parent = artStage
 	end
 	heroText.Position = if h then UDim2.fromScale(if small then 0.47 else 0.645, 0.345) else UDim2.fromScale(0.47, 0.13)
-	heroText.Size = if h then UDim2.fromScale(if small then 0.51 else 0.335, 0.3) else UDim2.fromScale(0.51, 0.5)
+	-- The Index has no buttons underneath, so the text can use that space.
+	heroText.Size = if h then UDim2.fromScale(if small then 0.51 else 0.335, if index then 0.62 else 0.3) else UDim2.fromScale(0.51, 0.5)
 	for _, b in { levelButton, starButton, resetButton, frontButton, backButton, removeButton } do
-		b.Visible = h ~= nil
+		b.Visible = h ~= nil and not index
 	end
 	if not h then
 		heroText.Text = "Tap a hero to level it up, add stars, or put it in your team."
@@ -740,7 +791,7 @@ local function drawUnits()
 	rarityTag.Text = def.rarity
 	rarityTag.BackgroundColor3 = rarityColor(h.id):Lerp(COLORS.outline, 0.2)
 	heroName.Text = def.name
-	heroStars.Text = string.format("Lv %d/%d  %s", h.level, Config.MaxLevel, stars(h.stars))
+	heroStars.Text = if index then "Level 1 stats" else string.format("Lv %d/%d  %s", h.level, Config.MaxLevel, stars(h.stars))
 	statLabels[1].Text = string.format("%d HP", math.floor(def.hp * h.mult))
 	statLabels[2].Text = string.format("%d ATK", math.floor(def.atk * h.mult))
 	statLabels[3].Text = string.format("%d SPD", def.spd)
@@ -753,7 +804,10 @@ local function drawUnits()
 	if def.rowBuffText ~= "" then
 		table.insert(lines, string.format("<b>Suggested row:</b> %s. %s", def.row, def.rowBuffText))
 	end
-	heroText.Text = table.concat(lines, "\n")
+	heroText.Text = table.concat(lines, if index then "\n\n" else "\n")
+	if index then
+		return
+	end
 
 	levelButton.Text = if h.levelGold
 		then string.format("Level up\n%d %s%s", h.levelGold, NAMES.gold, if h.levelCores > 0 then string.format(" + %d core", h.levelCores) else "")
@@ -865,7 +919,7 @@ function redraw()
 	end
 	local isOpen = panelOpen()
 	for name, p in panels do
-		p.Visible = isOpen and name == current
+		p.Visible = isOpen and name == (if current == "index" then "units" else current)
 	end
 	fightButton.Text = if inBattle then "Back to battle" else "Fight!"
 	unitsBack.Text = if inBattle then "Back to battle" else "Back"
@@ -877,7 +931,7 @@ function redraw()
 	end
 	if current == "campaign" then
 		drawCampaign()
-	elseif current == "units" then
+	elseif current == "units" or current == "index" then
 		drawUnits()
 	elseif current == "summon" then
 		drawSummon()
@@ -931,6 +985,9 @@ end
 local function goBack()
 	if inBattle then
 		setCenter("battle")
+	elseif current == "index" then
+		heroList.CanvasPosition = Vector2.zero
+		open("units")
 	elseif current == "units" and editing == "towerTeam" then
 		open("tower")
 	elseif current == "tower" then
@@ -985,6 +1042,10 @@ end)
 towerTeamButton.Activated:Connect(function()
 	editing = "towerTeam"
 	open("units")
+end)
+indexButton.Activated:Connect(function()
+	heroList.CanvasPosition = Vector2.zero
+	open("index")
 end)
 modesBack.Activated:Connect(goBack)
 towerBack.Activated:Connect(goBack)
@@ -1145,7 +1206,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			if tower then
 				selectedFloor = view.towerBest + 1
 			else
-				selectedStage = math.min(view.stage, #Campaign)
+				selectNewestStage()
 			end
 		end
 		redraw()
@@ -1163,7 +1224,7 @@ task.spawn(function()
 			task.wait(1)
 		end
 	end
-	selectedStage = math.min(view.stage, #Campaign)
+	selectNewestStage()
 	redraw()
 	while true do
 		task.wait(60)

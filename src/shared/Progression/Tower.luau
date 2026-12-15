@@ -40,15 +40,41 @@ local GROUPS: { Layout } = {
 	{ Front = { "Brute", "Grunt" }, Back = { "Slinger", "Slinger" } },
 	{ Front = { "Grunt", "Grunt" }, Back = { "Slinger", "Slinger", "Slinger" } },
 }
+-- From floor 11 the chapter 2 enemies join in, mixed with a few familiar groups.
+local LATE_FROM = 11
+local LATE_GROUPS: { Layout } = {
+	{ Front = { "Brute", "Grunt" }, Back = { "Slinger", "Mender" } },
+	{ Front = { "Shieldbearer", "Brute" }, Back = { "Slinger" } },
+	{ Front = { "Grunt", "Grunt" }, Back = { "Spitter", "Slinger" } },
+	{ Front = { "Brute", "Brute" }, Back = { "Slinger", "Slinger" } },
+	{ Front = { "Lurker", "Brute" }, Back = { "Slinger" } },
+	{ Front = { "Shieldbearer", "Grunt" }, Back = { "Spitter", "Mender" } },
+	{ Front = { "Lurker", "Lurker" }, Back = { "Slinger", "Slinger" } },
+	{ Front = { "Shieldbearer", "Brute" }, Back = { "Spitter", "Spitter", "Mender" } },
+	{ Front = { "Brute", "Grunt" }, Back = { "Slinger", "Slinger", "Slinger" } },
+	{ Front = { "Lurker", "Shieldbearer" }, Back = { "Spitter", "Slinger", "Mender" } },
+	{ Front = { "Brute", "Brute" }, Back = { "Spitter", "Slinger" } },
+}
 local BOSS_GROUPS: { Layout } = {
 	{ Front = { "Boss" }, Back = { "Slinger", "Slinger" } },
 	{ Front = { "Boss", "Grunt" }, Back = { "Slinger" } },
-	{ Front = { "Boss", "Brute" }, Back = { "Slinger" } },
+	{ Front = { "Boss", "Shieldbearer" }, Back = { "Slinger" } },
+	{ Front = { "Boss" }, Back = { "Spitter", "Mender" } },
+	{ Front = { "Boss", "Lurker" }, Back = { "Slinger" } },
 }
 
 local FIRST_SCALE = 1.1
 local SCALE_PER_FLOOR = 0.06
 local BOSS_SCALE = 0.55 -- the boss is already much tougher than other enemies
+
+local function groupFor(n: number): Layout
+	if n % Tower.BOSS_EVERY == 0 then
+		return BOSS_GROUPS[(n // Tower.BOSS_EVERY - 1) % #BOSS_GROUPS + 1]
+	elseif n >= LATE_FROM then
+		return LATE_GROUPS[(n - LATE_FROM) % #LATE_GROUPS + 1]
+	end
+	return GROUPS[(n - 1) % #GROUPS + 1]
+end
 
 function Tower.floor(n: number): Floor
 	local boss = n % Tower.BOSS_EVERY == 0
@@ -59,7 +85,7 @@ function Tower.floor(n: number): Floor
 	end
 	return {
 		name = "Floor " .. n,
-		enemies = if boss then BOSS_GROUPS[(n // Tower.BOSS_EVERY - 1) % #BOSS_GROUPS + 1] else GROUPS[(n - 1) % #GROUPS + 1],
+		enemies = groupFor(n),
 		scale = scale,
 		hpScale = scale,
 		rule = if hasRule then Tower.RULES[(n // Tower.RULE_EVERY - 1) % #Tower.RULES + 1] else nil,

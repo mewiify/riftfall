@@ -140,6 +140,14 @@ local function updateRoster(data: any)
 	end
 end
 
+-- A save that finished the campaign moves on when new stages are added.
+local function updateCampaign(data: any)
+	if data.campaignDone and data.stage < #Campaign then
+		data.stage += 1
+		data.campaignDone = false
+	end
+end
+
 local function onPlayerAdded(player: Player)
 	local profile = store:StartSessionAsync("Player_" .. player.UserId, {
 		Cancel = function()
@@ -153,6 +161,7 @@ local function onPlayerAdded(player: Player)
 	profile:AddUserId(player.UserId)
 	profile:Reconcile()
 	updateRoster(profile.Data)
+	updateCampaign(profile.Data)
 	profile.OnSessionEnd:Connect(function()
 		profiles[player] = nil
 		player:Kick("Your data was loaded on another server. Please rejoin.")
