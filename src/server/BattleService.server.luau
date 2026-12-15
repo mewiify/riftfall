@@ -12,6 +12,7 @@ local Config = require(Progression:WaitForChild("Config"))
 local Tower = require(Progression:WaitForChild("Tower"))
 local BossChallenge = require(Progression:WaitForChild("BossChallenge"))
 local Rules = require(Progression:WaitForChild("Rules"))
+local Tutorial = require(Progression:WaitForChild("Tutorial"))
 local PlayerData = require(script.Parent.PlayerData)
 local Rejoin = require(script.Parent.Rejoin)
 
@@ -239,6 +240,92 @@ local function runBoss(session: Session, wins: number?)
 	end
 end
 
+-- The guided first battle. It stops at each lesson until the player taps on.
+local function runTutorial(session: Session)
+	local battle = BattleEngine.new(Tutorial.TEAM, Tutorial.ENEMIES, {
+		enemyScale = Tutorial.ENEMY_SCALE,
+		enemyHpScale = Tutorial.ENEMY_HP_SCALE,
+	})
+	session.running = true
+	session.quit = false
+	send(session, { type = "start", mode = "tutorial", name = Tutorial.NAME, info = "", state = battle:snapshot() })
+	task.wait(0.8)
+
+	local taught: { [string]: boolean } = {}
+	local function show(step: string)
+		taught[step] = true
+		send(session, { type = "guide", step = step })
+	end
+	local function lesson(step: string) -- waits for a tap
+		if session.quit or session.closed then
+			return
+		end
+		show(step)
+		session.waitingFor = "guide:" .. step
+		session.choiceSignal.Event:Wait()
+		session.waitingFor = nil
+	end
+	lesson("hello")
+	lesson("turns")
+
+	while not session.closed do
+		if session.quit then
+			break
+		end
+		local events, canAct = battle:startTurn()
+		send(session, { type = "turn", events = events, state = battle:snapshot() })
+		task.wait(TURN_START_DELAY)
+		local unit = battle.current
+		if canAct and unit and not session.quit then
+			local choice: number? = nil
+			if battle:needsChoice(false) then
+				local ready = battle:readyAbilities(unit)
+				local only: number? = nil -- the one move this lesson allows
+				if not taught.attack then
+					show("attack")
+					only, ready = 0, {}
+				elseif not taught.protect then
+					show("protect")
+					only = 1
+				elseif not taught.pick then
+					show("pick")
+				end
+				session.waitingFor = unit.id
+				send(session, { type = "await", unit = unit.id, ready = ready })
+				choice = session.choiceSignal.Event:Wait()
+				session.waitingFor = nil
+				choice = only or choice
+			end
+			if session.quit or session.closed then
+				break
+			end
+			local actionEvents = battle:resolveAction(choice)
+			send(session, { type = "action", events = actionEvents, state = battle:snapshot() })
+			task.wait(ACTION_DELAY)
+			if taught.protect and not taught.finish then
+				show("finish")
+			end
+			for _, event in actionEvents do
+				if event.type == "combo" and not taught.combo then
+					task.wait(0.5) -- let the big number be seen first
+					lesson("combo")
+				end
+			end
+		end
+		if battle:endTurn() then
+			break
+		end
+	end
+
+	-- Won or skipped, it never plays again. Leaving the game half way starts it over.
+	local data = PlayerData.get(session.player)
+	if data and not session.closed then
+		data.tutorialDone = true
+	end
+	send(session, { type = "end", mode = "tutorial", result = if session.quit then "quit" else "win" })
+	session.running = false
+end
+
 battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: any)
 	local session = sessions[player]
 	if not session or typeof(action) ~= "string" then
@@ -247,10 +334,16 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 
 	if action == "hello" then
 		send(session, { type = "menu", auto = session.auto })
+	elseif action == "ready" then -- the hub has loaded and can follow a fight
 		local farm = session.resume
 		session.resume = nil
-		local data = farm and PlayerData.wait(player, 60) -- the old server may still be saving
-		if farm and data and not session.running and BossChallenge.unlocked(data.stage, data.campaignDone) then
+		local data = PlayerData.get(player)
+		if not data or session.running then
+			return
+		end
+		if PlayerData.needsTutorial(data) then
+			task.spawn(runTutorial, session)
+		elseif farm and BossChallenge.unlocked(data.stage, data.campaignDone) then
 			session.auto = true
 			session.replay = true
 			session.speed = farm.speed
@@ -294,9 +387,13 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 				session.choiceSignal:Fire(nil)
 			end
 		end
+	elseif action == "guideNext" then
+		if typeof(value) == "string" and session.waitingFor == "guide:" .. value then
+			session.choiceSignal:Fire(nil)
+		end
 	elseif action == "choose" then
 		-- Only accept a choice for the hero we are waiting on; the engine re-checks it is ready.
-		if not session.waitingFor or typeof(value) ~= "number" then
+		if not session.waitingFor or session.waitingFor:sub(1, 6) == "guide:" or typeof(value) ~= "number" then
 			return
 		end
 		local choice = math.floor(value)

@@ -32,6 +32,7 @@ local TEMPLATE = {
 	team = { Front = { "Guard" }, Back = { "Herbalist", "Stoker" } },
 	stage = 1, -- highest unlocked campaign stage
 	campaignDone = false,
+	tutorialDone = false, -- won or skipped the guided first battle
 	towerBest = 0, -- highest Tower floor cleared
 	towerTeam = { Front = {} :: { string }, Back = {} :: { string } }, -- empty means "same as the campaign team"
 	bossTeam = { Front = {} :: { string }, Back = {} :: { string } },
@@ -69,6 +70,11 @@ end
 function PlayerData.modeTeam(data: Data, key: string): Rules.Layout
 	local team = (data :: any)[key]
 	return if Rules.teamSize(team) > 0 then team else data.team
+end
+
+-- Only brand new players get the guided first battle.
+function PlayerData.needsTutorial(data: Data): boolean
+	return not data.tutorialDone and data.stage == 1 and data.xp == 0
 end
 
 -- What the client sees: everything it needs to draw the hub screens.

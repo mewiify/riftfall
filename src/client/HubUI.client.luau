@@ -966,6 +966,7 @@ local summonOne = button({
 })
 summonOne.Parent = summonPanel
 local summonTen = button({
+	Name = "SummonTen",
 	Position = UDim2.fromScale(0.23, 0.8),
 	Size = UDim2.fromScale(0.19, 0.15),
 	Text = "",
@@ -1325,6 +1326,13 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		if preview then preview:Destroy() end
 		setCenter("battle")
 		redraw()
+	elseif message.type == "end" and message.mode == "tutorial" then
+		local won = message.result == "win"
+		task.wait(if won then 1.6 else 0.2)
+		inBattle = false
+		current = if won then "summon" else "campaign" -- Guard points at the first 10-summon
+		setCenter("panel")
+		redraw()
 	elseif message.type == "end" then
 		local r = message.rewards
 		local tower = message.mode == "tower"
@@ -1417,6 +1425,7 @@ task.spawn(function()
 	end
 	selectNewestStage()
 	redraw()
+	battleAction:FireServer("ready") -- starts the guided first battle for a new player
 	while true do
 		task.wait(60)
 		if not inBattle then

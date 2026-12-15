@@ -84,6 +84,7 @@ placeTitle()
 
 -- Turn order strip under the banner (D-013: visible turn order)
 local turnStrip = make("Frame", {
+	Name = "TurnOrder",
 	Position = UDim2.fromScale(0.25, 0.1),
 	Size = UDim2.fromScale(0.5, 0.05),
 	BackgroundTransparency = 1,
@@ -173,7 +174,7 @@ local logLabel = label({
 })
 logLabel.Parent = root
 toast:GetPropertyChangedSignal("Text"):Connect(function()
-	logLabel.Visible = toast.Text == ""
+	logLabel.Visible = toast.Text == "" and gui:GetAttribute("Tutorial") ~= true
 end)
 gui:GetAttributeChangedSignal("Toast"):Connect(function()
 	local text = gui:GetAttribute("Toast")
@@ -203,6 +204,7 @@ local bottomBar = make("Frame", {
 bottomBar.Parent = root
 
 local attackButton = button({
+	Name = "AttackButton",
 	Position = UDim2.fromScale(0.765, 0.795),
 	Size = UDim2.fromScale(0.105, 0.085),
 	Text = "Attack",
@@ -218,6 +220,15 @@ local speedButton = button({ Position = UDim2.fromScale(0.88, 0.895), Size = UDi
 speedButton.Parent = root
 local endButton = button({ Position = UDim2.fromScale(0.88, 0.795), Size = UDim2.fromScale(0.105, 0.085), Text = "End Battle", Icon = "End", IconSide = "Left", Visible = false })
 endButton.Parent = root
+
+-- The guided first battle (Tutorial.client.luau) puts Guard in this corner and his words over the log.
+gui:GetAttributeChangedSignal("Tutorial"):Connect(function()
+	local guided = gui:GetAttribute("Tutorial") == true
+	autoButton.Visible = not guided
+	speedButton.Visible = not guided
+	settingsButton.Visible = not guided
+	logLabel.Visible = not guided
+end)
 
 -- Hero card (D-065). It takes the battlefield's place while it is open.
 local cardPopup = make("Frame", {
@@ -993,15 +1004,21 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		end
 		return
 	end
+	if message.type == "guide" then
+		return -- Tutorial.client.luau draws these
+	end
 	revision += 1
 	local currentRevision = revision
 	local kind = message.type
 	if kind == "start" then
 		fighting = true
+		if message.mode == "tutorial" then
+			gui:SetAttribute("Tutorial", true)
+		end
 		stageName.Text = message.name
 		fightNote = message.info or ""
 		resetEndButton()
-		endButton.Visible = true
+		endButton.Visible = message.mode ~= "tutorial"
 		logLabel.Text = ""
 		unitById = {}
 		for _, u in message.state.units do
