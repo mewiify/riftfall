@@ -734,12 +734,14 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 				table.insert(parts, string.format("+%d %s", r.cores, NAMES.cores))
 			end
 			lastResult = string.format("Victory on %s!  %s", Campaign[message.fight].name, table.concat(parts, "  "))
+		elseif message.result == "quit" then
+			lastResult = "You left the battle. No rewards this time."
 		else
 			lastResult = if message.hitLimit
 				then "Defeat: the fight went too long. Try leveling up or changing your team."
 				else "Defeat. Try leveling up, adding stars, or changing your team."
 		end
-		task.wait(1.6)
+		task.wait(if message.result == "quit" then 0.4 else 1.6)
 		inBattle = false
 		current = "campaign"
 		local res = request("get")

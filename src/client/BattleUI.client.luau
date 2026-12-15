@@ -182,6 +182,8 @@ local autoButton = button({ Position = UDim2.fromScale(0.765, 0.895), Size = UDi
 autoButton.Parent = root
 local speedButton = button({ Position = UDim2.fromScale(0.88, 0.895), Size = UDim2.fromScale(0.105, 0.085), Text = "Speed: 1x" })
 speedButton.Parent = root
+local endButton = button({ Position = UDim2.fromScale(0.88, 0.795), Size = UDim2.fromScale(0.105, 0.085), Text = "End Battle", Visible = false })
+endButton.Parent = root
 
 -- Hero card popup (D-065)
 local cardPopup = make("Frame", {
@@ -758,6 +760,36 @@ autoButton.Activated:Connect(function()
 	end
 end)
 
+-- End Battle asks for a second tap, so a stray tap never throws a fight away.
+local endConfirm = 0 -- 0 = not asking; otherwise the id of the current question
+local endAsked = 0
+local function resetEndButton()
+	endConfirm = 0
+	endButton.Text = "End Battle"
+	endButton.BackgroundColor3 = COLORS.panelLight
+end
+endButton.Activated:Connect(function()
+	if endConfirm == 0 then
+		endAsked += 1
+		local id = endAsked
+		endConfirm = id
+		endButton.Text = "Tap to confirm"
+		endButton.BackgroundColor3 = Color3.fromRGB(170, 70, 60)
+		task.delay(3, function()
+			if endConfirm == id then
+				resetEndButton()
+			end
+		end)
+	else
+		resetEndButton()
+		endButton.Visible = false
+		attackButton.Visible = false
+		awaitingUnit = nil
+		logLabel.Text = "Ending battle..."
+		battleAction:FireServer("endBattle")
+	end
+end)
+
 -- Phone layout: collapse the left column into one Menu button (D-060).
 local function applyInputLayout()
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
@@ -786,6 +818,8 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	if kind == "start" then
 		cardPopup.Visible = false
 		stageName.Text = message.name
+		resetEndButton()
+		endButton.Visible = true
 		logLabel.Text = ""
 		unitById = {}
 		for _, u in message.state.units do
@@ -816,7 +850,9 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	elseif kind == "end" then
 		awaitingUnit = nil
 		attackButton.Visible = false
-		logLabel.Text = if message.result == "win" then "Victory!" else "Defeat"
+		resetEndButton()
+		endButton.Visible = false
+		logLabel.Text = if message.result == "win" then "Victory!" elseif message.result == "quit" then "Battle ended" else "Defeat"
 		cardPopup.Visible = false
 	end
 end)

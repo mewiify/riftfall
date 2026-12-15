@@ -31,6 +31,7 @@ type Session = {
 	speed: number,
 	running: boolean,
 	waitingFor: string?,
+	quit: boolean, -- the player pressed End Battle
 	choiceSignal: BindableEvent,
 	closed: boolean,
 }
@@ -60,6 +61,7 @@ local function runBattle(session: Session, stageIndex: number)
 	local battle = BattleEngine.new(data.team, stage.enemies, { heroMult = heroMult, enemyScale = stage.scale, enemyHpScale = stage.hpScale })
 
 	session.running = true
+	session.quit = false
 	send(session, {
 		type = "start",
 		fight = stageIndex,
@@ -75,7 +77,7 @@ local function runBattle(session: Session, stageIndex: number)
 		send(session, { type = "turn", events = events, state = battle:snapshot() })
 		task.wait(TURN_START_DELAY / session.speed)
 
-		if canAct then
+		if canAct and not session.quit then
 			local choice: number? = nil
 			if battle:needsChoice(session.auto) then
 				local unit = battle.current :: BattleEngine.Unit
@@ -87,12 +89,18 @@ local function runBattle(session: Session, stageIndex: number)
 					break
 				end
 			end
-			local actionEvents = battle:resolveAction(choice)
-			send(session, { type = "action", events = actionEvents, state = battle:snapshot() })
-			task.wait(ACTION_DELAY / session.speed)
+			if not session.quit then
+				local actionEvents = battle:resolveAction(choice)
+				send(session, { type = "action", events = actionEvents, state = battle:snapshot() })
+				task.wait(ACTION_DELAY / session.speed)
+			end
 		end
 
-		local result = battle:endTurn()
+		-- A fight that was already decided still counts; otherwise leaving gives no rewards.
+		local result: string? = battle:endTurn()
+		if not result and session.quit then
+			result = "quit"
+		end
 		if result then
 			-- Placeholder reward rule: gold, XP and cores on every win; gems only on the first clear.
 			local rewards = nil
@@ -157,6 +165,13 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 			return
 		end
 		session.choiceSignal:Fire(choice)
+	elseif action == "endBattle" then
+		if session.running and not session.quit then
+			session.quit = true
+			if session.waitingFor then
+				session.choiceSignal:Fire(nil)
+			end
+		end
 	elseif action == "setSpeed" then
 		if value == 1 or value == 2 then
 			session.speed = value
@@ -179,6 +194,7 @@ local function onPlayerAdded(player: Player)
 		speed = 1,
 		running = false,
 		waitingFor = nil,
+		quit = false,
 		choiceSignal = Instance.new("BindableEvent"),
 		closed = false,
 	}
