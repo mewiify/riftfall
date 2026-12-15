@@ -219,14 +219,14 @@ if game:GetService("RunService"):IsStudio() and Art.ready then
 	preview.Activated:Connect(openPyre)
 end
 
-local function unitList(layout: { [string]: { string } }, scale: number?): string
+local function unitList(layout: { [string]: { string } }, scale: number?, hpScale: number?): string
 	local parts = {}
 	for _, row in { "Front", "Back" } do
 		local names = {}
 		for _, id in layout[row] do
 			local def = EnemyData[id] or HeroData[id]
 			if scale then
-				table.insert(names, string.format("%s (%d hp, %d atk)", def.name, math.floor(def.hp * scale), math.floor(def.atk * scale)))
+				table.insert(names, string.format("%s (%d hp, %d atk)", def.name, math.floor(def.hp * (hpScale or scale)), math.floor(def.atk * scale)))
 			else
 				local h = heroView(id)
 				table.insert(names, if h then string.format("%s Lv %d %s", def.name, h.level, string.rep("★", h.stars)) else def.name)
@@ -279,7 +279,7 @@ local function drawCampaign()
 		string.format('<font size="24"><b>Stage %s</b></font>', stage.name),
 		"",
 		'<font color="' .. hex(COLORS.hpEnemy) .. '"><b>Enemies</b></font>',
-		unitList(stage.enemies, stage.scale),
+		unitList(stage.enemies, stage.scale, stage.hpScale),
 		"",
 		'<font color="' .. hex(COLORS.ready) .. '"><b>Rewards</b></font>',
 		table.concat(rewardParts, ", "),

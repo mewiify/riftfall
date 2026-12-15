@@ -57,7 +57,7 @@ local function runBattle(session: Session, stageIndex: number)
 	for id, hero in data.heroes do
 		heroMult[id] = Rules.multiplier(hero)
 	end
-	local battle = BattleEngine.new(data.team, stage.enemies, { heroMult = heroMult, enemyScale = stage.scale })
+	local battle = BattleEngine.new(data.team, stage.enemies, { heroMult = heroMult, enemyScale = stage.scale, enemyHpScale = stage.hpScale })
 
 	session.running = true
 	send(session, {

@@ -111,8 +111,9 @@ local function makeUnit(def: UnitDef, side: string, row: string, slot: number, i
 end
 
 -- opts.heroMult[heroId] scales a hero's health and attack (levels and stars);
--- opts.enemyScale scales every enemy (campaign difficulty).
-export type Options = { heroMult: { [string]: number }?, enemyScale: number? }
+-- opts.enemyScale scales every enemy (campaign difficulty);
+-- opts.enemyHpScale replaces it for enemy health only.
+export type Options = { heroMult: { [string]: number }?, enemyScale: number?, enemyHpScale: number? }
 
 function BattleEngine.new(
 	team: { Front: { string }, Back: { string } },
@@ -138,9 +139,9 @@ function BattleEngine.new(
 				assert(def, "Unknown unit " .. tostring(defId))
 				n += 1
 				local unit = makeUnit(def, side, row, slot, side .. n)
-				local mult = multFor(defId)
-				if mult ~= 1 then
-					unit.maxHp = math.floor(unit.maxHp * mult)
+				local mult, hpMult = multFor(defId)
+				if mult ~= 1 or hpMult ~= 1 then
+					unit.maxHp = math.floor(unit.maxHp * hpMult)
 					unit.hp = unit.maxHp
 					unit.atk = math.floor(unit.atk * mult)
 				end
@@ -151,11 +152,13 @@ function BattleEngine.new(
 	end
 	local heroMult = if opts and opts.heroMult then opts.heroMult else {}
 	local enemyScale = if opts and opts.enemyScale then opts.enemyScale else 1
+	local enemyHpScale = if opts and opts.enemyHpScale then opts.enemyHpScale else enemyScale
 	add(team, "P", HeroData, function(id)
-		return heroMult[id] or 1
+		local mult = heroMult[id] or 1
+		return mult, mult
 	end)
 	add(enemies, "E", EnemyData, function()
-		return enemyScale
+		return enemyScale, enemyHpScale
 	end)
 	return self
 end
