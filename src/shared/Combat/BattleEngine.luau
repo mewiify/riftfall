@@ -48,7 +48,8 @@ BattleEngine.__index = BattleEngine
 -- Placeholder numbers, tuned in playtests.
 local Tuning = {
 	SAFETY_ROUND_LIMIT = 60, -- D-015: hidden limit far beyond normal fights, counted in rounds
-	GUARD_SHIELD = 120,
+	GUARD_DAMAGE_REDUCTION = 0.1, -- Guard passive: share of all incoming damage he ignores
+	PROTECT_SHIELD_RATIO = 0.15, -- Guard Protect: share of the receiver's max health
 	BULWARK_SHIELD_RATIO = 0.35, -- Warden Bulwark: share of his own max health
 	FRONT_SHIELD_RATIO = 0.2, -- Warden passive: share of each front-row ally's max health
 	TAUNT_TURNS = 2,
@@ -252,6 +253,9 @@ function BattleEngine.heal(self: Battle, target: Unit, amount: number, sourceId:
 end
 
 function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, sourceId: string, kind: string, events: { Event })
+	if target.def.passive.id == "DamageReduction" then
+		amount = math.floor(amount * (1 - Tuning.GUARD_DAMAGE_REDUCTION))
+	end
 	local absorbed = 0
 	local broke = false
 	if target.shield > 0 then
@@ -353,6 +357,11 @@ function BattleEngine.useAbility(self: Battle, unit: Unit, index: number, events
 	if id == "Volley" then
 		for _, foe in self:aliveOn(foeSide) do
 			self:hit(unit, foe, unit.atk * 0.5, true, events)
+		end
+	elseif id == "Protect" then
+		local target = weakest(self:aliveOn(unit.side))
+		if target then
+			self:addShield(target, math.floor(target.maxHp * Tuning.PROTECT_SHIELD_RATIO), unit.id, events)
 		end
 	elseif id == "Taunt" then
 		unit.taunt = Tuning.TAUNT_TURNS
@@ -492,12 +501,7 @@ function BattleEngine.startTurn(self: Battle): ({ Event }, boolean)
 	u.burns = remaining
 
 	local passive = u.def.passive.id
-	if passive == "ShieldWeakestAtTurnStart" then
-		local target = weakest(self:aliveOn(u.side))
-		if target then
-			self:addShield(target, Tuning.GUARD_SHIELD, u.id, events)
-		end
-	elseif passive == "ShieldEvery3" and u.turnsTaken % 3 == 0 then
+	if passive == "ShieldEvery3" and u.turnsTaken % 3 == 0 then
 		self:addShield(u, Tuning.BOSS_SHIELD, u.id, events)
 	end
 	return events, true
