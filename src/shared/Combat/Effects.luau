@@ -9,6 +9,7 @@ Effects.PYRE_ATTACK_BURN_TICKS = 3 -- Pyre's normal attacks Burn for this many t
 Effects.FLARE_BURN_TICKS = 2 -- Flare Burns for this many turns
 Effects.BURN_RATIO = 0.3 -- each Burn tick deals this share of the burner's attack
 Effects.MARK_BONUS = 0.25 -- Marked targets take this much extra damage from all attacks
+Effects.SHIELD_REDUCTION = 0.5 -- a Shield blocks this share of each hit until it breaks
 
 -- Plain-language text shown in the UI (pillar 3: readable at a glance).
 Effects.Info = {
@@ -20,7 +21,7 @@ Effects.Info = {
 	Shield = {
 		name = "Shield",
 		color = Color3.fromRGB(90, 170, 255),
-		text = "Blocks damage until it breaks.",
+		text = "Blocks 50% of incoming damage until it breaks.",
 	},
 	Mark = {
 		name = "Mark",

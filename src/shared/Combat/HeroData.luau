@@ -105,7 +105,7 @@ local HeroData: { [string]: UnitDef } = {
 		name = "Pyre",
 		rarity = "Legendary",
 		hp = 1000,
-		atk = 130,
+		atk = 145,
 		spd = 108,
 		row = "Back",
 		rowBuff = { Back = { atk = 0.15 }, Front = { hp = 0.2 } },

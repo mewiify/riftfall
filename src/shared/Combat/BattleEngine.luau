@@ -243,7 +243,8 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 	local absorbed = 0
 	local broke = false
 	if target.shield > 0 then
-		absorbed = math.min(target.shield, amount)
+		-- A Shield soaks up half of each hit until its pool runs out.
+		absorbed = math.min(target.shield, math.floor(amount * Effects.SHIELD_REDUCTION))
 		target.shield -= absorbed
 		amount -= absorbed
 		broke = target.shield <= 0
