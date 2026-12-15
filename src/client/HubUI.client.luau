@@ -57,6 +57,7 @@ local function textBlock(props: { [string]: any }): TextLabel
 	props.TextYAlignment = props.TextYAlignment or Enum.TextYAlignment.Top
 	props.Font = props.Font or Enum.Font.Gotham
 	props.MaxText = props.MaxText or 18
+	props.Outline = props.Outline == true
 	return label(props)
 end
 
@@ -100,6 +101,66 @@ local function rowOf(id: string): string?
 	return nil
 end
 
+local function compact(n: number): string
+	if n >= 1000000 then
+		return string.format("%.1fM", math.floor(n / 100000) / 10)
+	elseif n >= 10000 then
+		return string.format("%.1fK", math.floor(n / 100) / 10)
+	end
+	return tostring(n)
+end
+
+local function rarityColor(id: string): Color3
+	local def = HeroData[id]
+	return if def then RARITY_COLORS[def.rarity] or COLORS.panelLight else COLORS.red
+end
+
+-- One card for a hero or enemy, used on every screen: portrait on a rarity color, name, one line below.
+local function unitCard(id: string, footer: string, props: { [string]: any }): TextButton
+	local def = (HeroData[id] or EnemyData[id]) :: any
+	local selected = props.Selected == true
+	props.Selected = nil
+	local z = props.ZIndex or 7
+	local card = make("TextButton", {
+		Name = id,
+		Text = "",
+		AutoButtonColor = true,
+		BackgroundColor3 = rarityColor(id):Lerp(COLORS.panel, 0.25),
+	}, { corner(0.1), UIKit.outline(if selected then 5 else 3, if selected then COLORS.active else nil), UIKit.shade(0.5) })
+	for k, v in props do
+		card[k] = v
+	end
+	local portrait = make("Frame", {
+		Position = UDim2.fromScale(0.06, 0.05),
+		Size = UDim2.fromScale(0.88, 0.56),
+		BackgroundTransparency = 1,
+		ZIndex = z,
+	})
+	portrait.Parent = card
+	if hasArt(id) then
+		visuals[id].icon(portrait, 0, 1.06)
+	else
+		UIKit.token(def, { Size = UDim2.fromScale(0.86, 0.86) }).Parent = portrait
+	end
+	label({ Position = UDim2.fromScale(0.04, 0.6), Size = UDim2.fromScale(0.92, 0.19), Text = def.name, MaxText = 19, ZIndex = z + 1 }).Parent = card
+	label({
+		Position = UDim2.fromScale(0.04, 0.79),
+		Size = UDim2.fromScale(0.92, 0.17),
+		Text = footer,
+		RichText = true,
+		TextColor3 = COLORS.active,
+		MaxText = 16,
+		ZIndex = z + 1,
+	}).Parent = card
+	return card
+end
+
+local function heading(parent: Instance, text: string, position: UDim2, size: UDim2, color: Color3?): TextLabel
+	local l = label({ Position = position, Size = size, Text = text, TextColor3 = color or COLORS.text, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 24, ZIndex = 6 })
+	l.Parent = parent
+	return l
+end
+
 -- Screen -------------------------------------------------------------------------
 
 local gui = make("ScreenGui", {
@@ -110,19 +171,28 @@ local gui = make("ScreenGui", {
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 })
 
-local currencyBar = textBlock({
-	Position = UDim2.fromScale(0.76, 0.015),
-	Size = UDim2.fromScale(0.23, 0.07),
-	BackgroundTransparency = 0,
-	BackgroundColor3 = COLORS.panel,
-	TextXAlignment = Enum.TextXAlignment.Center,
-	TextYAlignment = Enum.TextYAlignment.Center,
-	Font = Enum.Font.GothamBold,
-	MaxText = 16,
-	Text = "Loading...",
-})
-corner(0.25).Parent = currencyBar
+-- Currencies, with the player level and XP underneath
+local currencyBar = make("Frame", { Position = UDim2.fromScale(0.76, 0.015), Size = UDim2.fromScale(0.23, 0.1), BackgroundTransparency = 1 })
 currencyBar.Parent = gui
+local amounts: { [string]: TextLabel } = {}
+for i, name in { "Gold", "Gems", "Cores" } do
+	local pill = make("Frame", {
+		Position = UDim2.fromScale((i - 1) * 0.345 + 0.03, 0.02),
+		Size = UDim2.fromScale(0.28, 0.46),
+		BackgroundColor3 = COLORS.inset,
+	}, { corner(0.4), UIKit.outline(2.5) })
+	pill.Parent = currencyBar
+	UIKit.icon(name, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.08, 0.5), Size = UDim2.fromScale(0.5, 1.3), ZIndex = 2 }).Parent = pill
+	local amount = label({ Position = UDim2.fromScale(0.3, 0.08), Size = UDim2.fromScale(0.66, 0.84), Text = "...", MaxText = 22 })
+	amount.Parent = pill
+	amounts[name] = amount
+end
+local xpBack = make("Frame", { Position = UDim2.fromScale(0.03, 0.66), Size = UDim2.fromScale(0.97, 0.3), BackgroundColor3 = COLORS.inset }, { corner(0.4), UIKit.outline(2.5) })
+xpBack.Parent = currencyBar
+local xpFill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = COLORS.blue }, { corner(0.4), UIKit.shade(0.75) })
+xpFill.Parent = xpBack
+local levelLabel = label({ Position = UDim2.fromScale(0, -0.1), Size = UDim2.fromScale(1, 1.2), Text = "", MaxText = 18, ZIndex = 2 })
+levelLabel.Parent = xpBack
 
 -- The battle screen owns the middle of the screen and the notice line. Its "Center" attribute is
 -- "battle", "card" or "panel", and only that one thing is drawn there.
@@ -142,17 +212,17 @@ local function applyTopbar()
 	local width = gui.AbsoluteSize.X
 	local free = GuiService.TopbarInset
 	local right = if free.Width > 0 then math.min(width * 0.99, free.Max.X - 4) else width * 0.99
-	currencyBar.Size = UDim2.new(0, math.max(0, right - width * 0.76), 0.07, 0)
+	currencyBar.Size = UDim2.new(0, math.max(0, right - width * 0.76), 0.1, 0)
 end
 GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(applyTopbar)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyTopbar)
 
 -- Right column, under Events
-local campaignButton = button({ Position = UDim2.fromScale(0.89, 0.32), Size = UDim2.fromScale(0.1, 0.11), Text = "Campaign" })
+local campaignButton = button({ Position = UDim2.fromScale(0.89, 0.32), Size = UDim2.fromScale(0.1, 0.11), Text = "Campaign", Icon = "Campaign", BackgroundColor3 = COLORS.yellow })
 campaignButton.Parent = gui
-local summonButton = button({ Position = UDim2.fromScale(0.89, 0.45), Size = UDim2.fromScale(0.1, 0.11), Text = "Summon" })
+local summonButton = button({ Position = UDim2.fromScale(0.89, 0.45), Size = UDim2.fromScale(0.1, 0.11), Text = "Summon", Icon = "Summon", BackgroundColor3 = COLORS.purple })
 summonButton.Parent = gui
-local rewardsButton = button({ Position = UDim2.fromScale(0.89, 0.58), Size = UDim2.fromScale(0.1, 0.11), Text = "Rewards", MaxText = 18 })
+local rewardsButton = button({ Position = UDim2.fromScale(0.89, 0.58), Size = UDim2.fromScale(0.1, 0.11), Text = "Rewards", Icon = "Rewards", BackgroundColor3 = COLORS.pink, MaxText = 20 })
 rewardsButton.Parent = gui
 
 local function openPreview(id: string)
@@ -169,7 +239,7 @@ local function panel(): Frame
 		BackgroundColor3 = COLORS.panel,
 		Visible = false,
 		ZIndex = 5,
-	}, { corner(0.04) })
+	}, { corner(0.04), UIKit.outline(4), UIKit.shade(0.72) })
 	f.Parent = gui
 	return f
 end
@@ -192,29 +262,55 @@ end
 -- Campaign panel ---------------------------------------------------------------------
 
 local campaignPanel = panel()
-label({ Position = UDim2.fromScale(0.02, 0.02), Size = UDim2.fromScale(0.3, 0.08), Text = "Campaign", MaxText = 26, ZIndex = 6 }).Parent =
-	campaignPanel
+heading(campaignPanel, "Campaign", UDim2.fromScale(0.02, 0.02), UDim2.fromScale(0.28, 0.09), COLORS.active)
 local stageList = scroller(campaignPanel, UDim2.fromScale(0.02, 0.12), UDim2.fromScale(0.28, 0.85))
-make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }).Parent = stageList
+make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }).Parent = stageList
+make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 6) }).Parent = stageList
 
 local resultLabel = textBlock({
-	Position = UDim2.fromScale(0.33, 0.02),
-	Size = UDim2.fromScale(0.65, 0.1),
+	Position = UDim2.fromScale(0.56, 0.02),
+	Size = UDim2.fromScale(0.42, 0.09),
 	TextColor3 = COLORS.ready,
-	Font = Enum.Font.GothamBold,
+	Font = Enum.Font.FredokaOne,
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Outline = true,
 	ZIndex = 6,
 	Text = "",
 })
 resultLabel.Parent = campaignPanel
-local stageText = textBlock({ Position = UDim2.fromScale(0.33, 0.13), Size = UDim2.fromScale(0.65, 0.64), ZIndex = 6, Text = "" })
-stageText.Parent = campaignPanel
-local editTeamButton = button({ Position = UDim2.fromScale(0.33, 0.8), Size = UDim2.fromScale(0.25, 0.15), Text = "Edit team", ZIndex = 6 })
+local stageTitle = heading(campaignPanel, "", UDim2.fromScale(0.33, 0.015), UDim2.fromScale(0.22, 0.085))
+local function cardRow(y: number): Frame
+	local row = make("Frame", { Position = UDim2.fromScale(0.33, y), Size = UDim2.fromScale(0.65, 0.235), BackgroundTransparency = 1, ZIndex = 6 }, {
+		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0.015, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	row.Parent = campaignPanel
+	return row
+end
+heading(campaignPanel, "Enemies", UDim2.fromScale(0.33, 0.1), UDim2.fromScale(0.3, 0.065), Color3.fromRGB(255, 132, 132))
+local enemyRow = cardRow(0.17)
+local teamTitle = heading(campaignPanel, "Your team", UDim2.fromScale(0.33, 0.4), UDim2.fromScale(0.4, 0.07), Color3.fromRGB(150, 232, 120))
+local teamRow = cardRow(0.47)
+local rewardRow = make("Frame", { Position = UDim2.fromScale(0.33, 0.72), Size = UDim2.fromScale(0.65, 0.065), BackgroundTransparency = 1, ZIndex = 6 }, {
+	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0.015, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
+})
+rewardRow.Parent = campaignPanel
+local function rewardChip(order: number, icon: string?, text: string)
+	local chip = make("Frame", { Size = UDim2.fromScale(if icon then 0.17 else 0.15, 1), BackgroundColor3 = COLORS.inset, LayoutOrder = order, ZIndex = 6 }, { corner(0.35), UIKit.outline(2) })
+	if icon then
+		UIKit.icon(icon, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.16, 0.5), Size = UDim2.fromScale(0.3, 0.95), ZIndex = 7 }).Parent = chip
+	end
+	label({ Position = UDim2.fromScale(if icon then 0.32 else 0.06, 0.08), Size = UDim2.fromScale(if icon then 0.62 else 0.88, 0.84), Text = text, MaxText = 17, ZIndex = 7 }).Parent = chip
+	chip.Parent = rewardRow
+end
+local editTeamButton = button({ Position = UDim2.fromScale(0.33, 0.8), Size = UDim2.fromScale(0.25, 0.15), Text = "Edit team", Icon = "Units", BackgroundColor3 = COLORS.blue, ZIndex = 6 })
 editTeamButton.Parent = campaignPanel
 local fightButton = button({
 	Position = UDim2.fromScale(0.68, 0.8),
 	Size = UDim2.fromScale(0.3, 0.15),
 	Text = "Fight!",
-	BackgroundColor3 = Color3.fromRGB(150, 60, 50),
+	Icon = "Attack",
+	BackgroundColor3 = COLORS.yellow,
+	MaxText = 28,
 	ZIndex = 6,
 })
 fightButton.Parent = campaignPanel
@@ -260,6 +356,7 @@ local function unitList(layout: { [string]: { string } }, scale: number?, hpScal
 	return table.concat(parts, "\n")
 end
 
+local redraw: () -> ()
 local function drawCampaign()
 	if not view then
 		return
@@ -269,10 +366,12 @@ local function drawCampaign()
 		local unlocked = i <= view.stage
 		local cleared = i < view.stage or (view.campaignDone == true)
 		local b = button({
-			Size = UDim2.new(1, -8, 0, 40),
-			Text = stage.name .. (if cleared then "  ✓" elseif not unlocked then "  (locked)" else ""),
-			BackgroundColor3 = if i == selectedStage then COLORS.active elseif unlocked then COLORS.panelLight else COLORS.cooling,
-			TextColor3 = if i == selectedStage then COLORS.bg elseif unlocked then COLORS.text else COLORS.muted,
+			Size = UDim2.new(1, -14, 0, 42),
+			Text = stage.name .. (if cleared then "  ✓" else ""),
+			Icon = if unlocked then nil else "Lock",
+			IconSide = "Left",
+			BackgroundColor3 = if i == selectedStage then COLORS.yellow elseif cleared then COLORS.green elseif unlocked then COLORS.blue else COLORS.cooling,
+			TextColor3 = if unlocked then COLORS.text else COLORS.muted,
 			LayoutOrder = i,
 			ZIndex = 7,
 			MaxText = 18,
@@ -291,25 +390,41 @@ local function drawCampaign()
 	local stage = Campaign[selectedStage]
 	local r = stage.rewards
 	local firstTime = selectedStage == view.stage and not view.campaignDone
-	local rewardParts = { string.format("%d %s", r.gold, NAMES.gold), string.format("%d XP", r.xp) }
+	stageTitle.Text = "Stage " .. stage.name
+	clear(enemyRow)
+	clear(teamRow)
+	clear(rewardRow)
+	local order = 0
+	for _, row in { "Front", "Back" } do
+		for _, id in stage.enemies[row] do
+			order += 1
+			local def = EnemyData[id]
+			local footer = string.format("%d HP  %d ATK", math.floor(def.hp * (stage.hpScale or stage.scale)), math.floor(def.atk * stage.scale))
+			unitCard(id, footer, { Size = UDim2.fromScale(0.185, 1), LayoutOrder = order, AutoButtonColor = false, ZIndex = 7 }).Parent = enemyRow
+		end
+	end
+	teamTitle.Text = string.format("Your team  %d/%d", #view.team.Front + #view.team.Back, view.slots)
+	for _, row in { "Front", "Back" } do
+		for _, id in view.team[row] do
+			order += 1
+			local h = heroView(id)
+			local card = unitCard(id, string.format("Lv %d  %s", if h then h.level else 1, row), { Size = UDim2.fromScale(0.185, 1), LayoutOrder = order, ZIndex = 7 })
+			card.Parent = teamRow
+			card.Activated:Connect(function()
+				selectedHero = id
+				current = "units"
+				redraw()
+			end)
+		end
+	end
+	rewardChip(1, "Gold", tostring(r.gold))
+	rewardChip(2, nil, string.format("%d XP", r.xp))
 	if r.cores > 0 then
-		table.insert(rewardParts, string.format("%d %s", r.cores, NAMES.cores))
+		rewardChip(3, "Cores", tostring(r.cores))
 	end
 	if firstTime then
-		table.insert(rewardParts, string.format("%d %s (first clear)", r.gems, NAMES.gems))
+		rewardChip(4, "Gems", string.format("%d first", r.gems))
 	end
-	stageText.Text = table.concat({
-		string.format('<font size="24"><b>Stage %s</b></font>', stage.name),
-		"",
-		'<font color="' .. hex(COLORS.hpEnemy) .. '"><b>Enemies</b></font>',
-		unitList(stage.enemies, stage.scale, stage.hpScale),
-		"",
-		'<font color="' .. hex(COLORS.ready) .. '"><b>Rewards</b></font>',
-		table.concat(rewardParts, ", "),
-		"",
-		string.format('<font color="%s"><b>Your team</b></font> (%d of %d slots)', hex(COLORS.hp), #view.team.Front + #view.team.Back, view.slots),
-		unitList(view.team),
-	}, "\n")
 	resultLabel.Text = lastResult
 end
 
@@ -318,27 +433,61 @@ end
 local unitsPanel = panel()
 local teamText = textBlock({ Position = UDim2.fromScale(0.02, 0.02), Size = UDim2.fromScale(0.58, 0.09), ZIndex = 6, Text = "" })
 teamText.Parent = unitsPanel
-local autoFillButton = button({ Position = UDim2.fromScale(0.62, 0.02), Size = UDim2.fromScale(0.17, 0.08), Text = "Auto-fill", ZIndex = 6 })
+local autoFillButton = button({ Position = UDim2.fromScale(0.62, 0.02), Size = UDim2.fromScale(0.17, 0.08), Text = "Auto-fill", Icon = "Auto", IconSide = "Left", BackgroundColor3 = COLORS.green, ZIndex = 6 })
 autoFillButton.Parent = unitsPanel
 local unitsBack = button({ Position = UDim2.fromScale(0.81, 0.02), Size = UDim2.fromScale(0.17, 0.08), Text = "Back", ZIndex = 6 })
 unitsBack.Parent = unitsPanel
 local heroList = scroller(unitsPanel, UDim2.fromScale(0.02, 0.13), UDim2.fromScale(0.42, 0.85))
-make("UIGridLayout", { CellSize = UDim2.new(0.31, 0, 0, 96), CellPadding = UDim2.new(0.02, 0, 0, 8), SortOrder = Enum.SortOrder.LayoutOrder }).Parent =
-	heroList
+make("UIPadding", { PaddingLeft = UDim.new(0, 5), PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 8) }).Parent = heroList
+local heroGrid = make("UIGridLayout", { SortOrder = Enum.SortOrder.LayoutOrder })
+heroGrid.Parent = heroList
+-- Cards keep their shape: four across on a wide screen, three on a phone.
+local function sizeGrid()
+	local width = heroList.AbsoluteSize.X - 16
+	local across = if width >= 380 then 4 else 3
+	local cell = math.max(20, math.floor((width - (across - 1) * 10) / across))
+	heroGrid.CellPadding = UDim2.fromOffset(10, 10)
+	heroGrid.CellSize = UDim2.fromOffset(cell, math.floor(cell * 1.22))
+end
+heroList:GetPropertyChangedSignal("AbsoluteSize"):Connect(sizeGrid)
+sizeGrid()
+-- Name bar: rarity tag, name and stars
+local heroBar = make("Frame", { Position = UDim2.fromScale(0.645, 0.13), Size = UDim2.fromScale(0.335, 0.1), BackgroundColor3 = COLORS.inset, Visible = false, ZIndex = 6 }, { corner(0.25), UIKit.outline(2.5) })
+heroBar.Parent = unitsPanel
+local rarityTag = label({ Position = UDim2.fromScale(0, 0), Size = UDim2.fromScale(0.3, 1), BackgroundTransparency = 0, Text = "", MaxText = 18, ZIndex = 7 })
+corner(0.25).Parent = rarityTag
+UIKit.shade(0.75).Parent = rarityTag
+rarityTag.Parent = heroBar
+local heroName = label({ Position = UDim2.fromScale(0.32, 0.04), Size = UDim2.fromScale(0.66, 0.56), Text = "", MaxText = 26, ZIndex = 7 })
+heroName.Parent = heroBar
+local heroStars = label({ Position = UDim2.fromScale(0.32, 0.58), Size = UDim2.fromScale(0.66, 0.38), Text = "", TextColor3 = COLORS.active, MaxText = 18, ZIndex = 7 })
+heroStars.Parent = heroBar
+local statRow = make("Frame", { Position = UDim2.fromScale(0.645, 0.25), Size = UDim2.fromScale(0.335, 0.075), BackgroundTransparency = 1, Visible = false, ZIndex = 6 })
+statRow.Parent = unitsPanel
+local statLabels = {}
+for i, color in { COLORS.green, COLORS.red, COLORS.blue } do
+	local chip = label({ Position = UDim2.fromScale((i - 1) * 0.34, 0), Size = UDim2.fromScale(0.32, 1), BackgroundTransparency = 0, BackgroundColor3 = color:Lerp(COLORS.inset, 0.35), Text = "", MaxText = 17, ZIndex = 7 })
+	corner(0.3).Parent = chip
+	UIKit.outline(2).Parent = chip
+	chip.Parent = statRow
+	statLabels[i] = chip
+end
 local heroText = textBlock({ Position = UDim2.fromScale(0.47, 0.13), Size = UDim2.fromScale(0.51, 0.5), ZIndex = 6, MaxText = 16, Text = "" })
+
 heroText.Parent = unitsPanel
 Keywords.attach(heroText)
 local artButton = button({
 	Name = "PyreDetails", Visible = false, Text = "", ZIndex = 7,
-	BackgroundColor3 = COLORS.bg, Position = UDim2.fromScale(0.47, 0.13),
+	BackgroundColor3 = COLORS.panelLight, Position = UDim2.fromScale(0.47, 0.13),
 	Size = UDim2.fromScale(0.16, 0.5),
 })
 artButton.Parent = unitsPanel
 local artStage = make("Frame", { Size = UDim2.fromScale(1, 0.81), BackgroundTransparency = 1 })
 artStage.Parent = artButton
 
-label({Text = "Preview", MaxText = 15, TextColor3 = COLORS.ready, Position = UDim2.fromScale(0, 0.8), Size = UDim2.fromScale(1, 0.16)}).Parent = artButton
-artButton.Activated:Connect(function() if selectedHero then openPreview(selectedHero) end end)
+local previewLabel = label({Text = "Preview", MaxText = 18, TextColor3 = COLORS.ready, Position = UDim2.fromScale(0, 0.84), Size = UDim2.fromScale(1, 0.12)})
+previewLabel.Parent = artButton
+artButton.Activated:Connect(function() if selectedHero and hasArt(selectedHero) then openPreview(selectedHero) end end)
 
 local function smallButton(text: string, x: number, y: number): TextButton
 	local b = button({ Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(0.16, 0.13), Text = text, ZIndex = 6, MaxText = 16 })
@@ -346,11 +495,14 @@ local function smallButton(text: string, x: number, y: number): TextButton
 	return b
 end
 local levelButton = smallButton("Level up", 0.47, 0.66)
+levelButton.BackgroundColor3 = COLORS.green
 local starButton = smallButton("Star up", 0.645, 0.66)
+starButton.BackgroundColor3 = COLORS.blue
 local resetButton = smallButton("Reset", 0.82, 0.66)
 local frontButton = smallButton("Front row", 0.47, 0.83)
 local backButton = smallButton("Back row", 0.645, 0.83)
 local removeButton = smallButton("Remove", 0.82, 0.83)
+removeButton.BackgroundColor3 = COLORS.red
 
 local function drawUnits()
 	if not view then
@@ -371,37 +523,25 @@ local function drawUnits()
 	for i, h in view.heroes do
 		local def = HeroData[h.id]
 		local row = rowOf(h.id)
-		local tile = button({
-			Text = "",
-			BackgroundColor3 = if h.id == selectedHero then COLORS.active else COLORS.panelLight,
-			LayoutOrder = i,
-			ZIndex = 7,
-		})
-		make("UIStroke", { Color = RARITY_COLORS[def.rarity] or COLORS.muted, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }).Parent = tile
-		local withPortrait = hasArt(h.id)
-		if withPortrait then
-			local portrait = make("Frame", {
-				Size = UDim2.fromScale(1, 0.44), BackgroundTransparency = 1, ZIndex = 8,
+		local tile = unitCard(
+			h.id,
+			string.format("Lv %d %s", h.level, string.rep("★", h.stars)),
+			{ LayoutOrder = i, ZIndex = 7, Selected = h.id == selectedHero }
+		)
+		if row or h.dupes > 0 then
+			-- Top corner: the row the hero stands in, or spare copies.
+			local tag = label({
+				Position = UDim2.fromScale(0.04, 0.03),
+				Size = UDim2.fromScale(if row then 0.42 else 0.34, 0.15),
+				BackgroundTransparency = 0,
+				BackgroundColor3 = if row then COLORS.green else COLORS.inset,
+				Text = row or ("+" .. h.dupes),
+				MaxText = 14,
+				ZIndex = 10,
 			})
-			portrait.Parent = tile
-			visuals[h.id].icon(portrait, 0)
+			corner(0.35).Parent = tag
+			tag.Parent = tile
 		end
-		textBlock({
-			Position = UDim2.fromScale(0, if withPortrait then 0.44 else 0),
-			Size = UDim2.fromScale(1, if withPortrait then 0.55 else 1),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			TextYAlignment = Enum.TextYAlignment.Center,
-			TextColor3 = if h.id == selectedHero then COLORS.bg else COLORS.text,
-			ZIndex = 8,
-			MaxText = 15,
-			Text = string.format(
-				"<b>%s</b>\nLv %d  %s\n%s",
-				def.name,
-				h.level,
-				string.rep("★", h.stars),
-				if row then "In team: " .. row elseif h.dupes > 0 then string.format("+%d dupe", h.dupes) else ""
-			),
-		}).Parent = tile
 		tile.Parent = heroList
 		tile.Activated:Connect(function()
 			selectedHero = h.id
@@ -411,11 +551,27 @@ local function drawUnits()
 
 	local h = if selectedHero then heroView(selectedHero) else nil
 	local showArt = h ~= nil and hasArt(h.id)
-	artButton.Visible = showArt
+	artButton.Visible = h ~= nil
+	heroBar.Visible = h ~= nil
+	statRow.Visible = h ~= nil
+	artButton.BackgroundColor3 = if h then rarityColor(h.id):Lerp(COLORS.panel, 0.4) else COLORS.panelLight
 	artStage:ClearAllChildren()
-	if showArt and h then visuals[h.id].actor(artStage, if h.id == "Tracker" then .96 else 1.12) end
-	heroText.Position = UDim2.fromScale(if showArt then 0.645 else 0.47, 0.13)
-	heroText.Size = UDim2.fromScale(if showArt then 0.335 else 0.51, 0.5)
+	-- On a phone the hero shrinks to a portrait, so the ability text gets the full width.
+	local small = gui.AbsoluteSize.Y < 600
+	artButton.Size = if small then UDim2.fromScale(0.1, 0.2) else UDim2.fromScale(0.16, 0.5)
+	heroBar.Position = UDim2.fromScale(if small then 0.585 else 0.645, 0.13)
+	heroBar.Size = UDim2.fromScale(if small then 0.395 else 0.335, 0.1)
+	statRow.Position = UDim2.fromScale(if small then 0.585 else 0.645, 0.25)
+	statRow.Size = UDim2.fromScale(if small then 0.395 else 0.335, 0.075)
+	previewLabel.Visible = showArt and not small
+	if showArt and h then
+		if small then visuals[h.id].icon(artStage, 0, 1.15) else visuals[h.id].actor(artStage, if h.id == "Tracker" then .96 else 1.12) end
+	end
+	if h and not showArt then
+		UIKit.token(HeroData[h.id], { Size = UDim2.fromScale(0.72, 0.72), Position = UDim2.fromScale(0.5, 0.6) }).Parent = artStage
+	end
+	heroText.Position = if h then UDim2.fromScale(if small then 0.47 else 0.645, 0.345) else UDim2.fromScale(0.47, 0.13)
+	heroText.Size = if h then UDim2.fromScale(if small then 0.51 else 0.335, 0.3) else UDim2.fromScale(0.51, 0.5)
 	for _, b in { levelButton, starButton, resetButton, frontButton, backButton, removeButton } do
 		b.Visible = h ~= nil
 	end
@@ -424,22 +580,14 @@ local function drawUnits()
 		return
 	end
 	local def = HeroData[h.id]
+	rarityTag.Text = def.rarity
+	rarityTag.BackgroundColor3 = rarityColor(h.id):Lerp(COLORS.outline, 0.2)
+	heroName.Text = def.name
+	heroStars.Text = string.format("Lv %d/%d  %s", h.level, Config.MaxLevel, stars(h.stars))
+	statLabels[1].Text = string.format("%d HP", math.floor(def.hp * h.mult))
+	statLabels[2].Text = string.format("%d ATK", math.floor(def.atk * h.mult))
+	statLabels[3].Text = string.format("%d SPD", def.spd)
 	local lines = {
-		string.format(
-			'<b>%s</b>  <font color="%s">%s</font>  %s',
-			def.name,
-			hex(RARITY_COLORS[def.rarity] or COLORS.muted),
-			def.rarity,
-			stars(h.stars)
-		),
-		string.format(
-			"Level %d / %d    Health %d    Attack %d    Speed %d",
-			h.level,
-			Config.MaxLevel,
-			math.floor(def.hp * h.mult),
-			math.floor(def.atk * h.mult),
-			def.spd
-		),
 		"<b>Passive:</b> " .. Keywords.mark(def.passive.text),
 	}
 	for _, a in def.abilities do
@@ -455,90 +603,91 @@ local function drawUnits()
 		else "Max level"
 	starButton.Text = if h.starCost then string.format("Star up\n%d/%d dupes", h.dupes, h.starCost) else "Max stars"
 	resetButton.Text = if h.level > 1 then string.format("Reset\nget %d %s", h.refundGold, NAMES.gold) else "Reset"
-	local row = rowOf(h.id)
-	frontButton.BackgroundColor3 = if row == "Front" then Color3.fromRGB(60, 130, 80) else COLORS.panelLight
-	backButton.BackgroundColor3 = if row == "Back" then Color3.fromRGB(60, 130, 80) else COLORS.panelLight
-	removeButton.Visible = row ~= nil
+	local placed = rowOf(h.id)
+	frontButton.BackgroundColor3 = if placed == "Front" then COLORS.green else COLORS.panelLight
+	backButton.BackgroundColor3 = if placed == "Back" then COLORS.green else COLORS.panelLight
+	removeButton.Visible = placed ~= nil
 end
 
 -- Summon panel -------------------------------------------------------------------------
 
 local summonPanel = panel()
-label({ Position = UDim2.fromScale(0.02, 0.02), Size = UDim2.fromScale(0.3, 0.08), Text = "Summon", MaxText = 26, ZIndex = 6 }).Parent =
-	summonPanel
+heading(summonPanel, "Summon", UDim2.fromScale(0.02, 0.02), UDim2.fromScale(0.4, 0.09), COLORS.active)
 local summonBack = button({ Position = UDim2.fromScale(0.81, 0.02), Size = UDim2.fromScale(0.17, 0.08), Text = "Back", ZIndex = 6 })
 summonBack.Parent = summonPanel
-local oddsText = textBlock({ Position = UDim2.fromScale(0.02, 0.13), Size = UDim2.fromScale(0.4, 0.62), ZIndex = 6, Text = "" })
-oddsText.Parent = summonPanel
-local summonOne = button({ Position = UDim2.fromScale(0.02, 0.8), Size = UDim2.fromScale(0.19, 0.15), Text = "", ZIndex = 6, MaxText = 18 })
+-- The banner: odds first, then how close each guarantee is.
+local summonBanner = make("Frame", { Position = UDim2.fromScale(0.02, 0.13), Size = UDim2.fromScale(0.4, 0.63), BackgroundColor3 = COLORS.purple, ZIndex = 6 }, { corner(0.05), UIKit.outline(3), UIKit.shade(0.5) })
+summonBanner.Parent = summonPanel
+UIKit.icon("Summon", { Position = UDim2.fromScale(0.02, 0.03), Size = UDim2.fromScale(0.27, 0.36), ZIndex = 7 }).Parent = summonBanner
+local bannerTitle = label({ Position = UDim2.fromScale(0.3, 0.04), Size = UDim2.fromScale(0.67, 0.15), Text = "Rift Summon", MaxText = 34, ZIndex = 7 })
+bannerTitle.Parent = summonBanner
+local bannerNote = label({ Position = UDim2.fromScale(0.3, 0.2), Size = UDim2.fromScale(0.67, 0.17), Text = "", TextColor3 = Color3.fromRGB(238, 216, 255), TextWrapped = true, MaxText = 17, ZIndex = 7 })
+bannerNote.Parent = summonBanner
+label({ Position = UDim2.fromScale(0.04, 0.4), Size = UDim2.fromScale(0.92, 0.07), Text = "Odds per summon", TextXAlignment = Enum.TextXAlignment.Left, MaxText = 17, ZIndex = 7 }).Parent = summonBanner
+for i, entry in Config.RarityOdds do
+	local chip = make("Frame", { Position = UDim2.fromScale(0.04 + (i - 1) * 0.186, 0.485), Size = UDim2.fromScale(0.174, 0.16), BackgroundColor3 = RARITY_COLORS[entry.rarity]:Lerp(COLORS.outline, 0.3), ZIndex = 7 }, { corner(0.2), UIKit.outline(2) })
+	label({ Position = UDim2.fromScale(0.04, 0.06), Size = UDim2.fromScale(0.92, 0.4), Text = entry.rarity, MaxText = 15, ZIndex = 8 }).Parent = chip
+	label({ Position = UDim2.fromScale(0.04, 0.46), Size = UDim2.fromScale(0.92, 0.48), Text = tostring(entry.chance) .. "%", TextColor3 = COLORS.active, MaxText = 20, ZIndex = 8 }).Parent = chip
+	chip.Parent = summonBanner
+end
+local pityBars = {}
+for i, rarity in { "Epic", "Legendary", "Mythic" } do
+	local back = make("Frame", { Position = UDim2.fromScale(0.04, 0.685 + (i - 1) * 0.1), Size = UDim2.fromScale(0.92, 0.078), BackgroundColor3 = COLORS.inset, ZIndex = 7 }, { corner(0.4), UIKit.outline(2) })
+	back.Parent = summonBanner
+	local fill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = RARITY_COLORS[rarity], ZIndex = 8 }, { corner(0.4), UIKit.shade(0.7) })
+	fill.Parent = back
+	local text = label({ Position = UDim2.fromScale(0.02, 0.04), Size = UDim2.fromScale(0.96, 0.92), Text = "", MaxText = 15, ZIndex = 9 })
+	text.Parent = back
+	pityBars[rarity] = { fill = fill, text = text }
+end
+local summonOne = button({
+	Position = UDim2.fromScale(0.02, 0.8),
+	Size = UDim2.fromScale(0.19, 0.15),
+	Text = "",
+	Icon = "Gems",
+	IconSide = "Left",
+	ZIndex = 6,
+	MaxText = 20,
+	BackgroundColor3 = COLORS.blue,
+})
 summonOne.Parent = summonPanel
 local summonTen = button({
 	Position = UDim2.fromScale(0.23, 0.8),
 	Size = UDim2.fromScale(0.19, 0.15),
 	Text = "",
+	Icon = "Gems",
+	IconSide = "Left",
 	ZIndex = 6,
-	MaxText = 18,
-	BackgroundColor3 = Color3.fromRGB(90, 60, 140),
+	MaxText = 20,
+	BackgroundColor3 = COLORS.yellow,
 })
 summonTen.Parent = summonPanel
 local resultGrid = make("Frame", { Position = UDim2.fromScale(0.45, 0.13), Size = UDim2.fromScale(0.53, 0.84), BackgroundTransparency = 1, ZIndex = 6 })
 make("UIGridLayout", { CellSize = UDim2.fromScale(0.18, 0.45), CellPadding = UDim2.fromScale(0.02, 0.04), SortOrder = Enum.SortOrder.LayoutOrder }).Parent =
 	resultGrid
 resultGrid.Parent = summonPanel
+local summonHint = label({ Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.43, 0.12), Text = "Your new heroes appear here", TextColor3 = COLORS.muted, MaxText = 24, ZIndex = 6 })
+summonHint.Parent = summonPanel
 
 local function drawSummon()
 	if not view then
 		return
 	end
-	local lines = { "<b>Odds per summon</b> (shown before you spend)" }
-	for _, entry in Config.RarityOdds do
-		table.insert(
-			lines,
-			string.format('<font color="%s">%s</font>: %s%%', hex(RARITY_COLORS[entry.rarity]), entry.rarity, tostring(entry.chance))
-		)
+	bannerNote.Text = if view.firstTenDone
+		then "A hero you already own becomes a duplicate, used to add stars."
+		else "Your first 10-summon includes at least one Epic!"
+	for rarity, bar in pityBars do
+		local limit, count = Config.Pity[rarity], view.pity[rarity]
+		bar.fill.Size = UDim2.fromScale(math.clamp(count / limit, 0, 1), 1)
+		bar.text.Text = string.format("%s guaranteed  %d/%d", if rarity == "Mythic" then rarity else rarity .. " or better", count, limit)
 	end
-	table.insert(lines, "")
-	table.insert(lines, "<b>Guarantees</b>")
-	table.insert(lines, string.format("Epic or better within %d summons (%d so far)", Config.Pity.Epic, view.pity.Epic))
-	table.insert(lines, string.format("Legendary within %d summons (%d so far)", Config.Pity.Legendary, view.pity.Legendary))
-	table.insert(lines, string.format("Mythic within %d summons (%d so far)", Config.Pity.Mythic, view.pity.Mythic))
-	if not view.firstTenDone then
-		table.insert(lines, '<font color="' .. hex(COLORS.ready) .. '">Your first 10-summon includes at least one Epic.</font>')
-	end
-	table.insert(lines, "")
-	table.insert(lines, "A hero you already own becomes a duplicate, used to add stars.")
-	oddsText.Text = table.concat(lines, "\n")
+	summonHint.Visible = #summonResults == 0
 	summonOne.Text = string.format("Summon 1\n%d %s", Config.SummonCost, NAMES.gems)
 	summonTen.Text = string.format("Summon 10\n%d %s", Config.SummonTenCost, NAMES.gems)
 
 	clear(resultGrid)
 	for i, r in summonResults do
-		local def = HeroData[r.id]
-		local tile = make("Frame", { BackgroundColor3 = COLORS.panelLight, LayoutOrder = i, ZIndex = 7 }, { corner(0.12) })
-		make("UIStroke", { Color = RARITY_COLORS[r.rarity] or COLORS.muted, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }).Parent = tile
-		local withPortrait = hasArt(r.id)
-		if withPortrait then
-			local portrait = make("Frame", {
-				Size = UDim2.fromScale(1, 0.44), BackgroundTransparency = 1, ZIndex = 8,
-			})
-			portrait.Parent = tile
-			visuals[r.id].icon(portrait, 0)
-		end
-		textBlock({
-			Position = UDim2.fromScale(0, if withPortrait then 0.44 else 0),
-			Size = UDim2.fromScale(1, if withPortrait then 0.55 else 1),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			TextYAlignment = Enum.TextYAlignment.Center,
-			ZIndex = 8,
-			MaxText = 15,
-			Text = string.format(
-				'<b>%s</b>\n<font color="%s">%s</font>\n%s',
-				def.name,
-				hex(RARITY_COLORS[r.rarity]),
-				r.rarity,
-				if r.new then '<font color="' .. hex(COLORS.ready) .. '">NEW!</font>' else "+1 dupe"
-			),
-		}).Parent = tile
+		local tile = unitCard(r.id, if r.new then "NEW!" else "+1 copy", { LayoutOrder = i, ZIndex = 7, AutoButtonColor = false })
 		tile.Parent = resultGrid
 	end
 end
@@ -547,22 +696,15 @@ end
 
 local panels = { campaign = campaignPanel, units = unitsPanel, summon = summonPanel }
 
-local function redraw()
+function redraw()
 	if view then
-		currencyBar.Text = string.format(
-			"Lv %d (%d/%d XP)   %s %d   %s %d   %s %d",
-			view.level,
-			view.xpInLevel,
-			view.xpPerLevel,
-			NAMES.gold,
-			view.gold,
-			NAMES.gems,
-			view.gems,
-			"Cores",
-			view.cores
-		)
+		amounts.Gold.Text = compact(view.gold)
+		amounts.Gems.Text = compact(view.gems)
+		amounts.Cores.Text = compact(view.cores)
+		xpFill.Size = UDim2.fromScale(math.clamp(view.xpInLevel / view.xpPerLevel, 0, 1), 1)
+		levelLabel.Text = string.format("Level %d   %d/%d XP", view.level, view.xpInLevel, view.xpPerLevel)
 		local off = view.offline
-		rewardsButton.Text = if off.minutes >= 1 then string.format("Rewards\n+%d %s", off.gold, NAMES.gold) else "Rewards"
+		rewardsButton.Text = if off.minutes >= 1 then string.format("Rewards +%d", off.gold) else "Rewards"
 	end
 	local isOpen = panelOpen()
 	for name, p in panels do

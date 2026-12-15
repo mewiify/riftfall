@@ -1,22 +1,35 @@
 --!strict
 -- Shared look and small GUI helpers for the client screens.
 
+-- Copies of this module outside the game client may not have the pictures beside them.
+local artModule = script.Parent:WaitForChild("InterfaceArt", 5)
+local InterfaceArt = if artModule then require(artModule) :: any else nil
+
 local UIKit = {}
 
-
+-- Bright buttons and cards with thick dark outlines, over a dark violet base.
 UIKit.COLORS = {
-	bg = Color3.fromRGB(24, 22, 34),
-	panel = Color3.fromRGB(40, 36, 56),
-	panelLight = Color3.fromRGB(60, 54, 82),
-	text = Color3.fromRGB(240, 236, 250),
-	muted = Color3.fromRGB(170, 162, 190),
-	hp = Color3.fromRGB(90, 210, 110),
-	hpEnemy = Color3.fromRGB(230, 80, 80),
-	ready = Color3.fromRGB(255, 205, 70),
-	cooling = Color3.fromRGB(70, 66, 90),
-	active = Color3.fromRGB(255, 230, 120),
-	heal = Color3.fromRGB(110, 240, 140),
+	bg = Color3.fromRGB(24, 17, 48),
+	panel = Color3.fromRGB(51, 40, 98),
+	panelLight = Color3.fromRGB(99, 82, 174),
+	inset = Color3.fromRGB(34, 26, 68),
+	outline = Color3.fromRGB(20, 12, 38),
+	text = Color3.fromRGB(255, 255, 255),
+	muted = Color3.fromRGB(196, 186, 232),
+	hp = Color3.fromRGB(118, 222, 62),
+	hpEnemy = Color3.fromRGB(240, 72, 84),
+	ready = Color3.fromRGB(255, 200, 46),
+	cooling = Color3.fromRGB(72, 64, 108),
+	active = Color3.fromRGB(255, 226, 92),
+	heal = Color3.fromRGB(128, 246, 120),
 	damage = Color3.fromRGB(255, 255, 255),
+	green = Color3.fromRGB(96, 194, 40),
+	blue = Color3.fromRGB(46, 146, 240),
+	red = Color3.fromRGB(226, 58, 66),
+	purple = Color3.fromRGB(148, 66, 232),
+	yellow = Color3.fromRGB(246, 172, 24),
+	orange = Color3.fromRGB(238, 118, 36),
+	pink = Color3.fromRGB(222, 58, 156),
 }
 
 UIKit.RARITY_COLORS = {
@@ -49,35 +62,159 @@ function UIKit.corner(radius: number?): UICorner
 	return UIKit.make("UICorner", { CornerRadius = UDim.new(radius or 0.15, 0) })
 end
 
+-- Borders are drawn in pixels, so they get thinner on small screens.
+-- The screen size is not known for the first moments after joining.
+local camera = workspace.CurrentCamera
+local waited = 0
+while camera.ViewportSize.Y < 100 and waited < 3 do
+	waited += task.wait()
+end
+
+function UIKit.px(size: number): number
+	return size * math.clamp(workspace.CurrentCamera.ViewportSize.Y / 800, 0.5, 1)
+end
+
+-- A dark border around a panel, card or bar.
+function UIKit.outline(thickness: number?, color: Color3?): UIStroke
+	return UIKit.make("UIStroke", {
+		Name = "Outline",
+		Color = color or UIKit.COLORS.outline,
+		Thickness = UIKit.px(thickness or 3),
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+	})
+end
+
+-- Lighter at the top, darker at the bottom.
+function UIKit.shade(bottom: number?): UIGradient
+	local b = bottom or 0.78
+	return UIKit.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(b, b, b)) })
+end
+
+function UIKit.icon(name: string, props: { [string]: any }?): GuiObject
+	if InterfaceArt then
+		return InterfaceArt.icon(name, props)
+	end
+	return UIKit.make("Frame", { Name = "Icon", BackgroundTransparency = 1 })
+end
+
+function UIKit.battlefield(parent: Instance)
+	if InterfaceArt then
+		InterfaceArt.battlefield(parent)
+	end
+end
+
+-- Outline = false turns the dark text outline off, for long text and dark text.
 function UIKit.label(props: { [string]: any }): TextLabel
 	local base = {
 		BackgroundTransparency = 1,
 		TextColor3 = UIKit.COLORS.text,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextScaled = true,
 	}
 	for k, v in props do
-		if k ~= "MaxText" then
+		if k ~= "MaxText" and k ~= "Outline" then
 			base[k] = v
 		end
 	end
-	return UIKit.make("TextLabel", base, { UIKit.make("UITextSizeConstraint", { MaxTextSize = props.MaxText or 22 }) })
+	local maxText = props.MaxText or 22
+	local result = UIKit.make("TextLabel", base, { UIKit.make("UITextSizeConstraint", { MaxTextSize = maxText }) })
+	if props.Outline ~= false then
+		UIKit.make("UIStroke", {
+			Name = "TextOutline",
+			Color = UIKit.COLORS.outline,
+			Thickness = UIKit.px(if maxText >= 20 then 2.2 else 1.6),
+		}).Parent = result
+	end
+	return result
 end
 
+-- A raised button. Text, TextColor3 and BackgroundColor3 can be set on it as usual.
+-- Icon = one of the InterfaceArt names. IconSide = "Top" (default), "Left" or "Only".
 function UIKit.button(props: { [string]: any }): TextButton
 	local base = {
 		BackgroundColor3 = UIKit.COLORS.panelLight,
 		TextColor3 = UIKit.COLORS.text,
-		Font = Enum.Font.GothamBold,
-		TextScaled = true,
+		Font = Enum.Font.FredokaOne,
 		AutoButtonColor = true,
+		BorderSizePixel = 0,
 	}
 	for k, v in props do
-		if k ~= "MaxText" then
+		if k ~= "MaxText" and k ~= "Icon" and k ~= "IconSide" and k ~= "TextWrapped" then
 			base[k] = v
 		end
 	end
-	return UIKit.make("TextButton", base, { UIKit.corner(0.2), UIKit.make("UITextSizeConstraint", { MaxTextSize = props.MaxText or 22 }) })
+	-- The button itself is the darker lower edge. The face sits on it, a few pixels shorter.
+	local b = UIKit.make("TextButton", base, {
+		UIKit.corner(0.2),
+		UIKit.outline(2.5),
+		UIKit.make("UIGradient", { Color = ColorSequence.new(Color3.new(0.6, 0.6, 0.6)) }),
+	})
+	b.TextTransparency = 1 -- the caption below draws the text, so it can have its own outline
+	local face = UIKit.make("Frame", {
+		Name = "Face",
+		Size = UDim2.new(1, 0, 1, -math.ceil(UIKit.px(5))),
+		BorderSizePixel = 0,
+		ZIndex = 0,
+	}, { UIKit.corner(0.2), UIKit.shade(0.86) })
+	face.Parent = b
+
+	local side = if props.Icon then props.IconSide or "Top" else nil
+	local caption = UIKit.label({
+		Name = "Caption",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = if side == "Top" then UDim2.fromScale(0.5, 0.79) elseif side == "Left" then UDim2.fromScale(0.63, 0.5) else UDim2.fromScale(0.5, 0.5),
+		Size = if side == "Top" then UDim2.fromScale(0.94, 0.34) elseif side == "Left" then UDim2.fromScale(0.62, 0.74) else UDim2.fromScale(0.9, 0.8),
+		Font = base.Font,
+		TextWrapped = props.TextWrapped == true,
+		MaxText = props.MaxText or 22,
+		ZIndex = 3,
+	})
+	caption.Parent = b
+	if props.Icon then
+		UIKit.icon(props.Icon, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = if side == "Top" then UDim2.fromScale(0.5, 0.34) elseif side == "Left" then UDim2.fromScale(0.19, 0.5) else UDim2.fromScale(0.5, 0.5),
+			Size = if side == "Top" then UDim2.fromScale(0.9, 0.62) elseif side == "Left" then UDim2.fromScale(0.3, 0.8) else UDim2.fromScale(0.8, 0.8),
+			ZIndex = 2,
+		}).Parent = b
+	end
+
+	local function sync()
+		-- Scaled text wraps when it can, so keep one-line captions on one line.
+		caption.Text = if props.TextWrapped then b.Text else (string.gsub(b.Text, " ", "\u{a0}"))
+		caption.TextColor3 = b.TextColor3
+		face.BackgroundColor3 = b.BackgroundColor3
+		face.BackgroundTransparency = b.BackgroundTransparency
+	end
+	for _, name in { "Text", "TextColor3", "BackgroundColor3", "BackgroundTransparency" } do
+		b:GetPropertyChangedSignal(name):Connect(sync)
+	end
+	sync()
+	return b
+end
+
+-- The round stand-in for a hero or enemy whose art is not approved yet.
+function UIKit.token(def: any, props: { [string]: any }?): Frame
+	local disc = UIKit.make("Frame", {
+		Name = "Token",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = def.color,
+	}, { UIKit.corner(0.5), UIKit.outline(3), UIKit.shade(0.7), UIKit.make("UIAspectRatioConstraint", { AspectRatio = 1 }) })
+	for k, v in props or {} do
+		disc[k] = v
+	end
+	UIKit.label({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.6, 0.6),
+		Text = string.sub(def.name, 1, 1),
+		MaxText = 60,
+		ZIndex = 2,
+	}).Parent = disc
+	return disc
 end
 
 return UIKit
+
