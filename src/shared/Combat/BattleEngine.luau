@@ -191,6 +191,22 @@ function BattleEngine.new(
 	return self
 end
 
+-- A hero who joins the player's team partway through. They act from the next round on.
+function BattleEngine.addHero(self: Battle, heroId: string, row: string)
+	local count, slot = 0, 1
+	for _, u in self.units do
+		if u.side == "P" then
+			count += 1
+			if u.row == row then
+				slot += 1
+			end
+		end
+	end
+	local unit = makeUnit(HeroData[heroId], "P", row, slot, "P" .. (count + 1))
+	table.insert(self.units, unit)
+	self.byId[unit.id] = unit
+end
+
 -- Tower floor rules change how a fight starts.
 function BattleEngine.applyRule(self: Battle, rule: string)
 	if rule == "HalfHealing" then

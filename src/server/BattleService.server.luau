@@ -269,7 +269,20 @@ local function runTutorial(session: Session)
 	lesson("turns")
 
 	while not session.closed do
-		if session.quit then
+		if battle.round == 1 and #battle.queue == 0 then
+			-- Between the first two rounds: the team has no synergy, so Pyre offers to join.
+			lesson("teams")
+			lesson("sad")
+			lesson("pyre")
+			lesson("offer")
+			if not session.quit and not session.closed then
+				battle:addHero(Tutorial.GUEST.hero, Tutorial.GUEST.row)
+				show("join")
+				send(session, { type = "join", state = battle:snapshot() })
+				task.wait(1.2)
+			end
+		end
+		if session.quit or session.closed then
 			break
 		end
 		local events, canAct = battle:startTurn()

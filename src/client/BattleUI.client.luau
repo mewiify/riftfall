@@ -1035,6 +1035,22 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		buildPortraits(message.state)
 		bottomBar.Visible = true
 		render(message.state)
+	elseif kind == "join" then -- a new teammate runs in from the left, and the others make room
+		local from = {}
+		for id, card in cards do
+			from[id] = card.frame.Position
+		end
+		for _, u in message.state.units do
+			unitById[u.id] = u
+		end
+		buildCards(message.state)
+		buildPortraits(message.state)
+		render(message.state)
+		for id, card in cards do
+			local to = card.frame.Position
+			card.frame.Position = from[id] or UDim2.fromScale(-0.3, to.Y.Scale)
+			TweenService:Create(card.frame, TweenInfo.new(0.6, Enum.EasingStyle.Quad), { Position = to }):Play()
+		end
 	elseif kind == "turn" or kind == "action" then
 		for _, u in message.state.units do
 			unitById[u.id] = u

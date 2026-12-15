@@ -1,15 +1,15 @@
 --!strict
 -- New player start: Guard leans in from the bottom right and walks a new player through one short
 -- battle, then points at their first 10-summon. The server runs the fight and says which step
--- it is on; this script draws Guard, his speech bubble and the spotlight.
+-- it is on; this script draws Guard, the speech bubble and the spotlight. Pyre drops in on the
+-- left partway through to offer her help.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
-local guideModule = script.Parent:WaitForChild("GuardArt", 5)
-local GuideArt: any = if guideModule then require(guideModule) else nil -- a plain circle stands in without it
 local HeroData = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Combat"):WaitForChild("HeroData"))
 local COLORS = UIKit.COLORS
 local make = UIKit.make
@@ -22,19 +22,25 @@ local gameGui = playerGui:WaitForChild("RiftfallGui") :: ScreenGui
 
 -- look = the control to light up. tap = the player taps anywhere to go on.
 -- Otherwise only the lit control works until it is used. open = the player fights freely.
-type Step = { text: string, look: string?, tap: boolean?, open: boolean?, move: string?, low: boolean? }
+-- who = the speaker, Guard unless it says Pyre. face = Guard's expression.
+type Step = { text: string, look: string?, tap: boolean?, open: boolean?, move: string?, low: boolean?, who: string?, face: string? }
 local STEPS: { [string]: Step } = {
 	hello = { text = "Hey, I'm Guard! Let me show you how to fight.", tap = true, move = "Protect" },
 	turns = { text = "This bar shows whose turn is next. The fastest go first.", look = "TurnOrder", tap = true },
 	attack = { text = "It's my turn! Tap Attack to hit the enemy.", look = "AttackButton" },
-	flare = { text = "Meet Pyre! She's helping us for this fight. Tap Flare to Burn every enemy.", look = "Flare" },
-	combo = { text = "See that? Pyre's Burn made Stoker hit twice as hard. That's a synergy!", tap = true },
-	synergy = { text = "Every hero has a passive. Pick heroes that help each other, and your team gets much stronger.", tap = true },
+	teams = { text = "Now for the best part: synergies! That's when heroes make each other stronger.", tap = true, face = "Smile" },
+	sad = { text = "But our team doesn't have any synergies...", tap = true, face = "Blink" },
+	pyre = { text = "Hi, I'm Pyre! Need a synergy? I can help!", tap = true, who = "Pyre", move = "Flare", face = "Cast" },
+	offer = { text = "Stoker hits twice as hard when an enemy is on fire. And I love fire!", tap = true, who = "Pyre", face = "Smile" },
+	join = { text = "Pyre joined the team!", face = "Smile" },
+	flare = { text = "It's Pyre's turn! Tap Flare to Burn every enemy.", look = "Flare", face = "Smile" },
+	combo = { text = "See that? Pyre's Burn made Stoker hit twice as hard. That's a synergy!", tap = true, face = "Smile" },
+	synergy = { text = "Every hero has a passive. Pick heroes that help each other, and your team gets much stronger.", tap = true, face = "Smile" },
 	detonate = { text = "Stoker adds Burn too, so they help each other. Tap Detonate to turn it into one big hit!", look = "Detonate" },
 	protect = { text = "I'm getting hurt. Tap my ability, Protect, to Shield whoever is weakest.", look = "Protect" },
-	finish = { text = "The Shield takes part of each hit. Next time I can choose a move, you pick!", open = true },
+	finish = { text = "The Shield takes part of each hit. Let's finish this!", open = true },
 	pick = { text = "Your pick! Tap Attack or a ready ability.", open = true },
-	summon = { text = "Nice work! Pyre has to go now, but you can find heroes like her. Tap Summon 10.", look = "SummonTen", low = true, move = "Protect" },
+	summon = { text = "Nice work! Pyre has to go now, but you can find heroes like her. Tap Summon 10.", look = "SummonTen", low = true, face = "Smile", move = "Protect" },
 }
 
 local gui = make("ScreenGui", { Name = "TutorialGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 10, ClipToDeviceSafeArea = false, Enabled = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
@@ -54,20 +60,32 @@ lens.Parent = root
 local glow = make("Frame", { BackgroundTransparency = 1, ZIndex = 2 }, { UIKit.corner(0.15), UIKit.outline(5, COLORS.active) })
 glow.Parent = root
 
--- Guard and his bubble
--- He is sized by the screen's height, and the bottom of the screen cuts him off at mid-thigh.
+-- The speakers. They are sized by the screen's height, and the bottom of the screen cuts them off
+-- at mid-thigh.
 local GUIDE_SIZE = 0.85
-local standing = make("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.85, 0.8),
-	Size = UDim2.fromScale(GUIDE_SIZE, GUIDE_SIZE),
-	SizeConstraint = Enum.SizeConstraint.RelativeYY,
-	BackgroundTransparency = 1,
-	ZIndex = 3,
-})
-standing.Parent = root
+local HIDDEN_Y = 1.6
+type Chibi = { hero: string, x: number, flip: boolean, frame: Frame, copies: { [ImageLabel]: ImageLabel }, face: string?, actor: any, regions: any, shown: boolean }
+local function chibi(hero: string, x: number, flip: boolean): Chibi
+	local frame = make("Frame", {
+		Name = hero,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(x, HIDDEN_Y),
+		Size = UDim2.fromScale(GUIDE_SIZE, GUIDE_SIZE),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundTransparency = 1,
+		ZIndex = 3,
+	})
+	frame.Parent = root
+	return { hero = hero, x = x, flip = flip, frame = frame, copies = {}, face = nil, actor = nil, regions = nil, shown = false }
+end
+-- The art faces right, so Guard is flipped to face the middle of the screen.
+local guard = chibi("Guard", 0.85, true)
+local pyre = chibi("Pyre", 0.16, false)
 local bubble = make("Frame", { Size = UDim2.fromScale(0.34, 0.13), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 4 }, { UIKit.corner(0.2), UIKit.outline(3) })
 bubble.Parent = root
+local speaker = UIKit.label({ Size = UDim2.fromScale(0.24, 0.34), Text = "", BackgroundTransparency = 0, BackgroundColor3 = COLORS.purple, MaxText = 20, ZIndex = 6 })
+UIKit.corner(0.4).Parent = speaker
+speaker.Parent = bubble
 local line = UIKit.label({ Position = UDim2.fromScale(0.04, 0.08), Size = UDim2.fromScale(0.92, 0.62), Text = "", TextColor3 = COLORS.outline, Outline = false, TextWrapped = true, MaxText = 28, ZIndex = 5 })
 line.Parent = bubble
 local hint = UIKit.label({ Position = UDim2.fromScale(0.04, 0.72), Size = UDim2.fromScale(0.92, 0.22), Text = "Tap to go on", TextColor3 = COLORS.purple, Outline = false, MaxText = 18, ZIndex = 5 })
@@ -78,45 +96,80 @@ skip.Parent = root
 local step: Step? = nil
 local stepName = ""
 local shownAt = 0
-local guide: any = nil
 
--- The art faces right, but the guide has to face the middle of the screen. The real actor plays
--- just outside the screen, and `standing` shows a mirrored copy of each of its layers.
-local mirrored: { [ImageLabel]: ImageLabel } = {}
-local function mirroredActor(): any
+-- The real actor plays just outside the screen, and the chibi's frame shows a copy of each of its
+-- layers, flipped or with another face where needed.
+local function load(who: Chibi)
+	if who.actor then
+		return
+	end
+	local module = script.Parent:WaitForChild(who.hero .. "Art", 5)
+	local art: any = if module then require(module) else nil
 	local source = make("Frame", { Name = "Source", Position = UDim2.fromScale(4, 0), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
-	source.Parent = standing
-	local actor = GuideArt.actor(source, 1)
-	mirrored = {}
+	source.Parent = who.frame
+	who.actor = if art then art.actor(source, 1) else nil
+	if not who.actor then -- the art could not load, so a plain circle stands in
+		UIKit.token(HeroData[who.hero], { Size = UDim2.fromScale(0.5, 0.5) }).Parent = who.frame
+		who.actor = { play = function() end }
+		return
+	end
+	who.regions = (require(module:WaitForChild("Motion")) :: any).regions
 	for _, layer in source:GetDescendants() do
 		if layer:IsA("ImageLabel") then
 			local copy = layer:Clone()
-			copy.Parent = standing
-			mirrored[layer] = copy
+			copy.Parent = who.frame
+			who.copies[layer] = copy
 		end
 	end
-	return actor
 end
-local function mirrorLayers()
-	for layer, copy in mirrored do
+local function drawChibi(who: Chibi)
+	for layer, copy in who.copies do
 		local at, size, offset = layer.Position, layer.ImageRectSize, layer.ImageRectOffset
+		local face = if who.face and layer.Name == "Head" then who.regions[who.face] else nil
+		if face then
+			offset, size = Vector2.new(face[1], face[2]), Vector2.new(face[3], face[4])
+		end
 		copy.Visible = layer.Visible
-		copy.Position = UDim2.fromScale(1 - at.X.Scale, at.Y.Scale)
 		copy.Size = layer.Size
-		copy.Rotation = -layer.Rotation
-		-- A negative width draws the picture back to front.
-		copy.ImageRectOffset = Vector2.new(offset.X + size.X, offset.Y)
-		copy.ImageRectSize = Vector2.new(-size.X, size.Y)
+		if who.flip then
+			copy.Position = UDim2.fromScale(1 - at.X.Scale, at.Y.Scale)
+			copy.Rotation = -layer.Rotation
+			-- A negative width draws the picture back to front.
+			copy.ImageRectOffset = Vector2.new(offset.X + size.X, offset.Y)
+			copy.ImageRectSize = Vector2.new(-size.X, size.Y)
+		else
+			copy.Position = at
+			copy.Rotation = layer.Rotation
+			copy.ImageRectOffset = offset
+			copy.ImageRectSize = size
+		end
 	end
+end
+
+-- Pops a chibi up from below the screen, or drops it back down.
+local function setShown(who: Chibi, shown: boolean)
+	if who.shown == shown then
+		return
+	end
+	who.shown = shown
+	if shown then
+		load(who)
+	end
+	local info = if shown then TweenInfo.new(0.45, Enum.EasingStyle.Back) else TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	TweenService:Create(who.frame, info, { Position = UDim2.fromScale(who.x, if shown then 0.8 else HIDDEN_Y) }):Play()
 end
 
 local function close()
 	step = nil
 	stepName = ""
 	gui.Enabled = false
-	mirrored = {}
-	standing:ClearAllChildren()
-	guide = nil
+	for _, who in { guard, pyre } do
+		who.shown = false
+		who.copies = {}
+		who.actor = nil
+		who.frame:ClearAllChildren()
+		who.frame.Position = UDim2.fromScale(who.x, HIDDEN_Y)
+	end
 	gameGui:SetAttribute("Tutorial", false) -- gives Auto and Speed their corner back
 end
 
@@ -124,13 +177,6 @@ local function show(name: string)
 	local new = STEPS[name]
 	if not new then
 		return
-	end
-	if not guide then
-		guide = if GuideArt then mirroredActor() else nil
-		if not guide then -- the art could not load
-			UIKit.token(HeroData.Guard, { Size = UDim2.fromScale(0.5, 0.5) }).Parent = standing
-			guide = { play = function() end }
-		end
 	end
 	step = new
 	stepName = name
@@ -141,8 +187,17 @@ local function show(name: string)
 	-- Above the hero bar during a fight; under the open tab at the end.
 	bubble.Position = if new.low then UDim2.fromScale(0.345, 0.745) else UDim2.fromScale(0.345, 0.65)
 	gui.Enabled = true
+	local talking = if new.who == "Pyre" then pyre else guard
+	speaker.Text = talking.hero
+	speaker.Position = if talking == pyre then UDim2.fromScale(0.04, -0.27) else UDim2.fromScale(0.4, -0.27)
+	setShown(guard, true)
+	setShown(pyre, talking == pyre)
+	talking.face = new.face
+	if talking == pyre then
+		guard.face = "Smile" -- glad to see her
+	end
 	if new.move then
-		guide.play(new.move)
+		talking.actor.play(new.move)
 	end
 end
 
@@ -165,7 +220,8 @@ RunService.PreRender:Connect(function()
 	if not now then
 		return
 	end
-	mirrorLayers()
+	drawChibi(guard)
+	drawChibi(pyre)
 	local w, h = root.AbsoluteSize.X, root.AbsoluteSize.Y
 	local x0, y0, x1, y1 = 0, 0, 0, 0
 	local target = if now.look then findLook(now.look) else nil
