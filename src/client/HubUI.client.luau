@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local player = Players.LocalPlayer
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local Art = require(script.Parent:WaitForChild("PyreArt"))
+local showPyre = require(script.Parent:WaitForChild("PyreShowcase"))
 local COLORS = UIKit.COLORS
 local RARITY_COLORS = UIKit.RARITY_COLORS
 local make = UIKit.make
@@ -141,6 +143,13 @@ summonButton.Parent = gui
 local rewardsButton = button({ Position = UDim2.fromScale(0.89, 0.58), Size = UDim2.fromScale(0.1, 0.11), Text = "Rewards", MaxText = 18 })
 rewardsButton.Parent = gui
 
+local function openPyre()
+	if inBattle or gui:FindFirstChild("PyreShowcase") then
+		return
+	end
+	showPyre(gui, HeroData.Pyre)
+end
+
 local function panel(): Frame
 	local f = make("Frame", {
 		Position = UDim2.fromScale(0.13, 0.165),
@@ -197,6 +206,17 @@ local fightButton = button({
 	ZIndex = 6,
 })
 fightButton.Parent = campaignPanel
+
+-- Let artists review the animations in Studio even on a fresh test profile.
+if game:GetService("RunService"):IsStudio() and Art.ready then
+	local preview = button({
+		Name = "PreviewPyre", Text = "Pyre", ZIndex = 6, MaxText = 18,
+		Position = UDim2.fromScale(0.595, 0.8), Size = UDim2.fromScale(0.07, 0.15),
+		BackgroundColor3 = Color3.fromRGB(104, 43, 51),
+	})
+	preview.Parent = campaignPanel
+	preview.Activated:Connect(openPyre)
+end
 
 local function unitList(layout: { [string]: { string } }, scale: number?): string
 	local parts = {}
@@ -283,6 +303,17 @@ make("UIGridLayout", { CellSize = UDim2.new(0.31, 0, 0, 96), CellPadding = UDim2
 	heroList
 local heroText = textBlock({ Position = UDim2.fromScale(0.47, 0.13), Size = UDim2.fromScale(0.51, 0.5), ZIndex = 6, MaxText = 16, Text = "" })
 heroText.Parent = unitsPanel
+local artButton = button({
+	Name = "PyreDetails", Visible = false, Text = "", ZIndex = 7,
+	BackgroundColor3 = COLORS.bg, Position = UDim2.fromScale(0.47, 0.13),
+	Size = UDim2.fromScale(0.16, 0.5),
+})
+artButton.Parent = unitsPanel
+local artStage = make("Frame", { Size = UDim2.fromScale(1, 0.81), BackgroundTransparency = 1 })
+artStage.Parent = artButton
+Art.actor(artStage, 1.12)
+label({Text = "Preview", MaxText = 15, TextColor3 = COLORS.ready, Position = UDim2.fromScale(0, 0.8), Size = UDim2.fromScale(1, 0.16)}).Parent = artButton
+artButton.Activated:Connect(openPyre)
 
 local function smallButton(text: string, x: number, y: number): TextButton
 	local b = button({ Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(0.16, 0.13), Text = text, ZIndex = 6, MaxText = 16 })
@@ -321,8 +352,17 @@ local function drawUnits()
 			ZIndex = 7,
 		})
 		make("UIStroke", { Color = RARITY_COLORS[def.rarity] or COLORS.muted, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }).Parent = tile
+		local withPortrait = h.id == "Pyre" and Art.ready
+		if withPortrait then
+			local portrait = make("Frame", {
+				Size = UDim2.fromScale(1, 0.44), BackgroundTransparency = 1, ZIndex = 8,
+			})
+			portrait.Parent = tile
+			Art.icon(portrait, 0)
+		end
 		textBlock({
-			Size = UDim2.fromScale(1, 1),
+			Position = UDim2.fromScale(0, if withPortrait then 0.44 else 0),
+			Size = UDim2.fromScale(1, if withPortrait then 0.55 else 1),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextYAlignment = Enum.TextYAlignment.Center,
 			TextColor3 = if h.id == selectedHero then COLORS.bg else COLORS.text,
@@ -344,6 +384,10 @@ local function drawUnits()
 	end
 
 	local h = if selectedHero then heroView(selectedHero) else nil
+	local showArt = h ~= nil and h.id == "Pyre" and Art.ready
+	artButton.Visible = showArt
+	heroText.Position = UDim2.fromScale(if showArt then 0.645 else 0.47, 0.13)
+	heroText.Size = UDim2.fromScale(if showArt then 0.335 else 0.51, 0.5)
 	for _, b in { levelButton, starButton, resetButton, frontButton, backButton, removeButton } do
 		b.Visible = h ~= nil
 	end
@@ -443,8 +487,17 @@ local function drawSummon()
 		local def = HeroData[r.id]
 		local tile = make("Frame", { BackgroundColor3 = COLORS.panelLight, LayoutOrder = i, ZIndex = 7 }, { corner(0.12) })
 		make("UIStroke", { Color = RARITY_COLORS[r.rarity] or COLORS.muted, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }).Parent = tile
+		local withPortrait = r.id == "Pyre" and Art.ready
+		if withPortrait then
+			local portrait = make("Frame", {
+				Size = UDim2.fromScale(1, 0.44), BackgroundTransparency = 1, ZIndex = 8,
+			})
+			portrait.Parent = tile
+			Art.icon(portrait, 0)
+		end
 		textBlock({
-			Size = UDim2.fromScale(1, 1),
+			Position = UDim2.fromScale(0, if withPortrait then 0.44 else 0),
+			Size = UDim2.fromScale(1, if withPortrait then 0.55 else 1),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextYAlignment = Enum.TextYAlignment.Center,
 			ZIndex = 8,
@@ -646,6 +699,8 @@ end)
 battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	if message.type == "start" then
 		inBattle = true
+		local preview = gui:FindFirstChild("PyreShowcase")
+		if preview then preview:Destroy() end
 		redraw()
 	elseif message.type == "end" then
 		local r = message.rewards

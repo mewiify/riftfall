@@ -2,7 +2,7 @@
 -- Combat-test battle screen, laid out from Earl's sketch (D-059, D-060):
 --   stage name + info on top, settings top-left, Modes/Units/Social on the left,
 --   Events on the right, battlefield in the middle, heroes + ability dots along the bottom.
--- Placeholder shapes for now (D-074). The server decides everything (D-069);
+-- Pyre uses sprite art. Other units retain their prototype shapes. The server decides everything (D-069);
 -- this script only draws the fight and sends choices.
 
 local Players = game:GetService("Players")
@@ -21,12 +21,15 @@ local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
 local battleAction = remotes:WaitForChild("BattleAction") :: RemoteEvent
 
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local Art = require(script.Parent:WaitForChild("PyreArt"))
 local COLORS = UIKit.COLORS
 local RARITY_COLORS = UIKit.RARITY_COLORS
 local make = UIKit.make
 local corner = UIKit.corner
 local label = UIKit.label
 local button = UIKit.button
+
+local PYRE_BATTLE_SCALE = 1.39 * 1.5
 
 local function defFor(defId: string)
 	return HeroData[defId] or EnemyData[defId]
@@ -183,6 +186,12 @@ local cardPopup = make("Frame", {
 	ZIndex = 30,
 }, { corner(0.06), make("UIStroke", { Color = COLORS.muted, Thickness = 2 }) })
 cardPopup.Parent = root
+local cardArt = make("Frame", {
+	Name = "PyrePreview", BackgroundTransparency = 1, Visible = false, ZIndex = 31,
+	Position = UDim2.fromScale(0, 0.05), Size = UDim2.fromScale(0.35, 0.78),
+})
+cardArt.Parent = cardPopup
+local cardActor = Art.actor(cardArt, 1.12)
 local cardText = make("TextLabel", {
 	Position = UDim2.fromScale(0.05, 0.04),
 	Size = UDim2.fromScale(0.9, 0.82),
@@ -261,6 +270,12 @@ local function showCard(defId: string, unit: { [string]: any }?)
 		local info = Effects.Info[key]
 		table.insert(lines, string.format('<font color="#%s"><b>%s</b></font>: %s', info.color:ToHex(), info.name, info.text))
 	end
+	local pyre = defId == "Pyre" and cardActor ~= nil
+	cardArt.Visible = pyre
+	cardPopup.Size = if pyre then UDim2.fromScale(0.7, 0.64) else UDim2.fromScale(0.4, 0.5)
+	cardPopup.Position = if pyre then UDim2.fromScale(0.15, 0.18) else UDim2.fromScale(0.3, 0.2)
+	cardText.Position = UDim2.fromScale(if pyre then 0.36 else 0.05, 0.04)
+	cardText.Size = UDim2.fromScale(if pyre then 0.6 else 0.9, 0.82)
 	cardText.Text = table.concat(lines, "\n")
 	cardPopup.Visible = true
 end
@@ -325,6 +340,16 @@ local function buildCards(state: { [string]: any })
 			BackgroundColor3 = def.color,
 		}, { corner(0.5), make("UIStroke", { Name = "Stroke", Color = COLORS.active, Thickness = 0 }) })
 		body.Parent = frame
+		local actor: any = nil
+		if u.defId == "Pyre" and Art.ready then
+			body.BackgroundTransparency = 1
+			-- 50% larger than the first pass (1.39). She grows upward so her feet stay put.
+			actor = Art.actor(body, PYRE_BATTLE_SCALE)
+			local stage = body:FindFirstChild("Pyre")
+			if stage and stage:IsA("GuiObject") then
+				stage.Position = UDim2.fromScale(0.5, 0.5 - (PYRE_BATTLE_SCALE - 1.39) / 2)
+			end
+		end
 		local nameLabel = label({ Size = UDim2.fromScale(1, 0.14), Position = UDim2.fromScale(0, 0.6), Text = u.name, MaxText = 15 })
 		nameLabel.Parent = frame
 		local hpBack = make("Frame", {
@@ -367,6 +392,7 @@ local function buildCards(state: { [string]: any })
 		cards[u.id] = {
 			frame = frame,
 			body = body,
+			actor = actor,
 			hpFill = hpFill,
 			shieldFill = shieldFill,
 			burnBadge = burnBadge,
@@ -421,6 +447,10 @@ local function buildPortraits(state: { [string]: any })
 			BackgroundColor3 = def.color,
 		}, { corner(0.5) })
 		face.Parent = frame
+		if u.defId == "Pyre" and Art.ready then
+			face.BackgroundTransparency = 1
+			Art.icon(face,0,1.15)
+		end
 		local nameLabel = label({ Size = UDim2.fromScale(1, 0.17), Position = UDim2.fromScale(0, 0.47), Text = u.name, MaxText = 15 })
 		nameLabel.Parent = frame
 		local dotsRow = make("Frame", {
@@ -431,6 +461,7 @@ local function buildPortraits(state: { [string]: any })
 			make("UIListLayout", {
 				FillDirection = Enum.FillDirection.Horizontal,
 				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				SortOrder = Enum.SortOrder.LayoutOrder,
 				Padding = UDim.new(0.04, 0),
 			}),
 		})
@@ -448,6 +479,10 @@ local function buildPortraits(state: { [string]: any })
 			})
 			make("UIAspectRatioConstraint", { AspectRatio = 1 }).Parent = dot
 			dot.Parent = dotsRow
+			if u.defId == "Pyre" and Art.ready then
+				local icon = Art.icon(dot,i,.9)
+				if icon then icon.Name = "SpellIcon" end
+			end
 			dot.Activated:Connect(function()
 				if awaitingUnit == u.id and table.find(readyList, i) then
 					choose(i)
@@ -491,6 +526,8 @@ local function render(state: { [string]: any })
 			for i, dot in portrait.dots do
 				local cd = u.cooldowns[i] or 0
 				local ability = defFor(u.defId).abilities[i]
+				local icon = dot:FindFirstChild("SpellIcon") :: ImageLabel?
+				if icon then icon.Visible = cd == 0 end
 				if cd > 0 then
 					dot.BackgroundColor3 = COLORS.cooling
 					dot.TextColor3 = COLORS.muted
@@ -498,7 +535,10 @@ local function render(state: { [string]: any })
 				else
 					dot.BackgroundColor3 = COLORS.ready
 					dot.TextColor3 = Color3.new(0, 0, 0)
-					dot.Text = string.sub(ability.name, 1, 1)
+					dot.Text = if icon then "" else string.sub(ability.name, 1, 1)
+					if icon then
+						dot.BackgroundColor3 = if awaitingUnit == u.id then Color3.fromRGB(132, 55, 56) else COLORS.panel
+					end
 				end
 			end
 		end
@@ -523,6 +563,10 @@ local function render(state: { [string]: any })
 			corner(0.3).Parent = chip
 			if i == 1 then
 				make("UIStroke", { Color = COLORS.active, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }).Parent = chip
+			end
+			if u.defId == "Pyre" and Art.ready then
+				chip.Text = ""
+				Art.icon(chip, 0, 1)
 			end
 			chip.Parent = turnStrip
 		end
@@ -618,11 +662,38 @@ local function describe(e: { [string]: any }): string?
 	return nil
 end
 
+local function playAnimations(events: { any }): number
+	local impact = 0
+	local move = ""
+	local source: string? = nil
+	for _,event in events do
+		if event.type == "attack" or event.type == "ability" then
+			local card = cards[event.source]
+			if card and card.actor then
+				move = event.name or "Attack"
+				source = event.source
+				local big = move == "Flare" or move == "Detonate"
+				card.actor.play(if big then "Ability" else "Attack", speed)
+			end
+		elseif event.type == "damage" and event.amount > 0 then
+			local target = cards[event.target]
+			if target and target.actor then target.actor.play("Hit",speed) end
+		end
+		if source and event.source == source and event.target and cards[event.target] then
+			if (move == "Flare" and event.type == "burnApplied")
+				or (move ~= "Flare" and event.type == "damage") then
+				impact = Art.cast(battlefield, cards[source].body, cards[event.target].body, move, speed)
+			end
+		end
+	end
+	return impact
+end
+
 local function playEvents(events: { any })
 	local lines = {}
 	for _, e in events do
 		if e.type == "attack" or e.type == "ability" then
-			lunge(e.source)
+			if not (cards[e.source] and cards[e.source].actor) then lunge(e.source) end
 		elseif e.type == "damage" then
 			if e.amount > 0 then
 				local color = if e.kind == "burn" then Effects.Info.Burn.color else COLORS.damage
@@ -696,7 +767,11 @@ applyInputLayout()
 
 -- Server messages ------------------------------------------------------------------------
 
+-- A new server state supersedes a pending impact if the client falls behind.
+local revision = 0
 battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
+	revision += 1
+	local currentRevision = revision
 	local kind = message.type
 	if kind == "start" then
 		cardPopup.Visible = false
@@ -712,6 +787,11 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	elseif kind == "turn" or kind == "action" then
 		for _, u in message.state.units do
 			unitById[u.id] = u
+		end
+		local impact = playAnimations(message.events)
+		if impact > 0 then
+			task.wait(impact)
+			if currentRevision ~= revision then return end
 		end
 		playEvents(message.events)
 		render(message.state)
