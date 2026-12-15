@@ -22,6 +22,7 @@ local battleAction = remotes:WaitForChild("BattleAction") :: RemoteEvent
 
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Art = require(script.Parent:WaitForChild("PyreArt"))
+local Keywords = require(script.Parent:WaitForChild("Keywords"))
 local COLORS = UIKit.COLORS
 local RARITY_COLORS = UIKit.RARITY_COLORS
 local make = UIKit.make
@@ -206,6 +207,7 @@ local cardText = make("TextLabel", {
 	ZIndex = 31,
 }, { make("UITextSizeConstraint", { MaxTextSize = 18 }) })
 cardText.Parent = cardPopup
+Keywords.attach(cardText)
 local closeCard = button({ Position = UDim2.fromScale(0.35, 0.88), Size = UDim2.fromScale(0.3, 0.09), Text = "Close", ZIndex = 31 })
 closeCard.Parent = cardPopup
 closeCard.Activated:Connect(function()
@@ -253,10 +255,10 @@ local function showCard(defId: string, unit: { [string]: any }?)
 		table.insert(lines, string.format("Health %d   Attack %d   Speed %d", def.hp, def.atk, def.spd))
 	end
 	table.insert(lines, "")
-	table.insert(lines, "<b>Passive:</b> " .. def.passive.text)
+	table.insert(lines, "<b>Passive:</b> " .. Keywords.mark(def.passive.text))
 	for i, ability in def.abilities do
 		local cd = if unit and unit.cooldowns[i] and unit.cooldowns[i] > 0 then string.format(" (ready in %d)", unit.cooldowns[i]) else " (ready)"
-		table.insert(lines, string.format("<b>%s</b> [cooldown %d]%s: %s", ability.name, ability.cooldown, if unit then cd else "", ability.text))
+		table.insert(lines, string.format("<b>%s</b> [cooldown %d]%s: %s", ability.name, ability.cooldown, if unit then cd else "", Keywords.mark(ability.text)))
 	end
 	if def.rowBuffText ~= "" then
 		table.insert(lines, "")
@@ -264,11 +266,6 @@ local function showCard(defId: string, unit: { [string]: any }?)
 		if unit then
 			table.insert(lines, if unit.rowBuffActive then "Row buff: active" else "Row buff: not active in this row")
 		end
-	end
-	table.insert(lines, "")
-	for _, key in { "Burn", "Shield", "Mark" } do
-		local info = Effects.Info[key]
-		table.insert(lines, string.format('<font color="#%s"><b>%s</b></font>: %s', info.color:ToHex(), info.name, info.text))
 	end
 	local pyre = defId == "Pyre" and cardActor ~= nil
 	cardArt.Visible = pyre

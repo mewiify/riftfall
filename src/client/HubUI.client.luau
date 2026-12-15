@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local player = Players.LocalPlayer
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Art = require(script.Parent:WaitForChild("PyreArt"))
+local Keywords = require(script.Parent:WaitForChild("Keywords"))
 local showPyre = require(script.Parent:WaitForChild("PyreShowcase"))
 local COLORS = UIKit.COLORS
 local RARITY_COLORS = UIKit.RARITY_COLORS
@@ -303,6 +304,7 @@ make("UIGridLayout", { CellSize = UDim2.new(0.31, 0, 0, 96), CellPadding = UDim2
 	heroList
 local heroText = textBlock({ Position = UDim2.fromScale(0.47, 0.13), Size = UDim2.fromScale(0.51, 0.5), ZIndex = 6, MaxText = 16, Text = "" })
 heroText.Parent = unitsPanel
+Keywords.attach(heroText)
 local artButton = button({
 	Name = "PyreDetails", Visible = false, Text = "", ZIndex = 7,
 	BackgroundColor3 = COLORS.bg, Position = UDim2.fromScale(0.47, 0.13),
@@ -412,10 +414,10 @@ local function drawUnits()
 			math.floor(def.atk * h.mult),
 			def.spd
 		),
-		"<b>Passive:</b> " .. def.passive.text,
+		"<b>Passive:</b> " .. Keywords.mark(def.passive.text),
 	}
 	for _, a in def.abilities do
-		table.insert(lines, string.format("<b>%s</b> (cooldown %d): %s", a.name, a.cooldown, a.text))
+		table.insert(lines, string.format("<b>%s</b> (cooldown %d): %s", a.name, a.cooldown, Keywords.mark(a.text)))
 	end
 	if def.rowBuffText ~= "" then
 		table.insert(lines, string.format("<b>Suggested row:</b> %s. %s", def.row, def.rowBuffText))

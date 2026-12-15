@@ -279,13 +279,13 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 	end
 end
 
-function BattleEngine.addBurn(self: Battle, target: Unit, source: Unit, events: { Event })
+function BattleEngine.addBurn(self: Battle, target: Unit, source: Unit, events: { Event }, ticks: number?)
 	if not target.alive then
 		return
 	end
 	table.insert(target.burns, {
 		dmg = math.max(1, math.floor(source.atk * Effects.BURN_RATIO)),
-		ticks = Effects.BURN_TICKS,
+		ticks = ticks or Effects.BURN_TICKS,
 		source = source.id,
 	})
 	table.insert(events, { type = "burnApplied", target = target.id, source = source.id })
@@ -330,9 +330,9 @@ function BattleEngine.hit(self: Battle, attacker: Unit, target: Unit, base: numb
 	elseif passive == "MarkOnAttack" then
 		target.marked = true
 		table.insert(events, { type = "marked", target = target.id, source = attacker.id })
-	elseif passive == "BurnMarkedOnAttack" and wasMarked then
-		table.insert(events, { type = "combo", source = attacker.id, target = target.id, text = "Marked: Pyre also Burns" })
-		self:addBurn(target, attacker, events)
+	elseif passive == "LongBurnOnAttack" and not isAbility then
+		-- Pyre: normal attacks Burn. Abilities do not, so Detonate does not re-Burn its target.
+		self:addBurn(target, attacker, events, Effects.PYRE_ATTACK_BURN_TICKS)
 	end
 end
 
@@ -362,7 +362,7 @@ function BattleEngine.useAbility(self: Battle, unit: Unit, index: number, events
 		end
 	elseif id == "Flare" then
 		for _, foe in self:aliveOn(foeSide) do
-			self:addBurn(foe, unit, events)
+			self:addBurn(foe, unit, events, Effects.FLARE_BURN_TICKS)
 		end
 	elseif id == "Detonate" then
 		-- Picks the enemy with the most Burn left.
@@ -377,11 +377,6 @@ function BattleEngine.useAbility(self: Battle, unit: Unit, index: number, events
 			target.burns = {}
 			table.insert(events, { type = "detonate", source = unit.id, target = target.id, total = total })
 			self:hit(unit, target, math.max(total, unit.atk * 0.5), true, events)
-		end
-	elseif id == "Strike" then
-		local target = self:pickTarget(foeSide)
-		if target then
-			self:hit(unit, target, unit.atk * 2, true, events)
 		end
 	elseif id == "Smash" then
 		local foes = {}

@@ -1,6 +1,7 @@
 -- Preview controls only. Actual combat continues to use the project's server decisions.
 local UI = require(script.Parent.UIKit)
 local Art = require(script.Parent.PyreArt)
+local Keywords = require(script.Parent.Keywords)
 local function add(parent, item)
 	item.Parent = parent
 	return item
@@ -52,7 +53,9 @@ return function(root,hero)
 	local title = label(right,0,.065,.43,.145,hero.name,54,ivory)
 	title.Font = Enum.Font.Antique
 	label(right,.42,.075,.57,.1,string.format("%d HP    %d ATK    %d SPD",hero.hp,hero.atk,hero.spd),18,light)
-	label(right,0,.205,1,.09,hero.passive.text,18,ivory)
+	local passive = label(right,0,.205,1,.09,Keywords.mark(hero.passive.text),18,ivory)
+	passive.RichText = true
+	Keywords.attach(passive)
 	for i,ability in hero.abilities do
 		local row = btn(right,0,.32+(i-1)*.155,1,.14,"",plum)
 		row.Name = ability.id
@@ -63,9 +66,11 @@ return function(root,hero)
 		label(row,.18,.06,.46,.39,ability.name,19,gold)
 		local cd = label(row,.62,.08,.34,.33,"CD  "..ability.cooldown,14,light)
 		cd.TextXAlignment = Enum.TextXAlignment.Right
-		local desc = label(row,.18,.45,.79,.5,ability.text,16,ivory)
+		local desc = label(row,.18,.45,.79,.5,Keywords.mark(ability.text),16,ivory)
+		desc.RichText = true
+		Keywords.attach(desc)
 		desc.Font = Enum.Font.Gotham
-		row.Activated:Connect(function() play(if ability.id=="Strike" then "Attack" else "Ability") end)
+		row.Activated:Connect(function() play("Ability") end)
 	end
 	label(right,0,.79,1,.065,hero.rowBuffText,15,light)
 	local close = btn(right, 0, .88, 1, .11, "Back", berry)
