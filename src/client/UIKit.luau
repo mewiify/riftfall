@@ -27,6 +27,11 @@ UIKit.RARITY_COLORS = {
 	Mythic = Color3.fromRGB(255, 80, 120),
 }
 
+-- The middle of the screen. The battlefield, hero cards and every tab share this exact spot,
+-- and only one of them shows at a time, so they can never overlap.
+UIKit.CENTER_POSITION = UDim2.fromScale(0.13, 0.165)
+UIKit.CENTER_SIZE = UDim2.fromScale(0.74, 0.56)
+
 function UIKit.make(className: string, props: { [string]: any }, children: { Instance }?): any
 	local inst = Instance.new(className)
 	for k, v in props do

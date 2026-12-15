@@ -3,6 +3,7 @@
 -- currencies on top, Campaign / Summon / Rewards on the right, Units on the left.
 -- The server owns all data; this script asks it for changes and redraws.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -41,7 +42,7 @@ local MAX_FRONT, MAX_BACK = 2, 3
 
 local view: { [string]: any }? = nil
 local inBattle = false
-local current = "campaign" -- which panel shows when not in battle
+local current = "campaign" -- which tab shows when the middle of the screen is on "panel"
 local selectedStage = 1
 local selectedHero: string? = nil
 local lastResult = ""
@@ -123,23 +124,28 @@ local currencyBar = textBlock({
 corner(0.25).Parent = currencyBar
 currencyBar.Parent = gui
 
-local toast = label({
-	Position = UDim2.fromScale(0.25, 0.155),
-	Size = UDim2.fromScale(0.5, 0.04),
-	Text = "",
-	TextColor3 = COLORS.ready,
-	MaxText = 18,
-	ZIndex = 50,
-})
-toast.Parent = gui
+-- The battle screen owns the middle of the screen and the notice line. Its "Center" attribute is
+-- "battle", "card" or "panel", and only that one thing is drawn there.
+local battleGui = player:WaitForChild("PlayerGui"):WaitForChild("RiftfallGui")
 local function showToast(text: string)
-	toast.Text = text
-	task.delay(2.2, function()
-		if toast.Text == text then
-			toast.Text = ""
-		end
-	end)
+	battleGui:SetAttribute("Toast", text)
 end
+local function setCenter(name: string)
+	battleGui:SetAttribute("Center", name)
+end
+local function panelOpen(): boolean
+	return battleGui:GetAttribute("Center") == "panel"
+end
+
+-- Keep the currency bar clear of Roblox's own buttons in the top-right corner.
+local function applyTopbar()
+	local width = gui.AbsoluteSize.X
+	local free = GuiService.TopbarInset
+	local right = if free.Width > 0 then math.min(width * 0.99, free.Max.X - 4) else width * 0.99
+	currencyBar.Size = UDim2.new(0, math.max(0, right - width * 0.76), 0.07, 0)
+end
+GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(applyTopbar)
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyTopbar)
 
 -- Right column, under Events
 local campaignButton = button({ Position = UDim2.fromScale(0.89, 0.32), Size = UDim2.fromScale(0.1, 0.11), Text = "Campaign" })
@@ -150,7 +156,7 @@ local rewardsButton = button({ Position = UDim2.fromScale(0.89, 0.58), Size = UD
 rewardsButton.Parent = gui
 
 local function openPreview(id: string)
-	if inBattle or gui:FindFirstChild("PyreShowcase") then
+	if gui:FindFirstChild("PyreShowcase") then
 		return
 	end
 	showPyre(gui, HeroData[id])
@@ -158,8 +164,8 @@ end
 
 local function panel(): Frame
 	local f = make("Frame", {
-		Position = UDim2.fromScale(0.13, 0.165),
-		Size = UDim2.fromScale(0.74, 0.6),
+		Position = UIKit.CENTER_POSITION,
+		Size = UIKit.CENTER_SIZE,
 		BackgroundColor3 = COLORS.panel,
 		Visible = false,
 		ZIndex = 5,
@@ -352,11 +358,12 @@ local function drawUnits()
 	end
 	local count = #view.team.Front + #view.team.Back
 	teamText.Text = string.format(
-		"<b>Team %d/%d</b>  (more slots at player level %d and %d)\n%s",
+		"<b>Team %d/%d</b>  (%s)\n%s",
 		count,
 		view.slots,
-		Config.SlotUnlocks[4],
-		Config.SlotUnlocks[5],
+		if inBattle
+			then "changes count from your next battle"
+			else string.format("more slots at player level %d and %d", Config.SlotUnlocks[4], Config.SlotUnlocks[5]),
 		string.gsub(unitList(view.team), "\n", "   ")
 	)
 
@@ -556,10 +563,14 @@ local function redraw()
 		local off = view.offline
 		rewardsButton.Text = if off.minutes >= 1 then string.format("Rewards\n+%d %s", off.gold, NAMES.gold) else "Rewards"
 	end
+	local isOpen = panelOpen()
 	for name, p in panels do
-		p.Visible = not inBattle and name == current
+		p.Visible = isOpen and name == current
 	end
-	if inBattle then
+	fightButton.Text = if inBattle then "Back to battle" else "Fight!"
+	unitsBack.Text = if inBattle then "Back to battle" else "Back"
+	summonBack.Text = unitsBack.Text
+	if not isOpen then
 		return
 	end
 	if current == "campaign" then
@@ -570,6 +581,8 @@ local function redraw()
 		drawSummon()
 	end
 end
+
+battleGui:GetAttributeChangedSignal("Center"):Connect(redraw)
 
 local busy = false
 local function request(action: string, arg: any?): { [string]: any }?
@@ -595,13 +608,26 @@ local function request(action: string, arg: any?): { [string]: any }?
 	return res
 end
 
+-- Tabs open any time. The fight keeps going; tapping the open tab again goes back to it.
 local function open(name: string)
-	if inBattle then
-		showToast("Finish the battle first")
-		return
+	if panelOpen() then
+		if inBattle and current == name then
+			setCenter("battle")
+		else
+			current = name
+			redraw()
+		end
+	else
+		current = name
+		setCenter("panel")
 	end
-	current = name
-	redraw()
+end
+local function goBack()
+	if inBattle then
+		setCenter("battle")
+	else
+		open("campaign")
+	end
 end
 
 -- Team editing (D-064 saved team, D-065 auto-fill for the campaign)
@@ -645,14 +671,12 @@ end)
 editTeamButton.Activated:Connect(function()
 	open("units")
 end)
-unitsBack.Activated:Connect(function()
-	open("campaign")
-end)
-summonBack.Activated:Connect(function()
-	open("campaign")
-end)
+unitsBack.Activated:Connect(goBack)
+summonBack.Activated:Connect(goBack)
 fightButton.Activated:Connect(function()
-	if view and #view.team.Front + #view.team.Back > 0 then
+	if inBattle then
+		goBack()
+	elseif view and #view.team.Front + #view.team.Back > 0 then
 		lastResult = ""
 		battleAction:FireServer("start", selectedStage)
 	end
@@ -704,7 +728,6 @@ end)
 
 -- The Units button lives in the battle screen's left column.
 task.spawn(function()
-	local battleGui = player:WaitForChild("PlayerGui"):WaitForChild("RiftfallGui")
 	local unitsNav = battleGui:FindFirstChild("NavUnits", true)
 	while not unitsNav do
 		task.wait(0.5)
@@ -722,6 +745,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		inBattle = true
 		local preview = gui:FindFirstChild("PyreShowcase")
 		if preview then preview:Destroy() end
+		setCenter("battle")
 		redraw()
 	elseif message.type == "end" then
 		local r = message.rewards
@@ -741,9 +765,19 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 				then "Defeat: the fight went too long. Try leveling up or changing your team."
 				else "Defeat. Try leveling up, adding stars, or changing your team."
 		end
-		task.wait(if message.result == "quit" then 0.4 else 1.6)
+		if panelOpen() then
+			showToast(lastResult) -- the player is in a tab, so tell them there
+		else
+			task.wait(if message.result == "quit" then 0.4 else 1.6)
+		end
 		inBattle = false
-		current = "campaign"
+		if not panelOpen() then
+			current = "campaign"
+			setCenter("panel")
+		end
+		while busy do
+			task.wait()
+		end
 		local res = request("get")
 		if res and view and message.firstClear then
 			selectedStage = math.min(view.stage, #Campaign)
@@ -753,6 +787,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 end)
 
 gui.Parent = player:WaitForChild("PlayerGui")
+applyTopbar()
 
 -- First load, then a light refresh so offline rewards keep counting up.
 task.spawn(function()

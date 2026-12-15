@@ -7,6 +7,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -110,20 +111,24 @@ menuButton.Parent = root
 local eventsButton = button({ Position = UDim2.fromScale(0.89, 0.18), Size = UDim2.fromScale(0.1, 0.12), Text = "Events" })
 eventsButton.Parent = root
 
--- Toast for buttons that aren't part of the combat test
+-- Short notices. They take over the log line's spot while they show, so nothing is covered.
+-- The hub sends its notices here through the "Toast" attribute.
 local toast = label({
-	Position = UDim2.fromScale(0.3, 0.155),
-	Size = UDim2.fromScale(0.4, 0.04),
+	Position = UDim2.fromScale(0.13, 0.73),
+	Size = UDim2.fromScale(0.74, 0.05),
 	Text = "",
 	TextColor3 = COLORS.ready,
 	MaxText = 18,
 	ZIndex = 20,
 })
 toast.Parent = root
+local toastId = 0
 local function showToast(text: string)
 	toast.Text = text
-	task.delay(1.8, function()
-		if toast.Text == text then
+	toastId += 1
+	local id = toastId
+	task.delay(2.4, function()
+		if toastId == id then
 			toast.Text = ""
 		end
 	end)
@@ -136,8 +141,8 @@ end
 
 -- Center: battlefield
 local battlefield = make("Frame", {
-	Position = UDim2.fromScale(0.13, 0.165),
-	Size = UDim2.fromScale(0.74, 0.56),
+	Position = UIKit.CENTER_POSITION,
+	Size = UIKit.CENTER_SIZE,
 	BackgroundColor3 = Color3.fromRGB(34, 44, 46),
 	ClipsDescendants = false,
 }, { corner(0.08) })
@@ -153,6 +158,16 @@ local logLabel = label({
 	MaxText = 18,
 })
 logLabel.Parent = root
+toast:GetPropertyChangedSignal("Text"):Connect(function()
+	logLabel.Visible = toast.Text == ""
+end)
+gui:GetAttributeChangedSignal("Toast"):Connect(function()
+	local text = gui:GetAttribute("Toast")
+	if typeof(text) == "string" and text ~= "" then
+		gui:SetAttribute("Toast", "")
+		showToast(text)
+	end
+end)
 
 -- Bottom bar: Units + Abilities
 local bottomBar = make("Frame", {
@@ -185,10 +200,10 @@ speedButton.Parent = root
 local endButton = button({ Position = UDim2.fromScale(0.88, 0.795), Size = UDim2.fromScale(0.105, 0.085), Text = "End Battle", Visible = false })
 endButton.Parent = root
 
--- Hero card popup (D-065)
+-- Hero card (D-065). It takes the battlefield's place while it is open.
 local cardPopup = make("Frame", {
-	Position = UDim2.fromScale(0.3, 0.2),
-	Size = UDim2.fromScale(0.4, 0.5),
+	Position = UIKit.CENTER_POSITION,
+	Size = UIKit.CENTER_SIZE,
 	BackgroundColor3 = COLORS.panel,
 	Visible = false,
 	ZIndex = 30,
@@ -218,7 +233,7 @@ Keywords.attach(cardText)
 local closeCard = button({ Position = UDim2.fromScale(0.35, 0.88), Size = UDim2.fromScale(0.3, 0.09), Text = "Close", ZIndex = 31 })
 closeCard.Parent = cardPopup
 closeCard.Activated:Connect(function()
-	cardPopup.Visible = false
+	gui:SetAttribute("Center", "battle")
 end)
 
 -- State ----------------------------------------------------------------------------
@@ -230,6 +245,44 @@ local portraits: { [string]: { [string]: any } } = {}
 local awaitingUnit: string? = nil
 local readyList: { number } = {}
 local autoOn = false
+local fighting = false
+
+-- What the middle of the screen shows: "battle", "card" (a hero card) or "panel" (a hub tab).
+-- The hub script reads and sets the same attribute.
+gui:SetAttribute("Center", "panel")
+
+local function clearBattle()
+	for _, card in cards do
+		card.frame:Destroy()
+	end
+	cards = {}
+	for _, p in portraits do
+		p.frame:Destroy()
+	end
+	portraits = {}
+	for _, child in turnStrip:GetChildren() do
+		if child:IsA("TextLabel") then
+			child:Destroy()
+		end
+	end
+	cardArt:ClearAllChildren()
+	snapshot = nil
+	unitById = {}
+	stageName.Text = "Riftfall"
+	stageInfo.Text = ""
+	logLabel.Text = ""
+end
+
+local function refreshCenter()
+	local center = gui:GetAttribute("Center")
+	battlefield.Visible = center == "battle"
+	cardPopup.Visible = center == "card"
+	if center == "panel" and not fighting then
+		clearBattle() -- the fight is over and the player has moved on
+	end
+end
+gui:GetAttributeChangedSignal("Center"):Connect(refreshCenter)
+refreshCenter()
 
 local function nameOf(id: string?): string
 	if id and unitById[id] then
@@ -242,7 +295,7 @@ end
 -- Hero card text
 local function showCard(defId: string, unit: { [string]: any }?)
 	local def = defFor(defId)
-	if not def then
+	if not def or not fighting then
 		return
 	end
 	local lines = {}
@@ -278,17 +331,20 @@ local function showCard(defId: string, unit: { [string]: any }?)
 	cardArt:ClearAllChildren()
 	if withArt then visuals[defId].actor(cardArt,if defId == "Tracker" then .96 else 1.12) end
 	cardArt.Visible = withArt
-	cardPopup.Size = if withArt then UDim2.fromScale(0.7, 0.64) else UDim2.fromScale(0.4, 0.5)
-	cardPopup.Position = if withArt then UDim2.fromScale(0.15, 0.18) else UDim2.fromScale(0.3, 0.2)
 	cardText.Position = UDim2.fromScale(if withArt then 0.36 else 0.05, 0.04)
 	cardText.Size = UDim2.fromScale(if withArt then 0.6 else 0.9, 0.82)
 	cardText.Text = table.concat(lines, "\n")
-	cardPopup.Visible = true
+	gui:SetAttribute("Center", "card")
 end
 
 -- Battlefield cards -----------------------------------------------------------------
 
 -- Player side on the left, enemies on the right, front rows facing each other.
+-- Hero art stands a little taller than its card, so each card leaves headroom for the art and the
+-- row still fits inside the battlefield with three units.
+local CARD_HEIGHT = 0.27
+local HEADROOM = CARD_HEIGHT * 0.25
+local CARD_PITCH = 0.33
 local function cardPosition(side: string, row: string, slot: number, rowCount: number): UDim2
 	local x
 	if side == "P" then
@@ -296,9 +352,8 @@ local function cardPosition(side: string, row: string, slot: number, rowCount: n
 	else
 		x = if row == "Front" then 0.58 else 0.8
 	end
-	local cardHeight, gap = 0.3, 0.03
-	local total = rowCount * cardHeight + (rowCount - 1) * gap
-	local y = (1 - total) / 2 + (slot - 1) * (cardHeight + gap)
+	local total = HEADROOM + (rowCount - 1) * CARD_PITCH + CARD_HEIGHT
+	local y = math.max(0, 1 - total) / 2 + HEADROOM + (slot - 1) * CARD_PITCH
 	return UDim2.fromScale(x, y)
 end
 
@@ -336,7 +391,7 @@ local function buildCards(state: { [string]: any })
 			Text = "",
 			AutoButtonColor = false,
 			BackgroundTransparency = 1,
-			Size = UDim2.fromScale(0.13, 0.3),
+			Size = UDim2.fromScale(0.13, CARD_HEIGHT),
 			Position = cardPosition(u.side, u.row, u.slot, rowCounts[u.side .. u.row]),
 		})
 		local body = make("Frame", {
@@ -615,7 +670,7 @@ local function floatText(id: string, text: string, color: Color3)
 		})
 		t.Parent = battlefield
 		local tween = TweenService:Create(t, TweenInfo.new(0.9 / speed, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Position = UDim2.new(pos.X.Scale - 0.015, 0, pos.Y.Scale - 0.12, 0),
+			Position = UDim2.new(pos.X.Scale - 0.015, 0, math.max(0, pos.Y.Scale - 0.12), 0),
 			TextTransparency = 1,
 			TextStrokeTransparency = 1,
 		})
@@ -807,6 +862,24 @@ end)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(applyInputLayout)
 applyInputLayout()
 
+-- Roblox's own buttons sit in the top corners, so Settings starts after them.
+local function applyTopbar()
+	local width = root.AbsoluteSize.X
+	local free = GuiService.TopbarInset
+	local left = math.max(width * 0.01, if free.Width > 0 then free.Min.X + 4 else 0)
+	if width * 0.245 - left >= width * 0.06 then
+		settingsButton.Position = UDim2.new(0, left, 0.015, 0)
+		settingsButton.Size = UDim2.new(0, math.min(width * 0.07, width * 0.245 - left), 0.06, 0)
+	else
+		-- No room beside them on a phone: use the empty bottom-left corner instead.
+		settingsButton.Position = UDim2.fromScale(0.01, 0.895)
+		settingsButton.Size = UDim2.fromScale(0.1, 0.085)
+	end
+end
+GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(applyTopbar)
+root:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyTopbar)
+applyTopbar()
+
 -- Server messages ------------------------------------------------------------------------
 
 -- A new server state supersedes a pending impact if the client falls behind.
@@ -816,7 +889,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	local currentRevision = revision
 	local kind = message.type
 	if kind == "start" then
-		cardPopup.Visible = false
+		fighting = true
 		stageName.Text = message.name
 		resetEndButton()
 		endButton.Visible = true
@@ -853,7 +926,11 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		resetEndButton()
 		endButton.Visible = false
 		logLabel.Text = if message.result == "win" then "Victory!" elseif message.result == "quit" then "Battle ended" else "Defeat"
-		cardPopup.Visible = false
+		fighting = false
+		if gui:GetAttribute("Center") == "card" then
+			gui:SetAttribute("Center", "battle")
+		end
+		refreshCenter()
 	end
 end)
 
