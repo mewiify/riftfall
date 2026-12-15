@@ -19,7 +19,7 @@ local Campaign: { Stage } = {
 	{ name = "1-7", enemies = { Front = { "Brute", "Brute" }, Back = { "Slinger", "Slinger" } }, scale = 1.7, rewards = { gold = 230, gems = 100, xp = 120, cores = 0 } },
 	{ name = "1-8", enemies = { Front = { "Brute", "Brute" }, Back = { "Slinger", "Slinger", "Grunt" } }, scale = 1.9, rewards = { gold = 260, gems = 100, xp = 130, cores = 1 } },
 	{ name = "1-9", enemies = { Front = { "Brute", "Brute" }, Back = { "Slinger", "Slinger", "Slinger" } }, scale = 2.1, rewards = { gold = 300, gems = 120, xp = 140, cores = 1 } },
-	{ name = "1-10 Mini-boss", enemies = { Front = { "Boss" }, Back = { "Slinger", "Slinger" } }, scale = 1.45, rewards = { gold = 500, gems = 300, xp = 200, cores = 2 } },
+	{ name = "1-10 Mini-boss", enemies = { Front = { "Boss" }, Back = { "Slinger", "Slinger" } }, scale = 1.3, rewards = { gold = 500, gems = 300, xp = 200, cores = 2 } },
 }
 
 return Campaign
