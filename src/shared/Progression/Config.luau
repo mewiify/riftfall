@@ -40,7 +40,7 @@ Config.MaxStars = 5
 Config.StarStatBonus = 0.15 -- +15% health and attack per star above 1
 Config.DuplicatesPerStar = 1
 Config.LevelRefundRatio = 0.8 -- D-035 suggested ~80%
-Config.CoreLevels = { [10] = 1, [20] = 2 } -- going past these levels also costs Rift Cores
+Config.CoreLevels = { [15] = 1, [20] = 2 } -- going past these levels also costs Rift Cores
 
 function Config.levelGoldCost(level: number): number
 	-- gold to go from `level` to `level + 1`

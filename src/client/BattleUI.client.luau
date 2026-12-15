@@ -2,7 +2,7 @@
 -- Combat-test battle screen, laid out from Earl's sketch (D-059, D-060):
 --   stage name + info on top, settings top-left, Modes/Units/Social on the left,
 --   Events on the right, battlefield in the middle, heroes + ability dots along the bottom.
--- Pyre uses sprite art. Other units retain their prototype shapes. The server decides everything (D-069);
+-- Pyre and Tracker use sprite art. Other units retain their prototype shapes. The server decides everything (D-069);
 -- this script only draws the fight and sends choices.
 
 local Players = game:GetService("Players")
@@ -22,6 +22,11 @@ local battleAction = remotes:WaitForChild("BattleAction") :: RemoteEvent
 
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Art = require(script.Parent:WaitForChild("PyreArt"))
+local Tracker = require(script.Parent:WaitForChild("TrackerArt"))
+local visuals: {[string]: any} = {Pyre = Art, Tracker = Tracker}
+local function hasArt(id: string): boolean
+	return visuals[id] ~= nil and visuals[id].ready
+end
 local Keywords = require(script.Parent:WaitForChild("Keywords"))
 local COLORS = UIKit.COLORS
 local RARITY_COLORS = UIKit.RARITY_COLORS
@@ -192,7 +197,7 @@ local cardArt = make("Frame", {
 	Position = UDim2.fromScale(0, 0.05), Size = UDim2.fromScale(0.35, 0.78),
 })
 cardArt.Parent = cardPopup
-local cardActor = Art.actor(cardArt, 1.12)
+
 local cardText = make("TextLabel", {
 	Position = UDim2.fromScale(0.05, 0.04),
 	Size = UDim2.fromScale(0.9, 0.82),
@@ -267,12 +272,14 @@ local function showCard(defId: string, unit: { [string]: any }?)
 			table.insert(lines, if unit.rowBuffActive then "Row buff: active" else "Row buff: not active in this row")
 		end
 	end
-	local pyre = defId == "Pyre" and cardActor ~= nil
-	cardArt.Visible = pyre
-	cardPopup.Size = if pyre then UDim2.fromScale(0.7, 0.64) else UDim2.fromScale(0.4, 0.5)
-	cardPopup.Position = if pyre then UDim2.fromScale(0.15, 0.18) else UDim2.fromScale(0.3, 0.2)
-	cardText.Position = UDim2.fromScale(if pyre then 0.36 else 0.05, 0.04)
-	cardText.Size = UDim2.fromScale(if pyre then 0.6 else 0.9, 0.82)
+	local withArt = hasArt(defId)
+	cardArt:ClearAllChildren()
+	if withArt then visuals[defId].actor(cardArt,if defId == "Tracker" then .96 else 1.12) end
+	cardArt.Visible = withArt
+	cardPopup.Size = if withArt then UDim2.fromScale(0.7, 0.64) else UDim2.fromScale(0.4, 0.5)
+	cardPopup.Position = if withArt then UDim2.fromScale(0.15, 0.18) else UDim2.fromScale(0.3, 0.2)
+	cardText.Position = UDim2.fromScale(if withArt then 0.36 else 0.05, 0.04)
+	cardText.Size = UDim2.fromScale(if withArt then 0.6 else 0.9, 0.82)
 	cardText.Text = table.concat(lines, "\n")
 	cardPopup.Visible = true
 end
@@ -338,13 +345,13 @@ local function buildCards(state: { [string]: any })
 		}, { corner(0.5), make("UIStroke", { Name = "Stroke", Color = COLORS.active, Thickness = 0 }) })
 		body.Parent = frame
 		local actor: any = nil
-		if u.defId == "Pyre" and Art.ready then
+		if hasArt(u.defId) then
 			body.BackgroundTransparency = 1
 			-- 50% larger than the first pass (1.39). She grows upward so her feet stay put.
-			actor = Art.actor(body, PYRE_BATTLE_SCALE)
-			local stage = body:FindFirstChild("Pyre")
+			actor = visuals[u.defId].actor(body, if u.defId == "Tracker" then 1.72 else PYRE_BATTLE_SCALE)
+			local stage = body:FindFirstChild(u.defId)
 			if stage and stage:IsA("GuiObject") then
-				stage.Position = UDim2.fromScale(0.5, 0.5 - (PYRE_BATTLE_SCALE - 1.39) / 2)
+				stage.Position = UDim2.fromScale(0.5, if u.defId == "Tracker" then .32 else 0.5 - (PYRE_BATTLE_SCALE - 1.39) / 2)
 			end
 		end
 		local nameLabel = label({ Size = UDim2.fromScale(1, 0.14), Position = UDim2.fromScale(0, 0.6), Text = u.name, MaxText = 15 })
@@ -391,6 +398,7 @@ local function buildCards(state: { [string]: any })
 			frame = frame,
 			body = body,
 			actor = actor,
+			art = visuals[u.defId],
 			hpFill = hpFill,
 			shieldFill = shieldFill,
 			burnBadge = burnBadge,
@@ -446,9 +454,9 @@ local function buildPortraits(state: { [string]: any })
 			BackgroundColor3 = def.color,
 		}, { corner(0.5) })
 		face.Parent = frame
-		if u.defId == "Pyre" and Art.ready then
+		if hasArt(u.defId) then
 			face.BackgroundTransparency = 1
-			Art.icon(face,0,1.15)
+			visuals[u.defId].icon(face,0,1.15)
 		end
 		local nameLabel = label({ Size = UDim2.fromScale(1, 0.17), Position = UDim2.fromScale(0, 0.47), Text = u.name, MaxText = 15 })
 		nameLabel.Parent = frame
@@ -478,8 +486,8 @@ local function buildPortraits(state: { [string]: any })
 			})
 			make("UIAspectRatioConstraint", { AspectRatio = 1 }).Parent = dot
 			dot.Parent = dotsRow
-			if u.defId == "Pyre" and Art.ready then
-				local icon = Art.icon(dot,i,.9)
+			if hasArt(u.defId) then
+				local icon = visuals[u.defId].icon(dot,i,.9)
 				if icon then icon.Name = "SpellIcon" end
 			end
 			dot.Activated:Connect(function()
@@ -564,9 +572,9 @@ local function render(state: { [string]: any })
 			if i == 1 then
 				make("UIStroke", { Color = COLORS.active, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }).Parent = chip
 			end
-			if u.defId == "Pyre" and Art.ready then
+			if hasArt(u.defId) then
 				chip.Text = ""
-				Art.icon(chip, 0, 1)
+				visuals[u.defId].icon(chip, 0, 1)
 			end
 			chip.Parent = turnStrip
 		end
@@ -672,7 +680,7 @@ local function playAnimations(events: { any }): number
 			if card and card.actor then
 				move = event.name or "Attack"
 				source = event.source
-				local big = move == "Flare" or move == "Detonate"
+				local big = move == "Volley" or move == "Flare" or move == "Detonate"
 				card.actor.play(if big then "Ability" else "Attack", speed)
 			end
 		elseif event.type == "damage" and event.amount > 0 then
@@ -682,7 +690,7 @@ local function playAnimations(events: { any }): number
 		if source and event.source == source and event.target and cards[event.target] then
 			if (move == "Flare" and event.type == "burnApplied")
 				or (move ~= "Flare" and event.type == "damage") then
-				impact = Art.cast(battlefield, cards[source].body, cards[event.target].body, move, speed)
+				impact = cards[source].art.cast(battlefield, cards[source].body, cards[event.target].body, move, speed)
 			end
 		end
 	end

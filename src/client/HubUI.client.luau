@@ -9,6 +9,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local player = Players.LocalPlayer
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Art = require(script.Parent:WaitForChild("PyreArt"))
+local Tracker = require(script.Parent:WaitForChild("TrackerArt"))
+local visuals: {[string]: any} = {Pyre = Art, Tracker = Tracker}
+local function hasArt(id: string): boolean
+	return visuals[id] ~= nil and visuals[id].ready
+end
 local Keywords = require(script.Parent:WaitForChild("Keywords"))
 local showPyre = require(script.Parent:WaitForChild("PyreShowcase"))
 local COLORS = UIKit.COLORS
@@ -144,11 +149,11 @@ summonButton.Parent = gui
 local rewardsButton = button({ Position = UDim2.fromScale(0.89, 0.58), Size = UDim2.fromScale(0.1, 0.11), Text = "Rewards", MaxText = 18 })
 rewardsButton.Parent = gui
 
-local function openPyre()
+local function openPreview(id: string)
 	if inBattle or gui:FindFirstChild("PyreShowcase") then
 		return
 	end
-	showPyre(gui, HeroData.Pyre)
+	showPyre(gui, HeroData[id])
 end
 
 local function panel(): Frame
@@ -216,7 +221,19 @@ if game:GetService("RunService"):IsStudio() and Art.ready then
 		BackgroundColor3 = Color3.fromRGB(104, 43, 51),
 	})
 	preview.Parent = campaignPanel
-	preview.Activated:Connect(openPyre)
+	preview.Activated:Connect(function() openPreview("Pyre") end)
+	if Tracker.ready then
+		preview.Position = UDim2.fromScale(.555,.8)
+		editTeamButton.Size = UDim2.fromScale(.215,.15)
+		preview.Size = UDim2.fromScale(.05,.15)
+		local tracker = button({
+			Name = "PreviewTracker", Text = "Tracker", ZIndex = 6, MaxText = 17,
+			Position = UDim2.fromScale(.61,.8), Size = UDim2.fromScale(.066,.15),
+			BackgroundColor3 = Color3.fromRGB(62,91,48),
+		})
+		tracker.Parent = campaignPanel
+		tracker.Activated:Connect(function() openPreview("Tracker") end)
+	end
 end
 
 local function unitList(layout: { [string]: { string } }, scale: number?, hpScale: number?): string
@@ -313,9 +330,9 @@ local artButton = button({
 artButton.Parent = unitsPanel
 local artStage = make("Frame", { Size = UDim2.fromScale(1, 0.81), BackgroundTransparency = 1 })
 artStage.Parent = artButton
-Art.actor(artStage, 1.12)
+
 label({Text = "Preview", MaxText = 15, TextColor3 = COLORS.ready, Position = UDim2.fromScale(0, 0.8), Size = UDim2.fromScale(1, 0.16)}).Parent = artButton
-artButton.Activated:Connect(openPyre)
+artButton.Activated:Connect(function() if selectedHero then openPreview(selectedHero) end end)
 
 local function smallButton(text: string, x: number, y: number): TextButton
 	local b = button({ Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(0.16, 0.13), Text = text, ZIndex = 6, MaxText = 16 })
@@ -354,13 +371,13 @@ local function drawUnits()
 			ZIndex = 7,
 		})
 		make("UIStroke", { Color = RARITY_COLORS[def.rarity] or COLORS.muted, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }).Parent = tile
-		local withPortrait = h.id == "Pyre" and Art.ready
+		local withPortrait = hasArt(h.id)
 		if withPortrait then
 			local portrait = make("Frame", {
 				Size = UDim2.fromScale(1, 0.44), BackgroundTransparency = 1, ZIndex = 8,
 			})
 			portrait.Parent = tile
-			Art.icon(portrait, 0)
+			visuals[h.id].icon(portrait, 0)
 		end
 		textBlock({
 			Position = UDim2.fromScale(0, if withPortrait then 0.44 else 0),
@@ -386,8 +403,10 @@ local function drawUnits()
 	end
 
 	local h = if selectedHero then heroView(selectedHero) else nil
-	local showArt = h ~= nil and h.id == "Pyre" and Art.ready
+	local showArt = h ~= nil and hasArt(h.id)
 	artButton.Visible = showArt
+	artStage:ClearAllChildren()
+	if showArt and h then visuals[h.id].actor(artStage, if h.id == "Tracker" then .96 else 1.12) end
 	heroText.Position = UDim2.fromScale(if showArt then 0.645 else 0.47, 0.13)
 	heroText.Size = UDim2.fromScale(if showArt then 0.335 else 0.51, 0.5)
 	for _, b in { levelButton, starButton, resetButton, frontButton, backButton, removeButton } do
@@ -489,13 +508,13 @@ local function drawSummon()
 		local def = HeroData[r.id]
 		local tile = make("Frame", { BackgroundColor3 = COLORS.panelLight, LayoutOrder = i, ZIndex = 7 }, { corner(0.12) })
 		make("UIStroke", { Color = RARITY_COLORS[r.rarity] or COLORS.muted, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }).Parent = tile
-		local withPortrait = r.id == "Pyre" and Art.ready
+		local withPortrait = hasArt(r.id)
 		if withPortrait then
 			local portrait = make("Frame", {
 				Size = UDim2.fromScale(1, 0.44), BackgroundTransparency = 1, ZIndex = 8,
 			})
 			portrait.Parent = tile
-			Art.icon(portrait, 0)
+			visuals[r.id].icon(portrait, 0)
 		end
 		textBlock({
 			Position = UDim2.fromScale(0, if withPortrait then 0.44 else 0),

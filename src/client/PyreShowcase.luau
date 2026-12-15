@@ -1,6 +1,7 @@
 -- Preview controls only. Actual combat continues to use the project's server decisions.
 local UI = require(script.Parent.UIKit)
-local Art = require(script.Parent.PyreArt)
+local Pyre = require(script.Parent.PyreArt)
+local Tracker = require(script.Parent.TrackerArt)
 local Keywords = require(script.Parent.Keywords)
 local function add(parent, item)
 	item.Parent = parent
@@ -24,6 +25,8 @@ local function btn(parent,x,y,w,h,str,c)
 	}))
 end
 return function(root,hero)
+	local scout = hero.id == "Tracker"
+	local Art = if scout then Tracker else Pyre
 	local pane = add(root,UI.make("Frame",{
 		Name="PyreShowcase",Size=UDim2.fromScale(1,1),BackgroundColor3=UI.COLORS.bg,ZIndex=60,Active=true,
 	}))
@@ -40,7 +43,7 @@ return function(root,hero)
 	local resize = root:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 	pane.Destroying:Once(function() resize:Disconnect() end)
 	local stage = add(left,UI.make("Frame",{Size=UDim2.fromScale(1,.84),BackgroundTransparency=1}))
-	local actor = Art.actor(stage,1.08)
+	local actor = Art.actor(stage,if scout then .96 else 1.08)
 	if not actor then
 		label(stage,.08,.18,.84,.6,"Art unavailable. Check Studio Output for the image error.",21,ivory)
 	end
@@ -49,7 +52,7 @@ return function(root,hero)
 	end
 	btn(left,.065,.835,.41,.125,"Attack",berry).Activated:Connect(function() play("Attack") end)
 	btn(left,.525,.835,.41,.125,"Take hit",UI.COLORS.panelLight).Activated:Connect(function() play("Hit") end)
-	label(right,0,0,.99,.06,"RIFTFALL     /     LEGENDARY     /     FIRE MAGE",15,gold)
+	label(right,0,0,.99,.06,if scout then "RIFTFALL     /     RARE     /     POISON SCOUT" else "RIFTFALL     /     LEGENDARY     /     FIRE MAGE",15,gold)
 	local title = label(right,0,.065,.43,.145,hero.name,54,ivory)
 	title.Font = Enum.Font.Antique
 	label(right,.42,.075,.57,.1,string.format("%d HP    %d ATK    %d SPD",hero.hp,hero.atk,hero.spd),18,light)
@@ -71,6 +74,11 @@ return function(root,hero)
 		Keywords.attach(desc)
 		desc.Font = Enum.Font.Gotham
 		row.Activated:Connect(function() play("Ability") end)
+	end
+	if scout then
+		local badge = add(right,UI.make("Frame",{BackgroundTransparency=1,Position=UDim2.fromScale(.01,.51),Size=UDim2.fromScale(.14,.15)}))
+		Art.icon(badge,7)
+		label(right,.18,.51,.8,.15,"Mark   /   Normal attack",18,gold)
 	end
 	label(right,0,.79,1,.065,hero.rowBuffText,15,light)
 	local close = btn(right, 0, .88, 1, .11, "Back", berry)
