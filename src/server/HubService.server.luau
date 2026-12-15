@@ -3,7 +3,6 @@
 -- The client asks; the server checks everything and changes the saved data.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local PlayerData = require(script.Parent.PlayerData)
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -20,7 +19,7 @@ local rng = Random.new()
 
 local heroesByRarity: { [string]: { string } } = {}
 for id, def in HeroData do
-	if not Config.ShardHeroes[id] or RunService:IsStudio() then
+	if not Config.ShardHeroes[id] then
 		heroesByRarity[def.rarity] = heroesByRarity[def.rarity] or {}
 		table.insert(heroesByRarity[def.rarity], id)
 	end
@@ -175,13 +174,15 @@ handlers.setTeam = function(_player, data, team)
 	return true, nil
 end
 
-handlers.setTowerTeam = function(_player, data, team)
-	local slots = Config.teamSlots(Rules.playerLevel(data.xp))
-	if not Rules.validTeam(team, data.heroes, slots) then
-		return false, "That team doesn't fit"
+for action, key in { setTowerTeam = "towerTeam", setBossTeam = "bossTeam" } do
+	handlers[action] = function(_player, data, team)
+		local slots = Config.teamSlots(Rules.playerLevel(data.xp))
+		if not Rules.validTeam(team, data.heroes, slots) then
+			return false, "That team doesn't fit"
+		end
+		(data :: any)[key] = { Front = table.clone(team.Front), Back = table.clone(team.Back) }
+		return true, nil
 	end
-	data.towerTeam = { Front = table.clone(team.Front), Back = table.clone(team.Back) }
-	return true, nil
 end
 
 handlers.autoFill = function(_player, data)

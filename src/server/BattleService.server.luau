@@ -1,5 +1,5 @@
 --!strict
--- Runs campaign and Tower battles on the server (D-069). The client only animates and sends choices.
+-- Runs campaign, Tower and boss battles on the server (D-069). The client only animates and sends choices.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,11 +10,16 @@ local Progression = Shared:WaitForChild("Progression")
 local Campaign = require(Progression:WaitForChild("Campaign"))
 local Config = require(Progression:WaitForChild("Config"))
 local Tower = require(Progression:WaitForChild("Tower"))
+local BossChallenge = require(Progression:WaitForChild("BossChallenge"))
 local Rules = require(Progression:WaitForChild("Rules"))
 local PlayerData = require(script.Parent.PlayerData)
+local Rejoin = require(script.Parent.Rejoin)
 
 local TURN_START_DELAY = 0.45
 local ACTION_DELAY = 0.9
+local REPLAY_DELAY = 1.5 -- pause between two boss fights on auto replay
+
+local rng = Random.new()
 
 local remotes = Instance.new("Folder")
 remotes.Name = "RiftfallRemotes"
@@ -33,6 +38,10 @@ type Session = {
 	running: boolean,
 	waitingFor: string?,
 	quit: boolean, -- the player pressed End Battle
+	replay: boolean, -- fight the boss again after every win
+	replayWins: number, -- wins in a row on auto replay
+	idle: boolean, -- no input for a long time, so rejoin after this fight
+	resume: Rejoin.Farm?, -- farming to pick up again after a rejoin
 	choiceSignal: BindableEvent,
 	closed: boolean,
 }
@@ -45,20 +54,49 @@ local function send(session: Session, message: { [string]: any })
 	end
 end
 
--- mode is "campaign" or "tower"; index is the stage or floor.
-local function runBattle(session: Session, mode: string, index: number)
+-- Pays one boss win. Returns the rewards, with the shard roll.
+local function payBoss(data: PlayerData.Data): { [string]: any }
+	local pay = if data.bossWins == 0 then BossChallenge.FIRST_WIN else BossChallenge.REWARDS
+	data.bossWins += 1
+	data.gold += pay.gold
+	data.xp += pay.xp
+	data.cores += pay.cores
+	data.gems += pay.gems
+	local rewards: { [string]: any } = table.clone(pay) :: any
+	if rng:NextNumber(0, 100) < BossChallenge.SHARD_CHANCE then
+		rewards.shard = true
+		data.shards += 1
+		if data.shards >= BossChallenge.SHARDS_NEEDED then
+			data.shards -= BossChallenge.SHARDS_NEEDED
+			local id = BossChallenge.SHARD_HERO
+			local owned = data.heroes[id]
+			rewards.unlocked = if owned then "copy" else "new"
+			if owned then
+				owned.dupes += 1
+			else
+				data.heroes[id] = { level = 1, stars = 1, dupes = 0, goldSpent = 0, coresSpent = 0 }
+			end
+		end
+	end
+	return rewards
+end
+
+-- mode is "campaign", "tower" or "boss"; index is the stage or floor.
+-- Returns the result, or nil if the player left the game.
+local function runBattle(session: Session, mode: string, index: number, again: boolean?): string?
 	local data = PlayerData.get(session.player)
 	if not data then
-		return
+		return nil
 	end
 	local tower = mode == "tower"
+	local boss = mode == "boss"
 	local floor = if tower then Tower.floor(index) else nil
-	local stage: any = floor or Campaign[index]
+	local stage: any = if boss then { name = BossChallenge.NAME, enemies = BossChallenge.ENEMIES } else floor or Campaign[index]
 	local slots = Config.teamSlots(Rules.playerLevel(data.xp))
 	if not Rules.validTeam(data.team, data.heroes, slots) then
 		data.team = Rules.autoFill(data.heroes, slots)
 	end
-	local team = if tower then PlayerData.towerTeam(data) else data.team
+	local team = if boss then PlayerData.modeTeam(data, "bossTeam") elseif tower then PlayerData.modeTeam(data, "towerTeam") else data.team
 	if not Rules.validTeam(team, data.heroes, slots) then
 		team = data.team
 	end
@@ -75,17 +113,27 @@ local function runBattle(session: Session, mode: string, index: number)
 
 	session.running = true
 	session.quit = false
+	local info = if floor and floor.rule then floor.rule.text else ""
+	if boss then
+		info = string.format("Shards %d/%d", data.shards, BossChallenge.SHARDS_NEEDED)
+		if session.replayWins > 0 then
+			info ..= string.format("   Replay wins %d", session.replayWins)
+		end
+	end
 	send(session, {
 		type = "start",
 		mode = mode,
 		fight = index,
-		name = if tower then "Tower " .. stage.name else "Stage " .. stage.name,
-		info = if floor and floor.rule then floor.rule.text else "",
+		name = if boss then stage.name elseif tower then "Tower " .. stage.name else "Stage " .. stage.name,
+		info = info,
+		replay = session.replay,
+		again = again, -- auto replay started this one
 		state = battle:snapshot(),
 		auto = session.auto,
 	})
 	task.wait(0.8)
 
+	local final: string? = nil
 	while not session.closed do
 		local events, canAct = battle:startTurn()
 		send(session, { type = "turn", events = events, state = battle:snapshot() })
@@ -121,7 +169,10 @@ local function runBattle(session: Session, mode: string, index: number)
 			local rewards = nil
 			local firstClear = false
 			local current = PlayerData.get(session.player)
-			if result == "win" and current then
+			if result == "win" and current and boss then
+				firstClear = current.bossWins == 0
+				rewards = payBoss(current)
+			elseif result == "win" and current then
 				firstClear = if tower then index == current.towerBest + 1 else index == current.stage and not current.campaignDone
 				local r = stage.rewards
 				rewards = { gold = r.gold, xp = r.xp, cores = r.cores, gems = if firstClear then r.gems else 0 }
@@ -139,8 +190,17 @@ local function runBattle(session: Session, mode: string, index: number)
 					end
 				end
 			end
+			final = result
+			if boss then
+				if result ~= "win" then
+					session.replay = false -- the same team would only lose again
+				end
+				session.replayWins = if session.replay then session.replayWins + 1 else 0
+			end
 			send(session, {
 				type = "end",
+				replay = boss and session.replay,
+				replayWins = session.replayWins,
 				result = result,
 				mode = mode,
 				fight = index,
@@ -153,6 +213,30 @@ local function runBattle(session: Session, mode: string, index: number)
 		end
 	end
 	session.running = false
+	return final
+end
+
+-- Fights the boss, again and again while auto replay is on and the team keeps winning.
+local function runBoss(session: Session, wins: number?)
+	session.replayWins = wins or 0
+	local again = false
+	while runBattle(session, "boss", 1, again) == "win" and session.replay do
+		again = true
+		session.running = true -- nothing else may start during the pause
+		task.wait(REPLAY_DELAY)
+		if session.idle and session.replay and not session.closed then
+			session.idle = false -- if this fails, the next idle notice tries again
+			if Rejoin.send(session.player, { speed = session.speed, wins = session.replayWins }) then
+				break
+			end
+		end
+		session.running = false
+		if not session.replay or session.closed then
+			-- Switched off during the pause, so the client is still waiting for a fight.
+			send(session, { type = "replayStopped" })
+			break
+		end
+	end
 end
 
 battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: any)
@@ -163,6 +247,18 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 
 	if action == "hello" then
 		send(session, { type = "menu", auto = session.auto })
+		local farm = session.resume
+		session.resume = nil
+		local data = farm and PlayerData.wait(player, 60) -- the old server may still be saving
+		if farm and data and not session.running and BossChallenge.unlocked(data.stage, data.campaignDone) then
+			session.auto = true
+			session.replay = true
+			session.speed = farm.speed
+			send(session, { type = "auto", auto = true, speed = farm.speed })
+			task.spawn(runBoss, session, farm.wins)
+		end
+	elseif action == "idle" then
+		session.idle = value == true
 	elseif action == "start" then
 		if session.running or typeof(value) ~= "number" then
 			return
@@ -180,6 +276,24 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 			return
 		end
 		task.spawn(runBattle, session, "tower", data.towerBest + 1)
+	elseif action == "startBoss" then
+		local data = PlayerData.get(player)
+		if session.running or not data or not BossChallenge.unlocked(data.stage, data.campaignDone) then
+			return
+		end
+		task.spawn(runBoss, session)
+	elseif action == "setReplay" then
+		if typeof(value) ~= "boolean" then
+			return
+		end
+		session.replay = value
+		if value then
+			session.auto = true
+			send(session, { type = "auto", auto = true })
+			if session.waitingFor then
+				session.choiceSignal:Fire(nil)
+			end
+		end
 	elseif action == "choose" then
 		-- Only accept a choice for the hero we are waiting on; the engine re-checks it is ready.
 		if not session.waitingFor or typeof(value) ~= "number" then
@@ -191,6 +305,7 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		end
 		session.choiceSignal:Fire(choice)
 	elseif action == "endBattle" then
+		session.replay = false
 		if session.running and not session.quit then
 			session.quit = true
 			if session.waitingFor then
@@ -220,6 +335,10 @@ local function onPlayerAdded(player: Player)
 		running = false,
 		waitingFor = nil,
 		quit = false,
+		replay = false,
+		replayWins = 0,
+		idle = false,
+		resume = Rejoin.arrived(player),
 		choiceSignal = Instance.new("BindableEvent"),
 		closed = false,
 	}

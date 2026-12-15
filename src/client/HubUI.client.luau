@@ -30,6 +30,7 @@ local EnemyData = require(Shared.Combat:WaitForChild("EnemyData"))
 local Campaign = require(Shared:WaitForChild("Progression"):WaitForChild("Campaign"))
 local Config = require(Shared.Progression:WaitForChild("Config"))
 local Tower = require(Shared.Progression:WaitForChild("Tower"))
+local BossChallenge = require(Shared.Progression:WaitForChild("BossChallenge"))
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
@@ -51,7 +52,11 @@ local lastResult = ""
 local summonResults: { any } = {}
 local selectedFloor = 1
 local towerResult = ""
-local editing = "team" -- which saved team the Units tab changes: "team" (campaign) or "towerTeam"
+local editing = "team" -- which saved team the Units tab changes: "team" (campaign), "towerTeam" or "bossTeam"
+local TEAM_NAMES = { team = "Campaign", towerTeam = "Tower", bossTeam = "Boss" }
+local SET_TEAM = { team = "setTeam", towerTeam = "setTowerTeam", bossTeam = "setBossTeam" }
+local bossResult = ""
+local replayOn = false
 
 -- Helpers -------------------------------------------------------------------------
 
@@ -376,7 +381,7 @@ local function drawEnemies(row: Frame, stage: any)
 	end
 end
 
--- which = "team" or "towerTeam". Tapping a card opens that hero in the Units tab.
+-- which = "team", "towerTeam" or "bossTeam". Tapping a card opens that hero in the Units tab.
 local function drawTeam(row: Frame, title: TextLabel, which: string)
 	clear(row)
 	local data = view :: { [string]: any }
@@ -481,11 +486,11 @@ local function modeCard(slot: number, name: string, about: string, color: Color3
 	return card, status
 end
 local towerCard, towerStatus = modeCard(1, "Tower", "Climb as high as you can. Every floor gets harder.", COLORS.blue, "Campaign")
-local bossCard, bossStatus = modeCard(2, "Boss Challenges", "One big boss with its own trick.", COLORS.cooling, "Lock")
+local bossCard, bossStatus = modeCard(2, "Boss Challenge", "A very hard boss that can drop Timekeeper shards.", COLORS.red, "Attack")
 local duoCard, duoStatus = modeCard(3, "Duo Tower", "Climb with a friend, ten heroes together.", COLORS.cooling, "Lock")
-bossStatus.Text = "Coming later"
 duoStatus.Text = "Coming later"
 local towerLockText = string.format("Clear stage %s", Campaign[Tower.UNLOCK_STAGE].name)
+local bossLockText = "Clear stage 2-10"
 
 local function drawModes()
 	if not view then
@@ -493,6 +498,8 @@ local function drawModes()
 	end
 	towerCard.BackgroundColor3 = if view.towerOpen then COLORS.blue else COLORS.cooling
 	towerStatus.Text = if view.towerOpen then string.format("Best floor: %d", view.towerBest) else towerLockText
+	bossCard.BackgroundColor3 = if view.bossOpen then COLORS.red else COLORS.cooling
+	bossStatus.Text = if view.bossOpen then string.format("Shards: %d/%d", view.shards, BossChallenge.SHARDS_NEEDED) else bossLockText
 end
 
 -- Tower panel --------------------------------------------------------------------------
@@ -589,6 +596,102 @@ local function drawTower()
 	local ready = inBattle or selectedFloor == nextFloor
 	climbButton.Text = if inBattle then "Back to battle" elseif ready then "Climb!" else "Go to floor " .. nextFloor
 	climbButton.BackgroundColor3 = if ready then COLORS.yellow else COLORS.panelLight
+end
+
+-- Boss panel ---------------------------------------------------------------------------
+
+local bossPanel = panel()
+heading(bossPanel, "Boss Challenge", UDim2.fromScale(0.02, 0.02), UDim2.fromScale(0.28, 0.09), COLORS.active)
+local bossBack = button({ Position = UDim2.fromScale(0.85, 0.02), Size = UDim2.fromScale(0.13, 0.08), Text = "Back", ZIndex = 6 })
+bossBack.Parent = bossPanel
+local bossResultLabel = label({ Position = UDim2.fromScale(0.33, 0.02), Size = UDim2.fromScale(0.5, 0.08), Text = "", TextColor3 = COLORS.ready, TextWrapped = true, MaxText = 17, ZIndex = 6 })
+bossResultLabel.Parent = bossPanel
+local clockBoss = EnemyData[BossChallenge.ENEMY]
+unitCard(BossChallenge.ENEMY, string.format("%d HP  %d ATK", clockBoss.hp, clockBoss.atk), {
+	Position = UDim2.fromScale(0.06, 0.13),
+	Size = UDim2.fromScale(0.2, 0.4),
+	AutoButtonColor = false,
+	ZIndex = 7,
+}).Parent = bossPanel
+local bossText = textBlock({
+	Position = UDim2.fromScale(0.02, 0.56),
+	Size = UDim2.fromScale(0.28, 0.41),
+	MaxText = 17,
+	ZIndex = 6,
+	Text = string.format(
+		"<b>Passive:</b> %s\n\n<b>%s:</b> %s",
+		Keywords.mark(clockBoss.passive.text),
+		clockBoss.abilities[1].name,
+		Keywords.mark(clockBoss.abilities[1].text)
+	),
+})
+bossText.Parent = bossPanel
+Keywords.attach(bossText)
+-- Shard progress
+local shardHero = HeroData[BossChallenge.SHARD_HERO]
+local shardBox = make("Frame", { Position = UDim2.fromScale(0.33, 0.13), Size = UDim2.fromScale(0.65, 0.25), BackgroundColor3 = rarityColor(BossChallenge.SHARD_HERO):Lerp(COLORS.panel, 0.4), ZIndex = 6 }, { corner(0.1), UIKit.outline(3), UIKit.shade(0.6) })
+shardBox.Parent = bossPanel
+local shardIcon = make("Frame", { Position = UDim2.fromScale(0.02, 0.1), Size = UDim2.fromScale(0.16, 0.8), BackgroundTransparency = 1, ZIndex = 7 })
+shardIcon.Parent = shardBox
+if hasArt(BossChallenge.SHARD_HERO) then
+	visuals[BossChallenge.SHARD_HERO].icon(shardIcon, 0, 1.06)
+else
+	UIKit.token(shardHero, { Size = UDim2.fromScale(0.95, 0.95) }).Parent = shardIcon
+end
+local shardTitle = label({ Position = UDim2.fromScale(0.2, 0.08), Size = UDim2.fromScale(0.77, 0.26), Text = "", TextXAlignment = Enum.TextXAlignment.Left, MaxText = 24, ZIndex = 7 })
+shardTitle.Parent = shardBox
+local shardPips = {}
+for i = 1, BossChallenge.SHARDS_NEEDED do
+	local pip = make("Frame", {
+		Position = UDim2.fromScale(0.2 + (i - 1) * 0.77 / BossChallenge.SHARDS_NEEDED, 0.4),
+		Size = UDim2.fromScale(0.77 / BossChallenge.SHARDS_NEEDED - 0.015, 0.2),
+		BackgroundColor3 = COLORS.inset,
+		ZIndex = 7,
+	}, { corner(0.4), UIKit.outline(2) })
+	pip.Parent = shardBox
+	shardPips[i] = pip
+end
+label({
+	Position = UDim2.fromScale(0.2, 0.67),
+	Size = UDim2.fromScale(0.77, 0.24),
+	Text = string.format("%s%% chance of 1 shard per win. No daily limit.", tostring(BossChallenge.SHARD_CHANCE)),
+	TextXAlignment = Enum.TextXAlignment.Left,
+	MaxText = 18,
+	ZIndex = 7,
+}).Parent = shardBox
+local bossTeamTitle = heading(bossPanel, "Your team", UDim2.fromScale(0.33, 0.4), UDim2.fromScale(0.4, 0.07), Color3.fromRGB(150, 232, 120))
+local bossTeamRow = cardRow(0.47, bossPanel)
+local bossRewardRow = rewardRow:Clone()
+bossRewardRow.Parent = bossPanel
+local bossTeamButton = button({ Position = UDim2.fromScale(0.33, 0.8), Size = UDim2.fromScale(0.17, 0.15), Text = "Edit team", Icon = "Units", BackgroundColor3 = COLORS.blue, ZIndex = 6 })
+bossTeamButton.Parent = bossPanel
+local replayButton = button({ Position = UDim2.fromScale(0.515, 0.8), Size = UDim2.fromScale(0.2, 0.15), Text = "", Icon = "Auto", ZIndex = 6 })
+replayButton.Parent = bossPanel
+local bossFight = button({ Position = UDim2.fromScale(0.73, 0.8), Size = UDim2.fromScale(0.25, 0.15), Text = "Fight!", Icon = "Attack", BackgroundColor3 = COLORS.yellow, MaxText = 28, ZIndex = 6 })
+bossFight.Parent = bossPanel
+
+local function drawBoss()
+	if not view then
+		return
+	end
+	bossResultLabel.Text = bossResult
+	shardTitle.Text = string.format("%s shards  %d/%d", shardHero.name, view.shards, BossChallenge.SHARDS_NEEDED)
+	for i, pip in shardPips do
+		pip.BackgroundColor3 = if i <= view.shards then COLORS.active else COLORS.inset
+	end
+	drawTeam(bossTeamRow, bossTeamTitle, "bossTeam")
+	clear(bossRewardRow)
+	local first = view.bossWins == 0
+	local pay = if first then BossChallenge.FIRST_WIN else BossChallenge.REWARDS
+	rewardChip(1, "Gold", tostring(pay.gold), bossRewardRow)
+	rewardChip(2, nil, pay.xp .. " XP", bossRewardRow)
+	if first then
+		rewardChip(3, "Cores", pay.cores .. " first", bossRewardRow)
+		rewardChip(4, "Gems", pay.gems .. " first", bossRewardRow)
+	end
+	replayButton.Text = if replayOn then "Replay: ON" else "Replay: OFF"
+	replayButton.BackgroundColor3 = if replayOn then COLORS.green else COLORS.panelLight
+	bossFight.Text = if inBattle then "Back to battle" else "Fight!"
 end
 
 -- Units panel (hero growth + team builder) -----------------------------------------------
@@ -702,7 +805,7 @@ local function drawUnits()
 	autoFillButton.Visible = not index and editing == "team" -- D-065: auto-fill is campaign only
 	teamText.Text = string.format(
 		"<b>%s team %d/%d</b>  (%s)\n%s",
-		if editing == "team" then "Campaign" else "Tower",
+		TEAM_NAMES[editing],
 		count,
 		view.slots,
 		if inBattle
@@ -905,7 +1008,7 @@ end
 
 -- Drawing and requests ------------------------------------------------------------------
 
-local panels = { modes = modesPanel, tower = towerPanel, campaign = campaignPanel, units = unitsPanel, summon = summonPanel }
+local panels = { modes = modesPanel, tower = towerPanel, boss = bossPanel, campaign = campaignPanel, units = unitsPanel, summon = summonPanel }
 
 function redraw()
 	if view then
@@ -926,6 +1029,7 @@ function redraw()
 	summonBack.Text = unitsBack.Text
 	modesBack.Text = unitsBack.Text
 	towerBack.Text = unitsBack.Text
+	bossBack.Text = unitsBack.Text
 	if not isOpen then
 		return
 	end
@@ -939,6 +1043,8 @@ function redraw()
 		drawModes()
 	elseif current == "tower" then
 		drawTower()
+	elseif current == "boss" then
+		drawBoss()
 	end
 end
 
@@ -990,7 +1096,9 @@ local function goBack()
 		open("units")
 	elseif current == "units" and editing == "towerTeam" then
 		open("tower")
-	elseif current == "tower" then
+	elseif current == "units" and editing == "bossTeam" then
+		open("boss")
+	elseif current == "tower" or current == "boss" then
 		open("modes")
 	else
 		open("campaign")
@@ -1024,7 +1132,7 @@ local function placeSelected(row: string?)
 		showToast("Your team needs at least one hero")
 		return
 	end
-	request(if editing == "team" then "setTeam" else "setTowerTeam", team)
+	request(SET_TEAM[editing], team)
 end
 
 -- Buttons ------------------------------------------------------------------------------
@@ -1059,11 +1167,38 @@ towerCard.Activated:Connect(function()
 	selectedFloor = view.towerBest + 1
 	open("tower")
 end)
-for _, card in { bossCard, duoCard } do
-	card.Activated:Connect(function()
-		showToast("This mode is coming later")
-	end)
-end
+duoCard.Activated:Connect(function()
+	showToast("This mode is coming later")
+end)
+bossCard.Activated:Connect(function()
+	if not view then
+		return
+	elseif not view.bossOpen then
+		showToast(bossLockText .. " to open the Boss Challenge")
+		return
+	end
+	open("boss")
+end)
+bossBack.Activated:Connect(goBack)
+bossTeamButton.Activated:Connect(function()
+	editing = "bossTeam"
+	open("units")
+end)
+-- Replay fights the boss again after every win until it is switched off or the team loses.
+replayButton.Activated:Connect(function()
+	replayOn = not replayOn
+	battleAction:FireServer("setReplay", replayOn)
+	showToast(if replayOn then "Replay is on. Auto is on too, so it plays by itself." else "Replay is off. The current fight will be the last one.")
+	drawBoss()
+end)
+bossFight.Activated:Connect(function()
+	if inBattle then
+		goBack()
+	else
+		bossResult = ""
+		battleAction:FireServer("startBoss")
+	end
+end)
 climbButton.Activated:Connect(function()
 	if not view then
 		return
@@ -1141,7 +1276,7 @@ task.spawn(function()
 	end
 	(unitsNav :: TextButton).Activated:Connect(function()
 		if current ~= "units" then
-			editing = if current == "tower" then "towerTeam" else "team"
+			editing = if current == "tower" then "towerTeam" elseif current == "boss" then "bossTeam" else "team"
 		end
 		open("units")
 	end)
@@ -1153,8 +1288,38 @@ end)
 
 -- Battles ----------------------------------------------------------------------------
 
+-- Roblox disconnects after 20 minutes without input. Well before that, tell the server, which
+-- moves a farming player to a fresh server between two fights.
+local IDLE_REJOIN = 13 * 60
+local idleSent = false
+player.Idled:Connect(function(seconds)
+	if replayOn and seconds >= IDLE_REJOIN then
+		idleSent = true
+		battleAction:FireServer("idle", true)
+	end
+end)
+-- Any input means the player is back, so a rejoin that has not happened yet is called off.
+game:GetService("UserInputService").InputBegan:Connect(function()
+	if idleSent then
+		idleSent = false
+		battleAction:FireServer("idle", false)
+	end
+end)
+
 battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
-	if message.type == "start" then
+	if message.type == "start" and message.mode == "boss" then
+		replayOn = message.replay
+	end
+	if message.type == "start" and message.again then
+		inBattle = true -- auto replay: leave the player on whatever tab they are using
+	elseif message.type == "replayStopped" then
+		inBattle = false
+		if not panelOpen() then
+			current = "boss"
+			setCenter("panel")
+		end
+		redraw()
+	elseif message.type == "start" then
 		inBattle = true
 		local preview = gui:FindFirstChild("PyreShowcase")
 		if preview then preview:Destroy() end
@@ -1163,6 +1328,10 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	elseif message.type == "end" then
 		local r = message.rewards
 		local tower = message.mode == "tower"
+		local boss = message.mode == "boss"
+		if boss then
+			replayOn = message.replay
+		end
 		local text: string
 		if message.result == "win" and r then
 			local parts = { string.format("+%d %s", r.gold, NAMES.gold) }
@@ -1175,7 +1344,16 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			if r.cores > 0 then
 				table.insert(parts, string.format("+%d %s", r.cores, NAMES.cores))
 			end
-			text = string.format("%s!  %s", if tower then "Cleared floor " .. message.fight else "Victory on " .. Campaign[message.fight].name, table.concat(parts, "  "))
+			text = string.format("%s!  %s", if boss then "Boss defeated" elseif tower then "Cleared floor " .. message.fight else "Victory on " .. Campaign[message.fight].name, table.concat(parts, "  "))
+			if boss then
+				if r.unlocked then
+					text = if r.unlocked == "new" then "You unlocked " .. shardHero.name .. "!" else "You got a copy of " .. shardHero.name .. "!"
+				elseif r.shard then
+					text = "You got a " .. shardHero.name .. " shard!"
+				else
+					text ..= "  No shard this time."
+				end
+			end
 		elseif message.result == "quit" then
 			text = "You left the battle. No rewards this time."
 		else
@@ -1183,10 +1361,23 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 				then "Defeat: the fight went too long. Try leveling up or changing your team."
 				else "Defeat. Try leveling up, adding stars, or changing your team."
 		end
-		if tower then
+		if boss then
+			bossResult = text
+		elseif tower then
 			towerResult = text
 		else
 			lastResult = text
+		end
+		if message.replay then
+			-- Another fight is about to start. Only a shard is worth a notice.
+			if r and r.shard then
+				showToast(text)
+			end
+			while busy do
+				task.wait()
+			end
+			request("get")
+			return
 		end
 		if panelOpen() then
 			showToast(text) -- the player is in a tab, so tell them there
@@ -1195,14 +1386,14 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		end
 		inBattle = false
 		if not panelOpen() then
-			current = if tower then "tower" else "campaign"
+			current = if boss then "boss" elseif tower then "tower" else "campaign"
 			setCenter("panel")
 		end
 		while busy do
 			task.wait()
 		end
 		local res = request("get")
-		if res and view and message.firstClear then
+		if res and view and message.firstClear and not boss then
 			if tower then
 				selectedFloor = view.towerBest + 1
 			else

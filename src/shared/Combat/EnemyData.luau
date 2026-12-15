@@ -65,6 +65,23 @@ local EnemyData: { [string]: HeroData.UnitDef } = {
 		abilities = {},
 		color = Color3.fromRGB(90, 70, 100),
 	},
+	-- Boss Challenge. Break its Shield in time, or Time Break hits everyone.
+	ClockBoss = {
+		id = "ClockBoss",
+		name = "Clock Boss",
+		rarity = "Boss",
+		hp = 35000,
+		atk = 900,
+		spd = 103,
+		row = "Front",
+		rowBuff = {},
+		rowBuffText = "",
+		passive = { id = "WindUp", value = 0.07, text = "Every 3rd turn, I raise a 7% Shield. Break it before my next turn, or I use Time Break. I never skip a turn." },
+		abilities = {
+			{ id = "TimeBreak", name = "Time Break", cooldown = 1, value = 2.5, text = "Only while the Shield from my passive holds: hit every hero for 250% of my attack." },
+		},
+		color = Color3.fromRGB(190, 150, 60),
+	},
 	-- Heals the others, so it is worth defeating first.
 	Mender = enemy("Mender", "Back", 650, 120, 102, { 90, 160, 120 }, NO_PASSIVE, {
 		{ id = "Mend", name = "Mend", cooldown = 2, value = 0.15, text = "Heal the weakest ally for 15% of their max health." },

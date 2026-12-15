@@ -31,8 +31,7 @@ Config.Pity = { -- summons without that rarity (or better) before it is guarante
 	Legendary = 100,
 	Mythic = 300,
 }
--- D-033: one Mythic is earned with shards, not summoned. Shards are not built yet, so only
--- Studio playtests can summon it.
+-- D-033: one Mythic is earned with shards, not summoned. The shards come from BossChallenge.
 Config.ShardHeroes = { Timekeeper = true } :: { [string]: boolean }
 
 Config.FirstTenGuarantee = "Epic" -- D-066: the first 10-summon guarantees at least this rarity

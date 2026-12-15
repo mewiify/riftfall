@@ -12,6 +12,7 @@ local Config = require(Progression:WaitForChild("Config"))
 local Rules = require(Progression:WaitForChild("Rules"))
 local Campaign = require(Progression:WaitForChild("Campaign"))
 local Tower = require(Progression:WaitForChild("Tower"))
+local BossChallenge = require(Progression:WaitForChild("BossChallenge"))
 local HeroData = require(ReplicatedStorage.Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
 
 local function starterHeroes()
@@ -33,6 +34,9 @@ local TEMPLATE = {
 	campaignDone = false,
 	towerBest = 0, -- highest Tower floor cleared
 	towerTeam = { Front = {} :: { string }, Back = {} :: { string } }, -- empty means "same as the campaign team"
+	bossTeam = { Front = {} :: { string }, Back = {} :: { string } },
+	bossWins = 0,
+	shards = 0, -- Timekeeper shards (BossChallenge)
 	pity = { Epic = 0, Legendary = 0, Mythic = 0 },
 	firstTenDone = false,
 	lastOfflineClaim = 0, -- os.time(); 0 means "set on first load"
@@ -60,9 +64,11 @@ function PlayerData.wait(player: Player, timeout: number?): Data?
 	return PlayerData.get(player)
 end
 
--- The Tower has its own saved team (D-064). It starts as a copy of the campaign team.
-function PlayerData.towerTeam(data: Data): Rules.Layout
-	return if Rules.teamSize(data.towerTeam) > 0 then data.towerTeam else data.team
+-- The Tower and the boss each have their own saved team (D-064), "towerTeam" and "bossTeam".
+-- Each starts as a copy of the campaign team.
+function PlayerData.modeTeam(data: Data, key: string): Rules.Layout
+	local team = (data :: any)[key]
+	return if Rules.teamSize(team) > 0 then team else data.team
 end
 
 -- What the client sees: everything it needs to draw the hub screens.
@@ -109,7 +115,11 @@ function PlayerData.view(player: Player): { [string]: any }?
 		stageCount = #Campaign,
 		towerOpen = Tower.unlocked(data.stage, data.campaignDone),
 		towerBest = data.towerBest,
-		towerTeam = PlayerData.towerTeam(data),
+		towerTeam = PlayerData.modeTeam(data, "towerTeam"),
+		bossOpen = BossChallenge.unlocked(data.stage, data.campaignDone),
+		bossWins = data.bossWins,
+		bossTeam = PlayerData.modeTeam(data, "bossTeam"),
+		shards = data.shards,
 		pity = data.pity,
 		firstTenDone = data.firstTenDone,
 		offline = { gold = offGold, xp = offXp, minutes = offMinutes },
@@ -128,7 +138,7 @@ local function updateRoster(data: any)
 			data.heroes[id] = hero
 		end
 	end
-	for _, row in { data.team.Front, data.team.Back, data.towerTeam.Front, data.towerTeam.Back } do
+	for _, row in { data.team.Front, data.team.Back, data.towerTeam.Front, data.towerTeam.Back, data.bossTeam.Front, data.bossTeam.Back } do
 		for i = #row, 1, -1 do
 			if not HeroData[row[i]] then
 				table.remove(row, i)

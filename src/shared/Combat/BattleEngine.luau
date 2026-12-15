@@ -362,6 +362,8 @@ function BattleEngine.readyAbilities(self: Battle, unit: Unit): { number }
 					blocked = blocked and (ally == unit or left <= 0)
 				end
 			end
+		elseif id == "TimeBreak" then
+			blocked = not (unit.shield > 0 and unit.turnsTaken > 1 and unit.turnsTaken % 3 == 1)
 		elseif id == "Mend" then
 			blocked = true
 			for _, ally in self:aliveOn(unit.side) do
@@ -683,7 +685,8 @@ function BattleEngine.afterAttack(self: Battle, u: Unit, target: Unit, chilledBe
 			end
 		end
 	elseif passive.id == "FreezeChilled" then
-		if chilledBefore and target.alive and not target.frozen and not target.skippedLast then
+		-- The Clock Boss cannot be frozen, or skipping turns would cancel its whole trick.
+		if chilledBefore and target.alive and not target.frozen and not target.skippedLast and target.def.passive.id ~= "WindUp" then
 			target.frozen = true
 			table.insert(events, { type = "frozen", target = target.id, source = u.id })
 		end
@@ -866,6 +869,11 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 			if id == "LineUp" then
 				self:addMark(target, unit, events)
 			end
+		end
+	elseif id == "TimeBreak" then
+		unit.shield = 0
+		for _, foe in self:aliveOn(foeSide) do
+			self:hit(unit, foe, unit.atk * (ability.value or 1), true, events)
 		end
 	elseif id == "WarmLight" or id == "Mend" then
 		local target = weakest(self:aliveOn(unit.side))
@@ -1091,6 +1099,9 @@ function BattleEngine.startTurn(self: Battle): ({ Event }, boolean)
 	end
 	if passive == "ShieldEvery3" and u.turnsTaken % 3 == 0 then
 		self:addShield(u, Tuning.BOSS_SHIELD, u.id, events)
+	elseif passive == "WindUp" and u.turnsTaken % 3 == 0 then
+		self:addShield(u, math.floor(u.maxHp * (u.def.passive.value or 0)), u.id, events)
+		table.insert(events, { type = "passive", source = u.id, text = u.name .. " is winding up! Break its Shield before its next turn." })
 	end
 	return events, true
 end

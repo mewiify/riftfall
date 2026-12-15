@@ -890,22 +890,28 @@ attackButton.Activated:Connect(function()
 	choose(0)
 end)
 
-speedButton.Activated:Connect(function()
-	speed = if speed == 1 then 2 else 1
+local function showSpeed()
 	speedButton.Text = string.format("Speed: %dx", speed)
 	speedButton.BackgroundColor3 = if speed == 2 then Color3.fromRGB(60, 100, 150) else COLORS.panelLight
+end
+speedButton.Activated:Connect(function()
+	speed = if speed == 1 then 2 else 1
+	showSpeed()
 	battleAction:FireServer("setSpeed", speed)
 end)
 
-autoButton.Activated:Connect(function()
-	autoOn = not autoOn
+local function showAuto()
 	autoButton.Text = if autoOn then "Auto: ON" else "Auto: OFF"
 	autoButton.BackgroundColor3 = if autoOn then Color3.fromRGB(60, 130, 80) else COLORS.panelLight
-	battleAction:FireServer("setAuto", autoOn)
 	if autoOn then
 		awaitingUnit = nil
 		attackButton.Visible = false
 	end
+end
+autoButton.Activated:Connect(function()
+	autoOn = not autoOn
+	showAuto()
+	battleAction:FireServer("setAuto", autoOn)
 end)
 
 -- End Battle asks for a second tap, so a stray tap never throws a fight away.
@@ -978,6 +984,15 @@ applyTopbar()
 -- A new server state supersedes a pending impact if the client falls behind.
 local revision = 0
 battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
+	if message.type == "auto" then -- auto replay turned Auto on
+		autoOn = message.auto
+		showAuto()
+		if message.speed then -- farming picked up again after a rejoin
+			speed = message.speed
+			showSpeed()
+		end
+		return
+	end
 	revision += 1
 	local currentRevision = revision
 	local kind = message.type
