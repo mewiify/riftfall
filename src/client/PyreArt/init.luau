@@ -40,10 +40,10 @@ local function image(parent, content, edge, pos, size)
 	return view
 end
 
--- Pyre's face icon with her full hair: the head and both hair layers from the cutout,
+-- Pyre's face icon with her full hair and upper torso: hair, head, arms and costume layers from the cutout,
 -- framed on her head and shoulders. The window is in 1440px artboard coordinates.
 local PORTRAIT = { x = 376, y = 225, size = 680 }
-local PORTRAIT_LAYERS = { ["Hair-back"] = true, ["Head"] = true, ["Hair-front"] = true }
+local PORTRAIT_LAYERS = { ["Hair-back"] = true, ["Arm-grip"] = true, ["Arm-cast"] = true, ["Costume"] = true, ["Head"] = true, ["Hair-front"] = true }
 local portraitMotion = nil
 local function portrait(parent, scale)
 	portraitMotion = portraitMotion or require(script:WaitForChild("Motion"))
