@@ -382,6 +382,7 @@ local function buildCards(state: { [string]: any })
 		local burnBadge = badge(badges, "Burn", Effects.Info.Burn.color, 1)
 		local shieldBadge = badge(badges, "Shield", Effects.Info.Shield.color, 2)
 		local markBadge = badge(badges, "Mark", Effects.Info.Mark.color, 3)
+		local tauntBadge = badge(badges, "Taunt", Effects.Info.Taunt.color, 4)
 		frame.Parent = battlefield
 		frame.Activated:Connect(function()
 			showCard(u.defId, unitById[u.id])
@@ -395,6 +396,7 @@ local function buildCards(state: { [string]: any })
 			burnBadge = burnBadge,
 			shieldBadge = shieldBadge,
 			markBadge = markBadge,
+			tauntBadge = tauntBadge,
 			side = u.side,
 		}
 	end
@@ -512,6 +514,7 @@ local function render(state: { [string]: any })
 			card.burnBadge.Text = if u.burnCount > 1 then "Burn x" .. u.burnCount else "Burn"
 			card.shieldBadge.Visible = u.shield > 0
 			card.markBadge.Visible = u.marked
+			card.tauntBadge.Visible = (u.taunt or 0) > 0
 			local stroke = card.body:FindFirstChild("Stroke") :: UIStroke
 			stroke.Thickness = if state.current == u.id then 4 else 0
 		end
@@ -708,6 +711,8 @@ local function playEvents(events: { any })
 			floatText(e.target, "Marked!", Effects.Info.Mark.color)
 		elseif e.type == "shieldGain" then
 			floatText(e.target, "Shield!", Effects.Info.Shield.color)
+		elseif e.type == "taunt" then
+			floatText(e.target, "Taunt!", Effects.Info.Taunt.color)
 		elseif e.type == "combo" then
 			floatText(e.target, "Combo!", COLORS.ready)
 		end

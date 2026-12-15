@@ -33,6 +33,7 @@ export type Unit = {
 	shield: number,
 	burns: { Burn },
 	marked: boolean,
+	taunt: number, -- own turns left of drawing enemy attacks
 	cooldowns: { number },
 	alive: boolean,
 	turnsTaken: number,
@@ -48,10 +49,10 @@ BattleEngine.__index = BattleEngine
 local Tuning = {
 	SAFETY_ROUND_LIMIT = 60, -- D-015: hidden limit far beyond normal fights, counted in rounds
 	GUARD_SHIELD = 120,
-	BULWARK_SHIELD = 400,
+	BULWARK_SHIELD_RATIO = 0.35, -- Warden Bulwark: share of his own max health
+	FRONT_SHIELD_RATIO = 0.2, -- Warden passive: share of each front-row ally's max health
+	TAUNT_TURNS = 2,
 	BOSS_SHIELD = 600,
-	MEND_HEAL = 300,
-	WARDEN_HEAL_RATIO = 0.15,
 	SMASH_MULT = 4,
 }
 BattleEngine.Tuning = Tuning
@@ -65,6 +66,7 @@ export type Battle = typeof(setmetatable(
 		round: number,
 		current: Unit?,
 		result: string?,
+		started: boolean,
 	},
 	BattleEngine
 ))
@@ -99,6 +101,7 @@ local function makeUnit(def: UnitDef, side: string, row: string, slot: number, i
 		shield = 0,
 		burns = {},
 		marked = false,
+		taunt = 0,
 		cooldowns = cooldowns,
 		alive = true,
 		turnsTaken = 0,
@@ -123,6 +126,7 @@ function BattleEngine.new(
 		round = 0,
 		current = nil,
 		result = nil,
+		started = false,
 	}, BattleEngine)
 
 	local function add(layout, side, defs, multFor)
@@ -194,6 +198,12 @@ end
 
 -- Front row first (D-012), then lowest slot, so targeting is easy to read.
 function BattleEngine.pickTarget(self: Battle, side: string): Unit?
+	-- A Taunting unit draws single-target attacks.
+	for _, u in self:aliveOn(side) do
+		if u.taunt > 0 then
+			return u
+		end
+	end
 	local best: Unit? = nil
 	for _, u in self:aliveOn(side) do
 		if not best then
@@ -221,7 +231,9 @@ end
 function BattleEngine.readyAbilities(self: Battle, unit: Unit): { number }
 	local ready = {}
 	for i, cd in unit.cooldowns do
-		if cd <= 0 then
+		-- Bulwark cannot be used while its user already has a Shield.
+		local blocked = unit.def.abilities[i].id == "Bulwark" and unit.shield > 0
+		if cd <= 0 and not blocked then
 			table.insert(ready, i)
 		end
 	end
@@ -265,18 +277,10 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 		target.alive = false
 		target.burns = {}
 		target.marked = false
+		target.taunt = 0
 		target.shield = 0
 		table.insert(events, { type = "defeat", target = target.id })
 		return
-	end
-	if broke then
-		-- Warden passive: when an ally's Shield breaks, that ally heals a little.
-		for _, ally in self:aliveOn(target.side) do
-			if ally.def.passive.id == "HealOnShieldBreak" then
-				table.insert(events, { type = "passive", source = ally.id, text = "Shield broke, so Warden heals" })
-				self:heal(target, math.floor(target.maxHp * Tuning.WARDEN_HEAL_RATIO), ally.id, events)
-			end
-		end
 	end
 end
 
@@ -350,17 +354,11 @@ function BattleEngine.useAbility(self: Battle, unit: Unit, index: number, events
 		for _, foe in self:aliveOn(foeSide) do
 			self:hit(unit, foe, unit.atk * 0.5, true, events)
 		end
+	elseif id == "Taunt" then
+		unit.taunt = Tuning.TAUNT_TURNS
+		table.insert(events, { type = "taunt", target = unit.id, source = unit.id })
 	elseif id == "Bulwark" then
-		for _, ally in self:aliveOn(unit.side) do
-			if ally.row == "Front" then
-				self:addShield(ally, Tuning.BULWARK_SHIELD, unit.id, events)
-			end
-		end
-	elseif id == "Mend" then
-		local target = weakest(self:aliveOn(unit.side))
-		if target then
-			self:heal(target, Tuning.MEND_HEAL, unit.id, events)
-		end
+		self:addShield(unit, math.floor(unit.maxHp * Tuning.BULWARK_SHIELD_RATIO), unit.id, events)
 	elseif id == "Flare" then
 		for _, foe in self:aliveOn(foeSide) do
 			self:addBurn(foe, unit, events, Effects.FLARE_BURN_TICKS)
@@ -453,6 +451,26 @@ function BattleEngine.startTurn(self: Battle): ({ Event }, boolean)
 	self.turn += 1
 	u.turnsTaken += 1
 	local events: { Event } = { { type = "turn", unit = u.id, turn = self.turn } }
+
+	-- Start-of-battle passives, once, before anyone acts.
+	if not self.started then
+		self.started = true
+		for _, owner in self.units do
+			if owner.alive and owner.def.passive.id == "FrontShieldAtStart" then
+				for _, ally in self:aliveOn(owner.side) do
+					if ally.row == "Front" then
+						self:addShield(ally, math.floor(ally.maxHp * Tuning.FRONT_SHIELD_RATIO), owner.id, events)
+					end
+				end
+			end
+		end
+	end
+	if u.taunt > 0 then
+		u.taunt -= 1
+		if u.taunt == 0 then
+			table.insert(events, { type = "tauntEnd", target = u.id })
+		end
+	end
 
 	for i, cd in u.cooldowns do
 		if cd > 0 then
@@ -548,6 +566,7 @@ function BattleEngine.snapshot(self: Battle): { [string]: any }
 			burnCount = #u.burns,
 			burnTotal = burnTotal,
 			marked = u.marked,
+			taunt = u.taunt,
 			cooldowns = table.clone(u.cooldowns),
 			alive = u.alive,
 			rowBuffActive = u.rowBuffActive,

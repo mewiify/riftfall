@@ -93,10 +93,15 @@ local HeroData: { [string]: UnitDef } = {
 		row = "Front",
 		rowBuff = { Front = { hp = 0.2 } },
 		rowBuffText = "Front row: +20% health",
-		passive = { id = "HealOnShieldBreak", text = "When an ally's Shield breaks, that ally heals a little." },
+		passive = { id = "FrontShieldAtStart", text = "At the start of the battle, give the front row a 20% Shield." },
 		abilities = {
-			{ id = "Bulwark", name = "Bulwark", cooldown = 3, text = "Shield all front-row allies." },
-			{ id = "Mend", name = "Mend", cooldown = 2, text = "Heal the weakest ally." },
+			{ id = "Taunt", name = "Taunt", cooldown = 3, text = "Draw enemy attacks for 2 turns." },
+			{
+				id = "Bulwark",
+				name = "Bulwark",
+				cooldown = 2,
+				text = "Apply a 35% Shield to himself until it breaks. Cannot be used while he already has a Shield.",
+			},
 		},
 		color = Color3.fromRGB(80, 120, 220),
 	},

@@ -21,7 +21,12 @@ Effects.Info = {
 	Shield = {
 		name = "Shield",
 		color = Color3.fromRGB(90, 170, 255),
-		text = "Blocks 50% of incoming damage until it breaks.",
+		text = "Blocks 50% of incoming damage until it breaks. A 20% Shield can soak up damage equal to 20% of its owner's max health.",
+	},
+	Taunt = {
+		name = "Taunt",
+		color = Color3.fromRGB(255, 110, 110),
+		text = "Enemies must aim their single-target attacks at this unit.",
 	},
 	Mark = {
 		name = "Mark",
