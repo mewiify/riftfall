@@ -11,6 +11,7 @@ local Progression = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progr
 local Config = require(Progression:WaitForChild("Config"))
 local Rules = require(Progression:WaitForChild("Rules"))
 local Campaign = require(Progression:WaitForChild("Campaign"))
+local Tower = require(Progression:WaitForChild("Tower"))
 local HeroData = require(ReplicatedStorage.Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
 
 local function starterHeroes()
@@ -30,6 +31,8 @@ local TEMPLATE = {
 	team = { Front = { "Guard" }, Back = { "Herbalist", "Stoker" } },
 	stage = 1, -- highest unlocked campaign stage
 	campaignDone = false,
+	towerBest = 0, -- highest Tower floor cleared
+	towerTeam = { Front = {} :: { string }, Back = {} :: { string } }, -- empty means "same as the campaign team"
 	pity = { Epic = 0, Legendary = 0, Mythic = 0 },
 	firstTenDone = false,
 	lastOfflineClaim = 0, -- os.time(); 0 means "set on first load"
@@ -55,6 +58,11 @@ function PlayerData.wait(player: Player, timeout: number?): Data?
 		loaded.Event:Wait()
 	end
 	return PlayerData.get(player)
+end
+
+-- The Tower has its own saved team (D-064). It starts as a copy of the campaign team.
+function PlayerData.towerTeam(data: Data): Rules.Layout
+	return if Rules.teamSize(data.towerTeam) > 0 then data.towerTeam else data.team
 end
 
 -- What the client sees: everything it needs to draw the hub screens.
@@ -99,6 +107,9 @@ function PlayerData.view(player: Player): { [string]: any }?
 		stage = data.stage,
 		campaignDone = data.campaignDone,
 		stageCount = #Campaign,
+		towerOpen = Tower.unlocked(data.stage, data.campaignDone),
+		towerBest = data.towerBest,
+		towerTeam = PlayerData.towerTeam(data),
 		pity = data.pity,
 		firstTenDone = data.firstTenDone,
 		offline = { gold = offGold, xp = offXp, minutes = offMinutes },
@@ -117,7 +128,7 @@ local function updateRoster(data: any)
 			data.heroes[id] = hero
 		end
 	end
-	for _, row in { data.team.Front, data.team.Back } do
+	for _, row in { data.team.Front, data.team.Back, data.towerTeam.Front, data.towerTeam.Back } do
 		for i = #row, 1, -1 do
 			if not HeroData[row[i]] then
 				table.remove(row, i)

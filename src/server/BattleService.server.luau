@@ -1,5 +1,5 @@
 --!strict
--- Runs campaign battles on the server (D-069). The client only animates and sends choices.
+-- Runs campaign and Tower battles on the server (D-069). The client only animates and sends choices.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,6 +9,7 @@ local BattleEngine = require(Shared:WaitForChild("Combat"):WaitForChild("BattleE
 local Progression = Shared:WaitForChild("Progression")
 local Campaign = require(Progression:WaitForChild("Campaign"))
 local Config = require(Progression:WaitForChild("Config"))
+local Tower = require(Progression:WaitForChild("Tower"))
 local Rules = require(Progression:WaitForChild("Rules"))
 local PlayerData = require(script.Parent.PlayerData)
 
@@ -44,29 +45,42 @@ local function send(session: Session, message: { [string]: any })
 	end
 end
 
-local function runBattle(session: Session, stageIndex: number)
+-- mode is "campaign" or "tower"; index is the stage or floor.
+local function runBattle(session: Session, mode: string, index: number)
 	local data = PlayerData.get(session.player)
 	if not data then
 		return
 	end
-	local stage = Campaign[stageIndex]
+	local tower = mode == "tower"
+	local floor = if tower then Tower.floor(index) else nil
+	local stage: any = floor or Campaign[index]
 	local slots = Config.teamSlots(Rules.playerLevel(data.xp))
 	if not Rules.validTeam(data.team, data.heroes, slots) then
 		data.team = Rules.autoFill(data.heroes, slots)
+	end
+	local team = if tower then PlayerData.towerTeam(data) else data.team
+	if not Rules.validTeam(team, data.heroes, slots) then
+		team = data.team
 	end
 	local heroMult = {}
 	for id, hero in data.heroes do
 		heroMult[id] = Rules.multiplier(hero)
 	end
-	local battle = BattleEngine.new(data.team, stage.enemies, { heroMult = heroMult, enemyScale = stage.scale, enemyHpScale = stage.hpScale })
+	local battle = BattleEngine.new(team, stage.enemies, {
+		heroMult = heroMult,
+		enemyScale = stage.scale,
+		enemyHpScale = stage.hpScale,
+		rule = if floor and floor.rule then floor.rule.id else nil,
+	})
 
 	session.running = true
 	session.quit = false
 	send(session, {
 		type = "start",
-		fight = stageIndex,
-		name = "Stage " .. stage.name,
-		info = "",
+		mode = mode,
+		fight = index,
+		name = if tower then "Tower " .. stage.name else "Stage " .. stage.name,
+		info = if floor and floor.rule then floor.rule.text else "",
 		state = battle:snapshot(),
 		auto = session.auto,
 	})
@@ -103,18 +117,21 @@ local function runBattle(session: Session, stageIndex: number)
 		end
 		if result then
 			-- Placeholder reward rule: gold, XP and cores on every win; gems only on the first clear.
+			-- A Tower floor can only be won once, so it always pays in full.
 			local rewards = nil
 			local firstClear = false
 			local current = PlayerData.get(session.player)
 			if result == "win" and current then
-				firstClear = stageIndex == current.stage and not current.campaignDone
+				firstClear = if tower then index == current.towerBest + 1 else index == current.stage and not current.campaignDone
 				local r = stage.rewards
 				rewards = { gold = r.gold, xp = r.xp, cores = r.cores, gems = if firstClear then r.gems else 0 }
 				current.gold += rewards.gold
 				current.xp += rewards.xp
 				current.cores += rewards.cores
 				current.gems += rewards.gems
-				if firstClear then
+				if firstClear and tower then
+					current.towerBest = index
+				elseif firstClear then
 					if current.stage < #Campaign then
 						current.stage += 1
 					else
@@ -125,7 +142,8 @@ local function runBattle(session: Session, stageIndex: number)
 			send(session, {
 				type = "end",
 				result = result,
-				fight = stageIndex,
+				mode = mode,
+				fight = index,
 				rewards = rewards,
 				firstClear = firstClear,
 				turns = battle.round,
@@ -154,7 +172,14 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		if not data or index < 1 or index > math.min(data.stage, #Campaign) then
 			return
 		end
-		task.spawn(runBattle, session, index)
+		task.spawn(runBattle, session, "campaign", index)
+	elseif action == "startTower" then
+		-- Always the next floor, so the client has nothing to choose.
+		local data = PlayerData.get(player)
+		if session.running or not data or not Tower.unlocked(data.stage, data.campaignDone) then
+			return
+		end
+		task.spawn(runBattle, session, "tower", data.towerBest + 1)
 	elseif action == "choose" then
 		-- Only accept a choice for the hero we are waiting on; the engine re-checks it is ready.
 		if not session.waitingFor or typeof(value) ~= "number" then

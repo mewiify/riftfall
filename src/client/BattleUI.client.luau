@@ -79,6 +79,7 @@ local function placeTitle()
 	stageName.Position = UDim2.fromScale(0, if stageInfo.Text == "" then 0.24 else 0.06)
 end
 stageInfo:GetPropertyChangedSignal("Text"):Connect(placeTitle)
+local fightNote = "" -- a Tower floor's rule, shown beside the round
 placeTitle()
 
 -- Turn order strip under the banner (D-013: visible turn order)
@@ -147,7 +148,7 @@ local function showToast(text: string)
 		end
 	end)
 end
-for _, b in { settingsButton, eventsButton, navButtons[1], navButtons[3] } do
+for _, b in { settingsButton, eventsButton, navButtons[3] } do -- the hub handles Modes and Units
 	(b :: TextButton).Activated:Connect(function()
 		showToast("Not in this test yet")
 	end)
@@ -705,7 +706,7 @@ local function render(state: { [string]: any })
 			chip.Parent = turnStrip
 		end
 	end
-	stageInfo.Text = string.format("Round %d", math.max(1, state.round))
+	stageInfo.Text = string.format("Round %d", math.max(1, state.round)) .. (if fightNote ~= "" then "   " .. fightNote else "")
 end
 
 -- Animations --------------------------------------------------------------------------
@@ -983,6 +984,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	if kind == "start" then
 		fighting = true
 		stageName.Text = message.name
+		fightNote = message.info or ""
 		resetEndButton()
 		endButton.Visible = true
 		logLabel.Text = ""

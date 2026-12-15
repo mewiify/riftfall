@@ -63,6 +63,9 @@ local Tuning = {
 	FRONT_SHIELD_RATIO = 0.2, -- Warden passive: share of each front-row ally's max health
 	TAUNT_TURNS = 2,
 	BOSS_SHIELD = 600,
+	RULE_SHIELD_RATIO = 0.25, -- Tower floor rules
+	RULE_SWIFT = 0.2,
+	RULE_HEALING = 0.5,
 	SMASH_MULT = 4,
 }
 BattleEngine.Tuning = Tuning
@@ -78,6 +81,7 @@ export type Battle = typeof(setmetatable(
 		result: string?,
 		started: boolean,
 		lastAbility: { [string]: HeroData.Ability }, -- per side, for Encore
+		healScale: number,
 	},
 	BattleEngine
 ))
@@ -130,8 +134,9 @@ end
 
 -- opts.heroMult[heroId] scales a hero's health and attack (levels and stars);
 -- opts.enemyScale scales every enemy (campaign difficulty);
--- opts.enemyHpScale replaces it for enemy health only.
-export type Options = { heroMult: { [string]: number }?, enemyScale: number?, enemyHpScale: number? }
+-- opts.enemyHpScale replaces it for enemy health only;
+-- opts.rule is the id of a Tower floor rule (Progression/Tower).
+export type Options = { heroMult: { [string]: number }?, enemyScale: number?, enemyHpScale: number?, rule: string? }
 
 function BattleEngine.new(
 	team: { Front: { string }, Back: { string } },
@@ -148,6 +153,7 @@ function BattleEngine.new(
 		result = nil,
 		started = false,
 		lastAbility = {},
+		healScale = 1,
 	}, BattleEngine)
 
 	local function add(layout, side, defs, multFor)
@@ -179,7 +185,30 @@ function BattleEngine.new(
 	add(enemies, "E", EnemyData, function()
 		return enemyScale, enemyHpScale
 	end)
+	if opts and opts.rule then
+		self:applyRule(opts.rule)
+	end
 	return self
+end
+
+-- Tower floor rules change how a fight starts.
+function BattleEngine.applyRule(self: Battle, rule: string)
+	if rule == "HalfHealing" then
+		self.healScale = Tuning.RULE_HEALING
+	end
+	for _, u in self.units do
+		if u.side == "P" then
+			if rule == "Chilled" then
+				u.chill = Effects.CHILL_TICKS
+			end
+		elseif rule == "Shielded" then
+			u.shield = math.floor(u.maxHp * Tuning.RULE_SHIELD_RATIO)
+		elseif rule == "Rallied" then
+			u.rally = Effects.RALLY_TICKS
+		elseif rule == "Swift" then
+			u.spd *= 1 + Tuning.RULE_SWIFT
+		end
+	end
 end
 
 -- Helpers -------------------------------------------------------------------
@@ -349,6 +378,7 @@ function BattleEngine.heal(self: Battle, target: Unit, amount: number, sourceId:
 	if not target.alive then
 		return
 	end
+	amount = math.floor(amount * self.healScale)
 	local before = target.hp
 	target.hp = math.min(target.maxHp, target.hp + amount)
 	local extra = before + amount - target.maxHp

@@ -175,6 +175,15 @@ handlers.setTeam = function(_player, data, team)
 	return true, nil
 end
 
+handlers.setTowerTeam = function(_player, data, team)
+	local slots = Config.teamSlots(Rules.playerLevel(data.xp))
+	if not Rules.validTeam(team, data.heroes, slots) then
+		return false, "That team doesn't fit"
+	end
+	data.towerTeam = { Front = table.clone(team.Front), Back = table.clone(team.Back) }
+	return true, nil
+end
+
 handlers.autoFill = function(_player, data)
 	data.team = Rules.autoFill(data.heroes, Config.teamSlots(Rules.playerLevel(data.xp)))
 	return true, nil
