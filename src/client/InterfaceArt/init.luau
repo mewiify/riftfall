@@ -35,7 +35,7 @@ local function load(key: string, width: number, height: number): Content?
 		local size = Vector2.new(width, height)
 		local image = assert(AssetService:CreateEditableImage({ Size = size }), "Image memory unavailable")
 		image:WritePixelsBuffer(Vector2.zero, size, rgba)
-		if key == "Field" then Fields.attach(image, rgba) end
+		if key == "Field" then Fields.attach(image) end
 		table.insert(keep, image)
 		return Content.fromObject(image)
 	end)
@@ -46,7 +46,7 @@ local function load(key: string, width: number, height: number): Content?
 	return result
 end
 
-local field = load("Field", 1024, 576)
+load("Field", 1024, 576)
 local ivory = load("ChibiMain", 512, 640)
 local icons = ivory or load("Icons", 512, 640)
 local extra = load("ChibiExtra", 832, 1024)
@@ -64,10 +64,8 @@ function InterfaceArt.battlefield(parent: Instance): ImageLabel
 	view.BackgroundColor3 = Color3.fromRGB(45, 110, 104)
 	view.ScaleType = Enum.ScaleType.Crop
 	view.ZIndex = -5
-	if field then
-		view.ImageContent = field
-	end
 	view.Parent = parent
+	Fields.follow(view) -- sets the picture now and for every fight
 	return view
 end
 
