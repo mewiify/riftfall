@@ -1,8 +1,9 @@
 --!strict
 -- Turn-based battle rules for the combat test. Runs on the server (D-069).
--- No randomness: the same choices always give the same fight.
+-- Almost no randomness: the same choices give the same fight, except who wins speed ties in round 1.
 --
 -- Rules used (decisions in the Riftfall Vault):
+--   D-115 speed ties: the side that goes first on a tie is random in round 1, then swaps each round
 --   D-011 teams of up to 5: 2 front, 3 back
 --   D-012 single-target attacks hit the front row first
 --   D-013 visible speed-based turn order (rounds, fastest first)
@@ -147,7 +148,14 @@ end
 -- opts.enemyScale scales every enemy (campaign difficulty);
 -- opts.enemyHpScale replaces it for enemy health only;
 -- opts.rules holds the ids of the Tower floor rules (Progression/Tower).
-export type Options = { heroMult: { [string]: number }?, enemyScale: number?, enemyHpScale: number?, rules: { string }? }
+-- opts.tieFirst sets which side wins speed ties in the first round (default: random).
+export type Options = {
+	heroMult: { [string]: number }?,
+	enemyScale: number?,
+	enemyHpScale: number?,
+	rules: { string }?,
+	tieFirst: string?,
+}
 
 function BattleEngine.new(
 	team: { Front: { string }, Back: { string } },
@@ -169,6 +177,7 @@ function BattleEngine.new(
 		extraTurns = 0,
 		roundLimit = Tuning.SAFETY_ROUND_LIMIT,
 		lastStandDone = false,
+		tieFirst = if opts and opts.tieFirst then opts.tieFirst elseif math.random(2) == 1 then "P" else "E",
 	}, BattleEngine)
 
 	local function add(layout, side, defs, multFor)
@@ -277,14 +286,15 @@ local function speedOf(u: Unit): number
 	return if u.chill > 0 then u.spd * (1 - Effects.CHILL_SLOW) else u.spd
 end
 
-local function speedOrder(a: Unit, b: Unit): boolean
+-- tieFirst: the side that goes first when a hero and an enemy have the same speed.
+local function speedOrder(a: Unit, b: Unit, tieFirst: string): boolean
 	local speedA, speedB = speedOf(a), speedOf(b)
 	if speedA ~= speedB then
 		return speedA > speedB
 	end
 
 	if a.side ~= b.side then
-		return a.side == "P"
+		return a.side == tieFirst
 	end
 	if a.row ~= b.row then
 		return a.row == "Front"
@@ -618,7 +628,7 @@ function BattleEngine.addChill(self: Battle, target: Unit, source: Unit, events:
 		table.remove(self.queue, at)
 		local spot = #self.queue + 1
 		for i, id in self.queue do
-			if speedOrder(target, self.byId[id]) then
+			if speedOrder(target, self.byId[id], self.tieFirst) then
 				spot = i
 				break
 			end
@@ -1068,12 +1078,18 @@ function BattleEngine.buildRound(self: Battle)
 	for _, u in self:aliveOn("E") do
 		table.insert(list, u)
 	end
-	table.sort(list, speedOrder)
+	self.round += 1
+	if self.round > 1 then
+		self.tieFirst = other(self.tieFirst)
+	end
+	local tieFirst = self.tieFirst
+	table.sort(list, function(a, b)
+		return speedOrder(a, b, tieFirst)
+	end)
 	self.queue = {}
 	for _, u in list do
 		table.insert(self.queue, u.id)
 	end
-	self.round += 1
 end
 
 -- Upcoming turn order for the UI: rest of this round, then predicted next rounds.
@@ -1088,7 +1104,10 @@ function BattleEngine.upcoming(self: Battle, count: number): { string }
 	for _, u in self:aliveOn("E") do
 		table.insert(nextRound, u)
 	end
-	table.sort(nextRound, speedOrder)
+	local nextFirst = if self.round > 0 then other(self.tieFirst) else self.tieFirst
+	table.sort(nextRound, function(a, b)
+		return speedOrder(a, b, nextFirst)
+	end)
 	while #out < count and #nextRound > 0 do
 		for _, u in nextRound do
 			table.insert(out, u.id)
