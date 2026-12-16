@@ -396,6 +396,7 @@ local ROWS = {
 	Back = { x = 0.27, top = 0.4375, pitch = 0.286, spread = 0.572 },
 }
 local ROW_STEP = 0.108 -- how far each lower unit steps back
+local INFO_LAYER = 10 -- above the units, below hit effects
 local function cardPosition(side: string, row: string, slot: number, rowCount: number): UDim2
 	local spot = if row == "Front" then ROWS.Front else ROWS.Back
 	local x = spot.x - (slot - 1) * ROW_STEP
@@ -491,14 +492,31 @@ local function buildCards(state: { [string]: any })
 				stage.Position = UDim2.fromScale(0.5, if u.defId == "Tracker" then .32 else 0.5 - (PYRE_BATTLE_SCALE - 1.39) / 2)
 			end
 		end
+		-- Names, HP bars and effects sit in a layer above every unit, so no art can cover them.
+		local info = make("Frame", {
+			Name = "Info",
+			BackgroundTransparency = 1,
+			Size = frame.Size,
+			Position = position,
+			ZIndex = INFO_LAYER,
+		})
+		frame:GetPropertyChangedSignal("Position"):Connect(function()
+			info.Position = frame.Position
+		end)
+		frame:GetPropertyChangedSignal("Visible"):Connect(function() -- a defeated unit is hidden
+			info.Visible = frame.Visible
+		end)
+		frame.Destroying:Once(function()
+			info:Destroy()
+		end)
 		local nameLabel = label({ Size = UDim2.fromScale(1, 0.14), Position = UDim2.fromScale(0, 0.6), Text = u.name, MaxText = 18 })
-		nameLabel.Parent = frame
+		nameLabel.Parent = info
 		local hpBack = make("Frame", {
 			Size = UDim2.fromScale(0.9, 0.075),
 			Position = UDim2.fromScale(0.05, 0.76),
 			BackgroundColor3 = COLORS.inset,
 		}, { corner(0.5), UIKit.outline(2.5) })
-		hpBack.Parent = frame
+		hpBack.Parent = info
 		local hpFill = make("Frame", {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundColor3 = if u.side == "P" then COLORS.hp else COLORS.hpEnemy,
@@ -522,7 +540,7 @@ local function buildCards(state: { [string]: any })
 				SortOrder = Enum.SortOrder.LayoutOrder,
 			}),
 		})
-		badges.Parent = frame
+		badges.Parent = info
 		local burnBadge = badge(badges, "Burn", Effects.Info.Burn.color, 1)
 		local poisonBadge = badge(badges, "Poison", Effects.Info.Poison.color, 5)
 		local regenBadge = badge(badges, "Regen", Effects.Info.Regen.color, 6)
@@ -532,6 +550,7 @@ local function buildCards(state: { [string]: any })
 		local markBadge = badge(badges, "Mark", Effects.Info.Mark.color, 3)
 		local tauntBadge = badge(badges, "Taunt", Effects.Info.Taunt.color, 4)
 		frame.Parent = battlefield
+		info.Parent = battlefield
 		frame.Activated:Connect(function()
 			showCard(u.defId, unitById[u.id])
 		end)
