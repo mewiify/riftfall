@@ -10,8 +10,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local player = Players.LocalPlayer
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Art = require(script.Parent:WaitForChild("PyreArt"))
+local Guard = require(script.Parent:WaitForChild("GuardArt"))
+local Alchemist = require(script.Parent:WaitForChild("AlchemistArt"))
+local Sniper = require(script.Parent:WaitForChild("SniperArt"))
+local Skater = require(script.Parent:WaitForChild("SkaterArt"))
+local Brawler = require(script.Parent:WaitForChild("BrawlerArt"))
+local Herbalist = require(script.Parent:WaitForChild("HerbalistArt"))
+local Stoker = require(script.Parent:WaitForChild("StokerArt"))
+local Warden = require(script.Parent:WaitForChild("WardenArt"))
 local Tracker = require(script.Parent:WaitForChild("TrackerArt"))
-local visuals: {[string]: any} = {Pyre = Art, Tracker = Tracker}
+local visuals: {[string]: any} = {Pyre = Art, Tracker = Tracker, Warden = Warden, Stoker = Stoker, Guard = Guard, Herbalist = Herbalist, Brawler = Brawler, Skater = Skater, Sniper = Sniper, Alchemist = Alchemist}
 local function hasArt(id: string): boolean
 	return visuals[id] ~= nil and visuals[id].ready
 end
@@ -331,25 +339,21 @@ local fightButton = button({
 fightButton.Parent = campaignPanel
 
 -- Let artists review the animations in Studio even on a fresh test profile.
-if game:GetService("RunService"):IsStudio() and Art.ready then
-	local preview = button({
-		Name = "PreviewPyre", Text = "Pyre", ZIndex = 6, MaxText = 18,
-		Position = UDim2.fromScale(0.595, 0.8), Size = UDim2.fromScale(0.07, 0.15),
-		BackgroundColor3 = Color3.fromRGB(104, 43, 51),
-	})
-	preview.Parent = campaignPanel
-	preview.Activated:Connect(function() openPreview("Pyre") end)
-	if Tracker.ready then
-		preview.Position = UDim2.fromScale(.555,.8)
-		editTeamButton.Size = UDim2.fromScale(.215,.15)
-		preview.Size = UDim2.fromScale(.05,.15)
-		local tracker = button({
-			Name = "PreviewTracker", Text = "Tracker", ZIndex = 6, MaxText = 17,
-			Position = UDim2.fromScale(.61,.8), Size = UDim2.fromScale(.066,.15),
-			BackgroundColor3 = Color3.fromRGB(62,91,48),
-		})
-		tracker.Parent = campaignPanel
-		tracker.Activated:Connect(function() openPreview("Tracker") end)
+if game:GetService("RunService"):IsStudio() then
+	editTeamButton.Size = UDim2.fromScale(.125,.15)
+	fightButton.Position = UDim2.fromScale(.852,.8)
+	fightButton.Size = UDim2.fromScale(.128,.15)
+	local colors = {Color3.fromRGB(104,43,51), Color3.fromRGB(62,91,48), Color3.fromRGB(36,84,105), Color3.fromRGB(149,72,34), Color3.fromRGB(87,69,118), Color3.fromRGB(61,101,68), Color3.fromRGB(126,57,42), Color3.fromRGB(49,81,130), Color3.fromRGB(69,67,112), Color3.fromRGB(106,58,119)}
+	for i,id in {"Pyre","Tracker","Warden","Stoker","Guard","Herbalist","Brawler","Skater","Sniper","Alchemist"} do
+		if hasArt(id) then
+			local preview = button({
+				Name = "Preview"..id, Text = id, ZIndex = 6, MaxText = 17,
+				Position = UDim2.fromScale(.46+((i-1)%5)*.078,.8+math.floor((i-1)/5)*.08), Size = UDim2.fromScale(.075,.073),
+				BackgroundColor3 = colors[i],
+			})
+			preview.Parent = campaignPanel
+			preview.Activated:Connect(function() openPreview(id) end)
+		end
 	end
 end
 
@@ -892,7 +896,7 @@ local function drawUnits()
 	statRow.Size = UDim2.fromScale(if small then 0.395 else 0.335, 0.075)
 	previewLabel.Visible = showArt and not small
 	if showArt and h then
-		if small then visuals[h.id].icon(artStage, 0, 1.15) else visuals[h.id].actor(artStage, if h.id == "Tracker" then .96 else 1.12) end
+		if small then visuals[h.id].icon(artStage, 0, 1.15) else visuals[h.id].actor(artStage, 1.12) end
 	end
 	if h and not showArt then
 		UIKit.token(HeroData[h.id], { Size = UDim2.fromScale(0.72, 0.72), Position = UDim2.fromScale(0.5, 0.6) }).Parent = artStage

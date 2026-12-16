@@ -2,7 +2,7 @@
 -- Combat-test battle screen, laid out from Earl's sketch (D-059, D-060):
 --   stage name + info on top, settings top-left, Modes/Units/Social on the left,
 --   Events on the right, battlefield in the middle, heroes + ability dots along the bottom.
--- Pyre and Tracker use sprite art. Other units retain their prototype shapes. The server decides everything (D-069);
+-- Pyre, Tracker, Warden, Stoker, Herbalist, Brawler, Skater, Sniper, Alchemist, Grunt and Guard use sprite art. Other units retain their prototype shapes. The server decides everything (D-069);
 -- this script only draws the fight and sends choices.
 
 local Players = game:GetService("Players")
@@ -23,8 +23,17 @@ local battleAction = remotes:WaitForChild("BattleAction") :: RemoteEvent
 
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Art = require(script.Parent:WaitForChild("PyreArt"))
+local Guard = require(script.Parent:WaitForChild("GuardArt"))
+local Grunt = require(script.Parent:WaitForChild("GruntArt"))
+local Alchemist = require(script.Parent:WaitForChild("AlchemistArt"))
+local Sniper = require(script.Parent:WaitForChild("SniperArt"))
+local Skater = require(script.Parent:WaitForChild("SkaterArt"))
+local Brawler = require(script.Parent:WaitForChild("BrawlerArt"))
+local Herbalist = require(script.Parent:WaitForChild("HerbalistArt"))
+local Stoker = require(script.Parent:WaitForChild("StokerArt"))
+local Warden = require(script.Parent:WaitForChild("WardenArt"))
 local Tracker = require(script.Parent:WaitForChild("TrackerArt"))
-local visuals: {[string]: any} = {Pyre = Art, Tracker = Tracker}
+local visuals: {[string]: any} = {Pyre = Art, Tracker = Tracker, Warden = Warden, Stoker = Stoker, Guard = Guard, Herbalist = Herbalist, Brawler = Brawler, Skater = Skater, Sniper = Sniper, Alchemist = Alchemist, Grunt = Grunt}
 local function hasArt(id: string): boolean
 	return visuals[id] ~= nil and visuals[id].ready
 end
@@ -366,7 +375,7 @@ local function showCard(defId: string, unit: { [string]: any }?)
 	end
 	local withArt = hasArt(defId)
 	cardArt:ClearAllChildren()
-	if withArt then visuals[defId].actor(cardArt,if defId == "Tracker" then .96 else 1.12) end
+	if withArt then visuals[defId].actor(cardArt,1.12) end
 	cardArt.Visible = withArt
 	cardText.Position = UDim2.fromScale(if withArt then 0.36 else 0.05, 0.04)
 	cardText.Size = UDim2.fromScale(if withArt then 0.6 else 0.9, 0.82)
@@ -463,10 +472,10 @@ local function buildCards(state: { [string]: any })
 		local actor: any = nil
 		if hasArt(u.defId) then
 			-- 50% larger than the first pass (1.39). She grows upward so her feet stay put.
-			actor = visuals[u.defId].actor(body, if u.defId == "Tracker" then 1.72 else PYRE_BATTLE_SCALE)
+			actor = visuals[u.defId].actor(body, PYRE_BATTLE_SCALE)
 			local stage = body:FindFirstChild(u.defId)
 			if stage and stage:IsA("GuiObject") then
-				stage.Position = UDim2.fromScale(0.5, if u.defId == "Tracker" then .32 else 0.5 - (PYRE_BATTLE_SCALE - 1.39) / 2)
+				stage.Position = UDim2.fromScale(0.5, 0.5 - (PYRE_BATTLE_SCALE - 1.39) / 2)
 			end
 		end
 		local nameLabel = label({ Size = UDim2.fromScale(1, 0.14), Position = UDim2.fromScale(0, 0.6), Text = u.name, MaxText = 18 })
@@ -830,15 +839,77 @@ local function playAnimations(events: { any }): number
 			if card and card.actor then
 				move = event.name or "Attack"
 				source = event.source
-				local big = move == "Volley" or move == "Flare" or move == "Detonate"
-				card.actor.play(if big then "Ability" else "Attack", speed)
+				local big = move == "Volley"
+				if card.art == Art then
+					card.actor.play(move, speed)
+				elseif card.art == Guard then
+					card.actor.play(move, speed)
+				elseif card.art == Alchemist then
+					move = if move == "Toxic Cloud" then "ToxicCloud" else move
+					card.actor.play(move, speed)
+				elseif card.art == Sniper then
+					move = if move == "Line Up" then "LineUp" elseif move == "Long Shot" then "LongShot" else move
+					card.actor.play(move, speed)
+				elseif card.art == Skater then
+					-- Use the previous state so a fresh Chill does not count as a refresh.
+					local before = snapshot
+					move = "Attack"
+					if before then
+						for _, prior in before.units do
+							if prior.id == event.target and prior.chill then move = "Glide" break end
+						end
+					end
+					card.actor.play(move,speed)
+				elseif card.art == Brawler then
+					local u = unitById[event.source]
+					move = if u then Brawler.variant(u.hp,u.maxHp) else "Attack"
+					card.actor.play(move,speed)
+				elseif card.art == Stoker then
+					-- Follow the actual combat result, even if this hit defeated the target.
+					for _, feedback in events do
+						if feedback.type == "combo" and feedback.source == source
+							and feedback.target == event.target and feedback.text == "Burning: double damage" then
+							move = "Empowered"
+							break
+						end
+					end
+					if move == "Attack" then
+						-- Alternate normal attack drawings per Stoker. The combo takes priority.
+						if card.forgeNext then move = "Forge" end
+						card.forgeNext = not card.forgeNext
+					end
+					card.actor.play(move,speed)
+				elseif card.art == Warden and (move == "Taunt" or move == "Bulwark") then
+					card.actor.play(move, speed)
+					impact = Warden.cast(battlefield, card.body, card.body, move, speed)
+				else
+					card.actor.play(if big then "Ability" else "Attack", speed)
+				end
 			end
 		elseif event.type == "damage" and event.amount > 0 then
 			local target = cards[event.target]
-			if target and target.actor then target.actor.play("Hit",speed) end
+			if target and target.actor then
+				if source and event.source == source and (cards[source].art == Art or cards[source].art == Tracker or cards[source].art == Stoker or cards[source].art == Herbalist or cards[source].art == Brawler or cards[source].art == Skater or cards[source].art == Sniper or cards[source].art == Alchemist or cards[source].art == Grunt or ((cards[source].art == Guard or cards[source].art == Warden) and move == "Attack")) then
+					-- Match the reaction to the actual impact, even at double speed.
+					local cue = if cards[source].art == Art or cards[source].art == Tracker or cards[source].art == Stoker or cards[source].art == Herbalist or cards[source].art == Brawler or cards[source].art == Skater or cards[source].art == Sniper or cards[source].art == Alchemist or cards[source].art == Grunt then cards[source].art.impact(move) else cards[source].art.attackCue
+					local hitSpeed = speed
+					task.delay(cue/hitSpeed,function()
+						if cards[event.target] == target and target.body.Parent then target.actor.play("Hit",hitSpeed) end
+					end)
+				else
+					target.actor.play("Hit",speed)
+				end
+			end
 		end
 		if source and event.source == source and event.target and cards[event.target] then
-			if (move == "Flare" and event.type == "burnApplied")
+			if cards[source].art == Alchemist and move == "Catalyst" and event.type == "heal" and (event.amount or 0) > 0 then
+				Alchemist.heal(battlefield,cards[event.target].body,speed)
+			elseif cards[source].art == Skater and event.type == "chillApplied" then
+				Skater.chill(battlefield,cards[event.target].body,move,speed)
+			elseif cards[source].art == Herbalist and event.type == "regenGain" then
+				Herbalist.regen(battlefield, cards[event.target].body, speed)
+			elseif (move == "Protect" and event.type == "shieldGain")
+				or (move == "Flare" and event.type == "burnApplied")
 				or (move ~= "Flare" and event.type == "damage") then
 				impact = cards[source].art.cast(battlefield, cards[source].body, cards[event.target].body, move, speed)
 			end
