@@ -1,0 +1,16 @@
+Stoker    /    Basic Attack    /    24 FPS
+
+Use the 36 straight-alpha RGBA PNGs in Frames for the full 2048 × 2048 sequence. Keep every frame on the same canvas. The anchor is (1434, 1904) measured from the top left. Preserve that point when trimming. The swing travels toward screen left and the furnace stays in place. The blank margins allow room for the swing.
+
+Timing.json lists zero-based frame indices and impact times for each playback speed. Run each list at 24 frames per second. Play the matching stereo WAV once from the start of the move. Each speed includes the full impact pose and returns to the exact starting stance.
+1×    36 frames    1.500 s    contact on index 7 at 291.67 ms
+2×    18 frames    0.750 s    contact on index 4 at 166.67 ms
+3×    12 frames    0.500 s    contact on index 2 at 83.33 ms
+
+For sprite playback, choose the 3072 × 3072 atlas with 512 px cells, or the three smaller 1024 × 768 pages with 256 px cells. Read left to right and top to bottom. Do not play the entire sheet faster if you need the exact impact frames. Use the supplied lists.
+
+Stoker-1x.png, Stoker-2x.png and Stoker-3x.png are 768 px transparent animated PNGs. The WebM files carry the same sequences and stereo audio. Some players display transparent video against black. The lossless PNG sequence is the primary game asset. Stoker-Preview.webp is a silent chat preview with millisecond timing.
+
+The source image is in Build/Stoker.png. The animation uses its artwork with separate joints and small reconstructed areas where the original overlaps. The older Stoker rig supplies hidden detail on the hammer and furnace. The effects and sound are original. No gameplay changes are included.
+
+To rebuild, name this folder Pack and run the scripts from the directory containing Pack. Use Node 24 with sharp, @napi-rs/canvas and FFmpeg with libvpx and libopus. Set FFMPEG to the encoder path. Run node Pack/Build/attack.js, then audio.js, export.js, pages.js and verify.js from the same subfolder.

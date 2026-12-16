@@ -1,0 +1,23 @@
+Riftfall • Stoker v4 • Common back row • 2026-12-15
+
+Earl approved the blacksmith drawing in Concepts/Stoker-v4.png. The furnace always sits on the ground to the viewer’s left of Stoker. Stoker-v4-Sheet.png combines the approved drawing with four portraits and four illustrated battle poses. Stoker-v4-Motion.webp shows the playable cutout. Rig-Comparison.png shows the master, rig and Guard at full and thumbnail sizes. Studio.jpg and Battle.jpg show local Studio previews.
+
+Art and rig
+Rig/Stoker-v4.psd holds ten editable layers at 1440 × 1440. Rig/Assembled.png is the resting pose. Rig/layout.json records the ground anchor, draw order, pivots, parents, effect files and expression swaps. The back hair and fringe move with the face, which overlaps the collar. Both boots and the furnace are fixed. The hammer is parented to Grip behind the head. After interpolation the renderer aligns the handle pivot (324,380) to the palm (81,73). Anvil.png appears for Forge. Reach.png is an extra arm drawing for future poses. The action illustrations in Poses use more extreme gestures than the playable rig.
+
+Clips
+Each animation has 16 frames, read across four rows of four. The foot anchor is (128,232) in each 256 px cell. Animation/clips.json uses one-based contact frames. The renderer interpolates 48 poses per clip.
+• Idle lasts 2.4 seconds. The arms, hammer and head move while the torso stays fixed.
+• Hammer sweep (Attack) lasts 720 ms and lands at 315 ms.
+• Forge lasts 800 ms. Sparks fly at the anvil at 400 ms.
+• Eruption (Empowered) lasts 880 ms and lands at 440 ms.
+• Hit lasts 480 ms and returns to idle.
+
+Integration
+Riftfall Game/src/client/StokerArt contains the renderer, motion data and packed parts and icon textures. HubUI uses the portrait. PyreShowcase offers each attack animation. BattleUI alternates the two normal animations per Stoker, starting with the sweep. The existing Burning double-damage combo takes priority and leaves that sequence intact. Damage, Burn, targeting, stats and cooldown rules are unchanged. The dated Source folder holds a snapshot of the client and relevant combat code. The previous live art and UI are preserved under Assets/Stoker/Archive/v3-live-2026-12-15 in the vault.
+
+Verification
+Reviewed all 80 preview frames. Tested 1,920 interpolated samples for overlap at both shoulders, hair, collar and grip, stationary boots and furnace, and a steady idle torso. Both packed texture buffers match the PNGs. All eight art modules and eight preview buttons loaded in Studio. In 288 sampled Studio frames the handle and palm differed by less than 0.001 artboard pixel. The three transient effects appeared and cleared. Two isolated client battles with server requests disabled ended in wins at 1× and 2×. All eight attacks matched targets and contact cues with five double-damage events, six Burn applications and six hit reactions. The test objects were removed and Studio returned to Edit. No publishing or physical phone test.
+
+Rebuild
+Copy this folder to a scratch directory named pack. Copy the contents of Build beside pack, including src. Copy Source 2026-12-15/StokerArt beside pack. Use Node 24 with sharp, pngjs and @napi-rs/canvas plus Windows Georgia and Segoe UI fonts. Run node build.js, node animate.js, node bakeRig.js, node icons.js, node board.js and node verify.js in order. Keep the renderer, motion, index and textures together. If the palm or handle pivots change, update matching offsets in the animation, renderer and tests.

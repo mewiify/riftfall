@@ -1,0 +1,12 @@
+Stoker • Common back-row attacker
+Approved v2 • 2026-12-15
+
+Stoker-Sheet.png shows the approved design, portraits and action illustrations. Stoker-Motion.webp shows the actual cutout motions with sample projectile flight paths. Studio.jpg and Battle.jpg are local Studio client captures. In Studio Play, select Stoker in Campaign. The preview lets you play both attack variants. In a fight the empowered attack happens automatically when Stoker deals double damage to a Burning enemy. There is no extra ability to activate.
+
+Rig/Stoker.psd has 12 editable layers on a 1440 square canvas. Rig/Parts, Rig/Faces, Rig/Assembled.png and Rig/layout.json contain the textures, face and throwing arm replacements, z-order, parents and local and canvas pivots. The glove covers the shovel shaft. Its flame follows the scoop, the smoke follows the boiler, and the scarf overlaps the chin. The resting torso is fixed. The Throw replacement uses an offset of (-54,-114) from the casting shoulder and is baked into Motion.luau. The illustration poses are independent references. Cheer is a bonus still.
+
+Animation contains four 1024 square sheets, 16 frames in 4 rows of 256 px cells, read left to right. Resting anchor (128,232). See clips.json for preview timing and one-based release cues. WebP clips loop for inspection. Studio interpolates Idle at 2.4 s, Attack 0.67 s, Empowered 0.86 s, Hit 0.4 s. Release at frame 8 for Attack and 9 for Empowered. The game animates flight to the actual target over 0.2 s at normal speed. The double damage visual follows the Burning combo event, separate from Mark. Keep BattleUI in sync if the combo event text changes.
+
+Source 2026-12-15 contains the Rojo module and matching scripts. BattleEngine and HeroData are included as references. The isolated client test used local BattleEngine results with server actions disabled. Pyre, Warden and Stoker won in 28 turns with three ordinary attacks and three double damage procs by Stoker.
+
+Rebuilding in a scratch directory requires Node 24 with sharp, pngjs and @napi-rs/canvas plus Windows Georgia and Segoe UI fonts. Copy Build contents into the scratch directory and place Source 2026-12-15/StokerArt beside the scripts. Copy the entire handoff under pack to supply the approved idle and output folders. Run node build.js, node animate.js, node bakeRig.js, node icons.js, node board.js and node verify.js in order. Keep the Luau player with the generated atlas modules, index and motion data.

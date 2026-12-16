@@ -1,0 +1,23 @@
+Stoker v3 • Common back-row attacker • 2026-12-15
+
+Earl approved the furnace redesign under the Guard art standard. The approved master and lineup are in Concepts. Stoker-v3-Sheet.png pairs the master with four portraits and four action drawings. Stoker-v3-Motion.webp previews the playable rig. Studio.jpg and Battle.jpg show the new art in an isolated Studio client preview and a combat test. Earlier assets remain available in the Riftfall vault under Assets/Stoker. The previous client files are under Archive/v2-live-2026-12-15.
+
+Rig
+Rig/Stoker-v3.psd has twelve editable layers on a 1440 square board. Rig/Assembled.png is the neutral assembly. Rig/layout.json records draw order, origin, parent links, pivots and expression swaps. The shaft pivots inside the glove at (347,712). The lower grip travels behind the boots. The fire follows the scoop and the smoke follows the brass chimney. The extended Throw arm replaces Arm-cast at the same shoulder during release. Its local pivot is (54,114). Smile uses the default head. Blink, Cast and Hit are in Rig/Faces. Cheer is an extra illustration.
+
+Animation
+Each Animation PNG is a 4 × 4 grid of sixteen 256 px cells in reading order with foot anchor (128,232). The WebP loops are for review. Animation/clips.json uses one-based release frame numbers. The Roblox actor interpolates 48 poses per clip. The speed control scales release, flight and impact together.
+
+Idle • 2.4 s with a steady torso and moving flame, smoke and hair
+Attack • 720 ms coal toss, release at 315 ms and contact at 515 ms
+Empowered • 880 ms leaping fireball, release at 440 ms and contact at 640 ms
+Hit • 480 ms flinch and recovery
+
+Integration
+Riftfall Game/src/client/StokerArt contains the renderer, packed images, motion and index. The character atlas is 1024 square. The effects atlas has four 128 px cells so all five units fit alongside a second Stoker in the tested Studio client. Full-resolution drawings remain in Spells. PyreShowcase.luau shows both attacks with projectiles. BattleUI.client.luau chooses Empowered from the Burning double-damage event and delays reactions until contact. HubUI uses the same portraits. Source 2026-12-15 contains the client modules and combat definitions. No additional skill or balance changes. The saved place is a local build. Start a fresh Play session after Rojo sync to replace the cached v2 modules.
+
+Checks
+Inspected 64 preview frames. Tested 1,536 interpolated samples for overlap between glove and handle, flame and scoop, smoke and pipe, head and collar, and hair and head. Maximum grip error below 0.06 px. Verified the idle torso, resting boots and decoded textures. Two isolated Studio battles ran the combat engine with server requests disabled. At 2×, Stoker fought from the back in a 25-turn win. At 1× he fought from the front in a 39-turn win and received three hits. All 13 shots matched combat targets, including nine empowered fireballs. Temporary projectile art cleared. No publishing or physical phone test.
+
+Rebuild
+Copy the handoff into a scratch folder as pack. Copy Build contents beside pack including src and place a copy of Source 2026-12-15/StokerArt beside pack. Use Node 24 with sharp, pngjs and @napi-rs/canvas and Windows Georgia and Segoe UI fonts. Run node build.js, node animate.js, node bakeRig.js, node icons.js, node board.js and node verify.js in order. Keep the renderer, index, motion and packed textures together.
