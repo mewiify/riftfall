@@ -160,8 +160,8 @@ local BOSS_GROUPS: { Layout } = {
 local FIRST_SCALE = 1.1
 local SCALE_PER_FLOOR = 0.06
 local BOSS_SCALE = 0.55 -- the boss is already much tougher than other enemies
--- Extra strength for single floors. Floor 30 lost Swift when the new rules came in, which made it too easy.
-local FLOOR_SCALE: { [number]: number } = { [30] = 1.03 }
+-- Extra strength for single floors. Without it, players who beat floor 30 walk straight on to floor 40.
+local FLOOR_SCALE: { [number]: number } = { [31] = 1.1, [32] = 1.12, [33] = 1.28, [34] = 1.36, [35] = 1.38 }
 
 local function groupFor(n: number): Layout
 	if n % Tower.BOSS_EVERY == 0 then
