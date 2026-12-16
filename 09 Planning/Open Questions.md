@@ -1,10 +1,20 @@
 ---
 type: planning
-updated: 2026-12-13
+updated: 2026-12-15
 ---
 # Open Questions
 
 Questions we know we must answer. Each links to the stage where it belongs. Move answered ones to the bottom with a link to the decision.
+
+## Earl's direction on the blueprint, 2026-12-15
+Earl said these while commenting on the draft [[Game Blueprint]]. They are not decision records yet, because the details and numbers are still proposals.
+- [ ] **Paid advantage:** Robux may give an advantage outside PvP, as long as the game is playable for free. This answers the paid power question below.
+- [ ] **Rarity:** rarer heroes should end up stronger, and lower-rarity teams should come close. This would replace [[D-024 Rarity Means Complexity]], which stands until Earl approves the change.
+- [ ] **Summoning:** players should do millions of summons a week, and filling the Index should take a lot of summoning.
+- [ ] **Gear and traits:** Earl wants both eventually.
+
+## Phase 0
+- [ ] How should hero art be delivered to phones? See [[Phase 0 Audit]].
 
 ## Stage 1: Vision
 - [ ] Final name: "Riftfall" is taken by another Roblox game. Decide before release.
@@ -12,12 +22,12 @@ Questions we know we must answer. Each links to the stage where it belongs. Move
 ## Stage 2: Core loop and combat
 - [ ] Pre-battle tactics (orders per hero) as a later unlock?
 
-- [ ] Keep speed from becoming the only stat that matters (Stages 3 and 4).
-- [ ] How is 2D cut-out animation built on Roblox? Verify in Stage 8.
+- [x] Keep speed from becoming the only stat that matters. → [[D-115 Speed and Fair Ties]]
+- [x] How is 2D cut-out animation built on Roblox? → Separate body parts animated in the interface ([[D-068 2D Drawn as GUI]], [[Unit Art Workflow]])
 
 ## Stage 3: Heroes and synergies
 - [ ] Rework all units: Earl wants this eventually ([[D-116 First-Strike Passives]]). When, and does it cover kits only or art too?
-- [ ] How are heroes produced (hand-drawn sprites or 3D models with a flat camera)? Decides how achievable 24 to 30 heroes is.
+- [x] How are heroes produced? → [[D-042 2D Cut-out Animation]]
 
 ## Stage 6: Monetization
 - [ ] Will summons be purchasable with Robux? If so, Roblox requires published odds and regional restrictions (see [[Roblox Platform Notes]]).

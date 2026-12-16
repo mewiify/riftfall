@@ -2,11 +2,11 @@
 type: design
 status: approved
 stage: 8
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 # Technical Overview
 
-💬 Stage 8 in progress. Planning only: no Studio work, no scripts.
+✅ Stage 8 signed off ([[D-073 Stage 8 Sign-off]]). Building has started. Current saving and phone art problems are in [[Phase 0 Audit]].
 
 ## Research (2026-12-14)
 - **Orthographic camera** (true flat 2D view) is a **Studio-only beta**; published games can't use it yet. Source: https://devforum.roblox.com/t/studio-beta-build-2d-isometric-and-top-down-games-with-orthographic-camera/4966772

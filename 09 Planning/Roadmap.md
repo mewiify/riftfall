@@ -1,9 +1,11 @@
 ---
 type: planning
 status: approved
-updated: 2026-12-13
+updated: 2026-12-15
 ---
 # Riftfall: Roadmap
+
+> All planning stages below are done and building has started. The proposed phases from here to launch are in [[Game Blueprint]] (Part 13) and tracked in [[Build Checklist]]. Earl has not approved them yet.
 
 Each stage closes only when Earl signs off. Stages are not time-boxed; quality over speed.
 

@@ -1,12 +1,12 @@
 ---
 type: dashboard
-updated: 2026-12-13
+updated: 2026-12-15
 ---
 # Riftfall: Dashboard
 
 > **Riftfall** is the working title ([[D-045 Working Title Riftfall]]). Another Roblox game already uses the name; revisit before release.
-> **Current stage:** Building the combat test ([[Prototype Scope]])
-> **Current topic:** Earl playtests the combat test ([[Prototype Scope]])
+> **Current stage:** Phase 0, securing the base ([[Phase 0 Audit]])
+> **Playable now:** 28 hero kits, 20 campaign stages, the Tower, the Clock Boss and a guided first battle. Ten heroes and Grunt have finished art.
 
 ## Status at a glance
 | Area | Status | Note |
@@ -67,12 +67,14 @@ updated: 2026-12-13
 | Prototype heroes | ✅ Approved | [[D-076 Prototype Heroes]] |
 | "Done" criteria | ✅ Approved | [[D-077 Combat Test Done Criteria]] |
 | Planning | ✅ Complete; building started | [[D-078 Planning Complete, Build Go-ahead]] |
-| Everything else | ⏳ Later in Stage 2 and beyond | See [[Roadmap]] |
+| Building | 🔨 In progress | [[Build Checklist]] |
 
 ## Start here
 - [[How This Vault Works]]: the rules for status, canon and approvals
 - [[Roadmap]]: stages and what closes each one
 - [[Build Checklist]]: every task left to build, with effort and the live progress page
+- [[Game Blueprint]]: the proposed plan for the finished game (not approved)
+- [[Phase 0 Audit]]: backups, saving and phone art, checked 2026-12-15
 - [[Decision Log]]: everything approved, proposed, or rejected
 - [[Open Questions]]: things we know we have to answer
 - [[Vision]]: the one-page summary of the game as approved so far
