@@ -1,0 +1,23 @@
+Riftfall • Sniper v1 • Epic back row • 2026-12-15
+
+Earl approved Concepts/Sniper-v1.png from the upper-left drawing of his reference sheet. See Sniper-v1-Sheet.png for the original illustration, expressions and action drawings. Sniper-v1-Motion.webp shows the moving cutout with preview effects. Rig-Comparison.png compares the rig with the approved artwork, Guard and Tracker. At 110 px high the rig is 101 px wide and the drawing is 106 px wide. Studio.jpg and Battle.jpg show the local Roblox client preview.
+
+Rig
+The 1440 × 1440 PSD includes 12 base layers. The two coat tails swing separately. The owl rocks on the shoulder and the visor stays with the face. Both hands remain on a shared layer. Gloves.png is its idle orientation in the PSD, and Hands.png is the straight source for the runtime texture. Rig/layout.json stores the draw order, pivots, expression changes, runtime layer and sleeve attachments. The actor adjusts each wrist after interpolation, including interrupted actions. Both feet stay planted during gameplay. The standalone pose drawings exaggerate the stance and owl gestures.
+
+Motion
+Each clip has a transparent WebP and a 4 by 4 sheet with 256 px cells. Read each row left to right. The foot anchor is (128,232). Animation/clips.json uses one-based release frames. Roblox interpolates 48 samples per clip and the 60-frame motion board runs for 2.4 seconds.
+• Idle lasts 2.4 seconds. The owl, fringe and coat move around a stable torso.
+• Attack lasts 720 ms with a feather at 315 ms and impact at 475 ms.
+• Line Up lasts 880 ms with a blue ring, a feather at 440 ms and impact at 600 ms.
+• Long Shot lasts 1,040 ms with a spectral owl, a feather at 650 ms and impact at 810 ms.
+• Hit lasts 480 ms and returns to idle.
+
+Game
+Riftfall Game/src/client/SniperArt contains the renderer, motion and packed 896 px parts and 256 px icon atlases. Keep the entire module together. HubUI.client.luau includes the Studio preview button. PyreShowcase.luau displays the abilities. BattleUI.client.luau maps the spaced ability names to the clip IDs. The existing HuntWeakest, Mark, cooldowns, stats and targeting stay unchanged. Sync the Rojo project in Edit before a new Play session or open the standalone place.
+
+Checks
+Reviewed the 80 exported frames and verified 1,920 interpolated samples for hair, collar, owl and wrist attachment, stationary boots and idle stability. Both decoded atlases matched their PNGs. A separate duplicate roster first reached Studio’s image memory budget. The normal client test reused the existing roster and all nine heroes loaded together. Across 154 samples in Studio both wrists stayed aligned within 0.001 artboard pixel. Hit recovery after interrupting Long Shot passed at both speeds. Two 25-turn isolated client battles with server messages disabled each had two normal attacks, three Line Ups, two Long Shots and two Marks. All seven targets and delays matched at each speed. Cooldowns advanced and visual effects cleared. The test interface was removed. No publishing or physical phone test.
+
+Rebuild
+Copy this handoff to a scratch folder called pack. Place the contents of Build beside pack, including src. Copy the SniperArt directory from Source 2026-12-15 beside pack. Use Node 24 with sharp, pngjs, @napi-rs/canvas and Windows Georgia and Segoe UI fonts. Run node build.js, node bakeRig.js, node icons.js, node animate.js, node board.js and node verify.js in order. Update both runtime sleeve anchors and the overlap tests if editing the joints.

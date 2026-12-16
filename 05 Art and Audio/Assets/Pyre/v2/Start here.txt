@@ -1,0 +1,18 @@
+Pyre v2 • Legendary fire mage • 2026-12-15
+
+Earl approved the redesign under D-095. Pyre-v2-Sheet.png shows the approved illustration, portraits and separate pose studies. Pyre-v2-Motion.webp shows the animated rig with example effects. Studio.jpg and Battle.jpg show client previews. The original art remains in the vault under Assets/Pyre. The pre-change live client scripts are in Assets/Pyre/Archive/v1-live-2026-12-15.
+
+Rig
+Open Rig/Pyre-v2.psd for the twelve editable layers on a 1440 × 1440 board. Rig/Assembled.png is the neutral playable version. Rig/layout.json records the origin, z-order, parent links, local and canvas pivots and facial swaps. Parts include hair front and back, head, crown flame, cape, costume, both arms and legs, crescent staff and palm flame. The grip arm is drawn over the shaft and drives the staff at (367,675). The bracer hand carries the palm flame. The live portrait uses the idle layers in a square crop. Four expression PNGs are in Portraits with the interchangeable faces in Rig/Faces. The separately painted illustrations in Poses are visual references.
+
+Animation
+Each PNG in Animation has 16 cells in a 4 × 4 grid, 256 px per cell in reading order. Foot anchor (128,232). The WebPs loop for review. The game interpolates 48 poses per motion. Idle runs for 2.4 s with a blink, independent hair and flame motion and a steady torso. Attack lasts 720 ms and releases from the casting palm at 315 ms, then travels for 180 ms. Flare raises the staff and blooms on every affected target at 480 ms in a 960 ms clip. Detonate sweeps down and bursts at 495 ms in an 880 ms clip. Hit lasts 480 ms. Preview cues in clips.json use one-based frame numbers. In-game timings scale with battle speed.
+
+Integration
+The live files are in Riftfall Game/src/client. PyreArt contains the renderer, packed image data, index and baked motion. BattleUI.client.luau selects each animation and delays reactions to impact. PyreShowcase.luau gives Flare and Detonate distinct buttons and motions. HubUI reads the updated module for portraits and actors. Source 2026-12-15 includes these files and snapshots of the combat definitions. No combat rules were changed for this redesign.
+
+Checks
+Verified the grip, collar, crown and hair overlap at 1,920 interpolated samples. Both legs remained fixed, the resting torso was stable and grip error stayed below 0.08 px. Reviewed all 80 exported frames and verified the packed textures against the PNGs. Two isolated Studio client battles used the combat engine with server requests disabled. Both ended in a win after 25 turns. At 2× Pyre stood behind Guard. At 1× Pyre took the front spot to test eight hit reactions. Each battle matched five Flare targets, one Detonate and two fireballs, with no remaining temporary spell images. Hit recovery was also checked in the active player client. No publishing or physical phone test.
+
+Rebuild
+In a scratch directory copy this handoff into pack. Copy the contents of Build beside pack including src, then copy Source 2026-12-15/PyreArt beside pack. Use Node 24 with sharp, pngjs and @napi-rs/canvas, plus Windows Georgia and Segoe UI fonts. Run node build.js, node animate.js, node bakeRig.js, node icons.js, node board.js and node verify.js in order. Keep the runtime module and its index, texture data and motion table together.
