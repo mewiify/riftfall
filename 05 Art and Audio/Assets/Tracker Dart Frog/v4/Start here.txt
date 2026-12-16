@@ -1,0 +1,22 @@
+Riftfall • Tracker v4 • Rare back row • 2026-12-15
+
+Earl approved the new poison researcher in Concepts/Tracker-v4.png, based on the upper-left figure in Reference-v4.png. The transparent idle, four expressions and four battle illustrations are shown in Tracker-v4-Sheet.png. Tracker-v4-Motion.webp shows the playable rig. Rig-Comparison.png compares the approved master and assembled figure at matching height beside Guard and Stoker. At 110 px tall the artwork measures 76 px across, the rig 75 px. Studio.jpg and Battle.jpg show local previews in Roblox Studio.
+
+Rig
+Rig/Tracker-v4.psd includes 12 base layers at 1440 × 1440. Rig/layout.json records parent links, rotations, pivots, draw order, shoulder swaps and effects. The glasses are part of each face. The front and rear hair follow Head. Two open coat panels and the lining move independently. The two shoulders anchor at (65,117) and (267,122) on Costume. The renderer aligns the Orb pivot (145,275) with Palm (89,95) after interpolation. The rig hides the poison during the open-handed release. Lift, CastArm and Throw are additional arm drawings. The standalone action illustrations have wider stances than the animation to show the extent of the gestures.
+
+Timing
+Read the 16-frame sheets from left to right in four rows of four. The foot anchor is (128,232) within each 256 px cell. Animation/clips.json gives one-based release frames. The game interpolates 48 samples per motion.
+• Idle lasts 2.4 seconds and includes a blink, loose hair, moving coat tails and a pulsing poison orb.
+• Poison sweep (Attack) lasts 720 ms. Release is at 315 ms and impact at 495 ms.
+• Volley (Ability) lasts 960 ms. The charge and throwing poses are phases of the same ability. Vials release at 660 ms and impact at 840 ms.
+• Hit lasts 480 ms and returns to idle.
+
+Game
+Riftfall Game/src/client/TrackerArt contains motion, 1024 px parts atlas, 256 px icons and the renderer. PyreShowcase.luau has the updated back-row label and Poison sweep button. HubUI and BattleUI consume the existing module interface. The combat rules, stats and cooldown are unchanged. Volley hits all living enemies. The dated source snapshot includes the renderer, UI, combat code and textures. The v3 client backup lives under Assets/Tracker Dart Frog/Archive/v3-live-2026-12-15.
+
+Verification
+Reviewed 64 preview frames and checked 1,536 interpolated samples for collar, hair, shoulder and palm overlap, planted feet and a steady idle torso. Both packed textures matched the PNGs. All eight heroes loaded in Studio. Over 320 sampled Studio frames the measured near shoulder and orb alignment error was below 0.001 artboard pixel. Two isolated client battles at 1× and 2× with server requests disabled ended in 24 and 26 turns. All 15 targets and hit delays matched, with 15 Poison applications, 15 Marks and seven hit reactions. The Volley cooldown cycled between 2 and 1. Preview and battle effects cleared. Studio returned to Edit. No publishing or physical phone test.
+
+Rebuild
+Copy this folder to a scratch directory called pack. Copy the contents of Build beside pack including src. Copy Source 2026-12-15/TrackerArt beside pack. Use Node 24 with sharp, pngjs and @napi-rs/canvas plus Windows Georgia and Segoe UI fonts. Run node build.js, node animate.js, node bakeRig.js, node icons.js, node board.js and node verify.js in that order. Keep the renderer, index, motion and packed texture data together. Update the renderer anchors and overlap checks if changing arm or orb pivots.

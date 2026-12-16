@@ -1,0 +1,825 @@
+--!strict
+-- Combat-test battle screen, laid out from Earl's sketch (D-059, D-060):
+--   stage name + info on top, settings top-left, Modes/Units/Social on the left,
+--   Events on the right, battlefield in the middle, heroes + ability dots along the bottom.
+-- Pyre and Tracker use sprite art. Other units retain their prototype shapes. The server decides everything (D-069);
+-- this script only draws the fight and sends choices.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local Combat = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Combat")
+local Effects = require(Combat:WaitForChild("Effects"))
+local HeroData = require(Combat:WaitForChild("HeroData"))
+local EnemyData = require(Combat:WaitForChild("EnemyData"))
+
+local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
+local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
+local battleAction = remotes:WaitForChild("BattleAction") :: RemoteEvent
+
+local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local Art = require(script.Parent:WaitForChild("PyreArt"))
+local Tracker = require(script.Parent:WaitForChild("TrackerArt"))
+local visuals: {[string]: any} = {Pyre = Art, Tracker = Tracker}
+local function hasArt(id: string): boolean
+	return visuals[id] ~= nil and visuals[id].ready
+end
+local Keywords = require(script.Parent:WaitForChild("Keywords"))
+local COLORS = UIKit.COLORS
+local RARITY_COLORS = UIKit.RARITY_COLORS
+local make = UIKit.make
+local corner = UIKit.corner
+local label = UIKit.label
+local button = UIKit.button
+
+local PYRE_BATTLE_SCALE = 1.39 * 1.5
+
+local function defFor(defId: string)
+	return HeroData[defId] or EnemyData[defId]
+end
+
+-- Screen layout --------------------------------------------------------------------
+
+local gui = make("ScreenGui", {
+	Name = "RiftfallGui",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = true,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+})
+local root = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = COLORS.bg, BorderSizePixel = 0 }, nil)
+root.Parent = gui
+
+-- Top: stage name + info
+local banner = make("Frame", {
+	Position = UDim2.fromScale(0.25, 0.01),
+	Size = UDim2.fromScale(0.5, 0.085),
+	BackgroundColor3 = COLORS.panel,
+}, { corner(0.25) })
+banner.Parent = root
+local stageName = label({ Size = UDim2.fromScale(1, 0.55), Text = "Riftfall", MaxText = 26 })
+stageName.Parent = banner
+local stageInfo = label({
+	Position = UDim2.fromScale(0, 0.55),
+	Size = UDim2.fromScale(1, 0.4),
+	Text = "",
+	TextColor3 = COLORS.muted,
+	Font = Enum.Font.Gotham,
+	MaxText = 16,
+})
+stageInfo.Parent = banner
+
+-- Turn order strip under the banner (D-013: visible turn order)
+local turnStrip = make("Frame", {
+	Position = UDim2.fromScale(0.25, 0.1),
+	Size = UDim2.fromScale(0.5, 0.05),
+	BackgroundTransparency = 1,
+}, {
+	make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		Padding = UDim.new(0.01, 0),
+	}),
+})
+turnStrip.Parent = root
+
+-- Top-left settings
+local settingsButton = button({ Position = UDim2.fromScale(0.01, 0.015), Size = UDim2.fromScale(0.07, 0.06), Text = "Settings", MaxText = 16 })
+settingsButton.Parent = root
+
+-- Left column: Modes / Units / Social. On touch it collapses into one Menu button (D-060).
+local leftColumn = make("Frame", {
+	Position = UDim2.fromScale(0.01, 0.16),
+	Size = UDim2.fromScale(0.1, 0.5),
+	BackgroundTransparency = 1,
+}, { make("UIListLayout", { Padding = UDim.new(0.04, 0) }) })
+leftColumn.Parent = root
+local navButtons = {}
+for _, name in { "Modes", "Units", "Social" } do
+	local b = button({ Size = UDim2.fromScale(1, 0.28), Text = name })
+	b.Name = "Nav" .. name
+	b.Parent = leftColumn
+	table.insert(navButtons, b)
+end
+local menuButton = button({ Position = UDim2.fromScale(0.01, 0.16), Size = UDim2.fromScale(0.08, 0.08), Text = "Menu", Visible = false })
+menuButton.Parent = root
+
+-- Right: Events
+local eventsButton = button({ Position = UDim2.fromScale(0.89, 0.18), Size = UDim2.fromScale(0.1, 0.12), Text = "Events" })
+eventsButton.Parent = root
+
+-- Toast for buttons that aren't part of the combat test
+local toast = label({
+	Position = UDim2.fromScale(0.3, 0.155),
+	Size = UDim2.fromScale(0.4, 0.04),
+	Text = "",
+	TextColor3 = COLORS.ready,
+	MaxText = 18,
+	ZIndex = 20,
+})
+toast.Parent = root
+local function showToast(text: string)
+	toast.Text = text
+	task.delay(1.8, function()
+		if toast.Text == text then
+			toast.Text = ""
+		end
+	end)
+end
+for _, b in { settingsButton, eventsButton, navButtons[1], navButtons[3] } do
+	(b :: TextButton).Activated:Connect(function()
+		showToast("Not in this test yet")
+	end)
+end
+
+-- Center: battlefield
+local battlefield = make("Frame", {
+	Position = UDim2.fromScale(0.13, 0.165),
+	Size = UDim2.fromScale(0.74, 0.56),
+	BackgroundColor3 = Color3.fromRGB(34, 44, 46),
+	ClipsDescendants = false,
+}, { corner(0.08) })
+battlefield.Parent = root
+
+-- Plain-language log line under the battlefield (pillar 3: readable at a glance)
+local logLabel = label({
+	Position = UDim2.fromScale(0.13, 0.73),
+	Size = UDim2.fromScale(0.74, 0.05),
+	Text = "",
+	Font = Enum.Font.Gotham,
+	TextColor3 = COLORS.text,
+	MaxText = 18,
+})
+logLabel.Parent = root
+
+-- Bottom bar: Units + Abilities
+local bottomBar = make("Frame", {
+	Position = UDim2.fromScale(0.13, 0.795),
+	Size = UDim2.fromScale(0.62, 0.19),
+	BackgroundColor3 = COLORS.panel,
+}, {
+	corner(0.12),
+	make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0.015, 0),
+	}),
+})
+bottomBar.Parent = root
+
+local attackButton = button({
+	Position = UDim2.fromScale(0.765, 0.795),
+	Size = UDim2.fromScale(0.105, 0.085),
+	Text = "Attack",
+	BackgroundColor3 = Color3.fromRGB(170, 70, 60),
+	Visible = false,
+})
+attackButton.Parent = root
+local autoButton = button({ Position = UDim2.fromScale(0.765, 0.895), Size = UDim2.fromScale(0.105, 0.085), Text = "Auto: OFF" })
+autoButton.Parent = root
+local speedButton = button({ Position = UDim2.fromScale(0.88, 0.895), Size = UDim2.fromScale(0.105, 0.085), Text = "Speed: 1x" })
+speedButton.Parent = root
+
+-- Hero card popup (D-065)
+local cardPopup = make("Frame", {
+	Position = UDim2.fromScale(0.3, 0.2),
+	Size = UDim2.fromScale(0.4, 0.5),
+	BackgroundColor3 = COLORS.panel,
+	Visible = false,
+	ZIndex = 30,
+}, { corner(0.06), make("UIStroke", { Color = COLORS.muted, Thickness = 2 }) })
+cardPopup.Parent = root
+local cardArt = make("Frame", {
+	Name = "PyrePreview", BackgroundTransparency = 1, Visible = false, ZIndex = 31,
+	Position = UDim2.fromScale(0, 0.05), Size = UDim2.fromScale(0.35, 0.78),
+})
+cardArt.Parent = cardPopup
+
+local cardText = make("TextLabel", {
+	Position = UDim2.fromScale(0.05, 0.04),
+	Size = UDim2.fromScale(0.9, 0.82),
+	BackgroundTransparency = 1,
+	TextColor3 = COLORS.text,
+	Font = Enum.Font.Gotham,
+	RichText = true,
+	TextWrapped = true,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextYAlignment = Enum.TextYAlignment.Top,
+	TextScaled = true,
+	ZIndex = 31,
+}, { make("UITextSizeConstraint", { MaxTextSize = 18 }) })
+cardText.Parent = cardPopup
+Keywords.attach(cardText)
+local closeCard = button({ Position = UDim2.fromScale(0.35, 0.88), Size = UDim2.fromScale(0.3, 0.09), Text = "Close", ZIndex = 31 })
+closeCard.Parent = cardPopup
+closeCard.Activated:Connect(function()
+	cardPopup.Visible = false
+end)
+
+-- State ----------------------------------------------------------------------------
+
+local snapshot: { [string]: any }? = nil
+local unitById: { [string]: { [string]: any } } = {}
+local cards: { [string]: { [string]: any } } = {}
+local portraits: { [string]: { [string]: any } } = {}
+local awaitingUnit: string? = nil
+local readyList: { number } = {}
+local autoOn = false
+
+local function nameOf(id: string?): string
+	if id and unitById[id] then
+		local u = unitById[id]
+		return (if u.side == "E" then "enemy " else "") .. u.name
+	end
+	return "?"
+end
+
+-- Hero card text
+local function showCard(defId: string, unit: { [string]: any }?)
+	local def = defFor(defId)
+	if not def then
+		return
+	end
+	local lines = {}
+	local rarityColor = RARITY_COLORS[def.rarity] or COLORS.muted
+	table.insert(
+		lines,
+		string.format(
+			'<b>%s</b>  <font color="#%s">%s</font>',
+			def.name,
+			rarityColor:ToHex(),
+			def.rarity
+		)
+	)
+	if unit then
+		table.insert(lines, string.format("Health %d / %d   Attack %d   Speed %d", unit.hp, unit.maxHp, unit.atk, unit.spd))
+	else
+		table.insert(lines, string.format("Health %d   Attack %d   Speed %d", def.hp, def.atk, def.spd))
+	end
+	table.insert(lines, "")
+	table.insert(lines, "<b>Passive:</b> " .. Keywords.mark(def.passive.text))
+	for i, ability in def.abilities do
+		local cd = if unit and unit.cooldowns[i] and unit.cooldowns[i] > 0 then string.format(" (ready in %d)", unit.cooldowns[i]) else " (ready)"
+		table.insert(lines, string.format("<b>%s</b> [cooldown %d]%s: %s", ability.name, ability.cooldown, if unit then cd else "", Keywords.mark(ability.text)))
+	end
+	if def.rowBuffText ~= "" then
+		table.insert(lines, "")
+		table.insert(lines, string.format("<b>Suggested row:</b> %s. %s", def.row, def.rowBuffText))
+		if unit then
+			table.insert(lines, if unit.rowBuffActive then "Row buff: active" else "Row buff: not active in this row")
+		end
+	end
+	local withArt = hasArt(defId)
+	cardArt:ClearAllChildren()
+	if withArt then visuals[defId].actor(cardArt,1.12) end
+	cardArt.Visible = withArt
+	cardPopup.Size = if withArt then UDim2.fromScale(0.7, 0.64) else UDim2.fromScale(0.4, 0.5)
+	cardPopup.Position = if withArt then UDim2.fromScale(0.15, 0.18) else UDim2.fromScale(0.3, 0.2)
+	cardText.Position = UDim2.fromScale(if withArt then 0.36 else 0.05, 0.04)
+	cardText.Size = UDim2.fromScale(if withArt then 0.6 else 0.9, 0.82)
+	cardText.Text = table.concat(lines, "\n")
+	cardPopup.Visible = true
+end
+
+-- Battlefield cards -----------------------------------------------------------------
+
+-- Player side on the left, enemies on the right, front rows facing each other.
+local function cardPosition(side: string, row: string, slot: number, rowCount: number): UDim2
+	local x
+	if side == "P" then
+		x = if row == "Front" then 0.3 else 0.08
+	else
+		x = if row == "Front" then 0.58 else 0.8
+	end
+	local cardHeight, gap = 0.3, 0.03
+	local total = rowCount * cardHeight + (rowCount - 1) * gap
+	local y = (1 - total) / 2 + (slot - 1) * (cardHeight + gap)
+	return UDim2.fromScale(x, y)
+end
+
+local function badge(parent: Instance, name: string, color: Color3, order: number): TextLabel
+	local b = label({
+		Name = name,
+		Size = UDim2.fromScale(0.32, 1),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = color,
+		TextColor3 = Color3.new(0, 0, 0),
+		Text = name,
+		LayoutOrder = order,
+		Visible = false,
+		MaxText = 13,
+	})
+	corner(0.3).Parent = b
+	b.Parent = parent
+	return b
+end
+
+local function buildCards(state: { [string]: any })
+	for _, card in cards do
+		card.frame:Destroy()
+	end
+	cards = {}
+	local rowCounts: { [string]: number } = {}
+	for _, u in state.units do
+		local key = u.side .. u.row
+		rowCounts[key] = (rowCounts[key] or 0) + 1
+	end
+	for _, u in state.units do
+		local def = defFor(u.defId)
+		local frame = make("TextButton", {
+			Name = u.id,
+			Text = "",
+			AutoButtonColor = false,
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(0.13, 0.3),
+			Position = cardPosition(u.side, u.row, u.slot, rowCounts[u.side .. u.row]),
+		})
+		local body = make("Frame", {
+			Name = "Body",
+			Size = UDim2.fromScale(0.7, 0.55),
+			Position = UDim2.fromScale(0.15, 0.05),
+			BackgroundColor3 = def.color,
+		}, { corner(0.5), make("UIStroke", { Name = "Stroke", Color = COLORS.active, Thickness = 0 }) })
+		body.Parent = frame
+		local actor: any = nil
+		if hasArt(u.defId) then
+			body.BackgroundTransparency = 1
+			-- 50% larger than the first pass (1.39). She grows upward so her feet stay put.
+			actor = visuals[u.defId].actor(body, PYRE_BATTLE_SCALE)
+			local stage = body:FindFirstChild(u.defId)
+			if stage and stage:IsA("GuiObject") then
+				stage.Position = UDim2.fromScale(0.5, 0.5 - (PYRE_BATTLE_SCALE - 1.39) / 2)
+			end
+		end
+		local nameLabel = label({ Size = UDim2.fromScale(1, 0.14), Position = UDim2.fromScale(0, 0.6), Text = u.name, MaxText = 15 })
+		nameLabel.Parent = frame
+		local hpBack = make("Frame", {
+			Size = UDim2.fromScale(0.9, 0.07),
+			Position = UDim2.fromScale(0.05, 0.75),
+			BackgroundColor3 = Color3.fromRGB(20, 20, 20),
+		}, { corner(0.5) })
+		hpBack.Parent = frame
+		local hpFill = make("Frame", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = if u.side == "P" then COLORS.hp else COLORS.hpEnemy,
+		}, { corner(0.5) })
+		hpFill.Parent = hpBack
+		local shieldFill = make("Frame", {
+			Size = UDim2.fromScale(0, 0.5),
+			Position = UDim2.fromScale(0, -0.6),
+			BackgroundColor3 = Effects.Info.Shield.color,
+		}, { corner(0.5) })
+		shieldFill.Parent = hpBack
+		local badges = make("Frame", {
+			Size = UDim2.fromScale(1, 0.11),
+			Position = UDim2.fromScale(0, 0.86),
+			BackgroundTransparency = 1,
+		}, {
+			make("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				Padding = UDim.new(0.02, 0),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+		})
+		badges.Parent = frame
+		local burnBadge = badge(badges, "Burn", Effects.Info.Burn.color, 1)
+		local shieldBadge = badge(badges, "Shield", Effects.Info.Shield.color, 2)
+		local markBadge = badge(badges, "Mark", Effects.Info.Mark.color, 3)
+		local tauntBadge = badge(badges, "Taunt", Effects.Info.Taunt.color, 4)
+		frame.Parent = battlefield
+		frame.Activated:Connect(function()
+			showCard(u.defId, unitById[u.id])
+		end)
+		cards[u.id] = {
+			frame = frame,
+			body = body,
+			actor = actor,
+			art = visuals[u.defId],
+			hpFill = hpFill,
+			shieldFill = shieldFill,
+			burnBadge = burnBadge,
+			shieldBadge = shieldBadge,
+			markBadge = markBadge,
+			tauntBadge = tauntBadge,
+			side = u.side,
+		}
+	end
+end
+
+-- Bottom bar portraits with ability dots ------------------------------------------------
+
+local function choose(choice: number)
+	if awaitingUnit then
+		battleAction:FireServer("choose", choice)
+		awaitingUnit = nil
+		attackButton.Visible = false
+	end
+end
+
+local function buildPortraits(state: { [string]: any })
+	for _, p in portraits do
+		p.frame:Destroy()
+	end
+	portraits = {}
+	local order = 0
+	for _, u in state.units do
+		if u.side ~= "P" then
+			continue
+		end
+		order += 1
+		local def = defFor(u.defId)
+		local frame = make("TextButton", {
+			Name = u.id,
+			Text = "",
+			AutoButtonColor = false,
+			LayoutOrder = order,
+			Size = UDim2.fromScale(0.17, 0.85),
+			BackgroundColor3 = COLORS.panelLight,
+		}, {
+			corner(0.12),
+			make("UIStroke", {
+				Name = "Stroke",
+				Color = COLORS.active,
+				Thickness = 0,
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			}),
+		})
+		local face = make("Frame", {
+			Size = UDim2.fromScale(0.5, 0.42),
+			Position = UDim2.fromScale(0.25, 0.04),
+			BackgroundColor3 = def.color,
+		}, { corner(0.5) })
+		face.Parent = frame
+		if hasArt(u.defId) then
+			face.BackgroundTransparency = 1
+			visuals[u.defId].icon(face,0,1.15)
+		end
+		local nameLabel = label({ Size = UDim2.fromScale(1, 0.17), Position = UDim2.fromScale(0, 0.47), Text = u.name, MaxText = 15 })
+		nameLabel.Parent = frame
+		local dotsRow = make("Frame", {
+			Size = UDim2.fromScale(0.95, 0.3),
+			Position = UDim2.fromScale(0.025, 0.66),
+			BackgroundTransparency = 1,
+		}, {
+			make("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				Padding = UDim.new(0.04, 0),
+			}),
+		})
+		dotsRow.Parent = frame
+		local dots = {}
+		for i, ability in def.abilities do
+			local dot = button({
+				Name = ability.name,
+				LayoutOrder = i,
+				Size = UDim2.fromScale(0.3, 1),
+				Text = string.sub(ability.name, 1, 1),
+				BackgroundColor3 = COLORS.ready,
+				TextColor3 = Color3.new(0, 0, 0),
+				MaxText = 16,
+			})
+			make("UIAspectRatioConstraint", { AspectRatio = 1 }).Parent = dot
+			dot.Parent = dotsRow
+			if hasArt(u.defId) then
+				local icon = visuals[u.defId].icon(dot,i,.9)
+				if icon then icon.Name = "SpellIcon" end
+			end
+			dot.Activated:Connect(function()
+				if awaitingUnit == u.id and table.find(readyList, i) then
+					choose(i)
+				else
+					showCard(u.defId, unitById[u.id])
+				end
+			end)
+			dots[i] = dot
+		end
+		frame.Parent = bottomBar
+		frame.Activated:Connect(function()
+			showCard(u.defId, unitById[u.id])
+		end)
+		portraits[u.id] = { frame = frame, dots = dots }
+	end
+end
+
+-- Drawing state -----------------------------------------------------------------------
+
+local function render(state: { [string]: any })
+	snapshot = state
+	for _, u in state.units do
+		unitById[u.id] = u
+		local card = cards[u.id]
+		if card then
+			card.frame.Visible = u.alive
+			card.hpFill.Size = UDim2.fromScale(math.clamp(u.hp / u.maxHp, 0, 1), 1)
+			card.shieldFill.Size = UDim2.fromScale(math.clamp(u.shield / u.maxHp, 0, 1), 0.5)
+			card.burnBadge.Visible = u.burnCount > 0
+			card.burnBadge.Text = if u.burnCount > 1 then "Burn x" .. u.burnCount else "Burn"
+			card.shieldBadge.Visible = u.shield > 0
+			card.markBadge.Visible = u.marked
+			card.tauntBadge.Visible = (u.taunt or 0) > 0
+			local stroke = card.body:FindFirstChild("Stroke") :: UIStroke
+			stroke.Thickness = if state.current == u.id then 4 else 0
+		end
+		local portrait = portraits[u.id]
+		if portrait then
+			portrait.frame.BackgroundTransparency = if u.alive then 0 else 0.7
+			local stroke = portrait.frame:FindFirstChild("Stroke") :: UIStroke
+			stroke.Thickness = if awaitingUnit == u.id then 4 elseif state.current == u.id then 2 else 0
+			for i, dot in portrait.dots do
+				local cd = u.cooldowns[i] or 0
+				local ability = defFor(u.defId).abilities[i]
+				local icon = dot:FindFirstChild("SpellIcon") :: ImageLabel?
+				if icon then icon.Visible = cd == 0 end
+				if cd > 0 then
+					dot.BackgroundColor3 = COLORS.cooling
+					dot.TextColor3 = COLORS.muted
+					dot.Text = tostring(cd)
+				else
+					dot.BackgroundColor3 = COLORS.ready
+					dot.TextColor3 = Color3.new(0, 0, 0)
+					dot.Text = if icon then "" else string.sub(ability.name, 1, 1)
+					if icon then
+						dot.BackgroundColor3 = if awaitingUnit == u.id then Color3.fromRGB(132, 55, 56) else COLORS.panel
+					end
+				end
+			end
+		end
+	end
+
+	for _, child in turnStrip:GetChildren() do
+		if child:IsA("TextLabel") then
+			child:Destroy()
+		end
+	end
+	for i, id in state.upcoming do
+		local u = unitById[id]
+		if u then
+			local chip = label({
+				Size = UDim2.fromScale(0.11, 1),
+				Text = u.name,
+				LayoutOrder = i,
+				BackgroundTransparency = 0,
+				BackgroundColor3 = if u.side == "P" then Color3.fromRGB(50, 90, 60) else Color3.fromRGB(100, 45, 50),
+				MaxText = 14,
+			})
+			corner(0.3).Parent = chip
+			if i == 1 then
+				make("UIStroke", { Color = COLORS.active, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }).Parent = chip
+			end
+			if hasArt(u.defId) then
+				chip.Text = ""
+				visuals[u.defId].icon(chip, 0, 1)
+			end
+			chip.Parent = turnStrip
+		end
+	end
+	stageInfo.Text = string.format("Round %d", math.max(1, state.round))
+end
+
+-- Animations --------------------------------------------------------------------------
+
+-- Floating numbers queue up per unit so they never sit on top of each other.
+local speed = 1
+local floatQueue: { [string]: number } = {} -- time the next float on this unit may start
+
+local function floatText(id: string, text: string, color: Color3)
+	local card = cards[id]
+	if not card then
+		return
+	end
+	local gap = 0.28 / speed
+	local now = os.clock()
+	local startAt = math.max(now, floatQueue[id] or 0)
+	floatQueue[id] = startAt + gap
+	task.delay(startAt - now, function()
+		if not card.frame.Parent then
+			return
+		end
+		local pos = card.frame.Position
+		local t = label({
+			Text = text,
+			TextColor3 = color,
+			Size = UDim2.fromScale(0.16, 0.07),
+			Position = UDim2.new(pos.X.Scale - 0.015, 0, pos.Y.Scale + 0.02, 0),
+			ZIndex = 10,
+			TextStrokeTransparency = 0.2,
+			MaxText = 24,
+		})
+		t.Parent = battlefield
+		local tween = TweenService:Create(t, TweenInfo.new(0.9 / speed, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = UDim2.new(pos.X.Scale - 0.015, 0, pos.Y.Scale - 0.12, 0),
+			TextTransparency = 1,
+			TextStrokeTransparency = 1,
+		})
+		tween:Play()
+		tween.Completed:Once(function()
+			t:Destroy()
+		end)
+	end)
+end
+
+local function lunge(id: string)
+	local card = cards[id]
+	if not card then
+		return
+	end
+	local dir = if card.side == "P" then 0.12 else -0.12
+	local body = card.body
+	local start = UDim2.fromScale(0.15, 0.05)
+	local out = TweenService:Create(body, TweenInfo.new(0.12), { Position = UDim2.fromScale(0.15 + dir, 0.05) })
+	out:Play()
+	out.Completed:Once(function()
+		TweenService:Create(body, TweenInfo.new(0.15), { Position = start }):Play()
+	end)
+end
+
+local function flash(id: string, color: Color3)
+	local card = cards[id]
+	if not card then
+		return
+	end
+	local body = card.body
+	local original = defFor(unitById[id].defId).color
+	body.BackgroundColor3 = color
+	TweenService:Create(body, TweenInfo.new(0.35), { BackgroundColor3 = original }):Play()
+end
+
+-- Turns an event into a plain sentence for the log line.
+local function describe(e: { [string]: any }): string?
+	if e.type == "ability" then
+		return string.format("%s uses %s!", nameOf(e.source), e.name)
+	elseif e.type == "attack" then
+		return string.format("%s attacks %s.", nameOf(e.source), nameOf(e.target))
+	elseif e.type == "combo" then
+		return string.format("Combo! %s", e.text)
+	elseif e.type == "detonate" then
+		return string.format("%s detonates %d Burn damage on %s!", nameOf(e.source), e.total, nameOf(e.target))
+	elseif e.type == "shieldBreak" then
+		return string.format("%s's Shield broke.", nameOf(e.target))
+	elseif e.type == "passive" then
+		return e.text
+	elseif e.type == "defeat" then
+		return string.format("%s is defeated.", nameOf(e.target))
+	end
+	return nil
+end
+
+local function playAnimations(events: { any }): number
+	local impact = 0
+	local move = ""
+	local source: string? = nil
+	for _,event in events do
+		if event.type == "attack" or event.type == "ability" then
+			local card = cards[event.source]
+			if card and card.actor then
+				move = event.name or "Attack"
+				source = event.source
+				local big = move == "Volley" or move == "Flare" or move == "Detonate"
+				card.actor.play(if big then "Ability" else "Attack", speed)
+			end
+		elseif event.type == "damage" and event.amount > 0 then
+			local target = cards[event.target]
+			if target and target.actor then target.actor.play("Hit",speed) end
+		end
+		if source and event.source == source and event.target and cards[event.target] then
+			if (move == "Flare" and event.type == "burnApplied")
+				or (move ~= "Flare" and event.type == "damage") then
+				impact = cards[source].art.cast(battlefield, cards[source].body, cards[event.target].body, move, speed)
+			end
+		end
+	end
+	return impact
+end
+
+local function playEvents(events: { any })
+	local lines = {}
+	for _, e in events do
+		if e.type == "attack" or e.type == "ability" then
+			if not (cards[e.source] and cards[e.source].actor) then lunge(e.source) end
+		elseif e.type == "damage" then
+			if e.amount > 0 then
+				local color = if e.kind == "burn" then Effects.Info.Burn.color else COLORS.damage
+				floatText(e.target, "-" .. e.amount, color)
+				flash(e.target, Color3.fromRGB(255, 80, 80))
+			end
+			if e.absorbed > 0 then
+				floatText(e.target, "Blocked " .. e.absorbed, Effects.Info.Shield.color)
+			end
+		elseif e.type == "heal" and e.amount > 0 then
+			floatText(e.target, "+" .. e.amount, COLORS.heal)
+		elseif e.type == "burnApplied" then
+			floatText(e.target, "Burn!", Effects.Info.Burn.color)
+		elseif e.type == "marked" then
+			floatText(e.target, "Marked!", Effects.Info.Mark.color)
+		elseif e.type == "shieldGain" then
+			floatText(e.target, "Shield!", Effects.Info.Shield.color)
+		elseif e.type == "taunt" then
+			floatText(e.target, "Taunt!", Effects.Info.Taunt.color)
+		elseif e.type == "combo" then
+			floatText(e.target, "Combo!", COLORS.ready)
+		end
+		local line = describe(e)
+		if line then
+			table.insert(lines, line)
+		end
+	end
+	if #lines > 0 then
+		logLabel.Text = table.concat(lines, "  ", math.max(1, #lines - 1), #lines)
+	end
+end
+
+-- Input ---------------------------------------------------------------------------------
+
+attackButton.Activated:Connect(function()
+	choose(0)
+end)
+
+speedButton.Activated:Connect(function()
+	speed = if speed == 1 then 2 else 1
+	speedButton.Text = string.format("Speed: %dx", speed)
+	speedButton.BackgroundColor3 = if speed == 2 then Color3.fromRGB(60, 100, 150) else COLORS.panelLight
+	battleAction:FireServer("setSpeed", speed)
+end)
+
+autoButton.Activated:Connect(function()
+	autoOn = not autoOn
+	autoButton.Text = if autoOn then "Auto: ON" else "Auto: OFF"
+	autoButton.BackgroundColor3 = if autoOn then Color3.fromRGB(60, 130, 80) else COLORS.panelLight
+	battleAction:FireServer("setAuto", autoOn)
+	if autoOn then
+		awaitingUnit = nil
+		attackButton.Visible = false
+	end
+end)
+
+-- Phone layout: collapse the left column into one Menu button (D-060).
+local function applyInputLayout()
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	menuButton.Visible = touch
+	leftColumn.Visible = not touch
+	if touch then
+		leftColumn.Position = UDim2.fromScale(0.01, 0.26)
+	else
+		leftColumn.Position = UDim2.fromScale(0.01, 0.16)
+	end
+end
+menuButton.Activated:Connect(function()
+	leftColumn.Visible = not leftColumn.Visible
+end)
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(applyInputLayout)
+applyInputLayout()
+
+-- Server messages ------------------------------------------------------------------------
+
+-- A new server state supersedes a pending impact if the client falls behind.
+local revision = 0
+battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
+	revision += 1
+	local currentRevision = revision
+	local kind = message.type
+	if kind == "start" then
+		cardPopup.Visible = false
+		stageName.Text = message.name
+		logLabel.Text = ""
+		unitById = {}
+		for _, u in message.state.units do
+			unitById[u.id] = u
+		end
+		buildCards(message.state)
+		buildPortraits(message.state)
+		render(message.state)
+	elseif kind == "turn" or kind == "action" then
+		for _, u in message.state.units do
+			unitById[u.id] = u
+		end
+		local impact = playAnimations(message.events)
+		if impact > 0 then
+			task.wait(impact)
+			if currentRevision ~= revision then return end
+		end
+		playEvents(message.events)
+		render(message.state)
+	elseif kind == "await" then
+		awaitingUnit = message.unit
+		readyList = message.ready
+		attackButton.Visible = true
+		logLabel.Text = string.format("%s's turn: tap a ready ability, or Attack.", nameOf(message.unit))
+		if snapshot then
+			render(snapshot)
+		end
+	elseif kind == "end" then
+		awaitingUnit = nil
+		attackButton.Visible = false
+		logLabel.Text = if message.result == "win" then "Victory!" else "Defeat"
+		cardPopup.Visible = false
+	end
+end)
+
+gui.Parent = player:WaitForChild("PlayerGui")
+battleAction:FireServer("hello")

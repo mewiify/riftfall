@@ -1,0 +1,231 @@
+{
+  "width": 1440,
+  "height": 1440,
+  "origin": [
+    720,
+    1337
+  ],
+  "layers": [
+    {
+      "name": "Cape",
+      "file": "Parts/Cape.png",
+      "z": 1,
+      "parent": "Costume",
+      "left": 365,
+      "top": 684,
+      "width": 710,
+      "height": 412,
+      "pivot": [
+        355,
+        40
+      ],
+      "canvasPivot": [
+        720,
+        724
+      ]
+    },
+    {
+      "name": "Leg-left",
+      "file": "Parts/Leg-left.png",
+      "z": 2,
+      "parent": "root",
+      "left": 525,
+      "top": 1021,
+      "width": 175,
+      "height": 316,
+      "pivot": [
+        130,
+        48
+      ],
+      "canvasPivot": [
+        655,
+        1069
+      ]
+    },
+    {
+      "name": "Leg-right",
+      "file": "Parts/Leg-right.png",
+      "z": 3,
+      "parent": "root",
+      "left": 743,
+      "top": 1021,
+      "width": 172,
+      "height": 316,
+      "pivot": [
+        55,
+        48
+      ],
+      "canvasPivot": [
+        798,
+        1069
+      ]
+    },
+    {
+      "name": "Arm-grip",
+      "file": "Parts/Arm-grip.png",
+      "z": 4,
+      "parent": "Costume",
+      "left": 324,
+      "top": 702,
+      "width": 297,
+      "height": 220,
+      "pivot": [
+        242,
+        58
+      ],
+      "canvasPivot": [
+        566,
+        760
+      ]
+    },
+    {
+      "name": "Flute",
+      "file": "Parts/Flute.png",
+      "z": 5,
+      "parent": "Arm-grip",
+      "left": 242,
+      "top": 77,
+      "width": 962,
+      "height": 962,
+      "pivot": [
+        135,
+        761
+      ],
+      "canvasPivot": [
+        377,
+        838
+      ]
+    },
+    {
+      "name": "Fingers",
+      "file": "Parts/Fingers.png",
+      "z": 6,
+      "parent": "Arm-grip",
+      "left": 324,
+      "top": 774,
+      "width": 91,
+      "height": 110,
+      "pivot": [
+        242,
+        -14
+      ],
+      "canvasPivot": [
+        566,
+        760
+      ]
+    },
+    {
+      "name": "Dew",
+      "file": "Parts/Dew.png",
+      "z": 7,
+      "parent": "Arm-cast",
+      "left": 1052,
+      "top": 560,
+      "width": 126,
+      "height": 176,
+      "pivot": [
+        32,
+        139
+      ],
+      "canvasPivot": [
+        1084,
+        699
+      ]
+    },
+    {
+      "name": "Arm-cast",
+      "file": "Parts/Arm-cast.png",
+      "z": 8,
+      "parent": "Costume",
+      "left": 841,
+      "top": 647,
+      "width": 280,
+      "height": 245,
+      "pivot": [
+        51,
+        116
+      ],
+      "canvasPivot": [
+        892,
+        763
+      ]
+    },
+    {
+      "name": "Hood",
+      "file": "Parts/Hood.png",
+      "z": 9,
+      "parent": "Head",
+      "left": 343,
+      "top": 73,
+      "width": 754,
+      "height": 667,
+      "pivot": [
+        377,
+        615
+      ],
+      "canvasPivot": [
+        720,
+        688
+      ]
+    },
+    {
+      "name": "Costume",
+      "file": "Parts/Costume.png",
+      "z": 10,
+      "parent": "root",
+      "left": 527,
+      "top": 651,
+      "width": 386,
+      "height": 461,
+      "pivot": [
+        193,
+        369
+      ],
+      "canvasPivot": [
+        720,
+        1020
+      ]
+    },
+    {
+      "name": "Head",
+      "file": "Parts/Head.png",
+      "z": 11,
+      "parent": "Costume",
+      "left": 492,
+      "top": 295,
+      "width": 456,
+      "height": 385,
+      "pivot": [
+        228,
+        390
+      ],
+      "canvasPivot": [
+        720,
+        685
+      ],
+      "swaps": {
+        "Blink": "Faces/Blink.png",
+        "Cast": "Faces/Cast.png",
+        "Hit": "Faces/Hit.png"
+      }
+    },
+    {
+      "name": "Hair-front",
+      "file": "Parts/Hair-front.png",
+      "z": 12,
+      "parent": "Head",
+      "left": 413,
+      "top": 267,
+      "width": 614,
+      "height": 363,
+      "pivot": [
+        307,
+        89
+      ],
+      "canvasPivot": [
+        720,
+        356
+      ]
+    }
+  ]
+}
