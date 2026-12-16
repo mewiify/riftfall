@@ -411,12 +411,13 @@ local CARD_WIDTH = 0.13
 local CARD_HEIGHT = 0.27
 local FEET = 0.58
 local ROW_X = { Front = 0.385, Back = 0.23 } -- middle of a row's top unit, player side
+local SHORT_BACK_X = 0.205 -- a back row of one or two stands further back, clear of the lower front unit
 local ROW_STEP = 0.095 -- how far each lower unit steps back
 local GROUND_MIDDLE = 0.657 -- feet height a row is centered on
 local ROW_PITCH = 0.25 -- feet to feet
 local ROW_SPREAD = 0.454 -- most a row may take from its top feet to its bottom feet
 local function cardPosition(side: string, row: string, slot: number, rowCount: number): UDim2
-	local x = (if row == "Front" then ROW_X.Front else ROW_X.Back) - (slot - 1) * ROW_STEP
+	local x = (if row == "Front" then ROW_X.Front elseif rowCount < 3 then SHORT_BACK_X else ROW_X.Back) - (slot - 1) * ROW_STEP
 	if side ~= "P" then
 		x = 1 - x
 	end
