@@ -404,25 +404,40 @@ end
 
 -- Player side on the left, enemies on the right, front rows facing each other.
 -- Everyone stands on the grass, which starts about 38% down the screen (higher on wide phones).
--- Each lower unit in a row stands a step further from the enemy, so a row can stand close together
--- without anyone covering the name, HP bar or effects of the unit above.
+-- Units are 50% larger than their first battle size. Names, HP bars and effects keep their size.
+-- Each lower unit in a row stands a step further from the enemy, and the front row fills the gaps
+-- between the back row, so nobody covers a name, HP bar or effects.
 -- All numbers are shares of the battlefield. FEET is where the shadow sits inside a card.
 local CARD_WIDTH = 0.13
 local CARD_HEIGHT = 0.27
 local FEET = 0.58
-local ROW_X = { Front = 0.385, Back = 0.23 } -- middle of a row's top unit, player side
-local SHORT_BACK_X = 0.205 -- a back row of one or two stands further back, clear of the lower front unit
-local ROW_STEP = 0.095 -- how far each lower unit steps back
-local GROUND_MIDDLE = 0.657 -- feet height a row is centered on
-local ROW_PITCH = 0.25 -- feet to feet
-local ROW_SPREAD = 0.454 -- most a row may take from its top feet to its bottom feet
+local BODY_SCALE = 1.5
+local BODY_SIZE = UDim2.fromScale(0.7 * BODY_SCALE, 0.55 * BODY_SCALE)
+-- The feet sit 96.4% of the way down the body, so it grows upward from the shadow.
+local BODY_POSITION = UDim2.fromScale(0.5 - 0.35 * BODY_SCALE, FEET - 0.964 * 0.55 * BODY_SCALE)
+-- x = middle of a row's top unit, player side. top = its feet. pitch = feet to feet.
+-- spread = the most a row may take from its top feet to its bottom feet.
+local ROWS = {
+	Front = { x = 0.405, top = 0.598, pitch = 0.339, spread = 0.339 },
+	Back = { x = 0.27, top = 0.4375, pitch = 0.286, spread = 0.572 },
+}
+local ROW_STEP = 0.108 -- how far each lower unit steps back
+local INFO_LAYER = 10 -- above the units, below hit effects
 local function cardPosition(side: string, row: string, slot: number, rowCount: number): UDim2
-	local x = (if row == "Front" then ROW_X.Front elseif rowCount < 3 then SHORT_BACK_X else ROW_X.Back) - (slot - 1) * ROW_STEP
+	local spot = if row == "Front" then ROWS.Front else ROWS.Back
+	local x = spot.x - (slot - 1) * ROW_STEP
+	local feet = spot.top + (slot - 1) * math.min(spot.pitch, spot.spread / math.max(1, rowCount - 1))
+	if rowCount == 1 then -- someone alone in a row stands in the middle of it
+		if row == "Front" then
+			feet = 0.6875
+		else
+			x -= ROW_STEP
+			feet += spot.pitch
+		end
+	end
 	if side ~= "P" then
 		x = 1 - x
 	end
-	local pitch = math.min(ROW_PITCH, ROW_SPREAD / math.max(1, rowCount - 1))
-	local feet = GROUND_MIDDLE + (slot - (rowCount + 1) / 2) * pitch
 	return UDim2.fromScale(x - CARD_WIDTH / 2, feet - CARD_HEIGHT * FEET)
 end
 
@@ -462,18 +477,20 @@ local function buildCards(state: { [string]: any })
 	end
 	for _, u in state.units do
 		local def = defFor(u.defId)
+		local position = cardPosition(u.side, u.row, u.slot, rowCounts[u.side .. u.row])
 		local frame = make("TextButton", {
 			Name = u.id,
 			Text = "",
 			AutoButtonColor = false,
 			BackgroundTransparency = 1,
 			Size = UDim2.fromScale(CARD_WIDTH, CARD_HEIGHT),
-			Position = cardPosition(u.side, u.row, u.slot, rowCounts[u.side .. u.row]),
+			Position = position,
+			ZIndex = math.floor(position.Y.Scale * 8) + 1, -- lower units stand in front
 		})
 		local body = make("Frame", {
 			Name = "Body",
-			Size = UDim2.fromScale(0.7, 0.55),
-			Position = UDim2.fromScale(0.15, 0.05),
+			Size = BODY_SIZE,
+			Position = BODY_POSITION,
 			BackgroundColor3 = def.color,
 		}, { corner(0.5) })
 		body.BackgroundTransparency = 1
@@ -481,13 +498,13 @@ local function buildCards(state: { [string]: any })
 		UIKit.icon("Shadow", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, FEET),
-			Size = UDim2.fromScale(0.9, 0.16),
+			Size = UDim2.fromScale(1.2, 0.2),
 			ScaleType = Enum.ScaleType.Stretch,
 		}).Parent = frame
 		local ring = UIKit.icon("Ring", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, FEET),
-			Size = UDim2.fromScale(1, 0.22),
+			Size = UDim2.fromScale(1.35, 0.28),
 			ScaleType = Enum.ScaleType.Stretch,
 			Visible = false,
 		})
@@ -506,14 +523,31 @@ local function buildCards(state: { [string]: any })
 				stage.Position = UDim2.fromScale(0.5, 0.5 - (PYRE_BATTLE_SCALE - 1.39) / 2)
 			end
 		end
+		-- Names, HP bars and effects sit in a layer above every unit, so no art can cover them.
+		local info = make("Frame", {
+			Name = "Info",
+			BackgroundTransparency = 1,
+			Size = frame.Size,
+			Position = position,
+			ZIndex = INFO_LAYER,
+		})
+		frame:GetPropertyChangedSignal("Position"):Connect(function()
+			info.Position = frame.Position
+		end)
+		frame:GetPropertyChangedSignal("Visible"):Connect(function() -- a defeated unit is hidden
+			info.Visible = frame.Visible
+		end)
+		frame.Destroying:Once(function()
+			info:Destroy()
+		end)
 		local nameLabel = label({ Size = UDim2.fromScale(1, 0.14), Position = UDim2.fromScale(0, 0.6), Text = u.name, MaxText = 18 })
-		nameLabel.Parent = frame
+		nameLabel.Parent = info
 		local hpBack = make("Frame", {
 			Size = UDim2.fromScale(0.9, 0.075),
 			Position = UDim2.fromScale(0.05, 0.76),
 			BackgroundColor3 = COLORS.inset,
 		}, { corner(0.5), UIKit.outline(2.5) })
-		hpBack.Parent = frame
+		hpBack.Parent = info
 		local hpFill = make("Frame", {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundColor3 = if u.side == "P" then COLORS.hp else COLORS.hpEnemy,
@@ -537,7 +571,7 @@ local function buildCards(state: { [string]: any })
 				SortOrder = Enum.SortOrder.LayoutOrder,
 			}),
 		})
-		badges.Parent = frame
+		badges.Parent = info
 		local burnBadge = badge(badges, "Burn", Effects.Info.Burn.color, 1)
 		local poisonBadge = badge(badges, "Poison", Effects.Info.Poison.color, 5)
 		local regenBadge = badge(badges, "Regen", Effects.Info.Regen.color, 6)
@@ -547,6 +581,7 @@ local function buildCards(state: { [string]: any })
 		local markBadge = badge(badges, "Mark", Effects.Info.Mark.color, 3)
 		local tauntBadge = badge(badges, "Taunt", Effects.Info.Taunt.color, 4)
 		frame.Parent = battlefield
+		info.Parent = battlefield
 		frame.Activated:Connect(function()
 			showCard(u.defId, unitById[u.id])
 		end)
@@ -826,8 +861,8 @@ local function lunge(id: string)
 	end
 	local dir = if card.side == "P" then 0.12 else -0.12
 	local body = card.body
-	local start = UDim2.fromScale(0.15, 0.05)
-	local out = TweenService:Create(body, TweenInfo.new(0.12), { Position = UDim2.fromScale(0.15 + dir, 0.05) })
+	local start = BODY_POSITION
+	local out = TweenService:Create(body, TweenInfo.new(0.12), { Position = BODY_POSITION + UDim2.fromScale(dir, 0) })
 	out:Play()
 	out.Completed:Once(function()
 		TweenService:Create(body, TweenInfo.new(0.15), { Position = start }):Play()

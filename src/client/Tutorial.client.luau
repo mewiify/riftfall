@@ -81,7 +81,7 @@ end
 -- The art faces right, so Guard is flipped to face the middle of the screen.
 local guard = chibi("Guard", 0.85, true)
 local pyre = chibi("Pyre", 0.16, false)
-local bubble = make("Frame", { Size = UDim2.fromScale(0.34, 0.13), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 4 }, { UIKit.corner(0.2), UIKit.outline(3) })
+local bubble = make("Frame", { Size = UDim2.fromScale(0.3, 0.13), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 4 }, { UIKit.corner(0.2), UIKit.outline(3) })
 bubble.Parent = root
 local speaker = UIKit.label({ Size = UDim2.fromScale(0.24, 0.34), Text = "", BackgroundTransparency = 0, BackgroundColor3 = COLORS.purple, MaxText = 20, ZIndex = 6 })
 UIKit.corner(0.4).Parent = speaker
@@ -185,7 +185,7 @@ local function show(name: string)
 	line.Size = UDim2.fromScale(0.92, if new.tap then 0.62 else 0.84)
 	hint.Visible = new.tap == true
 	-- Above the hero bar during a fight; under the open tab at the end.
-	bubble.Position = if new.low then UDim2.fromScale(0.345, 0.745) else UDim2.fromScale(0.345, 0.65)
+	bubble.Position = if new.low then UDim2.fromScale(0.365, 0.745) else UDim2.fromScale(0.305, 0.65)
 	gui.Enabled = true
 	local talking = if new.who == "Pyre" then pyre else guard
 	speaker.Text = talking.hero
