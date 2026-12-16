@@ -1,0 +1,226 @@
+{
+  "Landscape": [
+    "Valley",
+    0,
+    0,
+    1024,
+    576
+  ],
+  "BaseCommon": [
+    "Valley",
+    0,
+    580,
+    108,
+    344
+  ],
+  "SealCommon": [
+    "Valley",
+    0,
+    930,
+    62,
+    62
+  ],
+  "BaseRare": [
+    "Valley",
+    112,
+    580,
+    108,
+    344
+  ],
+  "SealRare": [
+    "Valley",
+    112,
+    930,
+    62,
+    62
+  ],
+  "BaseEpic": [
+    "Valley",
+    224,
+    580,
+    108,
+    344
+  ],
+  "SealEpic": [
+    "Valley",
+    224,
+    930,
+    62,
+    62
+  ],
+  "BaseLegendary": [
+    "Valley",
+    336,
+    580,
+    108,
+    344
+  ],
+  "SealLegendary": [
+    "Valley",
+    336,
+    930,
+    62,
+    62
+  ],
+  "BaseMythic": [
+    "Valley",
+    448,
+    580,
+    108,
+    344
+  ],
+  "SealMythic": [
+    "Valley",
+    448,
+    930,
+    62,
+    62
+  ],
+  "Repeat10": [
+    "Valley",
+    578,
+    580,
+    400,
+    104
+  ],
+  "Repeat1": [
+    "Valley",
+    578,
+    690,
+    396,
+    109
+  ],
+  "Continue": [
+    "Valley",
+    578,
+    810,
+    380,
+    69
+  ],
+  "Share": [
+    "Valley",
+    578,
+    889,
+    204,
+    86
+  ],
+  "New": [
+    "Valley",
+    804,
+    900,
+    148,
+    56
+  ],
+  "HeroGuard": [
+    "Pulls",
+    4,
+    3,
+    143,
+    487
+  ],
+  "HeroHerbalist": [
+    "Pulls",
+    150,
+    3,
+    143,
+    487
+  ],
+  "HeroStoker": [
+    "Pulls",
+    296,
+    3,
+    143,
+    487
+  ],
+  "HeroTracker": [
+    "Pulls",
+    442,
+    3,
+    143,
+    487
+  ],
+  "HeroWarden": [
+    "Pulls",
+    588,
+    3,
+    143,
+    487
+  ],
+  "HeroPyre": [
+    "Pulls",
+    734,
+    3,
+    143,
+    487
+  ],
+  "HeroSniper": [
+    "Pulls",
+    880,
+    3,
+    143,
+    487
+  ],
+  "HeroSkater": [
+    "Pulls",
+    4,
+    501,
+    143,
+    487
+  ],
+  "HeroAlchemist": [
+    "Pulls",
+    150,
+    501,
+    143,
+    487
+  ],
+  "HeroBrawler": [
+    "Pulls",
+    296,
+    501,
+    143,
+    487
+  ],
+  "RayCommon": [
+    "Pulls",
+    452,
+    696,
+    106,
+    300
+  ],
+  "RayRare": [
+    "Pulls",
+    564,
+    696,
+    106,
+    300
+  ],
+  "RayEpic": [
+    "Pulls",
+    676,
+    696,
+    106,
+    300
+  ],
+  "RayLegendary": [
+    "Pulls",
+    788,
+    696,
+    106,
+    300
+  ],
+  "RayMythic": [
+    "Pulls",
+    900,
+    696,
+    106,
+    300
+  ],
+  "Heading": [
+    "Pulls",
+    445,
+    506,
+    570,
+    160
+  ]
+}

@@ -1,0 +1,304 @@
+--!strict
+-- The heroes built so far (working labels, placeholder stats). Full list: Roster Plan in the vault.
+-- Each hero: stats, one passive, 0-3 abilities, a suggested row with a personal row buff (D-027, D-061).
+
+export type Ability = {
+	id: string,
+	name: string,
+	cooldown: number, -- counted in the hero's own turns
+	text: string,
+	value: number?, -- the ability's main number; {v} in the text shows it as a percentage
+}
+
+export type UnitDef = {
+	id: string,
+	name: string,
+	rarity: string,
+	hp: number,
+	atk: number,
+	spd: number,
+	row: string, -- suggested row: "Front" or "Back"
+	rowBuff: { [string]: { hp: number?, atk: number? } },
+	rowBuffText: string,
+	passive: { id: string, text: string, value: number?, turns: number? },
+	abilities: { Ability },
+	color: Color3,
+}
+
+-- Fills {v} in from the value next to it, so the text can never disagree with the rules.
+local function fill(entry: any)
+	if entry.value then
+		entry.text = string.gsub(entry.text, "{v}", tostring(math.floor(entry.value * 100 + 0.5)))
+	end
+	return entry
+end
+
+local ROW_BUFFS: { [string]: any } = {
+	Front = { buff = { Front = { hp = 0.2 } }, text = "Front row: +20% health" },
+	Back = { buff = { Back = { atk = 0.15 } }, text = "Back row: +15% attack" },
+	Either = { -- flex heroes (D-023)
+		buff = { Front = { hp = 0.2 }, Back = { atk = 0.15 } },
+		text = "Back row: +15% attack. Front row: +20% health.",
+	},
+}
+
+-- Short form for the heroes added in D-096.
+local function hero(
+	id: string,
+	rarity: string,
+	row: string,
+	hp: number,
+	atk: number,
+	spd: number,
+	rgb: { number },
+	passive: any,
+	abilities: { any },
+	name: string?
+): UnitDef
+	for _, ability in abilities do
+		fill(ability)
+	end
+	return {
+		id = id,
+		name = name or id,
+		rarity = rarity,
+		hp = hp,
+		atk = atk,
+		spd = spd,
+		row = if row == "Either" then "Front" else row,
+		rowBuff = ROW_BUFFS[row].buff,
+		rowBuffText = ROW_BUFFS[row].text,
+		passive = fill(passive),
+		abilities = abilities,
+		color = Color3.fromRGB(rgb[1], rgb[2], rgb[3]),
+	}
+end
+
+local HeroData: { [string]: UnitDef } = {
+	Herbalist = {
+		id = "Herbalist",
+		name = "Herbalist",
+		rarity = "Common",
+		hp = 950,
+		atk = 110,
+		spd = 105,
+		row = "Back",
+		rowBuff = { Back = { atk = 0.15 } },
+		rowBuffText = "Back row: +15% attack",
+		passive = { id = "RegenOnAttack", text = "My attacks also give the weakest ally Regen." },
+		abilities = {},
+		color = Color3.fromRGB(110, 190, 110),
+	},
+	Guard = {
+		id = "Guard",
+		name = "Guard",
+		rarity = "Common",
+		hp = 1200,
+		atk = 70,
+		spd = 95,
+		row = "Front",
+		rowBuff = { Front = { hp = 0.2 } },
+		rowBuffText = "Front row: +20% health",
+		passive = { id = "DamageReduction", text = "Takes 10% less damage." },
+		abilities = {
+			{ id = "Protect", name = "Protect", cooldown = 2, text = "Give the weakest ally a 15% Shield." },
+		},
+		color = Color3.fromRGB(120, 150, 190),
+	},
+	Stoker = {
+		id = "Stoker",
+		name = "Stoker",
+		rarity = "Common",
+		hp = 850,
+		atk = 120,
+		spd = 100,
+		row = "Back",
+		rowBuff = { Back = { atk = 0.15 } },
+		rowBuffText = "Back row: +15% attack",
+		passive = { id = "BurnAndDouble", text = "My attacks Burn the target. I deal double damage to Burning enemies." },
+		abilities = {},
+		color = Color3.fromRGB(200, 70, 50),
+	},
+	Tracker = {
+		id = "Tracker",
+		name = "Tracker",
+		rarity = "Rare",
+		hp = 850,
+		atk = 80,
+		spd = 115,
+		row = "Back",
+		rowBuff = { Back = { atk = 0.15 } },
+		rowBuffText = "Back row: +15% attack",
+		passive = { id = "PoisonAndMark", text = "My hits Poison and Mark the target." },
+		abilities = {
+			{ id = "Volley", name = "Volley", cooldown = 2, text = "Light hit on all enemies." },
+		},
+		color = Color3.fromRGB(90, 170, 90),
+	},
+	Warden = {
+		id = "Warden",
+		name = "Warden",
+		rarity = "Epic",
+		hp = 1400,
+		atk = 75,
+		spd = 90,
+		row = "Front",
+		rowBuff = { Front = { hp = 0.2 } },
+		rowBuffText = "Front row: +20% health",
+		passive = { id = "FrontShieldAtStart", text = "At the start of the battle, give the front row a 20% Shield." },
+		abilities = {
+			{ id = "Taunt", name = "Taunt", cooldown = 3, text = "Draw enemy attacks for 2 turns." },
+			{
+				id = "Bulwark",
+				name = "Bulwark",
+				cooldown = 2,
+				text = "Apply a 35% Shield to himself until it breaks. Cannot be used while he already has a Shield.",
+			},
+		},
+		color = Color3.fromRGB(80, 120, 220),
+	},
+	Pyre = {
+		id = "Pyre",
+		name = "Pyre",
+		rarity = "Legendary",
+		hp = 1000,
+		atk = 135,
+		spd = 108,
+		row = "Back",
+		rowBuff = { Back = { atk = 0.15 }, Front = { hp = 0.2 } },
+		rowBuffText = "Back row: +15% attack. Front row: +20% health.",
+		passive = { id = "LongBurnOnAttack", text = "Attacks apply a Burn over 3 turns." },
+		abilities = {
+			{ id = "Flare", name = "Flare", cooldown = 3, text = "Apply a Burn to all enemies on the map for 2 turns." },
+			{
+				id = "Detonate",
+				name = "Detonate",
+				cooldown = 4,
+				text = "Ends all Burn stacks on an enemy and deals the remaining damage.",
+			},
+		},
+		color = Color3.fromRGB(255, 170, 40),
+	},
+
+	-- Common ------------------------------------------------------------------
+	Brewer = hero("Brewer", "Common", "Back", 1000, 115, 112, { 200, 150, 220 }, {
+		id = "RallyOnAttack", text = "My attacks also give the ally with the highest attack Rally.",
+	}, {}),
+	Skater = hero("Skater", "Common", "Back", 950, 145, 118, { 150, 215, 245 }, {
+		id = "ChillOnAttack", text = "My attacks Chill the target.",
+	}, {}),
+	Drummer = hero("Drummer", "Common", "Back", 1000, 135, 110, { 225, 120, 90 }, {
+		id = "RallyFrontAtStart", turns = 3, text = "At the start of the battle, give the front row Rally for 3 turns.",
+	}, {}),
+	Falconer = hero("Falconer", "Common", "Back", 900, 110, 107, { 160, 125, 85 }, {
+		id = "MarkAndHunt", value = 0.4, text = "My attacks Mark the target. I deal {v}% more damage to Marked enemies.",
+	}, {}),
+	Mason = hero("Mason", "Common", "Front", 1300, 110, 88, { 175, 165, 150 }, {
+		id = "StrongWhileShielded", value = 0.75, text = "I deal {v}% more damage while I have a Shield.",
+	}, {}),
+	Brawler = hero("Brawler", "Common", "Front", 1250, 105, 98, { 205, 95, 75 }, {
+		id = "StrongWhileHurt", value = 1, text = "The more health I have lost, the more damage I deal, up to {v}% more.",
+	}, {}),
+
+	-- Rare --------------------------------------------------------------------
+	Acrobat = hero("Acrobat", "Rare", "Front", 1100, 120, 120, { 235, 110, 170 }, {
+		id = "JumpToBack", text = "My attacks skip the front row and hit the back row.",
+	}, {
+		{ id = "RibbonDance", name = "Ribbon Dance", cooldown = 3, value = 1.6, text = "Hit the enemy with the least health for {v}% of my attack." },
+	}),
+	Beekeeper = hero("Beekeeper", "Rare", "Back", 900, 95, 102, { 235, 195, 70 }, {
+		id = "SpreadPoison", text = "When a Poisoned enemy falls, its Poison spreads to every other enemy.",
+	}, {
+		{ id = "Swarm", name = "Swarm", cooldown = 2, value = 0.35, text = "Hit every enemy for {v}% of my attack and Poison them." },
+	}),
+	IceFisher = hero("IceFisher", "Rare", "Back", 950, 110, 94, { 110, 160, 200 }, {
+		id = "FreezeChilled", text = "When I attack a Chilled enemy, it skips its next turn. An enemy never skips two turns in a row.",
+	}, {
+		{ id = "IceHook", name = "Ice Hook", cooldown = 2, value = 1.1, text = "Hit an enemy for {v}% of my attack and Chill it." },
+	}, "Ice Fisher"),
+	Baker = hero("Baker", "Rare", "Back", 1050, 120, 104, { 240, 205, 150 }, {
+		id = "RegenTeamAtStart", turns = 3, text = "At the start of the battle, give the whole team Regen for 3 turns.",
+	}, {
+		{ id = "FreshBread", name = "Fresh Bread", cooldown = 3, value = 0.12, text = "Heal the whole team for {v}% of their max health and give them Regen." },
+	}),
+	Bellringer = hero("Bellringer", "Rare", "Back", 1050, 125, 101, { 215, 175, 95 }, {
+		id = "CleanseOnTurn", text = "At the start of my turn, clear every bad effect from one ally.",
+	}, {
+		{ id = "GreatBell", name = "Great Bell", cooldown = 3, value = 0.8, text = "Clear every bad effect from the team and hit every enemy for {v}% of my attack." },
+	}),
+	Lancer = hero("Lancer", "Rare", "Front", 1250, 110, 96, { 140, 150, 215 }, {
+		id = "Pierce", value = 0.5, text = "My attacks also hit an enemy in the back row for {v}% of my attack.",
+	}, {
+		{ id = "Charge", name = "Charge", cooldown = 3, value = 1, text = "Hit every front-row enemy for {v}% of my attack." },
+	}),
+
+	-- Epic --------------------------------------------------------------------
+	StormCaller = hero("StormCaller", "Epic", "Back", 900, 110, 106, { 130, 120, 245 }, {
+		id = "ChainLightning", value = 0.35, text = "After I attack, lightning hits every other enemy that has a bad effect for {v}% of my attack.",
+	}, {
+		{ id = "StaticField", name = "Static Field", cooldown = 4, value = 0.3, text = "Hit every enemy for {v}% of my attack and Mark them." },
+		{ id = "Thunderclap", name = "Thunderclap", cooldown = 3, value = 0.4, text = "Hit every enemy for {v}% of my attack. Enemies with a bad effect take double." },
+	}, "Storm Caller"),
+	Duelist = hero("Duelist", "Epic", "Front", 1250, 105, 109, { 190, 60, 90 }, {
+		id = "StrikeBack", value = 0.5, text = "When an enemy hits me, I strike back for {v}% of my attack.",
+	}, {
+		{ id = "EnGarde", name = "En Garde", cooldown = 4, text = "Taunt for 2 turns." },
+		{ id = "Flurry", name = "Flurry", cooldown = 3, value = 0.55, text = "Hit an enemy 3 times for {v}% of my attack each." },
+	}),
+	Puppeteer = hero("Puppeteer", "Epic", "Back", 950, 125, 99, { 170, 110, 130 }, {
+		id = "CopyEffects", text = "My attacks copy the target's bad effects to another enemy.",
+	}, {
+		{ id = "PullStrings", name = "Pull Strings", cooldown = 3, value = 1.3, text = "Make the enemy with the highest attack hit one of its own allies for {v}% of its attack." },
+		{ id = "Tangle", name = "Tangle", cooldown = 4, text = "Copy the bad effects of the enemy with the most onto every other enemy." },
+	}),
+	Sniper = hero("Sniper", "Epic", "Back", 850, 115, 103, { 120, 140, 110 }, {
+		id = "HuntWeakest", text = "I always target the enemy with the least health. Once per round, I act again after defeating a Marked enemy.",
+	}, {
+		{ id = "LineUp", name = "Line Up", cooldown = 3, value = 0.9, text = "Hit my target for {v}% of my attack and Mark it." },
+		{ id = "LongShot", name = "Long Shot", cooldown = 4, value = 1.7, text = "Hit my target for {v}% of my attack." },
+	}),
+	Lamplighter = hero("Lamplighter", "Epic", "Back", 1150, 110, 97, { 250, 225, 130 }, {
+		id = "OverhealToShield", value = 0.15, text = "Healing past an ally's full health becomes a Shield, up to {v}% of their health.",
+	}, {
+		{ id = "WarmLight", name = "Warm Light", cooldown = 2, value = 0.2, text = "Heal the weakest ally for {v}% of their max health." },
+		{ id = "Fireflies", name = "Fireflies", cooldown = 4, value = 0.12, text = "Heal the whole team for {v}% of their max health." },
+	}),
+
+	-- Legendary ---------------------------------------------------------------
+	Alchemist = hero("Alchemist", "Legendary", "Back", 950, 125, 107, { 120, 200, 60 }, {
+		id = "PoisonOnAttack", text = "My attacks Poison the target.",
+	}, {
+		{ id = "Catalyst", name = "Catalyst", cooldown = 4, value = 0.5, text = "Set off all Poison on every enemy at once. The team shares healing equal to {v}% of the damage dealt." },
+		{ id = "ToxicCloud", name = "Toxic Cloud", cooldown = 3, value = 0.4, text = "Hit every enemy for {v}% of my attack and Poison them." },
+	}),
+	FrostKnight = hero("FrostKnight", "Legendary", "Either", 1150, 120, 100, { 90, 190, 225 }, {
+		id = "FrostStance", value = 1, text = "Front row: I deal {v}% more damage to Chilled enemies. Back row: my attacks Chill every enemy.",
+	}, {
+		{ id = "GlacierCut", name = "Glacier Cut", cooldown = 3, value = 1.2, text = "Hit an enemy for {v}% of my attack and Chill it." },
+		{ id = "IceArmor", name = "Ice Armor", cooldown = 4, value = 0.25, text = "Give myself a {v}% Shield. Cannot be used while I already have a Shield." },
+	}, "Frost Knight"),
+	Conductor = hero("Conductor", "Legendary", "Back", 1000, 130, 111, { 245, 205, 235 }, {
+		id = "RallyTeamAtStart", turns = 2, text = "At the start of the battle, give the whole team Rally for 2 turns.",
+	}, {
+		{ id = "Encore", name = "Encore", cooldown = 3, text = "Repeat the last ability another ally used, with my own stats." },
+		{ id = "Crescendo", name = "Crescendo", cooldown = 4, text = "Give the whole team Rally." },
+	}),
+
+	-- Mythic ------------------------------------------------------------------
+	Riftwalker = hero("Riftwalker", "Mythic", "Either", 1050, 110, 105, { 180, 70, 235 }, {
+		id = "RiftPower", value = 0.08, text = "I deal {v}% more damage for every bad effect across the whole enemy team.",
+	}, {
+		{ id = "Unravel", name = "Unravel", cooldown = 4, value = 0.8, text = "Hit an enemy for {v}% of my attack, then Burn, Poison and Chill it." },
+		{ id = "RiftTear", name = "Rift Tear", cooldown = 3, value = 0.45, text = "Hit every enemy for {v}% of my attack." },
+		{ id = "VoidStep", name = "Void Step", cooldown = 3, value = 1.3, text = "Hit the enemy with the least health for {v}% of my attack." },
+	}),
+	Timekeeper = hero("Timekeeper", "Mythic", "Back", 950, 100, 114, { 225, 215, 185 }, {
+		id = "UndoDefeat", value = 0.4, text = "Once per battle, when another ally would fall, they stay in the fight with {v}% of their health.",
+	}, {
+		{ id = "FastForward", name = "Fast Forward", cooldown = 3, text = "The other ally with the highest attack takes a turn right after mine." },
+		{ id = "Rewind", name = "Rewind", cooldown = 4, text = "Reset the cooldowns of every other ally." },
+		{ id = "SlowTime", name = "Slow Time", cooldown = 4, value = 0.5, text = "Hit every enemy for {v}% of my attack and Chill them." },
+	}),
+}
+
+return HeroData

@@ -1,0 +1,57 @@
+--!strict
+-- Roblox disconnects a player after 20 minutes without input. While auto replay is farming, the
+-- player is sent to a fresh server of the same place first, and the farming carries on there.
+
+local Players = game:GetService("Players")
+local TeleportService = game:GetService("TeleportService")
+
+local Rejoin = {}
+
+export type Farm = { speed: number, wins: number }
+
+local LEAVE_WAIT = 25 -- seconds to wait for the teleport before giving up
+
+-- Returns false if the player is still here, so the farming can go on in this server.
+function Rejoin.send(player: Player, farm: Farm): boolean
+	if game.PlaceId == 0 then
+		return false -- an unpublished place has nowhere to go
+	end
+	local options = Instance.new("TeleportOptions")
+	options:SetTeleportData({ farm = farm })
+	if game.PrivateServerOwnerId ~= 0 then
+		options.VipServerId = game.PrivateServerId -- stay in the same private server
+	end
+	local failed = false
+	local connection = TeleportService.TeleportInitFailed:Connect(function(who, result, message)
+		if who == player then
+			failed = true
+			warn("Rejoin failed:", result.Name, message)
+		end
+	end)
+	local ok, err = pcall(function()
+		TeleportService:TeleportAsync(game.PlaceId, { player }, options)
+	end)
+	if not ok then
+		warn("Rejoin failed:", err)
+	end
+	local started = os.clock()
+	while ok and not failed and player.Parent == Players and os.clock() - started < LEAVE_WAIT do
+		task.wait(0.25)
+	end
+	connection:Disconnect()
+	return player.Parent ~= Players
+end
+
+-- What the player was farming when they were sent here. The client can fake this, so it only
+-- holds settings the player can change anyway.
+function Rejoin.arrived(player: Player): Farm?
+	local data: any = player:GetJoinData().TeleportData
+	local farm = typeof(data) == "table" and data.farm
+	if typeof(farm) ~= "table" then
+		return nil
+	end
+	local wins = if typeof(farm.wins) == "number" and farm.wins == farm.wins then math.clamp(math.floor(farm.wins), 0, 1e6) else 0
+	return { speed = if farm.speed == 2 then 2 else 1, wins = wins }
+end
+
+return Rejoin
