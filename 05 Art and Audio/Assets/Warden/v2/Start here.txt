@@ -1,0 +1,24 @@
+Warden v2 • Epic Guardian • 2026-12-15
+
+Earl approved the redesign under the Guard art standard. Concepts contains the approved illustration and comparison. Warden-v2-Sheet.png shows the expressions and painted battle poses. Warden-v2-Motion.webp previews the playable rig with sample effects. Studio.jpg and Battle.jpg were captured in a local Studio client. Warden v1 remains in the Riftfall vault under Assets/Warden. The previous game scripts are archived under Assets/Warden/Archive/v1-live-2026-12-15.
+
+Rig
+Rig/Warden-v2.psd contains ten editable layers at 1440 × 1440. Rig/Assembled.png shows the neutral rig. Rig/layout.json records draw order, pivots, parent links, ground anchor and face changes. Rig/Parts includes both arms and legs, costume, cape, hair, head, helmet and round shield. Raised.png replaces the fist arm during Taunt and pivots at the shoulder. The shield follows the grip on the other arm. Rig/Faces holds Smile, Blink, Cast and Hit swaps. Portraits shows each expression with helmet and hair. Poses contains separate illustrations for visual reference.
+
+Motion
+Each PNG in Animation has 16 frames in a 4 × 4 grid with 256 px square cells, in reading order. Foot anchor (128,232). The transparent WebPs loop for review. Animation/clips.json uses one-based cue numbers. The game interpolates 48 poses per motion. Battle speed scales all release and recovery times.
+
+Idle • 2.4 s with a blink, a steady torso and planted boots
+Attack • 720 ms shield bash with contact at 315 ms
+Taunt • 960 ms with the raised fist and horned emblem at 480 ms
+Bulwark • 880 ms with a cyan ring over the shield at 440 ms
+Hit • 480 ms recoil and recovery
+
+Integration
+Riftfall Game/src/client/WardenArt supplies the actor, portraits, motion data and textures. PyreShowcase.luau previews Warden and both abilities. BattleUI.client.luau times the recoil to shield contact. HubUI uses the same artwork. Source 2026-12-15 includes the client files and combat definitions. No changes to combat rules. Keep the renderer, index, motion and all texture chunks together. Sync the current project with Rojo in Studio edit mode before starting a fresh Play session, or open the standalone place.
+
+Checks
+Reviewed all 80 animation frames. Verified collar, helmet, hair and grip overlap at 1,920 samples with maximum shield pivot error below 0.26 px. Both legs remained fixed. Verified both packed textures against the exported PNGs. In a local Studio client, the torso held its position for a complete idle loop and returned to rest after Hit interrupted Taunt at 1× and 2×. Two isolated 25-turn battles used the combat engine with server requests disabled. At each speed Warden received eight hits, performed two Taunts, two shield bashes and one Bulwark. All five effect targets matched, cooldowns progressed and temporary effects cleared. The running Play session retained the old modules. No publishing or physical phone test.
+
+Rebuild
+Copy the handoff folder to a scratch directory as pack. Copy the contents of Build beside pack, including src. Copy Source 2026-12-15/WardenArt beside pack. Use Node 24 with sharp, pngjs and @napi-rs/canvas, plus Windows Georgia and Segoe UI fonts. Run node build.js, node bakeRig.js, node icons.js, node animate.js, node board.js and node verify.js in order.

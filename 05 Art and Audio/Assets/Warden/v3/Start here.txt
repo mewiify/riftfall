@@ -1,0 +1,23 @@
+Riftfall • Warden v3 • Epic guardian • Front row • 2026-12-15
+
+Earl approved Concepts/Warden-v3.png. The left figure on Reference-v3.png guides the design. Warden-v3-Sheet.png shows the master, expressions and action drawings. Warden-v3-Motion.webp shows the animated cutout. Rig-Comparison.png puts the assembly alongside the approved master, Guard and Stoker. The rig and approved drawing have the same widths at 56, 80 and 110 px tall.
+
+Rig
+The 1440 × 1440 PSD contains ten base layers. The cape follows the torso. Both legs remain planted. The face controls the hair and helmet. Four face changes and an open hand for Taunt are separate PNGs. Rig/layout.json gives the pivots, layer order and parent links. The shield pivots at (309,402) and follows (247,400) on Arm-shield after interpolation. The attack illustrations exaggerate the stride and recoil. The playable actor holds its footing in the lane.
+
+Clips
+Each sheet is a 4 × 4 grid read across. The ground anchor is (128,232) in each 256 px cell. Animation/clips.json uses one-based release frames. The game interpolates 48 poses per motion.
+• Idle lasts 2.4 s with a blink, cape sway and stationary torso.
+• Shield bash (Attack) lasts 720 ms with contact at 315 ms.
+• Taunt lasts 960 ms. The open hand and bull emblem peak at 480 ms.
+• Bulwark lasts 880 ms. The barrier appears at 440 ms.
+• Hit lasts 480 ms including recovery.
+
+Integration
+Riftfall Game/src/client/WardenArt contains the actor and textures used by BattleUI, HubUI and PyreShowcase. The full module must stay together. The previous client is archived in Assets/Warden/Archive/v2-live-2026-12-15. No combat or balance changes. The source snapshot includes the renderer, UI, battle engine, service and definitions. Sync Rojo in Edit and start a fresh Play session to load v3 in the main client. A standalone Rojo build is also available.
+
+Tests
+All 80 frames reviewed. Checked 1,920 interpolated samples for overlap at the collar, hair, helmet and grip, the stationary idle torso and planted feet. The packed textures matched the exported PNGs. During a local Studio test a redundant copy reached the image memory limit. The extra copy was released and load-failure cleanup added. All eight heroes loaded together. Over 131 Studio frame samples, grip drift stayed below 0.001 artboard pixel. Hit interrupted Taunt and returned to a stable idle at both speeds. Studio.jpg shows the showcase. Battle.jpg shows the isolated battle screen. Two client battles with server requests disabled ran 25 turns each. At 1× and 2× Warden took nine hits and performed two bashes, two Taunts and one Bulwark. All targets and cues matched, cooldowns advanced and effects cleared. The temporary test UI and modules were removed. No publishing or physical phone test.
+
+Rebuild
+Copy this folder to a scratch directory as pack. Copy the contents of Build beside pack, including src. Copy the WardenArt folder from Source 2026-12-15 beside pack. Use Node 24 with sharp, pngjs, @napi-rs/canvas and Windows Georgia and Segoe UI fonts. Run node build.js, node bakeRig.js, node icons.js, node animate.js, node board.js and node verify.js in that order. The approved idle and source drawings are included.

@@ -1,0 +1,142 @@
+---
+type: decision-log
+updated: 2026-12-15
+---
+# Riftfall: Decision Log
+
+Every decision has its own record in this folder. Approved decisions are canon.
+
+## ✅ Approved
+| ID | Date | Decision | Record |
+|---|---|---|---|
+| D-001 | 2026-12-13 | Core fun is mostly collecting, with some team-building strategy | [[D-001 Core Fun]] |
+| D-002 | 2026-12-13 | Audience: easy to start, deep to master; mainly PC, many phone players | [[D-002 Target Audience]] |
+| D-003 | 2026-12-13 | Sessions: quick check-ins plus optional deep sessions | [[D-003 Session Length]] |
+| D-004 | 2026-12-13 | Paid heroes: separate premium collection, early access, paid variants; never stronger than earnable heroes | [[D-004 Paid Heroes]] |
+| D-005 | 2026-12-13 | Five design pillars | [[D-005 Design Pillars]] |
+| D-006 | 2026-12-14 | Launch roster of about 24 to 30 heroes | [[D-006 Launch Roster Size]] |
+| D-007 | 2026-12-14 | Keystone heroes: late heroes are strongest inside synergies built from earlier heroes | [[D-007 Keystone Heroes]] |
+| D-008 | 2026-12-14 | Phone-first layouts; PC gets extra detail on top | [[D-008 Phone-First Layouts]] |
+| D-009 | 2026-12-14 | Vision and 10-stage roadmap signed off; Stage 1 closed | [[D-009 Vision and Roadmap Sign-off]] |
+| D-010 | 2026-12-14 | Combat control: auto with timed ultimates; timing matters only in close fights | [[D-010 Player Control in Combat]] |
+| D-011 | 2026-12-14 | Teams of 5 (2 front, 3 back), starting at 3 slots and unlocking to 5 | [[D-011 Team Size and Formation]] |
+| D-012 | 2026-12-14 | Targeting: front row first, with rule-breaking heroes and protectors | [[D-012 Formation and Targeting]] |
+| D-013 | 2026-12-14 | Fight timing: visible speed-based turn order | [[D-013 Fight Timing]] |
+| D-014 | 2026-12-14 | Ultimates are used on the hero's own turn | [[D-014 Ultimates in Turn Order]] |
+| D-015 | 2026-12-14 | Hidden safety turn limit (around 60) to stop never-ending fights | [[D-015 Fight Safety Limit]] |
+| D-016 | 2026-12-14 | Core loop: campaign pushing, light offline rewards, optional daily tasks, no energy | [[D-016 Core Loop and Check-ins]] |
+| D-017 | 2026-12-14 | Hitting the safety limit is a loss for the attacker | [[D-017 Safety Limit Outcome]] |
+| D-018 | 2026-12-14 | Stage 2 signed off; Stage 3 begins | [[D-018 Stage 2 Sign-off]] |
+| D-019 | 2026-12-14 | Synergies come from effect combos (apply and exploit effects) | [[D-019 Synergy Mechanism]] |
+| D-020 | 2026-12-14 | Synergy guardrails: 6 to 8 effects, effects on hero cards, combo codex, tutorial teaches combos | [[D-020 Synergy Guardrails]] |
+| D-021 | 2026-12-14 | Soft roles: no fixed roles, slight buffs based on position | [[D-021 Soft Roles]] |
+| D-022 | 2026-12-14 | Personal row buffs: each hero has a suggested row and its own buff there | [[D-022 Personal Row Buffs]] |
+| D-023 | 2026-12-14 | Some flex heroes with a buff in each row; no row buff grants speed | [[D-023 Flex Heroes and No Speed Buffs]] |
+| D-024 | 2026-12-14 | Rarity means complexity, not power | [[D-024 Rarity Means Complexity]] |
+| D-026 | 2026-12-14 | Heroes are defined by their passives; no keystone categories (supersedes D-025) | [[D-026 Heroes Are Defined by Their Passives]] |
+| D-027 | 2026-12-14 | Hero model: stats, one passive, ultimate for some heroes, suggested row buff | [[D-027 Hero Model]] |
+| D-028 | 2026-12-14 | Five rarities: Common, Rare, Epic, Legendary, Mythic | [[D-028 Rarity Tiers]] |
+| D-029 | 2026-12-14 | Launch split: 9 Common, 7 Rare, 6 Epic, 4 Legendary, 2 Mythic (for now) | [[D-029 Launch Rarity Split]] |
+| D-030 | 2026-12-14 | Stage 3 signed off; Stage 4 begins | [[D-030 Stage 3 Sign-off]] |
+| D-031 | 2026-12-14 | Heroes come from summoning; some special heroes from shards | [[D-031 Getting New Heroes]] |
+| D-032 | 2026-12-14 | Pity per rarity (numbers are placeholders) | [[D-032 Rarity Pity]] |
+| D-033 | 2026-12-14 | Pity can give owned heroes; one Mythic from shards, one from summoning | [[D-033 Mythic Sources and Pity Scope]] |
+| D-034 | 2026-12-14 | Heroes level separately; duplicates make heroes stronger | [[D-034 How Heroes Get Stronger]] |
+| D-035 | 2026-12-14 | Partial level refund (percentage is a placeholder) | [[D-035 Partial Level Refund]] |
+| D-036 | 2026-12-14 | Core currencies: gold, gems, one hard-content material, hero shards | [[D-036 Currencies]] |
+| D-037 | 2026-12-14 | Star-up duplicates are never refunded | [[D-037 Duplicates Not Refunded]] |
+| D-038 | 2026-12-14 | Team slots 4 and 5 unlock at set player levels | [[D-038 Team Slot Unlocks]] |
+| D-039 | 2026-12-14 | Slots unlock within the first few days; Stage 4 signed off | [[D-039 Stage 4 Sign-off]] |
+| D-040 | 2026-12-14 | World tone: anime-style fantasy, fully original | [[D-040 World Tone]] |
+| D-041 | 2026-12-14 | Chibi anime art style | [[D-041 Chibi Anime Style]] |
+| D-042 | 2026-12-14 | Heroes made with 2D cut-out animation on a shared chibi template | [[D-042 2D Cut-out Animation]] |
+| D-043 | 2026-12-14 | No factions; rich, optional, skippable lore in several layers | [[D-043 Factions and Lore]] |
+| D-044 | 2026-12-14 | Premise: the villain's rift summons heroes to clean up his mess (with a twist) | [[D-044 World Premise]] |
+| D-045 | 2026-12-14 | Working title: Riftfall | [[D-045 Working Title Riftfall]] |
+| D-046 | 2026-12-14 | Stage 5 signed off; Stage 6 begins | [[D-046 Stage 5 Sign-off]] |
+| D-047 | 2026-12-14 | Launch: campaign, tower, bosses; PvP in first update; gauntlet later | [[D-047 Launch Modes]] |
+| D-048 | 2026-12-14 | PvP is live, both players online | [[D-048 Live PvP]] |
+| D-049 | 2026-12-14 | PvP: 10-second turn timer; equalized stats in all PvP | [[D-049 PvP Timer and Equalized Stats]] |
+| D-050 | 2026-12-14 | Friends features, guilds, and a competitive duo tower mode | [[D-050 Social Features and Duo Tower]] |
+| D-051 | 2026-12-14 | Guilds and duo tower at launch; 5 heroes per player; equalized leaderboard | [[D-051 Guilds and Duo Tower Details]] |
+| D-052 | 2026-12-14 | PvP stays in the first update, to build hype | [[D-052 PvP in First Update]] |
+| D-053 | 2026-12-14 | Seasonal and pop-up events; event-exclusive heroes earned by playing | [[D-053 Event Types]] |
+| D-054 | 2026-12-14 | Event heroes in a separate event collection; pillar 2 unchanged | [[D-054 Event Collection]] |
+| D-055 | 2026-12-14 | Trading planned for a later update | [[D-055 Trading Later]] |
+| D-056 | 2026-12-14 | Monetization: gems, cosmetics, convenience passes, season pass, cosmetic bundles | [[D-056 Monetization]] |
+| D-057 | 2026-12-14 | Monetization guardrails | [[D-057 Monetization Guardrails]] |
+| D-058 | 2026-12-14 | Stage 6 signed off; Stage 7 begins | [[D-058 Stage 6 Sign-off]] |
+| D-059 | 2026-12-14 | Hybrid hub; Earl's sketch is the battle screen reference | [[D-059 Hub and Battle Screen Basics]] |
+| D-060 | 2026-12-14 | Campaign battle screen is the hub; dots show abilities; phone menu collapses | [[D-060 Battle Screen Is the Hub]] |
+| D-061 | 2026-12-14 | Heroes have up to 3 tappable abilities (changes D-027) | [[D-061 Heroes Have Up to 3 Abilities]] |
+| D-062 | 2026-12-14 | Ability rules: one per turn, each has its own cooldown, auto uses first available | [[D-062 Ability Rules]] |
+| D-063 | 2026-12-14 | Duo: each player sees and controls only their own 5 | [[D-063 Duo Battle Screen]] |
+| D-064 | 2026-12-14 | Team builder: saved teams, enemy preview, auto-fill | [[D-064 Team Builder]] |
+| D-065 | 2026-12-14 | Hero card contents; auto-fill campaign only; 3 kept Common starter heroes | [[D-065 Hero Card, Auto-fill, Starter Heroes]] |
+| D-066 | 2026-12-14 | Onboarding: guided battles, early summon, 7-day rewards, gradual unlocks | [[D-066 Onboarding]] |
+| D-067 | 2026-12-14 | Stage 7 signed off; Stage 8 begins | [[D-067 Stage 7 Sign-off]] |
+| D-068 | 2026-12-14 | Game is drawn entirely as GUI | [[D-068 2D Drawn as GUI]] |
+| D-069 | 2026-12-14 | Server runs every battle | [[D-069 Server Runs Battles]] |
+| D-070 | 2026-12-14 | Duo with anyone in server; ranked PvP matchmaking across servers | [[D-070 Matchmaking]] |
+| D-071 | 2026-12-14 | Player data saved with ProfileStore | [[D-071 Data Saving with ProfileStore]] |
+| D-072 | 2026-12-14 | Rojo + GitHub; Claude in Studio case by case | [[D-072 Tools and Workflow]] |
+| D-073 | 2026-12-14 | Stage 8 signed off; Stage 9 begins | [[D-073 Stage 8 Sign-off]] |
+| D-074 | 2026-12-14 | Combat test first, then core loop slice; one real chibi hero | [[D-074 Prototype Size]] |
+| D-075 | 2026-12-14 | Combat test contents | [[D-075 Combat Test Contents]] |
+| D-076 | 2026-12-14 | Six prototype heroes and 3 effects approved for the combat test | [[D-076 Prototype Heroes]] |
+| D-077 | 2026-12-14 | Combat test "done" criteria | [[D-077 Combat Test Done Criteria]] |
+| D-078 | 2026-12-14 | Planning complete; go-ahead to build the combat test | [[D-078 Planning Complete, Build Go-ahead]] |
+| D-079 | 2026-12-14 | Earl judged the combat test good | [[D-079 Combat Test Feels Good]] |
+| D-080 | 2026-12-15 | Pyre kit reworded and changed by Earl: passive "Attacks apply a Burn over 3 turns"; Flare Burns all enemies for 2 turns; Detonate ends all Burn stacks on an enemy and deals the remaining damage; Strike removed; fireball plays on normal attacks. Burn deals 30% of the applying unit's attack each turn (raised to 50% in D-083). Keyword hints on hover, Burn first. | Earl, project thread 2026-12-15 |
+| D-081 | 2026-12-15 | Earl judged Pyre fully done: art, animation, icons, kit, and keyword hints | Earl, project thread 2026-12-15 |
+| D-082 | 2026-12-15 | Shield nerfed: blocks 50% of each hit until its pool runs out, instead of blocking all damage. Pyre attack raised slightly (130 to 145, placeholder). | Earl, project thread 2026-12-15 |
+| D-083 | 2026-12-15 | Burn buffed for everyone: each tick deals 50% of the applying unit's attack (was 30%). | Earl, project thread 2026-12-15 |
+| D-084 | 2026-12-15 | Warden kit overwritten by Earl. Passive: at the start of the battle, give the front row a 20% Shield. Taunt (cooldown 3): draw enemy attacks for 2 turns. Bulwark (cooldown 2): apply a 35% Shield to himself until it breaks; cannot be used while he already has a Shield. Mend and the heal-on-Shield-break passive are removed. Implementation notes (Claude): Shield percentages are of the receiver's max health; Taunt redirects single-target attacks and counts Warden's own turns. | Earl, project thread 2026-12-15 |
+| D-085 | 2026-12-15 | Guard reworked by Earl: health 1500 to 1200; passive "Takes 10% less damage"; new ability Protect (cooldown 2): give the weakest ally a 15% Shield. Old start-of-turn Shield passive removed. Also on trial: all enemy attack +30% (Grunt 198, Slinger 234, Brute 247, Boss 260) and mini-boss stage strength 1.25x to 1.45x. | Earl, project thread 2026-12-15 |
+| D-086 | 2026-12-15 | After testing, the enemy attack buff was eased from +30% to +10% (Grunt 167, Slinger 198, Brute 209, Boss 220) and the mini-boss stage set to 1.3x. Earl said to try this; numbers remain placeholders. | Earl, project thread 2026-12-15 |
+| D-087 | 2026-12-15 | First-clear reward raised to 350 gems on every campaign stage (Claude read the request as all ten stages, not only 1-1). Stages 1-1 to 1-3 retuned to be close but still winnable: enemies have more health, and 1-1 and 1-2 enemies hit harder. Numbers are placeholders. | Earl, project thread 2026-12-15 |
+| D-088 | 2026-12-15 | The first Rift Core cost moves from level 10 to level 15, so teams that cannot beat 1-8 yet can keep growing on gold. Level 20 still costs 2 Cores. | Earl, project thread 2026-12-15 |
+| D-089 | 2026-12-14 | Battles have an End Battle button. Placeholder details chosen by Claude: it needs a second tap to confirm, and leaving gives no rewards. | Earl, project thread 2026-12-14 |
+| D-090 | 2026-12-15 | Screen rules: nothing from a finished fight stays on screen, UI elements never overlap, and every tab can be opened during a battle. Details chosen by Claude: the fight keeps running behind a tab, team changes count from the next battle, and battle units are 10% smaller so three fit in a row. | Earl, project thread 2026-12-15 |
+| D-091 | 2026-12-15 | Roster ideas approved by Earl for 22 of the 23 open spots. Changes: Brewer becomes a buffer, Brawler deals more damage the more damaged he is, Duelist strikes back only when he himself is hit, Riftwalker scales with effects across the whole enemy team. Glassblower turned down, so one Epic spot is open. | [[Roster Plan]] |
+| D-092 | 2026-12-15 | Tracker Poisons on hit instead of applying Mark: 15% damage each turn, and the poisoned unit deals 10% less damage. Details chosen by Claude: 15% of Tracker's attack, 3 turns, damage stacks, weakening does not, Volley also Poisons. | Earl, project thread 2026-12-15 |
+| D-093 | 2026-12-15 | Kindler removed. Stoker applies Burn himself and keeps double damage to Burning enemies. Herbalist (Regen) is the third starter. Numbers by Claude: Regen 5% of max health for 2 turns; stage 1-1 enemies scaled to 1.35 attack and 1.9 health. | Earl, project thread 2026-12-15 |
+| D-094 | 2026-12-15 | Tracker's hits Mark as well as Poison. Storm Caller takes the open Epic spot (lightning jumps to every enemy with an effect). Brewer's attacks boost the strongest ally. Falconer applies Mark himself. All 28 launch heroes now have an approved idea. | [[Roster Plan]] |
+| D-095 | 2026-12-15 | Guard sets the minimum visual quality for every Riftfall unit and redesign across all rarities. | [[D-095 Guard Art Standard]] |
+| D-096 | 2026-12-15 | All 28 approved heroes go into the game with placeholder circles and are balance tested. Kits and numbers are Claude's first draft. | [[Roster Plan]] |
+| D-097 | 2026-12-15 | Earl approved Pyre v2 and requested remade animations. | [[D-097 Pyre v2]] |
+| D-098 | 2026-12-15 | Earl approved Warden v2 in the style of Guard and Pyre v2. | [[D-098 Warden v2]] |
+| D-099 | 2026-12-15 | Earl approved Tracker v3 in the style of Guard, Pyre v2 and Warden v2. | [[D-099 Tracker v3]] |
+| D-100 | 2026-12-15 | Earl approved Stoker v3 under the Guard quality standard. | [[D-100 Stoker v3]] |
+| D-101 | 2026-12-15 | Earl approved Herbalist v1 based on the supplied reference sheet. | [[D-101 Herbalist v1]] |
+| D-102 | 2026-12-15 | Tower rules: endless, same floors for everyone, full heal and free hero reuse, own team, rule every 5th floor, boss every 10th, no shards. | [[D-102 Tower]] |
+| D-103 | 2026-12-15 | Earl approved Brawler v1 based on the supplied reference sheet. | [[D-103 Brawler v1]] |
+| D-104 | 2026-12-15 | Earl approved Skater v1 based on the supplied reference sheet. | [[D-104 Skater v1]] |
+| D-105 | 2026-12-15 | Campaign chapter 2 with four new enemies (healer, Shield giver, Poisoner, back-row attacker), also in the Tower. Hero Index in the Units screen. | [[D-105 Chapter 2 and New Enemies]] |
+| D-106 | 2026-12-15 | Earl approved Stoker v4 with a separate furnace beside his boot. | [[D-106 Stoker v4]] |
+| D-107 | 2026-12-15 | Very hard Boss Challenge drops Timekeeper shards: 0.1% per win, 5 needed, no daily limit, auto replay that keeps idle players in. | [[D-107 Boss Challenge and Timekeeper Shards]] |
+| D-108 | 2026-12-15 | New player start: Guard pops up in the bottom right and guides one short battle, with Pyre as a guest to teach synergies, then the first 10-summon. | [[D-108 Guided First Battle]] |
+| D-109 | 2026-12-15 | Earl approved Tracker v4 with the laboratory coat, glasses and green poison. | [[D-109 Tracker v4]] |
+| D-110 | 2026-12-15 | Earl approved Warden v3 with a dark beard and cyan rune kite shield. | [[D-110 Warden v3]] |
+| D-111 | 2026-12-15 | Earl approved Sniper v1 with a snowy owl and sapphire visor. | [[D-111 Sniper v1]] |
+| D-112 | 2026-12-15 | 13 new Tower floor rules from floor 30, and two rules on boss floors from floor 60. | [[D-112 Tower Floor Rules]] |
+| D-113 | 2026-12-15 | Earl approved Alchemist v1 with silver-lavender curls, glasses and twin flasks. | [[D-113 Alchemist v1]] |
+| D-114 | 2026-12-15 | Earl approved Grunt v1 facing left from the enemy front row. | [[D-114 Grunt v1]] |
+| D-115 | 2026-12-15 | Speed only sets turn order; speed ties get a fair coin flip; a few heroes get passives that reward acting first. | [[D-115 Speed and Fair Ties]] |
+| D-116 | 2026-12-15 | Acrobat, Falconer, Skater and Lancer get first-strike lines for now; all units will be reworked eventually. | [[D-116 First-Strike Passives]] |
+| D-117 | 2026-12-15 | Turn on "Allow Mesh / Image APIs" so hero art shows in the published test. Not on yet: the game must be published first. | [[Phase 0 Audit]] |
+| D-118 | 2026-12-15 | The first Boss Challenge stays as it is, a goal for fully maxed teams. | [[D-118 Boss Challenge Stays Hard]] |
+| D-119 | 2026-12-15 | Riftfall will be published under a Roblox group from the start, with friends playtesting privately. | [[Phase 0 Audit]] |
+| D-120 | 2026-12-15 | The Desktop "Riftfall Game" folder stays the main code. The newer interface from the ChatGPT folder is merged into it. | [[Phase 0 Audit]] |
+| D-121 | 2026-12-15 | Campaign runs to stage 5-10, which is the end for the playtest version. Stage lineups and numbers are placeholders. | [[D-121 Chapters 3 to 5]] |
+
+## 🟡 Proposed (waiting for Earl)
+| ID | Date | Proposal | Where |
+|---|---|---|---|
+
+## ❌ Rejected
+| ID | Date | Idea | Why |
+|---|---|---|---|
+| P-006 | 2026-12-14 | Daily tasks bank for a few days | Earl said no (2026-12-14). Consequence: daily rewards must stay modest so skipping a day never feels like a loss. |
+| D-025 | 2026-12-14 | Keystone types (payoff, amplifier, bridge) | Superseded by D-026: Claude overcomplicated it. Archived. |
+| P-015 | 2026-12-14 | Pity only gives unowned heroes | Earl: pity can give any hero of that rarity. |
