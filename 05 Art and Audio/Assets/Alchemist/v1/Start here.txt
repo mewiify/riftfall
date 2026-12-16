@@ -1,0 +1,23 @@
+Riftfall   /   Alchemist v1   /   15 December 2026
+
+Earl approved the silver-lavender Alchemist. Concepts contains the approved master, reference and comparison. Compare the production rig to that master, Guard and Tracker in Rig-Comparison.png. The illustrations in Poses show the art direction. The motion board shows the actual animated cutout with illustrative effect placement. Studio.jpg and Battle.jpg show the isolated client review.
+
+Editable artwork
+Rig/Alchemist-v1.psd contains the 13 resting layers. The canvas is 1440 × 1440 with the ground at (720, 1337). Rig/layout.json records z order, sizes, parent links, pivots and additional drawings. Each resting arm includes its held flask. For Catalyst, CastNear and CastFar replace the arms at the shoulders while Violet and Ruby float separately over the Seal. The four face swaps include the spectacles. The two long locks and coat panels swing independently. The idle torso and boots stay fixed.
+
+Motion
+Each of the five clips has a looping transparent WebP and a four-by-four sheet. Read the 256 px cells left to right and down, anchored at (128, 232). Animation/clips.json lists one-based release frames. The game interpolates 48 poses per clip.
+• Idle lasts 2.4 seconds.
+• Attack lasts 720 ms. The violet splash travels from 315 to 475 ms.
+• Catalyst lasts 880 ms. The seal flashes at 440 ms on affected enemies. A rose star appears over each ally who regains HP.
+• Toxic Cloud lasts 1,040 ms. Scarlet clouds appear over the targets at 650 ms.
+• Hit lasts 480 ms and recovers to idle.
+
+Game
+Use the current Riftfall Game Rojo project. Sync in Edit before starting a fresh Play session. Open Campaign and select Alchemist in the Studio preview buttons. The 20 files under src/client/AlchemistArt stay together. They include the renderer, motion and packed 1024 px art and 256 px icon atlases. The other client changes are in HubUI.client.luau, PyreShowcase.luau and BattleUI.client.luau. The game retains the existing Legendary back-row stats, Poison passive, cooldowns, Catalyst healing and Toxic Cloud targeting. Source 2026-12-15 is a dated copy for review.
+
+Checks
+All 80 export frames were checked for clipping. Both atlases decoded to the exact pixels of the supplied PNGs. The overlap and stability tests passed 1,920 interpolated samples. All ten units loaded in the Studio client. Shoulder error stayed below 0.001 artboard pixel across 163 live samples. Hit interrupted Toxic Cloud at 1× and 2×. Interrupting Catalyst also cleared the loose bottles and seal. Two isolated 58-turn test battles used the existing engine with server messages disabled. Each run had six normal attacks, three Catalysts, three Toxic Clouds, 11 poison applications, 18 damage cues and two positive heals from Alchemist. All affected targets, timings and effect cleanup passed at each speed. The temporary review UI was removed. No publishing, physical phone test or live server session was performed.
+
+Rebuild
+Copy this folder as pack into a scratch directory. Place the contents of Build alongside pack, including src. Copy AlchemistArt from the dated snapshot beside pack. Use Node 24 with sharp, pngjs, @napi-rs/canvas and Windows Georgia and Segoe UI. Run node build.js, node bakeRig.js, node icons.js, node animate.js, node board.js, node rigCompare.js and node verify.js. The optional comparison reads Alchemist-v1.png beside pack and Guard-Rig.png and Tracker-v4-Rig.png from ../../outputs. Update renderer sockets and verification points together when revising the shoulders.

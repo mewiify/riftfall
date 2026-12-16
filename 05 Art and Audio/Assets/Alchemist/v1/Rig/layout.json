@@ -1,0 +1,292 @@
+{
+  "width": 1440,
+  "height": 1440,
+  "origin": [
+    720,
+    1337
+  ],
+  "layers": [
+    {
+      "name": "Locks-left",
+      "file": "Parts/Locks-left.png",
+      "z": 1,
+      "parent": "Head",
+      "left": 145,
+      "top": 249,
+      "width": 654,
+      "height": 970,
+      "pivot": [
+        525,
+        105
+      ],
+      "canvasPivot": [
+        670,
+        354
+      ]
+    },
+    {
+      "name": "Locks-right",
+      "file": "Parts/Locks-right.png",
+      "z": 2,
+      "parent": "Head",
+      "left": 799,
+      "top": 288,
+      "width": 408,
+      "height": 914,
+      "pivot": [
+        62,
+        86
+      ],
+      "canvasPivot": [
+        861,
+        374
+      ]
+    },
+    {
+      "name": "Leg-left",
+      "file": "Parts/Leg-left.png",
+      "z": 3,
+      "parent": "root",
+      "left": 484,
+      "top": 855,
+      "width": 234,
+      "height": 482,
+      "pivot": [
+        170,
+        52
+      ],
+      "canvasPivot": [
+        654,
+        907
+      ]
+    },
+    {
+      "name": "Leg-right",
+      "file": "Parts/Leg-right.png",
+      "z": 4,
+      "parent": "root",
+      "left": 721,
+      "top": 855,
+      "width": 226,
+      "height": 471,
+      "pivot": [
+        70,
+        52
+      ],
+      "canvasPivot": [
+        791,
+        907
+      ]
+    },
+    {
+      "name": "Coat-left",
+      "file": "Parts/Coat-left.png",
+      "z": 5,
+      "parent": "Costume",
+      "left": 281,
+      "top": 687,
+      "width": 417,
+      "height": 430,
+      "pivot": [
+        375,
+        27
+      ],
+      "canvasPivot": [
+        656,
+        714
+      ]
+    },
+    {
+      "name": "Coat-right",
+      "file": "Parts/Coat-right.png",
+      "z": 6,
+      "parent": "Costume",
+      "left": 811,
+      "top": 682,
+      "width": 240,
+      "height": 516,
+      "pivot": [
+        30,
+        28
+      ],
+      "canvasPivot": [
+        841,
+        710
+      ]
+    },
+    {
+      "name": "Costume",
+      "file": "Parts/Costume.png",
+      "z": 7,
+      "parent": "root",
+      "left": 526,
+      "top": 474,
+      "width": 482,
+      "height": 625,
+      "pivot": [
+        214,
+        301
+      ],
+      "canvasPivot": [
+        740,
+        775
+      ]
+    },
+    {
+      "name": "Back",
+      "file": "Parts/Back.png",
+      "z": 8,
+      "parent": "Head",
+      "left": 389,
+      "top": 125,
+      "width": 612,
+      "height": 476,
+      "pivot": [
+        332,
+        354
+      ],
+      "canvasPivot": [
+        721,
+        479
+      ]
+    },
+    {
+      "name": "Head",
+      "file": "Parts/Head.png",
+      "z": 9,
+      "parent": "Costume",
+      "left": 539,
+      "top": 204,
+      "width": 382,
+      "height": 361,
+      "pivot": [
+        175,
+        325
+      ],
+      "canvasPivot": [
+        714,
+        529
+      ],
+      "swaps": {
+        "Blink": "Faces/Blink.png",
+        "Cast": "Faces/Cast.png",
+        "Hit": "Faces/Hit.png",
+        "Smile": "Faces/Smile.png"
+      }
+    },
+    {
+      "name": "Hair",
+      "file": "Parts/Hair.png",
+      "z": 10,
+      "parent": "Head",
+      "left": 333,
+      "top": 36,
+      "width": 732,
+      "height": 563,
+      "pivot": [
+        388,
+        410
+      ],
+      "canvasPivot": [
+        721,
+        446
+      ]
+    },
+    {
+      "name": "Belt",
+      "file": "Parts/Belt.png",
+      "z": 11,
+      "parent": "Costume",
+      "left": 605,
+      "top": 737,
+      "width": 367,
+      "height": 211,
+      "pivot": [
+        188,
+        17
+      ],
+      "canvasPivot": [
+        793,
+        754
+      ]
+    },
+    {
+      "name": "Far",
+      "file": "Parts/Far.png",
+      "z": 12,
+      "parent": "Costume",
+      "left": 837,
+      "top": 562,
+      "width": 292,
+      "height": 327,
+      "pivot": [
+        45,
+        49
+      ],
+      "canvasPivot": [
+        882,
+        611
+      ]
+    },
+    {
+      "name": "Near",
+      "file": "Parts/Near.png",
+      "z": 13,
+      "parent": "Costume",
+      "left": 394,
+      "top": 498,
+      "width": 312,
+      "height": 320,
+      "pivot": [
+        263,
+        81
+      ],
+      "canvasPivot": [
+        657,
+        579
+      ]
+    }
+  ],
+  "extra": {
+    "CastNear": {
+      "name": "CastNear",
+      "file": "Parts/CastNear.png",
+      "width": 319,
+      "height": 269,
+      "left": 595,
+      "top": 524
+    },
+    "CastFar": {
+      "name": "CastFar",
+      "file": "Parts/CastFar.png",
+      "width": 310,
+      "height": 266,
+      "left": 630,
+      "top": 559
+    },
+    "Violet": {
+      "name": "Violet",
+      "file": "Parts/Violet.png",
+      "width": 145,
+      "height": 218,
+      "left": -74,
+      "top": 0
+    },
+    "Ruby": {
+      "name": "Ruby",
+      "file": "Parts/Ruby.png",
+      "width": 136,
+      "height": 206,
+      "left": -74,
+      "top": 0
+    },
+    "Seal": {
+      "name": "Seal",
+      "file": "Parts/Seal.png",
+      "width": 560,
+      "height": 560,
+      "left": -74,
+      "top": 0
+    }
+  }
+}

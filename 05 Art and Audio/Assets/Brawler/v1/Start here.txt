@@ -1,0 +1,23 @@
+Riftfall • Brawler v1 • Common frontline • 2026-12-15
+
+Earl approved the bronze armor and red plume design from the upper-left pose of the original sheet. See Concepts for both sources. Brawler-v1-Sheet.png pairs the approved master with portraits and action illustrations. Brawler-v1-Motion.webp shows the playable rig. Rig-Comparison.png compares it to the master and Guard at 56, 80 and 110 px. Studio.jpg and Battle.jpg show isolated screens during local Studio play.
+
+Art and rig
+Rig/Brawler-v1.psd has eleven editable base layers on a 1440 px square canvas. Rig/Assembled.png shows the neutral rig. Three additional arm drawings and four alternate expressions are transparent files in Rig/Parts and Rig/Faces. Rig/layout.json contains origins, parents, pivots, order and swaps. The plume follows the helmet, the cape follows the body and the near forearm follows the upper arm. The renderer aligns the forearm to the elbow after interpolation, including when changing fist drawings. The effect layers are a sweep, a rotating halo and a burst of earth. The punch trail passes behind the face. The boots stay planted. The separate action illustrations show the more extreme poses from the reference.
+
+Clips
+Each sheet contains 16 frames in four rows of four. Read from left to right with the foot anchor at (128,232) in each 256 px cell. Animation/clips.json uses one-based contact frames. The game interpolates 48 poses per clip.
+• Idle lasts 2.4 seconds. Plume, cape, arms and head move while the torso stays fixed.
+• Punch (Attack) lasts 720 ms and lands at 315 ms.
+• Fury lasts 800 ms and lands at 400 ms.
+• Ground slam (Slam) lasts 880 ms and lands at 440 ms.
+• Hit lasts 480 ms with a wide-eyed flinch and return to idle.
+
+Integration
+Riftfall Game/src/client/BrawlerArt includes the renderer, motion, a 1024 px parts atlas and 256 px icon atlas. HubUI supplies portraits and Studio shortcuts. PyreShowcase lets you preview each variant. BattleUI selects Punch above 75% health, Fury above 50% through 75%, and Ground slam at 50% or less. These are presentation choices. StrongWhileHurt still increases attack damage continuously with missing health. No changes to the combat engine, stats, targeting or cooldowns. Source 2026-12-15 contains the client modules and copies of the combat definitions.
+
+Verification
+Inspected all 80 sheet frames. Checked 1,920 interpolated samples for contact at the collar, plume socket, shoulders and elbow, fixed boots and a steady idle torso. Both decoded atlases matched their PNGs. In Studio all seven character art modules loaded and all seven shortcuts fit. Two isolated client battles ran at 1× and 2× with requests to the server disabled. Each ended in a 20-turn win with seven hit reactions. Each attack sequence was Punch on E1, Fury on E2, Ground slam on E2, and Ground slam on E3. The target, impact delay and transient effect checks passed. The test session ended and temporary objects were removed. No publishing or physical phone test.
+
+Rebuild
+Copy this folder to a scratch directory named pack. Copy the contents of Build beside pack, including src. Copy Source 2026-12-15/BrawlerArt beside pack. Use Node 24 with sharp, pngjs and @napi-rs/canvas plus Windows Georgia and Segoe UI fonts. Run node build.js, node animate.js, node bakeRig.js, node icons.js, node board.js and node verify.js in order. Keep the renderer, motion, index and textures together. Update the runtime elbow offsets if changing upper arm dimensions or forearm pivots.

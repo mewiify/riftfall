@@ -1,0 +1,16 @@
+Guard • Common front-row defender
+Approved master v1 • 2026-12-15
+
+Open Guard-Motion.webp for the playable cutout at normal speed. Guard-Sheet.png contains the original approved illustration, four expressions and four separate pose studies. Brace is an extra illustration. The standing cutout is Rig/Assembled.png. The final cutout has a taller crown and a rounder face following Earl’s feedback. Its front hair is 567 × 393 and the face is 416 × 406 on a 1440 square canvas. Keep the chin pivot at (720,508) inside the collar.
+
+Rig/Guard.psd has ten editable layers. The individual textures in Rig/Parts use the pivots, parents and draw order in Rig/layout.json. The shield rotates around the hand behind the shield, the fringe follows the head and the cape pivots behind the shoulders. The chest stays still at rest and both boots keep ground contact. Rig/Faces has four interchangeable expressions. Portraits contains the corresponding head composites.
+
+Animation contains 4 × 4 sheets with 256 px cells read left to right, timing in clips.json and looping WebP previews. The resting foot anchor is (128,232). Studio interpolates 64 poses per clip for smoother movement. Idle lasts 2.4 seconds, Shield bash 0.72, Protect 0.96 and Hit 0.48. The bash connects at 315 ms and Protect appears at 480 ms at normal speed, corresponding to frames 8 and 9 of the 16-frame preview sheets. The motion board illustrates the crest on Guard. In combat it appears on the recipient of the server’s shieldGain event.
+
+Live files are in Riftfall Game/src/client. Source 2026-12-15 contains GuardArt, HubUI, BattleUI and PyreShowcase plus the unchanged HeroData and BattleEngine from src/shared/Combat. Studio.jpg and Battle.jpg show the isolated local client. Use Campaign → Guard in a fresh Studio playtest with the updated Rojo source. The art also appears in Units, summon results, battle cards and turn order. No server changes or publishing.
+
+Checks
+The effects and preview were exercised at normal speed. Two isolated 2× local combat tests used Guard, Pyre and Stoker against three Grunts with server requests disabled. Both won in 25 turns. Each run matched three Protect events, two attacks and cooldown values 2, 1, 2, 1, 2. Guard took eight hits each time. The standard run shielded Guard. An injured Pyre received the shields in the second scenario. Temporary effects cleared. Texture bytes decoded correctly. Across 2,048 interpolated samples the grip error stayed under 0.16 px on the 1440 canvas.
+
+Rebuild
+Use Node 24 with sharp, pngjs and @napi-rs/canvas plus Windows Georgia and Segoe UI fonts. In a scratch folder, copy the complete handoff into pack, copy the contents of Build to the scratch root including src, and copy Source 2026-12-15/GuardArt beside the scripts. Run node build.js, node animate.js, node bakeRig.js, node icons.js, node board.js and node verify.js in that order. Use the Luau player with the matching index, motion and texture modules.
