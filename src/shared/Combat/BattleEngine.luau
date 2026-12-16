@@ -1,9 +1,8 @@
 --!strict
 -- Turn-based battle rules for the combat test. Runs on the server (D-069).
--- Almost no randomness: the same choices give the same fight, except who wins speed ties in round 1.
+-- No randomness: the same choices always give the same fight.
 --
 -- Rules used (decisions in the Riftfall Vault):
---   D-115 speed ties: the side that goes first on a tie is random in round 1, then swaps each round
 --   D-011 teams of up to 5: 2 front, 3 back
 --   D-012 single-target attacks hit the front row first
 --   D-013 visible speed-based turn order (rounds, fastest first)
@@ -48,7 +47,6 @@ export type Unit = {
 	cooldowns: { number },
 	alive: boolean,
 	turnsTaken: number,
-	actedRound: number, -- last round this unit started a turn in (for "acts before my target")
 	rowBuffActive: boolean,
 }
 
@@ -141,7 +139,6 @@ local function makeUnit(def: UnitDef, side: string, row: string, slot: number, i
 		cooldowns = cooldowns,
 		alive = true,
 		turnsTaken = 0,
-		actedRound = 0,
 		rowBuffActive = buff ~= nil,
 	}
 end
@@ -150,14 +147,7 @@ end
 -- opts.enemyScale scales every enemy (campaign difficulty);
 -- opts.enemyHpScale replaces it for enemy health only;
 -- opts.rules holds the ids of the Tower floor rules (Progression/Tower).
--- opts.tieFirst sets which side wins speed ties in the first round (default: random).
-export type Options = {
-	heroMult: { [string]: number }?,
-	enemyScale: number?,
-	enemyHpScale: number?,
-	rules: { string }?,
-	tieFirst: string?,
-}
+export type Options = { heroMult: { [string]: number }?, enemyScale: number?, enemyHpScale: number?, rules: { string }? }
 
 function BattleEngine.new(
 	team: { Front: { string }, Back: { string } },
@@ -179,7 +169,6 @@ function BattleEngine.new(
 		extraTurns = 0,
 		roundLimit = Tuning.SAFETY_ROUND_LIMIT,
 		lastStandDone = false,
-		tieFirst = if opts and opts.tieFirst then opts.tieFirst elseif math.random(2) == 1 then "P" else "E",
 	}, BattleEngine)
 
 	local function add(layout, side, defs, multFor)
@@ -288,15 +277,14 @@ local function speedOf(u: Unit): number
 	return if u.chill > 0 then u.spd * (1 - Effects.CHILL_SLOW) else u.spd
 end
 
--- tieFirst: the side that goes first when a hero and an enemy have the same speed.
-local function speedOrder(a: Unit, b: Unit, tieFirst: string): boolean
+local function speedOrder(a: Unit, b: Unit): boolean
 	local speedA, speedB = speedOf(a), speedOf(b)
 	if speedA ~= speedB then
 		return speedA > speedB
 	end
 
 	if a.side ~= b.side then
-		return a.side == tieFirst
+		return a.side == "P"
 	end
 	if a.row ~= b.row then
 		return a.row == "Front"
@@ -630,7 +618,7 @@ function BattleEngine.addChill(self: Battle, target: Unit, source: Unit, events:
 		table.remove(self.queue, at)
 		local spot = #self.queue + 1
 		for i, id in self.queue do
-			if speedOrder(target, self.byId[id], self.tieFirst) then
+			if speedOrder(target, self.byId[id]) then
 				spot = i
 				break
 			end
@@ -716,18 +704,7 @@ function BattleEngine.hit(
 	end
 	local own = attacker.def.passive
 	local value = own.value or 0
-	-- Turn-order lines on some passives (D-116). "Before my target" = it has not had its turn this round.
-	local ambush = own.ambush
-	local first = target.side ~= attacker.side and target.actedRound ~= self.round
-	local countsMarked = target.marked or (ambush ~= nil and ambush.kind == "mark" and first)
-	if ambush and ambush.kind == "damage" and first then
-		dmg *= 1 + (ambush.value or 0)
-		table.insert(events, { type = "combo", source = attacker.id, target = target.id, text = "Acted first: extra damage" })
-	elseif ambush and ambush.kind == "late" and target.side ~= attacker.side and target.actedRound == self.round then
-		dmg *= 1 + (ambush.value or 0)
-		table.insert(events, { type = "combo", source = attacker.id, target = target.id, text = "Target already acted: extra damage" })
-	end
-	if own.id == "MarkAndHunt" and countsMarked then
+	if own.id == "MarkAndHunt" and target.marked then
 		dmg *= 1 + value
 	elseif own.id == "StrongWhileShielded" and attacker.shield > 0 then
 		dmg *= 1 + value
@@ -745,7 +722,7 @@ function BattleEngine.hit(
 		dmg *= 1 + value * count
 	end
 	local wasMarked = target.marked
-	if countsMarked then
+	if wasMarked then
 		dmg *= 1 + Effects.MARK_BONUS
 		table.insert(events, { type = "combo", source = attacker.id, target = target.id, text = "Marked: extra damage" })
 	end
@@ -788,9 +765,6 @@ function BattleEngine.hit(
 		self:addPoison(target, attacker, events)
 	elseif passive == "ChillOnAttack" then
 		self:addChill(target, attacker, events)
-		if ambush and ambush.kind == "chill" and first and target.chill > 0 then
-			target.chill += 1
-		end
 	elseif passive == "LongBurnOnAttack" and not isAbility then
 		-- Pyre: normal attacks Burn. Abilities do not, so Detonate does not re-Burn its target.
 		self:addBurn(target, attacker, events, Effects.PYRE_ATTACK_BURN_TICKS)
@@ -1094,18 +1068,12 @@ function BattleEngine.buildRound(self: Battle)
 	for _, u in self:aliveOn("E") do
 		table.insert(list, u)
 	end
-	self.round += 1
-	if self.round > 1 then
-		self.tieFirst = other(self.tieFirst)
-	end
-	local tieFirst = self.tieFirst
-	table.sort(list, function(a, b)
-		return speedOrder(a, b, tieFirst)
-	end)
+	table.sort(list, speedOrder)
 	self.queue = {}
 	for _, u in list do
 		table.insert(self.queue, u.id)
 	end
+	self.round += 1
 end
 
 -- Upcoming turn order for the UI: rest of this round, then predicted next rounds.
@@ -1120,10 +1088,7 @@ function BattleEngine.upcoming(self: Battle, count: number): { string }
 	for _, u in self:aliveOn("E") do
 		table.insert(nextRound, u)
 	end
-	local nextFirst = if self.round > 0 then other(self.tieFirst) else self.tieFirst
-	table.sort(nextRound, function(a, b)
-		return speedOrder(a, b, nextFirst)
-	end)
+	table.sort(nextRound, speedOrder)
 	while #out < count and #nextRound > 0 do
 		for _, u in nextRound do
 			table.insert(out, u.id)
@@ -1153,7 +1118,6 @@ function BattleEngine.startTurn(self: Battle): ({ Event }, boolean)
 	self.current = u
 	self.turn += 1
 	u.turnsTaken += 1
-	u.actedRound = self.round
 	local events: { Event } = { { type = "turn", unit = u.id, turn = self.turn } }
 
 	-- Start-of-battle passives, once, before anyone acts.

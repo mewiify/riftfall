@@ -10,11 +10,6 @@ export type Ability = {
 	value: number?, -- the ability's main number; {v} in the text shows it as a percentage
 }
 
--- Extra line on a passive that cares about turn order this round (D-116).
--- "damage": more damage if I act before my target. "mark": my target counts as Marked if I act first.
--- "chill": my Chill lasts 1 turn longer if I act first. "late": more damage if my target already acted.
-export type Ambush = { kind: string, value: number? }
-
 export type UnitDef = {
 	id: string,
 	name: string,
@@ -25,7 +20,7 @@ export type UnitDef = {
 	row: string, -- suggested row: "Front" or "Back"
 	rowBuff: { [string]: { hp: number?, atk: number? } },
 	rowBuffText: string,
-	passive: { id: string, text: string, value: number?, turns: number?, ambush: Ambush? },
+	passive: { id: string, text: string, value: number?, turns: number? },
 	abilities: { Ability },
 	color: Color3,
 }
@@ -34,9 +29,6 @@ export type UnitDef = {
 local function fill(entry: any)
 	if entry.value then
 		entry.text = string.gsub(entry.text, "{v}", tostring(math.floor(entry.value * 100 + 0.5)))
-	end
-	if entry.ambush and entry.ambush.value then
-		entry.text = string.gsub(entry.text, "{a}", tostring(math.floor(entry.ambush.value * 100 + 0.5)))
 	end
 	return entry
 end
@@ -193,18 +185,13 @@ local HeroData: { [string]: UnitDef } = {
 		id = "RallyOnAttack", text = "My attacks also give the ally with the highest attack Rally.",
 	}, {}),
 	Skater = hero("Skater", "Common", "Back", 950, 145, 118, { 150, 215, 245 }, {
-		id = "ChillOnAttack",
-		ambush = { kind = "chill" },
-		text = "My attacks Chill the target. If I act before my target this round, my Chill lasts 1 turn longer.",
+		id = "ChillOnAttack", text = "My attacks Chill the target.",
 	}, {}),
 	Drummer = hero("Drummer", "Common", "Back", 1000, 135, 110, { 225, 120, 90 }, {
 		id = "RallyFrontAtStart", turns = 3, text = "At the start of the battle, give the front row Rally for 3 turns.",
 	}, {}),
 	Falconer = hero("Falconer", "Common", "Back", 900, 110, 107, { 160, 125, 85 }, {
-		id = "MarkAndHunt",
-		value = 0.4,
-		ambush = { kind = "mark" },
-		text = "My attacks Mark the target. I deal {v}% more damage to Marked enemies. If I act before my target this round, it counts as Marked for my hit.",
+		id = "MarkAndHunt", value = 0.4, text = "My attacks Mark the target. I deal {v}% more damage to Marked enemies.",
 	}, {}),
 	Mason = hero("Mason", "Common", "Front", 1300, 110, 88, { 175, 165, 150 }, {
 		id = "StrongWhileShielded", value = 0.75, text = "I deal {v}% more damage while I have a Shield.",
@@ -215,9 +202,7 @@ local HeroData: { [string]: UnitDef } = {
 
 	-- Rare --------------------------------------------------------------------
 	Acrobat = hero("Acrobat", "Rare", "Front", 1100, 120, 120, { 235, 110, 170 }, {
-		id = "JumpToBack",
-		ambush = { kind = "damage", value = 0.3 },
-		text = "My attacks skip the front row and hit the back row. If I act before my target this round, I deal {a}% more damage.",
+		id = "JumpToBack", text = "My attacks skip the front row and hit the back row.",
 	}, {
 		{ id = "RibbonDance", name = "Ribbon Dance", cooldown = 3, value = 1.6, text = "Hit the enemy with the least health for {v}% of my attack." },
 	}),
@@ -242,10 +227,7 @@ local HeroData: { [string]: UnitDef } = {
 		{ id = "GreatBell", name = "Great Bell", cooldown = 3, value = 0.8, text = "Clear every bad effect from the team and hit every enemy for {v}% of my attack." },
 	}),
 	Lancer = hero("Lancer", "Rare", "Front", 1250, 110, 96, { 140, 150, 215 }, {
-		id = "Pierce",
-		value = 0.5,
-		ambush = { kind = "late", value = 0.3 },
-		text = "My attacks also hit an enemy in the back row for {v}% of my attack. If my target has already acted this round, I deal {a}% more damage.",
+		id = "Pierce", value = 0.5, text = "My attacks also hit an enemy in the back row for {v}% of my attack.",
 	}, {
 		{ id = "Charge", name = "Charge", cooldown = 3, value = 1, text = "Hit every front-row enemy for {v}% of my attack." },
 	}),

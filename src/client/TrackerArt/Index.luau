@@ -1,1 +1,1 @@
-return { Parts = 16 }
+return { Parts = 14, Icons = 1 }
