@@ -403,21 +403,26 @@ end
 -- Battlefield cards -----------------------------------------------------------------
 
 -- Player side on the left, enemies on the right, front rows facing each other.
--- Hero art stands a little taller than its card, so each card leaves headroom for the art and the
--- row still fits inside the battlefield with three units.
+-- Everyone stands on the grass, which starts about 38% down the screen (higher on wide phones).
+-- Each lower unit in a row stands a step further from the enemy, so a row can stand close together
+-- without anyone covering the name, HP bar or effects of the unit above.
+-- All numbers are shares of the battlefield. FEET is where the shadow sits inside a card.
+local CARD_WIDTH = 0.13
 local CARD_HEIGHT = 0.27
-local HEADROOM = CARD_HEIGHT * 0.25
-local CARD_PITCH = 0.33
+local FEET = 0.58
+local ROW_X = { Front = 0.385, Back = 0.23 } -- middle of a row's top unit, player side
+local ROW_STEP = 0.095 -- how far each lower unit steps back
+local GROUND_MIDDLE = 0.657 -- feet height a row is centered on
+local ROW_PITCH = 0.25 -- feet to feet
+local ROW_SPREAD = 0.454 -- most a row may take from its top feet to its bottom feet
 local function cardPosition(side: string, row: string, slot: number, rowCount: number): UDim2
-	local x
-	if side == "P" then
-		x = if row == "Front" then 0.3 else 0.08
-	else
-		x = if row == "Front" then 0.58 else 0.8
+	local x = (if row == "Front" then ROW_X.Front else ROW_X.Back) - (slot - 1) * ROW_STEP
+	if side ~= "P" then
+		x = 1 - x
 	end
-	local total = HEADROOM + (rowCount - 1) * CARD_PITCH + CARD_HEIGHT
-	local y = math.max(0, 1 - total) / 2 + HEADROOM + (slot - 1) * CARD_PITCH
-	return UDim2.fromScale(x, y)
+	local pitch = math.min(ROW_PITCH, ROW_SPREAD / math.max(1, rowCount - 1))
+	local feet = GROUND_MIDDLE + (slot - (rowCount + 1) / 2) * pitch
+	return UDim2.fromScale(x - CARD_WIDTH / 2, feet - CARD_HEIGHT * FEET)
 end
 
 local function badge(parent: Instance, name: string, color: Color3, order: number): TextLabel
@@ -461,7 +466,7 @@ local function buildCards(state: { [string]: any })
 			Text = "",
 			AutoButtonColor = false,
 			BackgroundTransparency = 1,
-			Size = UDim2.fromScale(0.13, CARD_HEIGHT),
+			Size = UDim2.fromScale(CARD_WIDTH, CARD_HEIGHT),
 			Position = cardPosition(u.side, u.row, u.slot, rowCounts[u.side .. u.row]),
 		})
 		local body = make("Frame", {
@@ -474,13 +479,13 @@ local function buildCards(state: { [string]: any })
 		-- Where the unit stands: a soft shadow, and a glowing ring on its turn.
 		UIKit.icon("Shadow", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.58),
+			Position = UDim2.fromScale(0.5, FEET),
 			Size = UDim2.fromScale(0.9, 0.16),
 			ScaleType = Enum.ScaleType.Stretch,
 		}).Parent = frame
 		local ring = UIKit.icon("Ring", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.58),
+			Position = UDim2.fromScale(0.5, FEET),
 			Size = UDim2.fromScale(1, 0.22),
 			ScaleType = Enum.ScaleType.Stretch,
 			Visible = false,
