@@ -51,7 +51,7 @@ The summon panel reads its costs and odds from Config and uses the existing serv
 
 ## Campaign battlefields
 
-Select the chapter or stage title in Campaign and use the arrows to preview Windmill Meadow, Willow Ford, The Withering Valley, Ashfall Pass and The Riftheart. Only stages listed in src/shared/Progression/Campaign.luau can be played. The first two chapters have ten stages each. The last three have artwork ready for future stages. Closing a preview restores the selected stage or active battle.
+Select the chapter or stage title in Campaign and use the arrows to preview Windmill Meadow, Willow Ford, The Withering Valley, Ashfall Pass and The Riftheart. Only stages listed in src/shared/Progression/Campaign.luau can be played. All five chapters have ten stages each. After 5-10 the screen says more chapters are coming soon. Closing a preview restores the selected stage or active battle.
 
 The five numbered PNGs in art/Battlefields are packed by running `node art/Battlefields/Pack.cjs` with Node 24 and sharp. The shared 1024 × 576 texture loads one chapter at a time. The number before the dash in a stage name selects its scene. The tutorial uses Chapter 1, while Tower and Boss Challenge use their original background. The previous abbey painting is preserved in art/Battlefields/Archive.
 

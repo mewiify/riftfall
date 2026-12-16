@@ -1,5 +1,5 @@
 --!strict
--- The campaign: two chapters of 10 stages. Enemy strength rises with `scale`.
+-- The campaign: five chapters of 10 stages. Enemy strength rises with `scale`.
 -- Placeholder rewards. Stages 1-8 and later are "harder content" and drop Rift Cores (D-036).
 
 export type Stage = {
@@ -33,6 +33,42 @@ local Campaign: { Stage } = {
 	{ name = "2-8", enemies = { Front = { "Lurker", "Shieldbearer" }, Back = { "Spitter", "Slinger" } }, scale = 3.9, rewards = { gold = 560, gems = 350, xp = 230, cores = 2 } },
 	{ name = "2-9", enemies = { Front = { "Lurker", "Brute" }, Back = { "Spitter", "Slinger", "Mender" } }, scale = 3.5, rewards = { gold = 600, gems = 350, xp = 240, cores = 3 } },
 	{ name = "2-10 Boss", enemies = { Front = { "Boss", "Shieldbearer" }, Back = { "Spitter", "Mender" } }, scale = 1.7, rewards = { gold = 1000, gems = 350, xp = 350, cores = 4 } },
+
+	-- Chapter 3: the same enemies in new mixes.
+	{ name = "3-1", enemies = { Front = { "Brute", "Brute" }, Back = { "Spitter", "Slinger" } }, scale = 3.65, rewards = { gold = 640, gems = 350, xp = 250, cores = 3 } },
+	{ name = "3-2", enemies = { Front = { "Grunt", "Grunt" }, Back = { "Slinger", "Slinger", "Mender" } }, scale = 4.1, rewards = { gold = 680, gems = 350, xp = 260, cores = 3 } },
+	{ name = "3-3", enemies = { Front = { "Lurker", "Brute" }, Back = { "Spitter", "Spitter" } }, scale = 4.1, rewards = { gold = 720, gems = 350, xp = 270, cores = 3 } },
+	{ name = "3-4", enemies = { Front = { "Shieldbearer", "Grunt" }, Back = { "Slinger", "Slinger", "Spitter" } }, scale = 3.8, rewards = { gold = 760, gems = 350, xp = 280, cores = 3 } },
+	{ name = "3-5", enemies = { Front = { "Brute", "Brute" }, Back = { "Slinger", "Mender", "Mender" } }, scale = 3.75, rewards = { gold = 800, gems = 350, xp = 290, cores = 3 } },
+	{ name = "3-6", enemies = { Front = { "Lurker", "Lurker" }, Back = { "Spitter", "Slinger" } }, scale = 4.6, rewards = { gold = 840, gems = 350, xp = 300, cores = 4 } },
+	{ name = "3-7", enemies = { Front = { "Shieldbearer", "Shieldbearer" }, Back = { "Spitter", "Slinger", "Slinger" } }, scale = 4.1, rewards = { gold = 880, gems = 350, xp = 310, cores = 4 } },
+	{ name = "3-8", enemies = { Front = { "Lurker", "Shieldbearer" }, Back = { "Spitter", "Spitter", "Slinger" } }, scale = 4.3, rewards = { gold = 920, gems = 350, xp = 320, cores = 4 } },
+	{ name = "3-9", enemies = { Front = { "Brute", "Brute" }, Back = { "Spitter", "Slinger", "Mender" } }, scale = 4.1, rewards = { gold = 960, gems = 350, xp = 330, cores = 4 } },
+	{ name = "3-10 Boss", enemies = { Front = { "Boss", "Lurker" }, Back = { "Spitter", "Slinger" } }, scale = 2.45, rewards = { gold = 1500, gems = 350, xp = 500, cores = 5 } },
+
+	-- Chapter 4: the same enemies in new mixes.
+	{ name = "4-1", enemies = { Front = { "Shieldbearer", "Brute" }, Back = { "Slinger", "Slinger", "Slinger" } }, scale = 4.2, rewards = { gold = 1000, gems = 350, xp = 350, cores = 4 } },
+	{ name = "4-2", enemies = { Front = { "Lurker", "Grunt" }, Back = { "Spitter", "Slinger", "Mender" } }, scale = 5.2, rewards = { gold = 1040, gems = 350, xp = 360, cores = 4 } },
+	{ name = "4-3", enemies = { Front = { "Grunt", "Grunt" }, Back = { "Spitter", "Spitter", "Slinger" } }, scale = 4.9, rewards = { gold = 1080, gems = 350, xp = 370, cores = 4 } },
+	{ name = "4-4", enemies = { Front = { "Lurker", "Brute" }, Back = { "Slinger", "Slinger", "Mender" } }, scale = 4.8, rewards = { gold = 1120, gems = 350, xp = 380, cores = 4 } },
+	{ name = "4-5", enemies = { Front = { "Shieldbearer", "Brute" }, Back = { "Spitter", "Spitter", "Spitter" } }, scale = 4.5, rewards = { gold = 1160, gems = 350, xp = 390, cores = 4 } },
+	{ name = "4-6", enemies = { Front = { "Lurker", "Lurker" }, Back = { "Slinger", "Slinger", "Mender" } }, scale = 5.2, rewards = { gold = 1200, gems = 350, xp = 400, cores = 5 } },
+	{ name = "4-7", enemies = { Front = { "Shieldbearer", "Shieldbearer" }, Back = { "Spitter", "Slinger", "Mender" } }, scale = 5.4, rewards = { gold = 1240, gems = 350, xp = 410, cores = 5 } },
+	{ name = "4-8", enemies = { Front = { "Brute", "Brute" }, Back = { "Spitter", "Spitter", "Mender" } }, scale = 4.9, rewards = { gold = 1280, gems = 350, xp = 420, cores = 5 } },
+	{ name = "4-9", enemies = { Front = { "Lurker", "Shieldbearer" }, Back = { "Slinger", "Slinger", "Mender" } }, scale = 5.7, rewards = { gold = 1320, gems = 350, xp = 430, cores = 5 } },
+	{ name = "4-10 Boss", enemies = { Front = { "Boss", "Brute" }, Back = { "Slinger", "Slinger", "Mender" } }, scale = 2.6, rewards = { gold = 2000, gems = 350, xp = 650, cores = 6 } },
+
+	-- Chapter 5: the same enemies in new mixes.
+	{ name = "5-1", enemies = { Front = { "Lurker", "Brute" }, Back = { "Spitter", "Slinger", "Slinger" } }, scale = 5.2, rewards = { gold = 1360, gems = 350, xp = 450, cores = 5 } },
+	{ name = "5-2", enemies = { Front = { "Shieldbearer", "Grunt" }, Back = { "Spitter", "Spitter", "Mender" } }, scale = 5.9, rewards = { gold = 1400, gems = 350, xp = 460, cores = 5 } },
+	{ name = "5-3", enemies = { Front = { "Brute", "Brute" }, Back = { "Spitter", "Slinger", "Slinger" } }, scale = 5.1, rewards = { gold = 1440, gems = 350, xp = 470, cores = 5 } },
+	{ name = "5-4", enemies = { Front = { "Lurker", "Lurker" }, Back = { "Spitter", "Spitter", "Slinger" } }, scale = 5.8, rewards = { gold = 1480, gems = 350, xp = 480, cores = 5 } },
+	{ name = "5-5", enemies = { Front = { "Shieldbearer", "Brute" }, Back = { "Slinger", "Mender", "Mender" } }, scale = 5.9, rewards = { gold = 1520, gems = 350, xp = 490, cores = 5 } },
+	{ name = "5-6", enemies = { Front = { "Lurker", "Brute" }, Back = { "Spitter", "Spitter", "Mender" } }, scale = 6, rewards = { gold = 1560, gems = 350, xp = 500, cores = 6 } },
+	{ name = "5-7", enemies = { Front = { "Shieldbearer", "Shieldbearer" }, Back = { "Slinger", "Slinger", "Slinger" } }, scale = 5.95, rewards = { gold = 1600, gems = 350, xp = 510, cores = 6 } },
+	{ name = "5-8", enemies = { Front = { "Lurker", "Shieldbearer" }, Back = { "Spitter", "Spitter", "Mender" } }, scale = 6.6, rewards = { gold = 1640, gems = 350, xp = 520, cores = 6 } },
+	{ name = "5-9", enemies = { Front = { "Lurker", "Lurker" }, Back = { "Spitter", "Slinger", "Mender" } }, scale = 6.5, rewards = { gold = 1680, gems = 350, xp = 530, cores = 6 } },
+	{ name = "5-10 Boss", enemies = { Front = { "Boss", "Brute" }, Back = { "Spitter", "Slinger", "Slinger" } }, scale = 3.2, rewards = { gold = 2500, gems = 350, xp = 800, cores = 8 } },
 }
 
 return Campaign

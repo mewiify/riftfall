@@ -3,6 +3,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Encoding = game:GetService("EncodingService")
 local AssetService = game:GetService("AssetService")
 
+local FrostKnight = require(script.Parent:WaitForChild("FrostKnightArt"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Config = require(Shared.Progression.Config)
 local Heroes = require(Shared.Combat.HeroData)
@@ -47,6 +48,7 @@ end
 
 local Rules=require(Shared.Progression.Rules)
 local Campaign=require(Shared.Progression.Campaign)
+local BossChallenge=require(Shared.Progression.BossChallenge)
 local Fields=require(script.Parent:WaitForChild("Battlefields"))
 local Enemies=require(Shared.Combat.EnemyData)
 local rewards=require(script.Parent.SummonResults)
@@ -73,6 +75,14 @@ local function label(p,s,x,y,w,h,c,left,title)
  return l
 end
 local function icon(p,key,x,y,s)
+ local which=({GlacierCut=1,IceArmor=2,FrostStance=3})[key]
+ if which and FrostKnight.ready then
+  local o=FrostKnight.icon(p,which)
+  o.Position=pos(x+s/2,y+s/2)
+  o.Size=pos(s,s)
+  o.ZIndex=4
+  return o
+ end
  local o=UIKit.icon(if UIKit.hasIcon(key) then key else "Passive",{Position=pos(x,y),Size=pos(s,s),ZIndex=4})
  o.Parent=p
  return o
@@ -140,7 +150,13 @@ local function art(p,id,w,h,hero)
  local k=if hero and id=="Pyre" then "PyreHero" else "Card"..id
  if index.Rects[k] then picture(p,k,0,0,w,h,1) else
   picture(p,"Blank"..Heroes[id].rarity,0,0,w,h,1)
-  icon(p,Heroes[id].passive.id,w*.15,h*.23,w*.7)
+  if id=="FrostKnight" and FrostKnight.ready then
+   local holder=frame(p,"FrostHero",0,h*.07,w,h*.75)
+   holder.ZIndex=2
+   FrostKnight.actor(holder,1.13,true)
+  else
+   icon(p,Heroes[id].passive.id,w*.15,h*.23,w*.7)
+  end
  end
 end
 local function banner(p,id,h,row,x,y,w,height,cb,cost)
@@ -526,7 +542,7 @@ function View.new(player,dispatch,battleGui,legacy)
  local function modes()
   local entries={
    {"Tower","Tower","Climb higher with each victory. Every floor gets harder.",state.towerOpen,"Clear stage "..Campaign[Tower.UNLOCK_STAGE].name,"tower","394D84","9FC7FF"},
-   {"BossChallenge","Boss Challenge","Defeat the boss for a chance to earn Timekeeper shards.",state.bossOpen,"Clear stage "..Campaign[#Campaign].name:gsub(" Boss",""),"boss","68384F","FFAB91"},
+   {"BossChallenge","Boss Challenge","Defeat the boss for a chance to earn Timekeeper shards.",state.bossOpen,"Clear stage "..Campaign[BossChallenge.UNLOCK_STAGE].name:gsub(" Boss",""),"boss","68384F","FFAB91"},
    {"DuoTower","Duo Tower","Bring a friend and climb together with a team of ten heroes.",false,"Coming later",nil,"483B74","D4B1FF"}
   }
   for i,e in entries do
@@ -600,7 +616,8 @@ function View.new(player,dispatch,battleGui,legacy)
   end
  end
  local function chooseStage(i)
-  if i<1 or i>#Campaign then return end
+  if i<1 then return end
+  if i>#Campaign then modal("More chapters coming soon","This is the end of the campaign for now. You can replay any stage you have cleared.") return end
   if i>state.stage then modal("Stage locked","Clear the previous stage to unlock this fight.") return end
   dialog=nil dispatch("stage",i)
  end
@@ -630,6 +647,7 @@ function View.new(player,dispatch,battleGui,legacy)
   for i,item in items do chip(r,item[1],item[2],94+(i-1)*w,487,w-10) end
   if first then label(r,"First clear",94+(#items-1)*w,557,w-8,23,gold) end
   action(r,"Fight",if battle then "Back to battle" else "Fight!","Attack",177,615,380,94,function() dispatch("fight") end,"Gold")
+  if stage==#Campaign and state.campaignDone then label(r,"More chapters coming soon",94,713,545,27,gold) end
  end
  local function party(l,r)
   local pages={{"team","Campaign",true},{"towerTeam","Tower",state.towerOpen},{"bossTeam","Boss",state.bossOpen}}
@@ -689,7 +707,11 @@ function View.new(player,dispatch,battleGui,legacy)
     else
      local d=Heroes[id]
      picture(b,"Token"..d.rarity,0,0,129,139,1)
-     icon(b,d.passive.id,22,7,85)
+     if id=="FrostKnight" and FrostKnight.ready then
+      local holder=frame(b,"FrostFace",22,7,85,85)
+      holder.ZIndex=2
+      FrostKnight.icon(holder,0)
+     else icon(b,d.passive.id,22,7,85) end
      label(b,d.name,9,94,111,23,white)
     end
     if rowOf(draft,id) then picture(b,"Selected_tile",0,0,129,139,6) end
@@ -728,7 +750,7 @@ function View.new(player,dispatch,battleGui,legacy)
   for i=1,stars do picture(card,"Star",w/2+34*(i-1-stars/2),449,34,34,4) end
   label(card,d.name,28,487,w-56,57,white,false,true)
   label(card,string.upper(d.rarity),32,548,w-64,24,colors[d.rarity])
-  if index.Rects["Card"..id] then
+  if index.Rects["Card"..id] or (id=="FrostKnight" and FrostKnight.ready) then
    action(l,"Showcase","Preview","Preview",if id=="Pyre" then 145 else 285,674,270,75,function()
     if not gui:FindFirstChild("PyreShowcase") then preview(gui,d) end
    end)
