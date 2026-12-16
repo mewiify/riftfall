@@ -129,6 +129,7 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-119 | 2026-12-15 | Riftfall will be published under a Roblox group from the start, with friends playtesting privately. | [[Phase 0 Audit]] |
 | D-120 | 2026-12-15 | The Desktop "Riftfall Game" folder stays the main code. The newer interface from the ChatGPT folder is merged into it. | [[Phase 0 Audit]] |
 | D-121 | 2026-12-15 | Campaign runs to stage 5-10, which is the end for the playtest version. Stage lineups and numbers are placeholders. | [[D-121 Chapters 3 to 5]] |
+| D-122 | 2026-12-15 | Earl approved Frost Knight v1 for either row. | [[D-122 Frost Knight v1]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |

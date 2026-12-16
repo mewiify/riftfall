@@ -24,7 +24,7 @@ updated: 2026-12-15
 - **Tower (in the game):** endless floors, full heal between floors, heroes can be reused, a rule every 5th floor and a boss every 10th. 18 rules in all, and two at once on boss floors from 60. ([[D-102 Tower]], [[D-112 Tower Floor Rules]])
 - **Boss Challenge (in the game):** one very hard boss, its own team, 0.1% chance of a Timekeeper shard per win, no daily limit, auto replay. It stays a goal for fully maxed teams. ([[D-107 Boss Challenge and Timekeeper Shards]], [[D-118 Boss Challenge Stays Hard]])
 
-- **Campaign (in the game):** two chapters, 20 stages. Chapter 2 adds Mender, Shieldbearer, Spitter and Lurker. ([[D-105 Chapter 2 and New Enemies]])
+- **Campaign:** five chapters, 50 stages, ending at 5-10 for the playtest. Chapter 2 adds Mender, Shieldbearer, Spitter and Lurker. Chapters 3 to 5 mix the same enemies and are built on a branch, waiting for the Studio check. ([[D-105 Chapter 2 and New Enemies]], [[D-121 Chapters 3 to 5]])
 
 ## 💬 Still open
 - What happens when a player disconnects (Claude suggests auto takes over).

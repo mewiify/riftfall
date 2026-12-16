@@ -1,0 +1,232 @@
+{
+  "width": 1440,
+  "height": 1440,
+  "origin": [
+    805,
+    1337
+  ],
+  "layers": [
+    {
+      "name": "CapeL",
+      "file": "Parts/CapeL.png",
+      "parent": "Body",
+      "z": 1,
+      "pivot": [
+        546,
+        48
+      ],
+      "canvasPivot": [
+        696,
+        637
+      ],
+      "left": 150,
+      "top": 589,
+      "width": 626,
+      "height": 716
+    },
+    {
+      "name": "CapeR",
+      "file": "Parts/CapeR.png",
+      "parent": "Body",
+      "z": 2,
+      "pivot": [
+        64,
+        -4
+      ],
+      "canvasPivot": [
+        888,
+        666
+      ],
+      "left": 824,
+      "top": 670,
+      "width": 487,
+      "height": 609
+    },
+    {
+      "name": "Lining",
+      "file": "Parts/Lining.png",
+      "parent": "Body",
+      "z": 3,
+      "pivot": [
+        296,
+        71
+      ],
+      "canvasPivot": [
+        805,
+        714
+      ],
+      "left": 509,
+      "top": 643,
+      "width": 484,
+      "height": 539
+    },
+    {
+      "name": "LegL",
+      "file": "Parts/LegL.png",
+      "parent": "root",
+      "z": 4,
+      "pivot": [
+        58,
+        545
+      ],
+      "canvasPivot": [
+        585,
+        1336
+      ],
+      "left": 527,
+      "top": 791,
+      "width": 313,
+      "height": 548
+    },
+    {
+      "name": "LegR",
+      "file": "Parts/LegR.png",
+      "parent": "root",
+      "z": 5,
+      "pivot": [
+        132,
+        497
+      ],
+      "canvasPivot": [
+        965,
+        1313
+      ],
+      "left": 833,
+      "top": 816,
+      "width": 241,
+      "height": 501
+    },
+    {
+      "name": "Far",
+      "file": "Parts/Far.png",
+      "parent": "Body",
+      "z": 6,
+      "pivot": [
+        8,
+        141
+      ],
+      "canvasPivot": [
+        934,
+        642
+      ],
+      "left": 926,
+      "top": 501,
+      "width": 158,
+      "height": 445
+    },
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "parent": "root",
+      "z": 7,
+      "pivot": [
+        188,
+        320
+      ],
+      "canvasPivot": [
+        829,
+        844
+      ],
+      "left": 641,
+      "top": 524,
+      "width": 319,
+      "height": 416
+    },
+    {
+      "name": "Skirt",
+      "file": "Parts/Skirt.png",
+      "parent": "Body",
+      "z": 8,
+      "pivot": [
+        224,
+        51
+      ],
+      "canvasPivot": [
+        862,
+        829
+      ],
+      "left": 638,
+      "top": 778,
+      "width": 409,
+      "height": 390
+    },
+    {
+      "name": "Head",
+      "file": "Parts/Head.png",
+      "parent": "Body",
+      "z": 9,
+      "pivot": [
+        267,
+        422
+      ],
+      "canvasPivot": [
+        815,
+        542
+      ],
+      "left": 548,
+      "top": 120,
+      "width": 483,
+      "height": 467,
+      "swaps": {
+        "Smile": "Faces/Smile.png",
+        "Blink": "Faces/Blink.png",
+        "Cast": "Faces/Cast.png",
+        "Hit": "Faces/Hit.png"
+      }
+    },
+    {
+      "name": "Upper",
+      "file": "Parts/Upper.png",
+      "parent": "Body",
+      "z": 10,
+      "pivot": [
+        164,
+        59
+      ],
+      "canvasPivot": [
+        673,
+        647
+      ],
+      "left": 509,
+      "top": 588,
+      "width": 213,
+      "height": 309
+    },
+    {
+      "name": "Pauldron",
+      "file": "Parts/Pauldron.png",
+      "parent": "Body",
+      "z": 11,
+      "pivot": [
+        268,
+        293
+      ],
+      "canvasPivot": [
+        664,
+        612
+      ],
+      "left": 396,
+      "top": 319,
+      "width": 387,
+      "height": 386
+    },
+    {
+      "name": "Grip",
+      "file": "Parts/Grip.png",
+      "parent": "Upper",
+      "z": 12,
+      "pivot": [
+        427,
+        79
+      ],
+      "canvasPivot": [
+        557,
+        853
+      ],
+      "left": 130,
+      "top": 774,
+      "width": 570,
+      "height": 530
+    }
+  ]
+}

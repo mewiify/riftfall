@@ -1,0 +1,67 @@
+RIFTFALL   /   FROST KNIGHT   /   01                         15 DEC 2026
+
+Legendary hero for either row. Feet on the left, facing right. The sword
+rests to screen left. Both strikes reach screen right.
+FrostKnight-v1-Motion.webp plays all five clips. FrostKnight-v1-Sheet.png
+shows the expression and pose studies. Studio.jpg and Battle.jpg show
+the local Roblox preview and sample battle.
+
+GODOT 4.8
+Open Godot/project.godot and run. Space or A attacks, G plays Glacier Cut,
+I plays Ice Armor, H takes a hit, N idles and R restarts the sequence.
+Keys 1, 2 and 3 set the speed. For the shared project run Preview.tscn
+directly. The existing Grunt test remains the project's startup scene.
+
+Use res://art/heroes/frost_knight/FrostKnight.tscn at the foot position.
+Start with scale 0.1 for a figure about 122 px tall. Call attack(speed),
+glacier_cut(speed), ice_armor(speed) or hit(speed). The impact signal
+provides the clip name and a local effect point. Ice Armor is a self cue.
+The finished signal marks recovery. Neither signal changes combat stats.
+
+ART AND TIMING
+Rig/FrostKnight-v1.psd contains the twelve neutral cutouts. Rig/layout.json
+records pivots, drawing order and parent links in a 1440 px canvas with
+origin (805, 1337). Grip keeps the gauntlet and sword on one pivot.
+Rig/Faces contains four visor swaps. The five additional effect layers
+are under Spells. Master illustrations and prompts are in Concepts and
+Build. The pose studies are reference illustrations, separate from the
+in-game animation. Rig/motion.json records the layer name, center in
+pixels, width, height and angle in degrees on every frame.
+
+Animation contains 1024 px alpha PNG sequences at 24 fps. Anchor each
+at (1197 / 2400, 1981 / 2400). Each PNG grid has sixteen samples.
+Use the sequences for full timing. See clips.json for exact indices.
+Idle         48 frames   continuous
+Attack       36 frames   contact index  7   292 ms
+GlacierCut   36 frames   contact index 12   500 ms
+IceArmor     36 frames   shield  index 10   417 ms
+Hit          12 frames   recover to rest
+
+ROBLOX
+Source 2026-12-15 contains a snapshot of the relevant modules from
+Riftfall Game/src. The shared project owns combat and progression.
+FrostKnightArt plays cutouts, decodes a 1024 px atlas and provides the
+portrait and skill art. The existing battle bar keeps its shared icon
+style. The showcase uses all three dedicated icons. The hub and summon
+screen reuse the same character texture. A client unable to allocate
+the texture uses the existing fallback display.
+Front row doubles damage against Chilled targets. Back row attacks
+Chill all enemies. Glacier Cut has a three-turn cooldown and Ice Armor
+has a four-turn cooldown. The original HeroData and BattleEngine still
+govern damage, targeting and shield eligibility.
+
+CHECKS
+In Godot, checked impacts, recovery and interruption at 1x, 2x and 3x.
+Studio checks used an isolated battle UI and local BattleEngine events
+for both rows at all three speeds, plus the hero preview, party card,
+portrait and a simulated ten-card summon. No real pulls or purchases.
+One duplicate test atlas exceeded the session's image memory. A fresh
+session using shared textures loaded all twelve character modules and
+both screens. No physical phone or published-server test was performed.
+
+BUILD
+Use a scratch copy of Build with Node 24, sharp, pngjs and @napi-rs/canvas.
+Run node rebuild.js on Windows with Georgia and Segoe UI installed.
+Outputs go in pack, FrostKnightArt and test. Pair generated data with
+the supplied Roblox init.luau and Godot controllers. The two included
+comparison sprites serve as scale references only.

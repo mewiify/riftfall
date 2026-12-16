@@ -688,15 +688,36 @@ Checked 80 frames, 1,920 interpolated samples and both packed textures. All ten 
 
 ## Frost Knight
 
-### Frost Knight v1 · Draft for approval · 2026-12-15
+### Frost Knight v1 · Approved and playable · 2026-12-15
 
-Legendary hero for either row. The closed crystal helm faces right over a dark visor, with bright cyan eyes. Keep the indigo joints visible between the ice plates and the torn cape behind the lowered greatsword. This is the standing design only. Wait for Earl’s approval before rigging, effects, animation or gameplay integration under [[Unit Art Workflow]].
+Earl approved [[D-122 Frost Knight v1]]. This Legendary hero can stand in either row. His closed crystal helm faces right. His gauntlet and lowered sword share one layer. The mask stays closed through all four visor expressions. The cape panels move independently behind the pauldrons.
 
-![[05 Art and Audio/Assets/FrostKnight/Concepts/FrostKnight-v1-Comparison.png|940]]
+![[05 Art and Audio/Assets/FrostKnight/v1/FrostKnight-v1-Sheet.png|920]]
 
-[Transparent draft](Assets/FrostKnight/Concepts/FrostKnight-v1.png) · [Reference sheet](Assets/FrostKnight/Concepts/Reference-v1.png) · [Comparison](Assets/FrostKnight/Concepts/FrostKnight-v1-Comparison.png) · [Source render](Assets/FrostKnight/Concepts/render.png) · [Prompt](Assets/FrostKnight/Concepts/Prompt-v1.txt) · [Export script](Assets/FrostKnight/Concepts/export.js)
+[Approved master](Assets/FrostKnight/v1/Concepts/FrostKnight-v1.png) · [Reference](Assets/FrostKnight/v1/Concepts/Reference-v1.png) · [Guard comparison](Assets/FrostKnight/v1/Rig-Comparison.png) · [Handoff](Assets/FrostKnight/v1/Start%20here.txt)
 
-The Godot draft is at `res://art/heroes/frost_knight/FrostKnight-v1.png`. The canvas is 1440 × 1440 with the lowest sole at y = 1337. At 56, 80 and 110 px high, the full silhouette measures 54, 77 and 106 px across. The blade and cape account for much of the width. Preserve the aspect ratio. The comparison uses the current Guard and Warden v3 rigs. Run the export script from the Concepts folder with the vault Assets path as its first argument.
+![[05 Art and Audio/Assets/FrostKnight/v1/FrostKnight-v1-Motion.webp|760]]
+
+The rig uses twelve body and costume layers, four alternate visors and five effects. At heights of 56, 80 and 110 px the assembled widths are 54, 78 and 107 px. The master measures 54, 77 and 106 px.
+
+[Layered PSD](Assets/FrostKnight/v1/Rig/FrostKnight-v1.psd) · [Assembly](Assets/FrostKnight/v1/Rig/Assembled.png) · [Parts](Assets/FrostKnight/v1/Rig/Parts) · [Pivots](Assets/FrostKnight/v1/Rig/layout.json) · [Motion data](Assets/FrostKnight/v1/Rig/motion.json) · [Visors](Assets/FrostKnight/v1/Rig/Faces) · [Portraits](Assets/FrostKnight/v1/Portraits) · [Poses](Assets/FrostKnight/v1/Poses) · [Effects](Assets/FrostKnight/v1/Spells) · [Atlas](Assets/FrostKnight/v1/Rig/Atlas.png) · [Build scripts](Assets/FrostKnight/v1/Build) · [Prompts](Assets/FrostKnight/v1/Build/prompts.json)
+
+**Skill icons**   [Frost Stance](Assets/FrostKnight/v1/Icons/FrostStance.png) · [Glacier Cut](Assets/FrostKnight/v1/Icons/GlacierCut.png) · [Ice Armor](Assets/FrostKnight/v1/Icons/IceArmor.png)
+
+![[05 Art and Audio/Assets/FrostKnight/v1/Icons/FrostStance.png|110]] ![[05 Art and Audio/Assets/FrostKnight/v1/Icons/GlacierCut.png|110]] ![[05 Art and Audio/Assets/FrostKnight/v1/Icons/IceArmor.png|110]]
+
+All 168 transparent frames use the same foot anchor. The 24 fps sequences return to a common neutral drawing. Attack, Glacier Cut and Ice Armor cue at zero-based indices 7, 12 and 10. Ice Armor uses a self effect. Front-row and back-row passives follow the existing combat rules.
+
+[Idle](Assets/FrostKnight/v1/Animation/Idle.webp) · [Attack](Assets/FrostKnight/v1/Animation/Attack.webp) · [GlacierCut](Assets/FrostKnight/v1/Animation/GlacierCut.webp) · [IceArmor](Assets/FrostKnight/v1/Animation/IceArmor.webp) · [Hit](Assets/FrostKnight/v1/Animation/Hit.webp) · [Timing](Assets/FrostKnight/v1/Animation/clips.json) · [PNG sequences and sheets](Assets/FrostKnight/v1/Animation)
+
+**Godot 4.8** — `C:/Users/earll/OneDrive/Documents/ChatGPT/riftfall/art/heroes/frost_knight/` contains the reusable scene and a separate preview. [Preview project](Assets/FrostKnight/v1/Godot/project.godot) · [Scene](Assets/FrostKnight/v1/Godot/art/heroes/frost_knight/FrostKnight.tscn) · [Controller](Assets/FrostKnight/v1/Godot/art/heroes/frost_knight/frost_knight.gd) · [Checks](Assets/FrostKnight/v1/Godot/check.gd)
+
+**Roblox** — The main source lives in `C:/Users/earll/OneDrive/Desktop/Auto Battler/Riftfall Game/src/client/` under FrostKnightArt, BattleUI, PyreShowcase, HubUI, HubView and SummonResults. A copy of the integration also lives under `C:/Users/earll/OneDrive/Documents/ChatGPT/riftfall/Riftfall_Roblox/src/client/`. [Actor](Assets/FrostKnight/v1/Source%202026-12-15/client/FrostKnightArt/init.luau) · [Battle UI](Assets/FrostKnight/v1/Source%202026-12-15/client/BattleUI.client.luau) · [Dated snapshot](Assets/FrostKnight/v1/Source%202026-12-15)
+
+![[05 Art and Audio/Assets/FrostKnight/v1/Studio.jpg|820]]
+![[05 Art and Audio/Assets/FrostKnight/v1/Battle.jpg|820]]
+
+Godot passed impact, recovery and interruption checks at 1×, 2× and 3×. Local Studio simulations covered both rows and all three speeds using an isolated interface and BattleEngine events. The party and preview screens showed Frost Knight. A simulated ten-card pull used no currency. A duplicate test atlas hit the Studio image budget. Fresh playback with shared textures loaded all twelve character modules and both screens. Published servers and physical phones remain untested.
 
 ## Grunt
 

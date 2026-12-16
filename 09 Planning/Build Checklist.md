@@ -108,7 +108,7 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [ ] **Ice Fisher art** (5 pts): Animated cutout is playable `art-icefisher`
 - [ ] **Baker art** (5 pts): Animated cutout is playable `art-baker`
 - [ ] **Lamplighter art** (5 pts): Animated cutout is playable `art-lamplighter`
-- [ ] **Frost Knight art** (5 pts): Animated cutout is playable `art-frostknight`
+- [x] **Frost Knight art** (5 pts): Animated cutout is playable `art-frostknight`
 - [ ] **Timekeeper art** (5 pts): Animated cutout is playable `art-timekeeper`
 - [x] **Grunt enemy art** (4 pts): Animated cutout is playable `enemy-grunt`
 - [ ] **Slinger enemy art** (4 pts): Animated cutout is playable `enemy-slinger`
