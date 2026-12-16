@@ -48,6 +48,7 @@ export type Unit = {
 	cooldowns: { number },
 	alive: boolean,
 	turnsTaken: number,
+	actedRound: number, -- last round this unit started a turn in (for "acts before my target")
 	rowBuffActive: boolean,
 }
 
@@ -140,6 +141,7 @@ local function makeUnit(def: UnitDef, side: string, row: string, slot: number, i
 		cooldowns = cooldowns,
 		alive = true,
 		turnsTaken = 0,
+		actedRound = 0,
 		rowBuffActive = buff ~= nil,
 	}
 end
@@ -714,7 +716,18 @@ function BattleEngine.hit(
 	end
 	local own = attacker.def.passive
 	local value = own.value or 0
-	if own.id == "MarkAndHunt" and target.marked then
+	-- Turn-order lines on some passives (D-116). "Before my target" = it has not had its turn this round.
+	local ambush = own.ambush
+	local first = target.side ~= attacker.side and target.actedRound ~= self.round
+	local countsMarked = target.marked or (ambush ~= nil and ambush.kind == "mark" and first)
+	if ambush and ambush.kind == "damage" and first then
+		dmg *= 1 + (ambush.value or 0)
+		table.insert(events, { type = "combo", source = attacker.id, target = target.id, text = "Acted first: extra damage" })
+	elseif ambush and ambush.kind == "late" and target.side ~= attacker.side and target.actedRound == self.round then
+		dmg *= 1 + (ambush.value or 0)
+		table.insert(events, { type = "combo", source = attacker.id, target = target.id, text = "Target already acted: extra damage" })
+	end
+	if own.id == "MarkAndHunt" and countsMarked then
 		dmg *= 1 + value
 	elseif own.id == "StrongWhileShielded" and attacker.shield > 0 then
 		dmg *= 1 + value
@@ -732,7 +745,7 @@ function BattleEngine.hit(
 		dmg *= 1 + value * count
 	end
 	local wasMarked = target.marked
-	if wasMarked then
+	if countsMarked then
 		dmg *= 1 + Effects.MARK_BONUS
 		table.insert(events, { type = "combo", source = attacker.id, target = target.id, text = "Marked: extra damage" })
 	end
@@ -775,6 +788,9 @@ function BattleEngine.hit(
 		self:addPoison(target, attacker, events)
 	elseif passive == "ChillOnAttack" then
 		self:addChill(target, attacker, events)
+		if ambush and ambush.kind == "chill" and first and target.chill > 0 then
+			target.chill += 1
+		end
 	elseif passive == "LongBurnOnAttack" and not isAbility then
 		-- Pyre: normal attacks Burn. Abilities do not, so Detonate does not re-Burn its target.
 		self:addBurn(target, attacker, events, Effects.PYRE_ATTACK_BURN_TICKS)
@@ -1137,6 +1153,7 @@ function BattleEngine.startTurn(self: Battle): ({ Event }, boolean)
 	self.current = u
 	self.turn += 1
 	u.turnsTaken += 1
+	u.actedRound = self.round
 	local events: { Event } = { { type = "turn", unit = u.id, turn = self.turn } }
 
 	-- Start-of-battle passives, once, before anyone acts.
