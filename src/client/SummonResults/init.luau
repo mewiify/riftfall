@@ -4,6 +4,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Encoding = game:GetService("EncodingService")
 local AssetService = game:GetService("AssetService")
 local CaptureService = game:GetService("CaptureService")
+local FrostKnight = require(script.Parent:WaitForChild("FrostKnightArt"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Config = require(Shared.Progression.Config)
 local Heroes = require(Shared.Combat.HeroData)
@@ -87,9 +88,14 @@ local function card(root, result, position)
 		label(holder,string.upper(tier),9,23,116,16,3)
 		local passive = def.passive.id
 		local skill = def.abilities[1] and UIKit.abilityKey(def.abilities[1].id)
-		UIKit.icon(if UIKit.hasIcon(passive) then passive else "Passive",{
+		if id=="FrostKnight" and FrostKnight.ready then
+   local portrait=make("Frame",holder,"FrostKnight",4,{Position=UDim2.fromOffset(0,112),Size=UDim2.fromOffset(134,161),BackgroundTransparency=1})
+   FrostKnight.actor(portrait,1.14,true)
+  else
+  UIKit.icon(if UIKit.hasIcon(passive) then passive else "Passive",{
 			Position=UDim2.fromOffset(12,145),Size=UDim2.fromOffset(110,110),ZIndex=4
 		}).Parent=holder
+		end
 		local title = label(holder,def.name,5,347,124,25,4)
 		if #def.name>10 and def.name:find(" ") then
 			title.Text=def.name:gsub(" ","\n")

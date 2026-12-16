@@ -11,6 +11,7 @@ local player = Players.LocalPlayer
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Art = require(script.Parent:WaitForChild("PyreArt"))
 local Guard = require(script.Parent:WaitForChild("GuardArt"))
+local FrostKnight = require(script.Parent:WaitForChild("FrostKnightArt"))
 local Alchemist = require(script.Parent:WaitForChild("AlchemistArt"))
 local Sniper = require(script.Parent:WaitForChild("SniperArt"))
 local Skater = require(script.Parent:WaitForChild("SkaterArt"))
@@ -19,7 +20,7 @@ local Herbalist = require(script.Parent:WaitForChild("HerbalistArt"))
 local Stoker = require(script.Parent:WaitForChild("StokerArt"))
 local Warden = require(script.Parent:WaitForChild("WardenArt"))
 local Tracker = require(script.Parent:WaitForChild("TrackerArt"))
-local visuals: {[string]: any} = {Pyre = Art, Tracker = Tracker, Warden = Warden, Stoker = Stoker, Guard = Guard, Herbalist = Herbalist, Brawler = Brawler, Skater = Skater, Sniper = Sniper, Alchemist = Alchemist}
+local visuals: {[string]: any} = {Pyre = Art, Tracker = Tracker, Warden = Warden, Stoker = Stoker, Guard = Guard, Herbalist = Herbalist, Brawler = Brawler, Skater = Skater, Sniper = Sniper, FrostKnight = FrostKnight, Alchemist = Alchemist}
 local function hasArt(id: string): boolean
 	return visuals[id] ~= nil and visuals[id].ready
 end
@@ -359,12 +360,12 @@ if game:GetService("RunService"):IsStudio() then
 	editTeamButton.Size = UDim2.fromScale(.125,.15)
 	fightButton.Position = UDim2.fromScale(.852,.8)
 	fightButton.Size = UDim2.fromScale(.128,.15)
-	local colors = {Color3.fromRGB(104,43,51), Color3.fromRGB(62,91,48), Color3.fromRGB(36,84,105), Color3.fromRGB(149,72,34), Color3.fromRGB(87,69,118), Color3.fromRGB(61,101,68), Color3.fromRGB(126,57,42), Color3.fromRGB(49,81,130), Color3.fromRGB(69,67,112), Color3.fromRGB(106,58,119)}
-	for i,id in {"Pyre","Tracker","Warden","Stoker","Guard","Herbalist","Brawler","Skater","Sniper","Alchemist"} do
+	local colors = {Color3.fromRGB(104,43,51), Color3.fromRGB(62,91,48), Color3.fromRGB(36,84,105), Color3.fromRGB(149,72,34), Color3.fromRGB(87,69,118), Color3.fromRGB(61,101,68), Color3.fromRGB(126,57,42), Color3.fromRGB(49,81,130), Color3.fromRGB(69,67,112), Color3.fromRGB(106,58,119), Color3.fromRGB(51,91,151)}
+	for i,id in {"Pyre","Tracker","Warden","Stoker","Guard","Herbalist","Brawler","Skater","Sniper","Alchemist","FrostKnight"} do
 		if hasArt(id) then
 			local preview = button({
-				Name = "Preview"..id, Text = id, ZIndex = 6, MaxText = 17,
-				Position = UDim2.fromScale(.46+((i-1)%5)*.078,.8+math.floor((i-1)/5)*.08), Size = UDim2.fromScale(.075,.073),
+				Name = "Preview"..id, Text = if id=="FrostKnight" then "Frost Knight" else id, ZIndex = 6, MaxText = 17,
+				Position = UDim2.fromScale(.46+((i-1)%6)*.065,.8+math.floor((i-1)/6)*.08), Size = UDim2.fromScale(.062,.073),
 				BackgroundColor3 = colors[i],
 			})
 			preview.Parent = campaignPanel
