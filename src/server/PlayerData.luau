@@ -165,7 +165,7 @@ local function updateCampaign(data: any)
 end
 
 local function onPlayerAdded(player: Player)
-	local profile = store:StartSessionAsync("Player_" .. player.UserId, {
+	local profile = store:StartSessionAsync("User_" .. player.UserId, {
 		Cancel = function()
 			return player.Parent ~= Players
 		end,
