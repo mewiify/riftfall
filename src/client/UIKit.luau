@@ -97,6 +97,33 @@ function UIKit.icon(name: string, props: { [string]: any }?): GuiObject
 	return UIKit.make("Frame", { Name = "Icon", BackgroundTransparency = 1 })
 end
 
+function UIKit.hasIcon(name: string): boolean
+	return InterfaceArt ~= nil and InterfaceArt.hasIcon(name)
+end
+
+-- The Warden's active spell has a separate drawing from the Taunt debuff.
+function UIKit.abilityKey(id: string): string
+	return if id == "Taunt" then "TauntSkill" else id
+end
+
+-- Reuse one strip per open card. Keep the order of the accompanying skill text.
+function UIKit.skillStrip(parent: GuiObject, def: any, position: UDim2, size: UDim2, depth: number)
+	local prev = parent:FindFirstChild("SkillStrip")
+	if prev then prev:Destroy() end
+	if not def then return end
+	local ids = { def.passive.id or "Passive" }
+	for _, skill in def.abilities do
+		table.insert(ids, UIKit.abilityKey(skill.id))
+	end
+	local strip = UIKit.make("Frame", { Name = "SkillStrip", BackgroundTransparency = 1,
+		Position = position, Size = size, ZIndex = depth })
+	strip.Parent = parent
+	for i, key in ids do
+		local used = if UIKit.hasIcon(key) then key elseif i == 1 then "Passive" else "Ability"
+		UIKit.icon(used, { Size = UDim2.fromScale(0.24, 1), Position = UDim2.fromScale(0.5 + (i - 1 - #ids / 2) * 0.25, 0), ZIndex = depth }).Parent = strip
+	end
+end
+
 function UIKit.battlefield(parent: Instance)
 	if InterfaceArt then
 		InterfaceArt.battlefield(parent)
@@ -130,6 +157,50 @@ end
 
 -- A raised button. Text, TextColor3 and BackgroundColor3 can be set on it as usual.
 -- Icon = one of the InterfaceArt names. IconSide = "Top" (default), "Left" or "Only".
+-- Continuous navigation panels shared by the hub and the battle screen.
+function UIKit.ribbon(parent: Instance, name: string, at: UDim2, size: UDim2, count: number, horizontal: boolean, z: number): Frame
+	local gold = Color3.fromHex("EFCE8B")
+	local panel = UIKit.make("Frame", {
+		Name = name, Position = at, Size = size, BorderSizePixel = 0,
+		BackgroundColor3 = Color3.new(1,1,1), ZIndex = z, Active = false,
+	}, {
+		UIKit.corner(0.085),
+		UIKit.make("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new(Color3.fromHex("141E34"),Color3.fromHex("0A172E")),
+			Transparency = NumberSequence.new(0.14, 0.21),
+		}),
+		UIKit.make("UIStroke", {
+			Color = Color3.fromHex("D8C9A6"), Thickness = UIKit.px(1.35), Transparency = 0.45,
+		}),
+	})
+	panel.Parent = parent
+	local function mark(x: number, y: number, side: number)
+		UIKit.make("Frame", {
+			Name = "Diamond", AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(x,y),
+			Size = UDim2.fromOffset(side,side), BackgroundColor3 = gold,
+			BorderSizePixel = 0, Rotation = 45, ZIndex = 2,
+		}).Parent = panel
+	end
+	for i=0,count do
+		local fraction = i/count
+		local x,y = if horizontal then fraction else 0.5, if horizontal then 0.5 else fraction
+		if i>0 and i<count then
+			UIKit.make("Frame", {
+				Name = "Divider", AnchorPoint = Vector2.new(0.5,0.5),
+				Position = UDim2.fromScale(x,y), BorderSizePixel = 0,
+				Size = if horizontal then UDim2.new(0,1.5,0.63,0) else UDim2.new(0.63,0,0,1.5),
+				BackgroundColor3 = gold, BackgroundTransparency = 0.5,
+			}).Parent = panel
+			mark(x,y,7)
+		else
+			mark(x,y,11)
+		end
+	end
+	return panel
+end
+
+local menuKeys: {[string]:boolean} = {Modes=true, Social=true, Units=true, Events=true, Campaign=true, Summon=true, Rewards=true}
 function UIKit.button(props: { [string]: any }): TextButton
 	local base = {
 		BackgroundColor3 = UIKit.COLORS.panelLight,
@@ -190,6 +261,21 @@ function UIKit.button(props: { [string]: any }): TextButton
 		b:GetPropertyChangedSignal(name):Connect(sync)
 	end
 	sync()
+	if side == "Top" and menuKeys[props.Icon] then
+		b.BackgroundTransparency = 1
+		b.AutoButtonColor = false
+		face.Visible = false
+		b.Outline.Enabled = false
+		b.TextColor3 = Color3.fromHex("FFF3D8")
+		caption.Font = Enum.Font.GothamMedium
+		caption.Position = UDim2.fromScale(0.5, 0.81)
+		caption.Size = UDim2.fromScale(0.93, 0.21)
+		for _,child in caption:GetChildren() do
+			if child:IsA("UIStroke") then child.Enabled = false end
+		end
+		b.MouseEnter:Connect(function() b.TextColor3 = Color3.fromHex("FFD488") end)
+		b.MouseLeave:Connect(function() b.TextColor3 = Color3.fromHex("FFF3D8") end)
+	end
 	return b
 end
 
@@ -217,4 +303,3 @@ function UIKit.token(def: any, props: { [string]: any }?): Frame
 end
 
 return UIKit
-
