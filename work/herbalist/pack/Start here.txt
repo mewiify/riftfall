@@ -1,0 +1,22 @@
+Riftfall • Herbalist v1 • Common back-row support • 2026-12-15
+
+Earl approved the idle drawing in Concepts. The image with the original sheet, the Guard comparison and the art prompts are included. Herbalist-v1-Sheet.png shows the approved drawing, four portraits and the illustrated poses. Herbalist-v1-Motion.webp shows the separate animated rig. Studio.jpg and Battle.jpg are isolated previews in Roblox Studio.
+
+Rig
+Rig/Herbalist-v1.psd contains nine editable layers on a 1440 × 1440 canvas. The neutral assembly is Rig/Assembled.png. Rig/layout.json records pivots, parents and swaps. The glove and flask share one drawing. The open casting arm replaces the entire grip at the shoulder. The glasses are drawn on each expression. The ponytail and bangs follow the head. The torso and boots stay still at rest. Four extra potion slots and a healing circle appear during casting.
+
+Clips
+Each sheet contains 16 frames in four rows of four. Read from left to right, with a foot anchor at (128,232) in each 256 px cell. Animation/clips.json counts release frames starting at one. The runtime interpolates 48 poses per clip.
+• Idle lasts 2.4 seconds with hair, cape and hand motion and a blink.
+• Attack lasts 720 ms. The dew projectile launches at 315 ms and lands at 515 ms.
+• Regen lasts 880 ms. The showcase plays the four-flask ritual on demand. In battle the ivy and sprout appear on the ally named by regenGain at attack impact.
+• Hit lasts 480 ms with a flinch, startled recovery and return to idle.
+
+Integration
+The game uses src/client/HerbalistArt with a 960 px square parts atlas and 256 px square icon atlas. HubUI covers collection portraits and Studio shortcuts. PyreShowcase previews the clips. BattleUI matches enemy contact and ally Regen to the combat events. Dew strike is a visual label for the normal attack. Regen remains the existing passive and adds no manual action. HeroData, BattleEngine, stats and targeting rules are unchanged.
+
+Verification
+Checked head, collar, hair and shoulder contact at 1,536 interpolated samples. The casting pivot error was below 0.16 artboard pixels. Decoded atlas bytes matched the PNGs. Checked the six Studio shortcut positions and opened Herbalist. In isolated Studio client tests with remote requests disabled, normal speed produced a 21-turn win with four self Regen triggers and seven hit reactions. Two double-speed wins ran 37 turns each. One began with the ally P3 at 28% health and switched from P3 to P1 on the fifth attack. All 18 enemy targets and all 18 Regen recipients matched the engine. The test objects were removed. Start a fresh Play session after Rojo sync or open the local place build. No publishing or physical phone test.
+
+Rebuild
+Copy this folder to a scratch directory named pack. Copy the contents of Build beside pack, including src. Copy Source 2026-12-15/HerbalistArt beside pack. Use Node 24 with sharp, pngjs and @napi-rs/canvas plus the Windows Georgia and Segoe UI fonts. Run node build.js, node animate.js, node bakeRig.js, node icons.js, node board.js and node verify.js in that order. The renderer, index, textures and motion data belong together. Source 2026-12-15 contains snapshots of the UI and combat modules for comparison with the current game.

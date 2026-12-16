@@ -1,0 +1,234 @@
+{
+  "width": 1440,
+  "height": 1440,
+  "origin": [
+    720,
+    1337
+  ],
+  "layers": [
+    {
+      "name": "Boiler",
+      "file": "Parts/Boiler.png",
+      "z": 1,
+      "parent": "Costume",
+      "left": 455,
+      "top": 310,
+      "width": 690,
+      "height": 655,
+      "pivot": [
+        304,
+        509
+      ],
+      "canvasPivot": [
+        759,
+        819
+      ]
+    },
+    {
+      "name": "Smoke",
+      "file": "Parts/Smoke.png",
+      "z": 2,
+      "parent": "Boiler",
+      "left": 1007,
+      "top": 171,
+      "width": 226,
+      "height": 155,
+      "pivot": [
+        71,
+        155
+      ],
+      "canvasPivot": [
+        1078,
+        326
+      ]
+    },
+    {
+      "name": "Leg-left",
+      "file": "Parts/Leg-left.png",
+      "z": 3,
+      "parent": "root",
+      "left": 529,
+      "top": 994,
+      "width": 185,
+      "height": 343,
+      "pivot": [
+        120,
+        45
+      ],
+      "canvasPivot": [
+        649,
+        1039
+      ]
+    },
+    {
+      "name": "Leg-right",
+      "file": "Parts/Leg-right.png",
+      "z": 4,
+      "parent": "root",
+      "left": 750,
+      "top": 994,
+      "width": 205,
+      "height": 343,
+      "pivot": [
+        74,
+        45
+      ],
+      "canvasPivot": [
+        824,
+        1039
+      ]
+    },
+    {
+      "name": "Hair-back",
+      "file": "Parts/Hair-back.png",
+      "z": 5,
+      "parent": "Head",
+      "left": 424,
+      "top": 117,
+      "width": 610,
+      "height": 529,
+      "pivot": [
+        305,
+        399
+      ],
+      "canvasPivot": [
+        729,
+        516
+      ]
+    },
+    {
+      "name": "Costume",
+      "file": "Parts/Costume.png",
+      "z": 6,
+      "parent": "root",
+      "left": 528,
+      "top": 602,
+      "width": 397,
+      "height": 502,
+      "pivot": [
+        198,
+        392
+      ],
+      "canvasPivot": [
+        726,
+        994
+      ]
+    },
+    {
+      "name": "Arm-cast",
+      "file": "Parts/Arm-cast.png",
+      "z": 7,
+      "parent": "Costume",
+      "left": 851,
+      "top": 663,
+      "width": 212,
+      "height": 258,
+      "pivot": [
+        48,
+        54
+      ],
+      "canvasPivot": [
+        899,
+        717
+      ],
+      "swaps": {
+        "Throw": "Parts/Throw.png"
+      }
+    },
+    {
+      "name": "Shovel",
+      "file": "Parts/Shovel.png",
+      "z": 8,
+      "parent": "Arm-grip",
+      "left": 153,
+      "top": 123,
+      "width": 395,
+      "height": 1110,
+      "pivot": [
+        206,
+        601
+      ],
+      "canvasPivot": [
+        359,
+        724
+      ]
+    },
+    {
+      "name": "Flame",
+      "file": "Parts/Flame.png",
+      "z": 9,
+      "parent": "Shovel",
+      "left": 175,
+      "top": 74,
+      "width": 147,
+      "height": 204,
+      "pivot": [
+        74,
+        188
+      ],
+      "canvasPivot": [
+        249,
+        262
+      ]
+    },
+    {
+      "name": "Arm-grip",
+      "file": "Parts/Arm-grip.png",
+      "z": 10,
+      "parent": "Costume",
+      "left": 307,
+      "top": 646,
+      "width": 351,
+      "height": 148,
+      "pivot": [
+        293,
+        74
+      ],
+      "canvasPivot": [
+        600,
+        720
+      ]
+    },
+    {
+      "name": "Head",
+      "file": "Parts/Head.png",
+      "z": 11,
+      "parent": "Costume",
+      "left": 511,
+      "top": 281,
+      "width": 449,
+      "height": 370,
+      "pivot": [
+        219,
+        344
+      ],
+      "canvasPivot": [
+        730,
+        625
+      ],
+      "swaps": {
+        "Blink": "Faces/Blink.png",
+        "Cast": "Faces/Cast.png",
+        "Hit": "Faces/Hit.png"
+      }
+    },
+    {
+      "name": "Hair-front",
+      "file": "Parts/Hair-front.png",
+      "z": 12,
+      "parent": "Head",
+      "left": 399,
+      "top": 80,
+      "width": 662,
+      "height": 486,
+      "pivot": [
+        331,
+        269
+      ],
+      "canvasPivot": [
+        730,
+        349
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+Tracker v3 • Rare back-row poison scout • 2026-12-15
+
+The approved master and equal-height lineup are in Concepts. Tracker-v3-Sheet.png shows the master, expressions and painted actions. Tracker-v3-Motion.webp shows the playable layers and examples of the effects. Studio.jpg and Battle.jpg show isolated previews from the Studio client. In Riftfall Vault the previous art remains under Assets/Tracker Dart Frog, with the previous client files in Archive/v2-live-2026-12-15.
+
+Rig
+Rig/Tracker-v3.psd contains fourteen independent layers at 1440 × 1440. Assembled.png shows the rest pose. Rig/layout.json contains the draw order, ground anchor, pivots, parent links, face and arm changes. The cropped Fingers layer shares the shoulder rotation of Arm-grip. The flute pivots at the grip at (368,785) between palm and fingers. The hood and the face turn together, with secondary movement in the bangs. Hood-rim sits above the hair crown and follows Hood. Side-locks sits in front of the trim and follows Hair-front. Keep this order in both the portrait and the actor. The boots stay fixed. Arm-cast changes to Point for Dew Shot or Reach for Volley at the same shoulder. Rig/Faces holds the expressions for Blink, Cast and Hit. Smile uses the original face. Portraits contains complete heads. Poses includes separate drawings plus the master and a secondary rest study.
+
+Animation
+Each Animation PNG holds 16 frames in a 4 × 4 grid with 256 px cells in reading order. Foot anchor (128,232). The transparent WebPs loop for review. Animation/clips.json uses one-based release frame numbers. Roblox interpolates 48 poses per motion. Battle speed scales all timings.
+
+Idle • 2.4 s with a blink and small movements in the head, arms, hair and cape
+Attack • 720 ms Dew Shot, release at 315 ms, contact at 495 ms
+Ability • 960 ms Volley, release at 660 ms, contact at 840 ms on each affected enemy
+Hit • 480 ms flinch and recovery
+
+Integration
+Riftfall Game/src/client/TrackerArt supplies the actor, portraits, packed images and motion data. PyreShowcase.luau plays the attacks with effects. BattleUI.client.luau times hit reactions to the impact. HubUI reads the same art module. Source 2026-12-15 contains these files and the relevant combat definitions. The current project supplies shared UI dependencies. Use the standalone place to open the whole game. No rule or balance changes.
+
+Checks
+The hood fix passed 276,480 checks along the trim and 277 live player frame checks across all four clips. The game portrait and actor both use 14 layers in the source rig, with a subset visible in the portrait. The original v3 tests follow.
+All 64 preview frames reviewed. At 1,536 interpolated samples the collar, head, bangs, palm, flute and fingers overlapped. Maximum grip error was under 0.06 px on the 1440 px board. Both packed textures matched their PNGs. At 2× an isolated 31-turn Studio battle with Tracker in back matched 11 targets. At 1× a 33-turn battle with Tracker in front matched seven targets and exercised eight hit reactions. Both won and cleared all temporary shots. The tests used real combat engine events with server actions disabled. Verified an entire idle cycle and hit recovery after an interrupted Volley at both speeds in the loaded v3 player client. No publishing or physical phone test.
+
+Rebuild
+In a scratch directory place a copy of this handoff in a folder called pack. Copy the contents of Build beside pack including src, then copy Source 2026-12-15/TrackerArt beside pack. Use Node 24 with sharp, pngjs and @napi-rs/canvas, plus Windows Georgia and Segoe UI fonts. Run node build.js, node bakeRig.js, node icons.js, node animate.js, node board.js and node verify.js in order. Keep the renderer, index, motion data and all parts and icon chunks together.

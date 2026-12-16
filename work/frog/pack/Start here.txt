@@ -1,0 +1,14 @@
+Tracker • Dart frog
+Approved v2 • Rare back-row scout
+
+Open Tracker-Sheet.png for the approved master, portraits and illustrated poses. Tracker-Motion.webp shows the animated cutout. Studio.jpg and Battle.jpg are local Roblox Studio captures. The posed illustrations vary in hand placement and prop length. The rig keeps the grip on viewer left and casts from viewer right.
+
+Rig/Tracker.psd has 12 editable layers. Rig/Parts, Rig/Faces, Rig/Assembled.png and Rig/layout.json preserve the transparent textures, expression swaps, draw order, pivots and parent links. The hood is the rear layer behind the head. Hair-front stays over all four faces. Apply the pose transforms from root to child. The grip and casting hands carry the flute and dew prop respectively.
+
+Animation has four 1024 square PNG sheets. Read left to right, top to bottom in 256 px cells. Resting ground anchor (128,232). Preview timing and one-based release frames are in clips.json. Each WebP loops for inspection. The Roblox client plays Idle in 2.4 seconds, Attack in 0.67, Ability in 0.82 and Hit in 0.40 at normal speed. The attack releases at frame 8 and Volley at frame 12. Travel lasts 0.18 seconds. Mark and Volley use the existing game rules.
+
+Source 2026-12-14 contains the Rojo module and related client and hero files. Use the complete place for testing. In Studio Play, choose Tracker in Campaign. Try Attack, Volley and Take hit. The UI also uses the rig for the Units preview, portraits, battle card and turn order.
+
+To regenerate the pack, work in a scratch directory with Node 24, sharp, pngjs and @napi-rs/canvas and Windows Georgia and Segoe UI fonts. Copy Build contents into that directory and copy Source 2026-12-14/TrackerArt beside the scripts. Copy this whole handoff under pack in the same directory to supply the pose illustrations, Mark icon, separate projectile and output folders. Run node build.js, node animate.js, node board.js, node bakeRig.js and node icons.js in order. Keep the Luau player alongside the generated atlas chunks, index and motion data. The Mark badge is the existing shared status artwork.
+
+Rig revision • The head overlaps the collar and the costume sits behind the chin. The finger overlay inherits the gripping arm and sits above the shaft. Always interpolate the head transform when switching face regions. Ease into attack from the current pose and retain the frame 8 release cue.

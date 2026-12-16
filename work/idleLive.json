@@ -1,0 +1,5 @@
+{
+  "studio_id": "f274c21c-b326-4607-9c1c-c9394acc2f49",
+  "datamodel_type": "Client",
+  "code": "local a=require(game.StarterPlayer.StarterPlayerScripts.Client.WardenArt) assert(a.ready)\nlocal gui=Instance.new(\"ScreenGui\",game.Players.LocalPlayer.PlayerGui)\ngame.Debris:AddItem(gui,9)\nlocal frames={}\nfor _,size in {115,440} do\n local parent=Instance.new(\"Frame\",gui)\n parent.Position=UDim2.fromOffset(-1500,-1500)\n parent.Size=UDim2.fromOffset(size,size)\n local actor=a.actor(parent,1)\n table.insert(frames,parent.Warden)\nend\ntask.wait(.08)\nlocal t=os.clock() local n=0 local max=0 local angles={}\nfor i,stage in frames do angles[i]=stage.Costume.AbsolutePosition end\nlocal last=frames[1].Head.ImageRectOffset local changes=0\nwhile os.clock()-t<5 do\n game:GetService(\"RunService\").PreRender:Wait()\n n+=1\n for i,stage in frames do\n  max=math.max(max,(stage.Costume.AbsolutePosition-angles[i]).Magnitude)\n  assert(stage.Costume.Rotation==0)\n end\n local r=frames[1].Head.ImageRectOffset\n if last~=r then changes+=1 last=r end\nend\ngui:Destroy()\nreturn \"TR_OK \"..n..\" frames, drift \"..max..\" px, expression changes \"..changes"
+}

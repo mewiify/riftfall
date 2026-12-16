@@ -1,0 +1,266 @@
+{
+  "width": 1440,
+  "height": 1440,
+  "origin": [
+    720,
+    1337
+  ],
+  "layers": [
+    {
+      "name": "Cape-left",
+      "file": "Parts/Cape-left.png",
+      "z": 1,
+      "parent": "Costume",
+      "left": 87,
+      "top": 540,
+      "width": 524,
+      "height": 641,
+      "pivot": [
+        431,
+        69
+      ],
+      "canvasPivot": [
+        518,
+        609
+      ]
+    },
+    {
+      "name": "Cape-right",
+      "file": "Parts/Cape-right.png",
+      "z": 2,
+      "parent": "Costume",
+      "left": 750,
+      "top": 555,
+      "width": 381,
+      "height": 627,
+      "pivot": [
+        50,
+        70
+      ],
+      "canvasPivot": [
+        800,
+        625
+      ]
+    },
+    {
+      "name": "Leg-left",
+      "file": "Parts/Leg-left.png",
+      "z": 3,
+      "parent": "root",
+      "left": 421,
+      "top": 830,
+      "width": 250,
+      "height": 510,
+      "pivot": [
+        160,
+        60
+      ],
+      "canvasPivot": [
+        581,
+        890
+      ]
+    },
+    {
+      "name": "Leg-right",
+      "file": "Parts/Leg-right.png",
+      "z": 4,
+      "parent": "root",
+      "left": 706,
+      "top": 831,
+      "width": 257,
+      "height": 505,
+      "pivot": [
+        71,
+        56
+      ],
+      "canvasPivot": [
+        777,
+        887
+      ]
+    },
+    {
+      "name": "Far",
+      "file": "Parts/Far.png",
+      "z": 5,
+      "parent": "Costume",
+      "left": 773,
+      "top": 575,
+      "width": 237,
+      "height": 372,
+      "pivot": [
+        62,
+        55
+      ],
+      "canvasPivot": [
+        835,
+        630
+      ]
+    },
+    {
+      "name": "Costume",
+      "file": "Parts/Costume.png",
+      "z": 6,
+      "parent": "root",
+      "left": 477,
+      "top": 479,
+      "width": 441,
+      "height": 531,
+      "pivot": [
+        221,
+        398
+      ],
+      "canvasPivot": [
+        698,
+        877
+      ]
+    },
+    {
+      "name": "Near",
+      "file": "Parts/Near.png",
+      "z": 7,
+      "parent": "Costume",
+      "left": 357,
+      "top": 526,
+      "width": 282,
+      "height": 284,
+      "pivot": [
+        157,
+        63
+      ],
+      "canvasPivot": [
+        514,
+        589
+      ]
+    },
+    {
+      "name": "Back",
+      "file": "Parts/Back.png",
+      "z": 8,
+      "parent": "Head",
+      "left": 408,
+      "top": 94,
+      "width": 550,
+      "height": 465,
+      "pivot": [
+        312,
+        385
+      ],
+      "canvasPivot": [
+        720,
+        479
+      ]
+    },
+    {
+      "name": "Head",
+      "file": "Parts/Head.png",
+      "z": 9,
+      "parent": "Costume",
+      "left": 546,
+      "top": 224,
+      "width": 378,
+      "height": 379,
+      "pivot": [
+        166,
+        315
+      ],
+      "canvasPivot": [
+        712,
+        539
+      ],
+      "swaps": {
+        "Blink": "Faces/Blink.png",
+        "Cast": "Faces/Cast.png",
+        "Hit": "Faces/Hit.png",
+        "Smile": "Faces/Smile.png"
+      }
+    },
+    {
+      "name": "Hair",
+      "file": "Parts/Hair.png",
+      "z": 10,
+      "parent": "Head",
+      "left": 374,
+      "top": 37,
+      "width": 643,
+      "height": 450,
+      "pivot": [
+        349,
+        395
+      ],
+      "canvasPivot": [
+        723,
+        432
+      ]
+    },
+    {
+      "name": "Owl",
+      "file": "Parts/Owl.png",
+      "z": 11,
+      "parent": "Costume",
+      "left": 349,
+      "top": 279,
+      "width": 250,
+      "height": 374,
+      "pivot": [
+        164,
+        293
+      ],
+      "canvasPivot": [
+        513,
+        572
+      ]
+    },
+    {
+      "name": "Gloves",
+      "file": "Parts/Gloves.png",
+      "z": 12,
+      "parent": "Costume",
+      "left": 435,
+      "top": 517,
+      "width": 904,
+      "height": 644,
+      "pivot": [
+        181,
+        240
+      ],
+      "canvasPivot": [
+        616,
+        757
+      ],
+      "runtime": {
+        "file": "Parts/Hands.png",
+        "pivot": [
+          185,
+          170
+        ],
+        "width": 921,
+        "height": 212,
+        "left": 431,
+        "top": 587,
+        "angle": 30
+      }
+    }
+  ],
+  "joints": {
+    "Near": {
+      "cuff": [
+        248,
+        239
+      ],
+      "hand": [
+        185,
+        170
+      ]
+    },
+    "Far": {
+      "cuff": [
+        204,
+        330
+      ],
+      "hand": [
+        517,
+        163
+      ]
+    }
+  }
+}

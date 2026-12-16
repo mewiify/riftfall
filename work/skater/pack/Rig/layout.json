@@ -1,0 +1,236 @@
+{
+  "width": 1440,
+  "height": 1440,
+  "origin": [
+    720,
+    1337
+  ],
+  "layers": [
+    {
+      "name": "Hair-back",
+      "file": "Parts/Hair-back.png",
+      "z": 1,
+      "parent": "Head",
+      "left": 397,
+      "top": 48,
+      "width": 770,
+      "height": 579,
+      "pivot": [
+        397,
+        445
+      ],
+      "canvasPivot": [
+        794,
+        493
+      ]
+    },
+    {
+      "name": "Leg-left",
+      "file": "Parts/Leg-left.png",
+      "z": 2,
+      "parent": "root",
+      "left": 380,
+      "top": 831,
+      "width": 391,
+      "height": 506,
+      "pivot": [
+        239,
+        83
+      ],
+      "canvasPivot": [
+        619,
+        914
+      ]
+    },
+    {
+      "name": "Leg-right",
+      "file": "Parts/Leg-right.png",
+      "z": 3,
+      "parent": "root",
+      "left": 753,
+      "top": 831,
+      "width": 302,
+      "height": 506,
+      "pivot": [
+        82,
+        81
+      ],
+      "canvasPivot": [
+        835,
+        912
+      ]
+    },
+    {
+      "name": "Costume",
+      "file": "Parts/Costume.png",
+      "z": 4,
+      "parent": "root",
+      "left": 552,
+      "top": 470,
+      "width": 440,
+      "height": 576,
+      "pivot": [
+        204,
+        436
+      ],
+      "canvasPivot": [
+        756,
+        906
+      ]
+    },
+    {
+      "name": "Head",
+      "file": "Parts/Head.png",
+      "z": 5,
+      "parent": "Costume",
+      "left": 624,
+      "top": 195,
+      "width": 345,
+      "height": 329,
+      "pivot": [
+        166,
+        302
+      ],
+      "canvasPivot": [
+        790,
+        497
+      ],
+      "swaps": {
+        "Blink": "Faces/Blink.png",
+        "Cast": "Faces/Cast.png",
+        "Smile": "Faces/Smile.png",
+        "Hit": "Faces/Hit.png"
+      }
+    },
+    {
+      "name": "Hair-front",
+      "file": "Parts/Hair-front.png",
+      "z": 6,
+      "parent": "Head",
+      "left": 486,
+      "top": 135,
+      "width": 625,
+      "height": 402,
+      "pivot": [
+        309,
+        272
+      ],
+      "canvasPivot": [
+        795,
+        407
+      ]
+    },
+    {
+      "name": "Mask",
+      "file": "Parts/Mask.png",
+      "z": 7,
+      "parent": "Head",
+      "left": 563,
+      "top": 102,
+      "width": 460,
+      "height": 248,
+      "pivot": [
+        231,
+        181
+      ],
+      "canvasPivot": [
+        794,
+        283
+      ]
+    },
+    {
+      "name": "Stick",
+      "file": "Parts/Stick.png",
+      "z": 8,
+      "parent": "Blocker",
+      "left": 314,
+      "top": 484,
+      "width": 795,
+      "height": 669,
+      "pivot": [
+        274,
+        323
+      ],
+      "canvasPivot": [
+        588,
+        807
+      ]
+    },
+    {
+      "name": "Catcher",
+      "file": "Parts/Catcher.png",
+      "z": 9,
+      "parent": "Costume",
+      "left": 866,
+      "top": 546,
+      "width": 311,
+      "height": 412,
+      "pivot": [
+        71,
+        78
+      ],
+      "canvasPivot": [
+        937,
+        624
+      ],
+      "swaps": {
+        "Grip": "Parts/Grip.png"
+      },
+      "pivots": {
+        "Grip": [
+          77,
+          73
+        ]
+      }
+    },
+    {
+      "name": "Blocker",
+      "file": "Parts/Blocker.png",
+      "z": 10,
+      "parent": "Costume",
+      "left": 440,
+      "top": 514,
+      "width": 288,
+      "height": 415,
+      "pivot": [
+        177,
+        75
+      ],
+      "canvasPivot": [
+        617,
+        589
+      ],
+      "swaps": {
+        "Reach": "Parts/Reach.png"
+      },
+      "pivots": {
+        "Reach": [
+          333,
+          136
+        ]
+      }
+    }
+  ],
+  "contacts": {
+    "Stick": [
+      274,
+      323
+    ],
+    "Blocker": [
+      148,
+      293
+    ],
+    "secondOnStick": [
+      468,
+      563
+    ],
+    "Grip": [
+      317,
+      186
+    ]
+  },
+  "effects": {
+    "Sweep": "../Spells/Sweep.png",
+    "Skates": "../Spells/Skates.png"
+  }
+}

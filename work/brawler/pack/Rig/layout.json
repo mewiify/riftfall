@@ -1,0 +1,238 @@
+{
+  "width": 1440,
+  "height": 1440,
+  "origin": [
+    720,
+    1337
+  ],
+  "layers": [
+    {
+      "name": "Cape",
+      "file": "Parts/Cape.png",
+      "z": 1,
+      "parent": "Costume",
+      "left": 271,
+      "top": 532,
+      "width": 617,
+      "height": 705,
+      "pivot": [
+        410,
+        48
+      ],
+      "canvasPivot": [
+        681,
+        580
+      ]
+    },
+    {
+      "name": "Leg-left",
+      "file": "Parts/Leg-left.png",
+      "z": 2,
+      "parent": "root",
+      "left": 476,
+      "top": 967,
+      "width": 251,
+      "height": 370,
+      "pivot": [
+        153,
+        66
+      ],
+      "canvasPivot": [
+        629,
+        1033
+      ]
+    },
+    {
+      "name": "Leg-right",
+      "file": "Parts/Leg-right.png",
+      "z": 3,
+      "parent": "root",
+      "left": 862,
+      "top": 967,
+      "width": 248,
+      "height": 370,
+      "pivot": [
+        88,
+        62
+      ],
+      "canvasPivot": [
+        950,
+        1029
+      ]
+    },
+    {
+      "name": "Arm-far",
+      "file": "Parts/Arm-far.png",
+      "z": 4,
+      "parent": "Costume",
+      "left": 927,
+      "top": 643,
+      "width": 214,
+      "height": 393,
+      "pivot": [
+        53,
+        68
+      ],
+      "canvasPivot": [
+        980,
+        711
+      ]
+    },
+    {
+      "name": "Shoulder-right",
+      "file": "Parts/Shoulder-right.png",
+      "z": 5,
+      "parent": "Costume",
+      "left": 877,
+      "top": 580,
+      "width": 188,
+      "height": 178,
+      "pivot": [
+        87,
+        86
+      ],
+      "canvasPivot": [
+        964,
+        666
+      ]
+    },
+    {
+      "name": "Costume",
+      "file": "Parts/Costume.png",
+      "z": 6,
+      "parent": "root",
+      "left": 537,
+      "top": 492,
+      "width": 558,
+      "height": 658,
+      "pivot": [
+        263,
+        414
+      ],
+      "canvasPivot": [
+        800,
+        906
+      ]
+    },
+    {
+      "name": "Upper",
+      "file": "Parts/Upper.png",
+      "z": 7,
+      "parent": "Costume",
+      "left": 508,
+      "top": 605,
+      "width": 157,
+      "height": 225,
+      "pivot": [
+        92,
+        60
+      ],
+      "canvasPivot": [
+        600,
+        665
+      ]
+    },
+    {
+      "name": "Shoulder-left",
+      "file": "Parts/Shoulder-left.png",
+      "z": 8,
+      "parent": "Upper",
+      "left": 450,
+      "top": 514,
+      "width": 286,
+      "height": 243,
+      "pivot": [
+        150,
+        151
+      ],
+      "canvasPivot": [
+        600,
+        665
+      ]
+    },
+    {
+      "name": "Plume",
+      "file": "Parts/Plume.png",
+      "z": 9,
+      "parent": "Head",
+      "left": 424,
+      "top": 74,
+      "width": 405,
+      "height": 456,
+      "pivot": [
+        370,
+        152
+      ],
+      "canvasPivot": [
+        794,
+        226
+      ]
+    },
+    {
+      "name": "Head",
+      "file": "Parts/Head.png",
+      "z": 10,
+      "parent": "Costume",
+      "left": 607,
+      "top": 183,
+      "width": 429,
+      "height": 374,
+      "pivot": [
+        199,
+        344
+      ],
+      "canvasPivot": [
+        806,
+        527
+      ],
+      "swaps": {
+        "Blink": "Faces/Blink.png",
+        "Cast": "Faces/Cast.png",
+        "Smile": "Faces/Smile.png",
+        "Hit": "Faces/Hit.png"
+      }
+    },
+    {
+      "name": "Forearm",
+      "file": "Parts/Forearm.png",
+      "z": 11,
+      "parent": "Upper",
+      "left": 486,
+      "top": 721,
+      "width": 216,
+      "height": 298,
+      "pivot": [
+        78,
+        86
+      ],
+      "canvasPivot": [
+        564,
+        807
+      ],
+      "swaps": {
+        "Punch": "Parts/Punch.png",
+        "Raise": "Parts/Raise.png",
+        "SlamFist": "Parts/SlamFist.png"
+      },
+      "pivots": {
+        "Punch": [
+          88,
+          123
+        ],
+        "Raise": [
+          83,
+          298
+        ],
+        "SlamFist": [
+          106,
+          76
+        ]
+      }
+    }
+  ],
+  "effects": {
+    "Sweep": "../Spells/Sweep.png",
+    "Halo": "../Spells/Halo.png",
+    "Rupture": "../Spells/Rupture.png"
+  }
+}

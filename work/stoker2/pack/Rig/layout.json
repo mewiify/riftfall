@@ -1,0 +1,238 @@
+{
+  "width": 1440,
+  "height": 1440,
+  "origin": [
+    720,
+    1337
+  ],
+  "layers": [
+    {
+      "name": "Smoke",
+      "file": "Parts/Smoke.png",
+      "z": 1,
+      "parent": "Boiler",
+      "left": 1076,
+      "top": 134,
+      "width": 231,
+      "height": 186,
+      "pivot": [
+        51,
+        168
+      ],
+      "canvasPivot": [
+        1127,
+        302
+      ]
+    },
+    {
+      "name": "Boiler",
+      "file": "Parts/Boiler.png",
+      "z": 2,
+      "parent": "Costume",
+      "left": 503,
+      "top": 288,
+      "width": 696,
+      "height": 655,
+      "pivot": [
+        303,
+        494
+      ],
+      "canvasPivot": [
+        806,
+        782
+      ]
+    },
+    {
+      "name": "Shovel",
+      "file": "Parts/Shovel.png",
+      "z": 3,
+      "parent": "Arm-grip",
+      "left": 141,
+      "top": 212,
+      "width": 420,
+      "height": 1083,
+      "pivot": [
+        206,
+        500
+      ],
+      "canvasPivot": [
+        347,
+        712
+      ]
+    },
+    {
+      "name": "Leg-left",
+      "file": "Parts/Leg-left.png",
+      "z": 4,
+      "parent": "root",
+      "left": 481,
+      "top": 988,
+      "width": 230,
+      "height": 349,
+      "pivot": [
+        149,
+        54
+      ],
+      "canvasPivot": [
+        630,
+        1042
+      ]
+    },
+    {
+      "name": "Leg-right",
+      "file": "Parts/Leg-right.png",
+      "z": 5,
+      "parent": "root",
+      "left": 778,
+      "top": 988,
+      "width": 232,
+      "height": 349,
+      "pivot": [
+        68,
+        54
+      ],
+      "canvasPivot": [
+        846,
+        1042
+      ]
+    },
+    {
+      "name": "Hair-back",
+      "file": "Parts/Hair-back.png",
+      "z": 6,
+      "parent": "Head",
+      "left": 421,
+      "top": 96,
+      "width": 537,
+      "height": 552,
+      "pivot": [
+        280,
+        416
+      ],
+      "canvasPivot": [
+        701,
+        512
+      ]
+    },
+    {
+      "name": "Costume",
+      "file": "Parts/Costume.png",
+      "z": 7,
+      "parent": "root",
+      "left": 478,
+      "top": 578,
+      "width": 471,
+      "height": 492,
+      "pivot": [
+        232,
+        403
+      ],
+      "canvasPivot": [
+        710,
+        981
+      ]
+    },
+    {
+      "name": "Arm-cast",
+      "file": "Parts/Arm-cast.png",
+      "z": 8,
+      "parent": "Costume",
+      "left": 821,
+      "top": 651,
+      "width": 208,
+      "height": 264,
+      "pivot": [
+        48,
+        54
+      ],
+      "canvasPivot": [
+        869,
+        705
+      ],
+      "throwPivot": [
+        54,
+        114
+      ],
+      "swaps": {
+        "Throw": "Parts/Throw.png"
+      }
+    },
+    {
+      "name": "Flame",
+      "file": "Parts/Flame.png",
+      "z": 9,
+      "parent": "Shovel",
+      "left": 174,
+      "top": 49,
+      "width": 181,
+      "height": 250,
+      "pivot": [
+        81,
+        234
+      ],
+      "canvasPivot": [
+        255,
+        283
+      ]
+    },
+    {
+      "name": "Arm-grip",
+      "file": "Parts/Arm-grip.png",
+      "z": 10,
+      "parent": "Costume",
+      "left": 290,
+      "top": 622,
+      "width": 367,
+      "height": 189,
+      "pivot": [
+        293,
+        74
+      ],
+      "canvasPivot": [
+        583,
+        696
+      ]
+    },
+    {
+      "name": "Head",
+      "file": "Parts/Head.png",
+      "z": 11,
+      "parent": "Costume",
+      "left": 529,
+      "top": 255,
+      "width": 415,
+      "height": 360,
+      "pivot": [
+        192,
+        339
+      ],
+      "canvasPivot": [
+        721,
+        594
+      ],
+      "swaps": {
+        "Blink": "Faces/Blink.png",
+        "Cast": "Faces/Cast.png",
+        "Hit": "Faces/Hit.png"
+      }
+    },
+    {
+      "name": "Hair-front",
+      "file": "Parts/Hair-front.png",
+      "z": 12,
+      "parent": "Head",
+      "left": 412,
+      "top": 50,
+      "width": 627,
+      "height": 456,
+      "pivot": [
+        306,
+        266
+      ],
+      "canvasPivot": [
+        718,
+        316
+      ]
+    }
+  ]
+}

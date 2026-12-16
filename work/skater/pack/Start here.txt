@@ -1,0 +1,22 @@
+Riftfall • Skater v1 • Common back row • 2026-12-15
+
+Earl approved the standing design based on the left figure from the reference sheet. The original and approved drawings are in Concepts. Skater-v1-Sheet.png combines the master, four expressions and four illustrated poses. Skater-v1-Motion.webp shows four playable animations. Rig-Comparison.png compares the rig with the master and Guard at 56, 80 and 110 px. Studio.jpg and Battle.jpg show the isolated client preview and combat test.
+
+Rig
+Rig/Skater-v1.psd has ten editable base layers on a 1440 × 1440 canvas. Rig/Assembled.png shows the neutral pose. The two alternate arm drawings and four face changes are in Rig/Parts and Rig/Faces. Rig/layout.json records pivots, parents, draw order, hand contacts and swaps. The fringe and mask move with the face. The rear curls have a small amount of follow-through. The primary grip is at (274,323) in the stick and (148,293) in the blocker. The catching arm reaches a second point on the taped shaft at (468,563). The game aligns both contacts after interpolation. Skater switches to the reference sheet’s open-handed pose during the glide and resumes the grip on recovery.
+
+Animation
+Each PNG sheet contains 16 frames in four rows of four, with foot anchor (128,232) in each 256 px cell. Animation/clips.json uses one-based release frames. The actor interpolates 48 poses per clip.
+• Idle lasts 2.4 seconds. The curls, gloves, head and stick move gently. The torso and boots stay planted.
+• Stick sweep (Attack) lasts 720 ms. The frozen puck launches at 315 ms and lands at 515 ms.
+• Ice glide (Glide) lasts 800 ms. The puck launches from the ice at 350 ms and lands at 550 ms.
+• Hit lasts 480 ms and returns to idle.
+
+Integration
+Riftfall Game/src/client/SkaterArt includes the renderer, motion, a 1024 px parts atlas and 256 px icon atlas. HubUI includes portraits and Studio shortcuts. PyreShowcase previews both attack animations. BattleUI uses the prior combat state to choose a sweep for a fresh target or a glide for a target already Chilled. The snowflake follows the actual chillApplied event. These visual choices preserve the existing ChillOnAttack passive. No changes to the combat engine, stats, targeting or cooldowns. Source 2026-12-15 contains the client modules and copies of the combat definitions.
+
+Verification
+Inspected all 64 sheet frames. Checked 1,536 interpolated samples for head, cowl, fringe and mask contact, hand placement and planted feet outside the glide. These include 192 two-handed grip checks. Both decoded atlases matched their PNGs. All eight units loaded together with eight nonoverlapping preview buttons in Studio. Two isolated client battles ran with server requests disabled. The back-row test at 2× ended in a 27-turn win with three sweeps and three glides. The normal-speed test put Skater in front for hit recovery, with the first enemy at 15 health. It ended in a 16-turn win with four hit reactions, three sweeps and one glide. All ten attack targets and nine Chill recipients matched the engine. The finishing blow produced no Chill event. Transient art cleared after combat. Temporary test objects were removed and Studio returned to Edit. No publishing or physical phone test.
+
+Rebuild
+Copy this folder to a scratch directory named pack. Copy the contents of Build beside pack, including src. Copy Source 2026-12-15/SkaterArt beside pack. Use Node 24 with sharp, pngjs and @napi-rs/canvas plus Windows Georgia and Segoe UI fonts. Run node build.js, node animate.js, node bakeRig.js, node icons.js, node board.js and node verify.js in order. Keep the renderer, motion, index and textures together. Update the runtime contact coordinates if changing glove or stick dimensions.

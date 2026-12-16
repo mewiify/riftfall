@@ -1,0 +1,77 @@
+-- Preview controls only. Actual combat continues to use the project's server decisions.
+local UI = require(script.Parent.UIKit)
+local Art = require(script.Parent.PyreArt)
+local function add(parent, item)
+    item.Parent = parent
+    return item
+end
+local gold = Color3.fromRGB(255,201,104)
+local ivory = Color3.fromRGB(255,246,225)
+local light = Color3.fromRGB(208,194,218)
+local plum = Color3.fromRGB(47,36,59)
+local berry = Color3.fromRGB(109,48,64)
+local function label(parent, x,y,w,h,str,sz,color)
+    return add(parent,UI.label({
+        Text=str, MaxText=sz, TextColor3=color, TextXAlignment=Enum.TextXAlignment.Left,
+        Position=UDim2.fromScale(x,y), Size=UDim2.fromScale(w,h), TextWrapped=true,
+    }))
+end
+local function btn(parent,x,y,w,h,str,c)
+    return add(parent,UI.button({
+        Text=str,MaxText=18,Position=UDim2.fromScale(x,y),Size=UDim2.fromScale(w,h),
+        BackgroundColor3=c,TextColor3=ivory,TextWrapped=true,
+    }))
+end
+return function(root,hero,start)
+    local pane = add(root,UI.make("Frame",{
+        Name="PyreShowcase",Size=UDim2.fromScale(1,1),BackgroundColor3=UI.COLORS.bg,ZIndex=60,Active=true,
+    }))
+    local left = add(pane,UI.make("Frame",{BackgroundColor3=plum,BorderSizePixel=0},{UI.corner(.055)}))
+    local right = add(pane,UI.make("Frame",{BackgroundTransparency=1}))
+    local function layout()
+        local tall = root.AbsoluteSize.Y > root.AbsoluteSize.X
+        left.Position = if tall then UDim2.fromScale(.05,.065) else UDim2.fromScale(.045,.095)
+        left.Size = if tall then UDim2.fromScale(.9,.37) else UDim2.fromScale(.395,.85)
+        right.Position = if tall then UDim2.fromScale(.055,.45) else UDim2.fromScale(.48,.09)
+        right.Size = if tall then UDim2.fromScale(.89,.53) else UDim2.fromScale(.475,.86)
+    end
+    layout()
+    root:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+    local stage = add(left,UI.make("Frame",{Size=UDim2.fromScale(1,.84),BackgroundTransparency=1}))
+    local actor = Art.actor(stage,1.08)
+    if not actor then
+        label(stage,.08,.18,.84,.6,"Art unavailable. Check Studio Output for the image error.",21,ivory)
+    end
+    local function play(clip)
+        if actor then actor.play(clip,1) end
+    end
+    btn(left,.065,.835,.41,.125,"Attack",berry).Activated:Connect(function() play("Attack") end)
+    btn(left,.525,.835,.41,.125,"Take hit",UI.COLORS.panelLight).Activated:Connect(function() play("Hit") end)
+    label(right,0,0,.99,.06,"RIFTFALL     /     LEGENDARY     /     FIRE MAGE",15,gold)
+    local title = label(right,0,.065,.43,.145,hero.name,54,ivory)
+    title.Font = Enum.Font.Antique
+    label(right,.42,.075,.57,.1,string.format("%d HP    %d ATK    %d SPD",hero.hp,hero.atk,hero.spd),18,light)
+    label(right,0,.205,1,.09,hero.passive.text,18,ivory)
+    for i,ability in hero.abilities do
+        local row = btn(right,0,.32+(i-1)*.155,1,.14,"",plum)
+        row.Name = ability.id
+        local iconBox = add(row,UI.make("Frame",{
+            BackgroundTransparency=1,Position=UDim2.fromScale(.016,.06),Size=UDim2.fromScale(.14,.88),
+        }))
+        Art.icon(iconBox,i)
+        label(row,.18,.06,.46,.39,ability.name,19,gold)
+        local cd = label(row,.62,.08,.34,.33,"CD  "..ability.cooldown,14,light)
+        cd.TextXAlignment = Enum.TextXAlignment.Right
+        local desc = label(row,.18,.45,.79,.5,ability.text,16,ivory)
+        desc.Font = Enum.Font.Gotham
+        row.Activated:Connect(function() play(if ability.id=="Strike" then "Attack" else "Ability") end)
+    end
+    label(right,0,.79,1,.065,hero.rowBuffText,15,light)
+    local function fight(id)
+        pane.Visible = false
+        start(id)
+    end
+    btn(right,0,.88,.48,.11,"Fight 3",berry).Activated:Connect(function() fight(3) end)
+    btn(right,.52,.88,.48,.11,"Mini-boss",berry).Activated:Connect(function() fight(4) end)
+    return pane
+end

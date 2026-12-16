@@ -1,0 +1,6 @@
+const fs=require('fs')
+function patch(n,fn){fs.writeFileSync(n+'.js',fn(fs.readFileSync(n+'-base.js','utf8')))}
+patch("animate",s=>s.replace('f===11','f>=11&&f<12.4').replace('const lean=-4*wind+6*toss-8*hit','const lean=-4*wind+(power?3:7)*toss-8*hit').replace('-92*hop','-113*hop').replace('-4+rock-2*toss+2*wind-3*hit','0.85*rock-(power?5:2)*toss+2*wind-4*hit').replace('1.2*rock+4*toss-4*hit','1.2*rock+2*toss-2*hit').replace('8*sin(t),-8+7*Math.cos(t),5*sin(t)','2*sin(t),-3+3*Math.cos(t),6*sin(t)+4*wind').replace('5*sin(3*t)+4*wind','7*sin(3*t)+4*wind-6*hop').replace('1+.07*sin(3*t)+.14*hop','1+.09*sin(3*t)+.18*hop').replace('1.7*rock-7*wind+6*toss-8*hit','1.15*rock-6*wind+6*toss-7*hit').replace('21*hop','26*hop').replace('-24*hop','-31*hop').replace('Attack:50,Empowered:65,Hit:45','Attack:45,Empowered:55,Hit:30'))
+patch("bakeRig",s=>s.replace('i<16','i<48').replace('draw(mode,i)','draw(mode,i/3)'))
+patch("board",s=>s.replaceAll("Stoker-Sheet","Stoker-v3-Sheet").replace("Stoker-Motion","Stoker-v3-Motion").replace('l.left-320,top:l.top-29','l.left-316,top:l.top+46').replace('[Math.floor(i/3),i-10,Math.floor((i-6)/1.3),Math.floor((i-14)/.9)][j]',"Math.floor((i*50-[0,450,240,1220][j])/manifest.clips[clips[j]].frameMs)").replace('340+32','325+33').replace('337+31','321+31').replace('133-7','129-7'))
+

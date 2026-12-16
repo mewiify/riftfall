@@ -1,0 +1,60 @@
+RIFTFALL   /   GRUNT   /   01                              15 DEC 2026
+
+Enemy front row. Place his feet on the right. He already faces left.
+Grunt-v1-Motion.webp shows four motions. Grunt-v1-Sheet.png shows
+the illustrations. Battle.jpg shows the Studio test against Guard and Pyre.
+
+GODOT 4.8
+Open Godot/project.godot and run. Space or A plays the slash, L plays
+the lunge, H plays recoil, I returns to rest and R resumes the cycle.
+Keys 1, 2 and 3 set playback speed.
+
+For an existing project, use Godot/art/enemies/grunt under res://art/enemies.
+Instance Grunt.tscn at the desired foot position. Begin at a uniform scale
+of 0.1 for a figure roughly 120 px tall. Do not flip the scene.
+Call attack(speed) for alternating visuals, hit(speed) for an interruption
+or play("Lunge", speed) for a particular animation. Speeds range from
+0.1 to 3.0. The impact signal supplies the clip and a local effect point.
+Use to_global(local_point) for the corresponding scene position. The
+finished signal indicates normal completion. Damage belongs to the game.
+
+ANIMATION
+24 fps. Idle has 48 frames, Attack and Lunge each have 36, Hit has 12.
+Both attacks contact at frame index 7 (0.292 seconds at normal speed).
+Each frame sequence begins and ends on the same neutral drawing.
+Animation holds 1024 px transparent PNG sequences, transparent WebPs
+and 16-sample sheets. For precise timing use the sequences and clips.json.
+Use a foot pivot at (563, 906) on the PNG frames. All effects are visual.
+The labeled motion board is for review only.
+
+SOURCE ART
+Rig/Grunt-v1.psd holds the layered neutral drawing. Rig/layout.json records
+the 1440 px artboard, layer order, overlap positions, pivots and face swaps.
+The rig origin is (632, 1337). Grip includes the glove and sword together.
+Rig/motion.json stores part name, center x and y, width, height and angle
+in degrees. Poses contains illustration references. Spells holds three FX.
+Concepts contains the approved art and source. Build holds the working
+art sheets, prompts and scripts. The two comparison rigs are for review.
+
+ROBLOX
+Source 2026-12-15 is a snapshot from Riftfall Game/src for the existing
+project. GruntArt supplies the layered actor, portrait and contact effect.
+BattleUI binds these to the existing enemy. Both variants use the same
+basic damage event. No hero unlock, extra ability or balance change.
+The art module expects the same EditableImage support as the other units.
+When that is unavailable the original battle marker remains available.
+
+CHECKS
+Godot tested idle recovery, alternating visuals, hit interruption and
+contact at all three speeds. In Studio, an isolated client battle screen
+ran local BattleEngine events with server actions disabled. Guard and Pyre
+faced Grunt and Slinger. Each of three speeds gave 41 turns, seven Grunt
+attacks and seven correctly timed target effects, with no leftover flash.
+These checks cover local playback. Published servers and physical phones
+were not tested. Rig-Comparison.png shows three simulated phone sizes.
+
+REBUILD IN A SCRATCH COPY
+Use Node 24 with pngjs, sharp and @napi-rs/canvas. The board scripts use
+Georgia and Segoe UI on Windows. Run node rebuild.js from Build. The
+script creates local pack, GruntArt and test folders. Use the supplied
+Godot player scripts and Roblox init.luau with the generated data.

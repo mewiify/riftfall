@@ -1,0 +1,261 @@
+{
+  "width": 1440,
+  "height": 1440,
+  "origin": [
+    720,
+    1337
+  ],
+  "layers": [
+    {
+      "name": "Lining",
+      "file": "Parts/Lining.png",
+      "z": 1,
+      "parent": "Costume",
+      "left": 347,
+      "top": 820,
+      "width": 769,
+      "height": 307,
+      "pivot": [
+        413,
+        36
+      ],
+      "canvasPivot": [
+        760,
+        856
+      ]
+    },
+    {
+      "name": "Leg-left",
+      "file": "Parts/Leg-left.png",
+      "z": 2,
+      "parent": "root",
+      "left": 445,
+      "top": 920,
+      "width": 295,
+      "height": 417,
+      "pivot": [
+        226,
+        56
+      ],
+      "canvasPivot": [
+        671,
+        976
+      ]
+    },
+    {
+      "name": "Leg-right",
+      "file": "Parts/Leg-right.png",
+      "z": 3,
+      "parent": "root",
+      "left": 790,
+      "top": 923,
+      "width": 212,
+      "height": 413,
+      "pivot": [
+        74,
+        52
+      ],
+      "canvasPivot": [
+        864,
+        975
+      ]
+    },
+    {
+      "name": "Back",
+      "file": "Parts/Back.png",
+      "z": 4,
+      "parent": "Head",
+      "left": 430,
+      "top": 146,
+      "width": 668,
+      "height": 612,
+      "pivot": [
+        356,
+        412
+      ],
+      "canvasPivot": [
+        786,
+        558
+      ]
+    },
+    {
+      "name": "Costume",
+      "file": "Parts/Costume.png",
+      "z": 5,
+      "parent": "root",
+      "left": 607,
+      "top": 537,
+      "width": 333,
+      "height": 458,
+      "pivot": [
+        166,
+        308
+      ],
+      "canvasPivot": [
+        773,
+        845
+      ]
+    },
+    {
+      "name": "Coat-left",
+      "file": "Parts/Coat-left.png",
+      "z": 6,
+      "parent": "Costume",
+      "left": 329,
+      "top": 770,
+      "width": 381,
+      "height": 397,
+      "pivot": [
+        341,
+        57
+      ],
+      "canvasPivot": [
+        670,
+        827
+      ]
+    },
+    {
+      "name": "Coat-right",
+      "file": "Parts/Coat-right.png",
+      "z": 7,
+      "parent": "Costume",
+      "left": 864,
+      "top": 776,
+      "width": 310,
+      "height": 398,
+      "pivot": [
+        46,
+        57
+      ],
+      "canvasPivot": [
+        910,
+        833
+      ]
+    },
+    {
+      "name": "Head",
+      "file": "Parts/Head.png",
+      "z": 8,
+      "parent": "Costume",
+      "left": 558,
+      "top": 199,
+      "width": 436,
+      "height": 385,
+      "pivot": [
+        228,
+        359
+      ],
+      "canvasPivot": [
+        786,
+        558
+      ],
+      "swaps": {
+        "Blink": "Faces/Blink.png",
+        "Cast": "Faces/Cast.png",
+        "Smile": "Faces/Smile.png",
+        "Hit": "Faces/Hit.png"
+      }
+    },
+    {
+      "name": "Hair",
+      "file": "Parts/Hair.png",
+      "z": 9,
+      "parent": "Head",
+      "left": 439,
+      "top": 29,
+      "width": 672,
+      "height": 538,
+      "pivot": [
+        347,
+        529
+      ],
+      "canvasPivot": [
+        786,
+        558
+      ]
+    },
+    {
+      "name": "Far",
+      "file": "Parts/Far.png",
+      "z": 10,
+      "parent": "Costume",
+      "left": 823,
+      "top": 606,
+      "width": 218,
+      "height": 327,
+      "pivot": [
+        51,
+        53
+      ],
+      "canvasPivot": [
+        874,
+        659
+      ],
+      "swaps": {
+        "CastArm": "Parts/CastArm.png",
+        "Lift": "Parts/Lift.png"
+      },
+      "pivots": {
+        "CastArm": [
+          56,
+          77
+        ],
+        "Lift": [
+          45,
+          93
+        ]
+      }
+    },
+    {
+      "name": "Orb",
+      "file": "Parts/Orb.png",
+      "z": 11,
+      "parent": "Palm",
+      "left": 282,
+      "top": 409,
+      "width": 275,
+      "height": 389,
+      "pivot": [
+        145,
+        275
+      ],
+      "canvasPivot": [
+        427,
+        684
+      ]
+    },
+    {
+      "name": "Palm",
+      "file": "Parts/Palm.png",
+      "z": 12,
+      "parent": "Costume",
+      "left": 338,
+      "top": 589,
+      "width": 384,
+      "height": 226,
+      "pivot": [
+        334,
+        65
+      ],
+      "canvasPivot": [
+        672,
+        654
+      ],
+      "swaps": {
+        "Throw": "Parts/Throw.png"
+      },
+      "pivots": {
+        "Throw": [
+          360,
+          77
+        ]
+      }
+    }
+  ],
+  "effects": {
+    "Sweep": "../Spells/Sweep.png",
+    "Fountain": "../Spells/Fountain.png",
+    "Ring": "../Spells/Ring.png",
+    "Vial": "../Spells/Vial.png"
+  }
+}

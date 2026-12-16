@@ -1,0 +1,75 @@
+local motion = require(script:WaitForChild("Motion"))
+local seconds = { Idle = 2.4, Attack = 0.67, Ability = 0.82, Hit = 0.4 }
+
+local function interpolate(a, b, t)
+	return a + (b - a) * t
+end
+
+function Art.actor(parent, scale)
+	if not ok then return nil end
+	local stage = Instance.new("Frame")
+	stage.Name = "Pyre"
+	stage.AnchorPoint = Vector2.new(0.5, 0.5)
+	stage.Position = UDim2.fromScale(0.5, 0.5)
+	stage.Size = UDim2.fromScale(scale or 1, scale or 1)
+	stage.BackgroundTransparency = 1
+	Instance.new("UIAspectRatioConstraint", stage).AspectRatio = 1
+	stage.Parent = parent
+
+	local views = {}
+	for layerIndex, pose in motion.Idle[1] do
+		local view = image(stage, parts, 1, UDim2.new(), UDim2.new())
+		view.Name = pose[1]
+		view.ZIndex = layerIndex
+		view.ScaleType = Enum.ScaleType.Stretch
+		views[layerIndex] = view
+	end
+
+	local clip, elapsed, rate = "Idle", 0, 1
+	local function draw()
+		local frames = motion[clip]
+		local frame = elapsed / seconds[clip] * #frames
+		local index = math.floor(frame)
+		local current = frames[index + 1]
+		local following = frames[index + 2] or motion.Idle[1]
+		local alpha = frame - index
+		for i, view in views do
+			local pose = current[i]
+			view.Visible = pose ~= nil
+			if not pose then continue end
+			local nextPose = following[i] or pose
+			if nextPose[1] ~= pose[1] and i == 10 then nextPose = pose end
+			local rect = motion.regions[pose[1]]
+			view.ImageRectOffset = Vector2.new(rect[1], rect[2])
+			view.ImageRectSize = Vector2.new(rect[3], rect[4])
+			local x = interpolate(pose[2], nextPose[2], alpha)
+			local y = interpolate(pose[3], nextPose[3], alpha)
+			local width = interpolate(pose[4], nextPose[4], alpha)
+			local height = interpolate(pose[5], nextPose[5], alpha)
+			view.Position = UDim2.fromScale(x / 1440, y / 1440)
+			view.Size = UDim2.fromScale(width / 1440, height / 1440)
+			view.Rotation = interpolate(pose[6], nextPose[6], alpha)
+		end
+	end
+	local actor = {}
+	function actor.play(name, speed)
+		clip = if seconds[name] then name else "Idle"
+		rate, elapsed = speed or 1, 0
+		draw()
+	end
+	draw()
+	local connection = run.PreRender:Connect(function(dt)
+		if not parent.Visible or (parent.Parent and parent.Parent:IsA("GuiObject") and not parent.Parent.Visible) then
+			return
+		end
+		elapsed += dt * rate
+		if elapsed >= seconds[clip] then
+			elapsed %= seconds[clip]
+			clip, rate = "Idle", 1
+		end
+		draw()
+	end)
+	stage.Destroying:Once(function() connection:Disconnect() end)
+	return actor
+end
+

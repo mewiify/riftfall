@@ -1,0 +1,26 @@
+const fs=require("fs");function patch(name,run){let file=name+'.js',s=fs.readFileSync('../brawler/pack/Build/'+file,'utf8').replaceAll('Brawler','Stoker').replaceAll('-v1','-v4').replaceAll('Fury','Forge').replaceAll('Slam','Empowered');fs.writeFileSync(file,run(s))}
+patch("build",s=>s.replace(/await cut\('head'[\s\S]*?fs.copyFileSync/,`await cut('hair',['Back','Hair','Head'])
+await cut('faces',['Smile','Blink','Cast','Hit'])
+await cut('body',['Costume','Leg-right','Leg-left','Grip','Sleeve'])
+await cut('gear',['Furnace','Anvil','Hammer','Reach'])
+save(dir+'Parts/Anvil.png',parts.Anvil)
+save(dir+'Parts/Reach.png',parts.Reach)
+fs.copyFileSync`).replace("'Halo','Rupture','Knuckle'","'Spiral','Flame','Burst'").replace('top:i>1?505:0,width:768,height:i>1?519:505','top:i>1?481:0,width:768,height:i>1?543:481').replace(/await part\('Cape'[\s\S]*?const head=/,`
+await part('Furnace',433,140,850,216,469,'root',0,480)
+await part('Leg-left',251,461,921,170,60,'root',0,416)
+await part('Leg-right',279,859,925,80,60,'root',0,406)
+await part('Sleeve',229,902,587,50,68,'Costume',0,374)
+await part('Costume',588,518,491,282,330,'root',0,710)
+await part('Hammer',1096,171,295,286,243,'Grip',-10,459)
+await part('Back',560,451,58,340,442,'Head',0,493)
+await part('Head',461,553,186,238,314,'Costume',0,365)
+await part('Hair',670,421,20,370,480,'Head',0,414)
+await part('Grip',327,376,465,266,147,'Costume',0,276)
+const head=`).replace(/rig.effects=.*/, "rig.effects={Sweep:'../Spells/Sweep.png',Spiral:'../Spells/Spiral.png',Flame:'../Spells/Flame.png',Burst:'../Spells/Burst.png',Anvil:'Parts/Anvil.png'}"))
+patch('board',s=>s.replace("'Shoulder-right','Costume','Shoulder-left','Head','Plume'","'Costume','Head','Back','Hair','Sleeve'").replace('l.top-30','l.top').replace('width:880,height:1150','width:880,height:1220').replace('FRONTLINE','BACK ROW').replace('Frontline','Back row').replaceAll("'Punch','Forge','Ground slam'","'Hammer sweep','Forge','Eruption'"))
+patch('icons',s=>s.replace("'Knuckle','Sweep','Halo','Rupture'","'Spiral','Sweep','Burst','Flame'"))
+patch('bakeRig',s=>s.replace(/for\(let \[n,f\] of Object.entries\(P.Forearm[\s\S]*?for\(let \[n,f\] of Object.entries\(rig.effects\)\)art\[n\]=.*/,`for(let [n,f] of Object.entries(rig.effects)){
+ let path='pack/Rig/'+f,b=fs.readFileSync(path)
+ art[n]={name:n,width:600,height:Math.round(600*b.readUInt32BE(20)/b.readUInt32BE(16)),file:path}
+}`))
+patch('animate',s=>s.replace(/const idle=[\s\S]*?\nasync function main/, "const idle=mode==='Idle',act=mode==='Attack',forge=mode==='Forge',fire=mode==='Empowered',t=f*pi/8\nconst rock=idle?sin(t):0,hit=mode==='Hit'?pulse(0,2,3,12):0\nconst wind=act?pulse(0,4,4,7):forge?pulse(0,4,4.5,8):fire?pulse(0,4,4,8):0\nconst drive=act?pulse(4,7,7.35,15.6):0,cry=fire?pulse(4,8,10,15.9):0,drop=forge?pulse(4.5,8,9,15.8):0\nconst lean=-8*wind+17*drive-3*cry+14*drop-12*hit\nconst elbow=1.7*rock-15*wind-42*drive+29*cry-70*drop-16*hit\nconst swing=act?pulse(1,7,7.4,15.7):0\nconst heat=fire?pulse(4,8,10,15.9):0\nconst m={\nroot:[0,0,0],\nCostume:[-24*wind+108*drive+32*cry+74*drop-35*hit,25*wind+59*drive+10*cry+70*drop+30*hit,lean],\nHead:[0,0,1.1*rock+4*wind-8*drive-9*cry+6*drop-5*hit],\nBack:[0,0,0],Hair:[0,0,0],\nSleeve:[0,0,-2*rock-18*wind+27*drive-27*cry+35*drop+14*hit],\nGrip:[0,0,elbow],\nHammer:[0,0,-173*swing-17*wind+34*drop-119*heat-2*hit-lean-elbow+.7*rock],\n'Leg-left':[0,0,0],'Leg-right':[0,0,0],Furnace:[0,0,0]\n}\nlet face='Head'\nif(idle&&f>=11&&f<12.3||drop>.55)face='Blink'\nif(cry>.3||drive>.63)face='Cast'\nif(hit>.22)face='Hit'\nfunction apply(name){\nlet p=P[name];if(p)apply(p.parent)\nconst [x,y,a]=m[name],[cx,cy]=p?p.canvasPivot:[720,1336]\nctx.translate(cx+x,cy+y);ctx.rotate(a*D);ctx.translate(-cx,-cy)\n}\nconst scale=.826;ctx.translate(720,796);ctx.scale(scale,scale);ctx.translate(-720,-720)\nfunction effect(n,x,y,w,h,r,k){ctx.save();ctx.translate(x,y);ctx.rotate(r*D);ctx.drawImage(art[n],-w*k/2,-h*k/2,w*k,h*k);ctx.restore()}\neffect('Flame',770,1360-607*cry,1460,1214,0,cry)\neffect('Spiral',793,704,1330,1010,f*12,forge?pulse(2,7,8,13):0)\neffect('Sweep',700,734,1390,1060,26-20*(f-7),act?pulse(4.8,7,7.5,11):0)\nconst anvil=forge?pulse(.2,4,10,14.8):0\nfor(let part of rig.layers){\nctx.save()\nlet n=part.name\napply(n)\nif(n==='Hammer'){\n const k=1-.4*swing-.33*drop-.35*wind*(forge?1:0)-.31*heat\n ctx.drawImage(art.Hammer,457-part.pivot[0]*k,538-part.pivot[1]*k,part.width*k,part.height*k)\n}else ctx.drawImage(art[n==='Head'?face:n],part.left,part.top)\nctx.restore()\nif(n==='Costume')effect('Anvil',1130,1345-136*anvil,507,272,0,anvil)\n}\nconst boom=forge?pulse(7.4,8.1,8.8,11.8):0\neffect('Burst',1100,1080-165*boom,608,330,0,boom)\nreturn c.toBuffer('image/png')\n}\nasync function main").replace("['Halo','Sweep','Rupture']","Object.keys(rig.effects)").replace("'pack/Spells/'+n+'.png'","'pack/Rig/'+rig.effects[n]"))

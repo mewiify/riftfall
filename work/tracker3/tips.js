@@ -1,0 +1,36 @@
+const fs=require('fs')
+let b=fs.readFileSync('build.js','utf8')
+b=b.replace('w=558,h=265','w=565,h=304')
+.replace('g.lineTo(702,303)\ng.quadraticCurveTo(673,333,635,304)','g.lineTo(707,387)\ng.lineTo(672,373)\ng.quadraticCurveTo(659,337,635,304)')
+.replace('g.quadraticCurveTo(190,293,170,221)','g.lineTo(226,364)\ng.lineTo(174,331)\ng.lineTo(170,221)')
+.replace('rig.arms={}',`// The two curling locks emerge over the piping and follow the fringe.
+{
+const hair=layers.find(p=>p.name==='Hair-front'),x=54,y=78,w=536,h=167
+const c=createCanvas(w,h),g=c.getContext('2d')
+g.translate(-x,-y)
+g.beginPath()
+g.moveTo(65,94)
+g.lineTo(81,95)
+g.bezierCurveTo(80,122,111,146,165,125)
+g.lineTo(216,103)
+g.lineTo(226,188)
+g.lineTo(112,216)
+g.lineTo(64,216)
+g.closePath()
+g.moveTo(428,119)
+g.lineTo(466,149)
+g.bezierCurveTo(510,167,571,180,567,130)
+g.lineTo(587,122)
+g.lineTo(588,241)
+g.lineTo(466,227)
+g.closePath();g.clip()
+g.drawImage(await loadImage(hair.input),0,0)
+const name='Side-locks',left=hair.left+x,top=hair.top+y,input=c.toBuffer('image/png'),file='Parts/'+name+'.png'
+save(dir+file,input)
+layers.push({name,left,top,input})
+rig.layers.push({name,file,z:layers.length,parent:'Hair-front',left,top,width:w,height:h,pivot:[285-x,90-y],canvasPivot:[719,306]})
+}
+rig.arms={}`)
+fs.writeFileSync('build.js',b)
+for(let [n,from,to] of [['animate.js',"'Hood-rim':[0,0,0]","'Hood-rim':[0,0,0],'Side-locks':[0,0,0]"],['board.js',"'Hood-rim']","'Hood-rim','Side-locks']"],['TrackerArt/init.luau','["Hood-rim"]=true','["Hood-rim"]=true, ["Side-locks"]=true']])fs.writeFileSync(n,fs.readFileSync(n,'utf8').replace(from,to))
+

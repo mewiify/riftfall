@@ -1,0 +1,12 @@
+Warden • Epic front-row guardian
+Approved v1 • 2026-12-15
+
+Open Warden-Sheet.png for the approved design, expressions and battle art. Warden-Motion.webp shows all five rig motions. Studio.jpg and Battle.jpg show a local Studio client test. Campaign has a Studio-only Warden preview with Attack, Take hit, Taunt and Bulwark controls.
+
+Rig/Warden.psd has nine editable raster layers. Rig/Parts and Rig/Faces contain the individual transparent assets. Rig/layout.json defines the back-to-front order, parent links, local pivots and 1440 px canvas coordinates. The head follows the torso. Hair and helmet inherit head movement. The shield pivots at the covered fist of Arm-shield. The illustrated action poses are independent references, with small differences in stance and perspective from the playable cutout.
+
+Each Animation PNG has sixteen 256 px cells in four rows, read left to right. Ground anchor (128,232). Each WebP loops for inspection. clips.json contains export timing and one-based effect cues. The Studio player interpolates the rig at 2.4 s idle, 0.67 s bash, 0.92 s Taunt, 0.84 s Bulwark and 0.4 s recoil. Effect cues occur on frame 8 for bash and frame 7 for Taunt and Bulwark. The game uses a close-range impact for bash. No projectile is needed.
+
+The Source 2026-12-15 folder holds the Rojo module and related scripts. Use the full place to play. The Studio test used an isolated UI and the local BattleEngine with server actions disabled. Warden, Pyre and Tracker defeated three Grunts in 30 turns. No live profile or published place was changed.
+
+To regenerate the art in a scratch directory, copy Build contents into it. Copy Source 2026-12-15/WardenArt beside the scripts and copy this handoff under pack to supply the approved idle and output directories. Use Node 24 with sharp, pngjs and @napi-rs/canvas and Windows Georgia and Segoe UI fonts. Run node build.js, node animate.js, node bakeRig.js, node icons.js, node board.js and node verify.js in order. The Luau player stays alongside the generated motion and atlas modules.

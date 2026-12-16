@@ -1,0 +1,268 @@
+{
+  "width": 1440,
+  "height": 1440,
+  "origin": [
+    632,
+    1337
+  ],
+  "layers": [
+    {
+      "name": "CapeL",
+      "file": "Parts/CapeL.png",
+      "parent": "Body",
+      "z": 1,
+      "pivot": [
+        351,
+        65
+      ],
+      "canvasPivot": [
+        574,
+        565
+      ],
+      "left": 223,
+      "top": 500,
+      "width": 441,
+      "height": 542
+    },
+    {
+      "name": "CapeR",
+      "file": "Parts/CapeR.png",
+      "parent": "Body",
+      "z": 2,
+      "pivot": [
+        162,
+        45
+      ],
+      "canvasPivot": [
+        726,
+        540
+      ],
+      "left": 564,
+      "top": 495,
+      "width": 654,
+      "height": 603
+    },
+    {
+      "name": "LegR",
+      "file": "Parts/LegR.png",
+      "parent": "root",
+      "z": 3,
+      "pivot": [
+        121,
+        96
+      ],
+      "canvasPivot": [
+        696,
+        824
+      ],
+      "left": 575,
+      "top": 728,
+      "width": 312,
+      "height": 610
+    },
+    {
+      "name": "LegL",
+      "file": "Parts/LegL.png",
+      "parent": "root",
+      "z": 4,
+      "pivot": [
+        174,
+        90
+      ],
+      "canvasPivot": [
+        535,
+        820
+      ],
+      "left": 361,
+      "top": 730,
+      "width": 248,
+      "height": 608
+    },
+    {
+      "name": "Far",
+      "file": "Parts/Far.png",
+      "parent": "Body",
+      "z": 5,
+      "pivot": [
+        162,
+        85
+      ],
+      "canvasPivot": [
+        533,
+        611
+      ],
+      "left": 371,
+      "top": 526,
+      "width": 201,
+      "height": 411
+    },
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "parent": "root",
+      "z": 6,
+      "pivot": [
+        140,
+        292
+      ],
+      "canvasPivot": [
+        625,
+        758
+      ],
+      "left": 485,
+      "top": 466,
+      "width": 305,
+      "height": 383
+    },
+    {
+      "name": "Sash",
+      "file": "Parts/Sash.png",
+      "parent": "Body",
+      "z": 7,
+      "pivot": [
+        112,
+        7
+      ],
+      "canvasPivot": [
+        553,
+        768
+      ],
+      "left": 441,
+      "top": 761,
+      "width": 176,
+      "height": 189
+    },
+    {
+      "name": "Back",
+      "file": "Parts/Back.png",
+      "parent": "Head",
+      "z": 8,
+      "pivot": [
+        270,
+        422
+      ],
+      "canvasPivot": [
+        638,
+        446
+      ],
+      "left": 368,
+      "top": 24,
+      "width": 569,
+      "height": 434
+    },
+    {
+      "name": "Head",
+      "file": "Parts/Head.png",
+      "parent": "Body",
+      "z": 9,
+      "pivot": [
+        208,
+        250
+      ],
+      "canvasPivot": [
+        634,
+        450
+      ],
+      "left": 426,
+      "top": 200,
+      "width": 384,
+      "height": 276,
+      "swaps": {
+        "Smile": "Faces/Smile.png",
+        "Blink": "Faces/Blink.png",
+        "Cast": "Faces/Cast.png",
+        "Hit": "Faces/Hit.png"
+      }
+    },
+    {
+      "name": "Hair",
+      "file": "Parts/Hair.png",
+      "parent": "Head",
+      "z": 10,
+      "pivot": [
+        265,
+        330
+      ],
+      "canvasPivot": [
+        633,
+        354
+      ],
+      "left": 368,
+      "top": 24,
+      "width": 569,
+      "height": 410
+    },
+    {
+      "name": "Scarf",
+      "file": "Parts/Scarf.png",
+      "parent": "Body",
+      "z": 11,
+      "pivot": [
+        185,
+        79
+      ],
+      "canvasPivot": [
+        641,
+        524
+      ],
+      "left": 456,
+      "top": 445,
+      "width": 398,
+      "height": 202
+    },
+    {
+      "name": "Upper",
+      "file": "Parts/Upper.png",
+      "parent": "Body",
+      "z": 12,
+      "pivot": [
+        62,
+        48
+      ],
+      "canvasPivot": [
+        743,
+        600
+      ],
+      "left": 681,
+      "top": 552,
+      "width": 139,
+      "height": 200
+    },
+    {
+      "name": "Cuff",
+      "file": "Parts/Cuff.png",
+      "parent": "Upper",
+      "z": 13,
+      "pivot": [
+        36,
+        21
+      ],
+      "canvasPivot": [
+        786,
+        731
+      ],
+      "left": 750,
+      "top": 710,
+      "width": 128,
+      "height": 145
+    },
+    {
+      "name": "Grip",
+      "file": "Parts/Grip.png",
+      "parent": "Cuff",
+      "z": 14,
+      "pivot": [
+        536,
+        68
+      ],
+      "canvasPivot": [
+        851,
+        863
+      ],
+      "left": 315,
+      "top": 795,
+      "width": 644,
+      "height": 421
+    }
+  ]
+}

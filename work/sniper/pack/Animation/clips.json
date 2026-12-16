@@ -1,0 +1,43 @@
+{
+  "columns": 4,
+  "rows": 4,
+  "frameSize": 256,
+  "frames": 16,
+  "order": "row-major",
+  "anchor": [
+    0.5,
+    0.90625
+  ],
+  "clips": {
+    "Idle": {
+      "sheet": "Idle.png",
+      "frameMs": 150,
+      "loop": true,
+      "releaseFrame": null
+    },
+    "Attack": {
+      "sheet": "Attack.png",
+      "frameMs": 45,
+      "loop": false,
+      "releaseFrame": 8
+    },
+    "LineUp": {
+      "sheet": "LineUp.png",
+      "frameMs": 55,
+      "loop": false,
+      "releaseFrame": 9
+    },
+    "LongShot": {
+      "sheet": "LongShot.png",
+      "frameMs": 65,
+      "loop": false,
+      "releaseFrame": 11
+    },
+    "Hit": {
+      "sheet": "Hit.png",
+      "frameMs": 30,
+      "loop": false,
+      "releaseFrame": null
+    }
+  }
+}
