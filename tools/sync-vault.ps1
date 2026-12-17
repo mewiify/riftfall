@@ -21,6 +21,14 @@ Invoke-Git clone -q --filter=blob:none --no-checkout $Repo $clone
 Push-Location $clone
 try {
     Invoke-Git sparse-checkout set --cone vault
+    # Keep line endings exactly as they are in the vault, and use the same commit
+    # name and email as the Riftfall Game folder next to it.
+    Invoke-Git config core.autocrlf false
+    $game = Join-Path (Split-Path -Parent $Vault) 'Riftfall Game'
+    foreach ($key in 'user.name', 'user.email') {
+        $value = git -C $game config $key
+        if ($value) { Invoke-Git config $key $value }
+    }
     # Build on the open sync branch if there is one, otherwise start from main.
     if (git ls-remote --heads origin $branch) {
         Invoke-Git checkout -q -b $branch "origin/$branch"
