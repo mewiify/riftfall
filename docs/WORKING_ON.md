@@ -6,4 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| XCreativeNameX | `xcreativenamex/battle-stats` | Battle statistics (data only, no screen) | `src/shared/Combat/BattleStats.luau` (new), `src/server/BattleService.server.luau` | 2026-12-16 |
+| | | | | |

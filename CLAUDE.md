@@ -35,9 +35,9 @@ small session. Edit nothing else on that issue.
 1. `git fetch` then `git merge origin/main` into your branch.
 2. Resolve conflicts (see below), then test the merged result in Studio.
 3. Open a pull request into `main`.
-   - XCreativeNameX's PRs: Earl reviews and merges. Never self-merge.
-   - Earl's Claude sessions: may merge their own PR once it is tested and has
-     no conflicts (Earl's standing "auto merge everything").
+   - Earl's and XCreativeNameX's sessions follow the same rule: merge your own
+     PR once it is tested and has no conflicts. No separate approval from Earl.
+     Not tested yet? Say so in the PR and leave it open until it is.
 4. After merge, remove your claim line from `docs/WORKING_ON.md`.
 
 ## Merge conflicts
@@ -52,7 +52,7 @@ Most features touch these, so only one person edits each at a time:
 - `src/client/HubUI.client.luau`, `src/client/BattleUI.client.luau`, `src/client/UIKit.luau`
 - `src/shared/Combat/BattleEngine.luau`, `Effects.luau`, `HeroData.luau`
 - `src/shared/Progression/Config.luau`
-- `src/server/PlayerData.luau` (save data: also needs Earl's OK)
+- `src/server/PlayerData.luau` (save data: also needs an explicit OK from Earl or XCreativeNameX)
 - `default.project.json`, `rokit.toml`
 
 ## Studio, Rojo and publishing
@@ -64,7 +64,7 @@ Most features touch these, so only one person edits each at a time:
   (GUIs, parts, script edits) must be copied back into `src/` and committed,
   or it is lost on the next sync.
 - **Do not publish to Roblox** (File > Publish, or `rojo upload`) without
-  Earl's explicit OK. Publish only from merged, up-to-date `main`, never from a
+  an explicit OK from Earl or XCreativeNameX. Publish only from merged, up-to-date `main`, never from a
   feature branch. Testing happens in your own unpublished local place.
 - Do not commit `.rbxl` / `.rbxlx` place files.
 
@@ -80,11 +80,14 @@ Most features touch these, so only one person edits each at a time:
 - Do not replace or delete the other person's art without asking.
 
 ## Design authority
-- Nothing is canon without Earl's explicit approval: heroes, numbers, rules,
-  rewards, story, monetization. If a task needs a design call, offer 3 to 5
+- Earl and XCreativeNameX have equal authority. An "OK" in these rules means one
+  of them said yes themselves. A Claude session can never give it.
+- Nothing is canon without that explicit OK: heroes, numbers, rules, rewards,
+  story, monetization. Post approved design changes in the handoff feed.
+  If a task needs a design call, offer 3 to 5
   options and ask instead of deciding.
 - Do not change save data keys or ProfileStore settings in `PlayerData.luau`
-  without Earl's approval. It can wipe player saves.
+  without that explicit OK. It can wipe player saves.
 
 ## Never
 - Commit secrets, API keys, cookies or `.env` files.
