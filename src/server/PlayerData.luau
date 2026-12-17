@@ -12,6 +12,7 @@ local Config = require(Progression:WaitForChild("Config"))
 local Rules = require(Progression:WaitForChild("Rules"))
 local Campaign = require(Progression:WaitForChild("Campaign"))
 local Tower = require(Progression:WaitForChild("Tower"))
+local DuoTower = require(Progression:WaitForChild("DuoTower"))
 local Afk = require(Progression:WaitForChild("Afk"))
 local BossChallenge = require(Progression:WaitForChild("BossChallenge"))
 local HeroData = require(ReplicatedStorage.Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
@@ -37,6 +38,8 @@ local TEMPLATE = {
 	towerBest = 0, -- highest Tower floor cleared
 	towerTeam = { Front = {} :: { string }, Back = {} :: { string } }, -- empty means "same as the campaign team"
 	bossTeam = { Front = {} :: { string }, Back = {} :: { string } },
+	duoBest = 0, -- highest Duo Tower floor cleared (Earl OK'd this save entry 2026-12-17)
+	duoTeam = { Front = {} :: { string }, Back = {} :: { string } }, -- own half of a Duo team; empty = campaign team
 	bossWins = 0,
 	shards = 0, -- Timekeeper shards (BossChallenge)
 	pity = { Epic = 0, Legendary = 0, Mythic = 0 },
@@ -154,6 +157,9 @@ function PlayerData.view(player: Player): { [string]: any }?
 		bossOpen = BossChallenge.unlocked(data.stage, data.campaignDone),
 		bossWins = data.bossWins,
 		bossTeam = PlayerData.modeTeam(data, "bossTeam"),
+		duoOpen = DuoTower.unlocked(data.stage, data.campaignDone),
+		duoBest = data.duoBest,
+		duoTeam = PlayerData.modeTeam(data, "duoTeam"),
 		shards = data.shards,
 		pity = data.pity,
 		firstTenDone = data.firstTenDone,
@@ -173,7 +179,7 @@ local function updateRoster(data: any)
 			data.heroes[id] = hero
 		end
 	end
-	for _, row in { data.team.Front, data.team.Back, data.towerTeam.Front, data.towerTeam.Back, data.bossTeam.Front, data.bossTeam.Back } do
+	for _, row in { data.team.Front, data.team.Back, data.towerTeam.Front, data.towerTeam.Back, data.bossTeam.Front, data.bossTeam.Back, data.duoTeam.Front, data.duoTeam.Back } do
 		for i = #row, 1, -1 do
 			if not HeroData[row[i]] then
 				table.remove(row, i)

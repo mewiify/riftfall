@@ -320,6 +320,9 @@ local awaitingUnit: string? = nil
 local readyList: { number } = {}
 local autoOn = false
 local fighting = false
+local you: number? = nil -- Duo Tower: which of the two teams is ours (1 or 2); nil in other modes
+local partnerName = ""
+local timerToken = 0 -- the Duo turn countdown only updates the turn it was started for
 
 -- What the middle of the screen shows: "battle", "card" (a hero card) or "panel" (a hub tab).
 -- The hub script reads and sets the same attribute.
@@ -443,7 +446,27 @@ local SMALL_LIFT = 0.048
 local function isSmallScreen(): boolean
 	return root.AbsoluteSize.Y < SMALL_SCREEN
 end
+-- Duo Tower puts 10 heroes against up to 8 enemies in three rows, so everyone is drawn smaller and
+-- each row spreads down the whole field. x = middle of the row on the player side.
+local compact = false
+local COMPACT_SCALE = 0.72
+local COMPACT_ROWS = { Front = 0.41, Mid = 0.315, Back = 0.235 }
+local COMPACT_TOP, COMPACT_BOTTOM = 0.42, 0.93 -- feet of the first and last unit in a row
+local COMPACT_SLANT = 0.02 -- each lower unit steps back a little
 local function cardPosition(side: string, row: string, slot: number, rowCount: number): UDim2
+	if compact then
+		local width, height = CARD_WIDTH * COMPACT_SCALE, CARD_HEIGHT * COMPACT_SCALE
+		local gap = (COMPACT_BOTTOM - COMPACT_TOP) / math.max(1, rowCount)
+		local feet = COMPACT_TOP + gap * (slot - 0.5)
+		local x = (COMPACT_ROWS[row] or COMPACT_ROWS.Back) - (slot - 1) * COMPACT_SLANT
+		if side ~= "P" then
+			x = 1 - x
+		end
+		if isSmallScreen() then
+			feet -= SMALL_LIFT
+		end
+		return UDim2.fromScale(x - width / 2, feet - height * FEET)
+	end
 	local spot = if row == "Front" then ROWS.Front else ROWS.Back
 	local x = spot.x - (slot - 1) * ROW_STEP
 	local feet = spot.top + (slot - 1) * math.min(spot.pitch, spot.spread / math.max(1, rowCount - 1))
@@ -494,10 +517,15 @@ local function buildCards(state: { [string]: any })
 	end
 	cards = {}
 	local rowCounts: { [string]: number } = {}
+	compact = false
 	for _, u in state.units do
 		local key = u.side .. u.row
 		rowCounts[key] = (rowCounts[key] or 0) + 1
+		if u.row == "Mid" or rowCounts[key] > 3 then
+			compact = true
+		end
 	end
+	local cardScale = if compact then COMPACT_SCALE else 1
 	for _, u in state.units do
 		local def = defFor(u.defId)
 		local position = cardPosition(u.side, u.row, u.slot, rowCounts[u.side .. u.row])
@@ -506,7 +534,7 @@ local function buildCards(state: { [string]: any })
 			Text = "",
 			AutoButtonColor = false,
 			BackgroundTransparency = 1,
-			Size = UDim2.fromScale(CARD_WIDTH, CARD_HEIGHT),
+			Size = UDim2.fromScale(CARD_WIDTH * cardScale, CARD_HEIGHT * cardScale),
 			Position = position,
 			ZIndex = math.floor(position.Y.Scale * 8) + 1, -- lower units stand in front
 		})
@@ -564,6 +592,9 @@ local function buildCards(state: { [string]: any })
 			info:Destroy()
 		end)
 		local nameLabel = label({ Size = UDim2.fromScale(1, 0.14), Position = UDim2.fromScale(0, 0.6), Text = u.name, MaxText = 18 })
+		if you and u.side == "P" and u.owner ~= you then
+			nameLabel.TextColor3 = COLORS.muted -- the partner's heroes: shown, but not ours to control
+		end
 		nameLabel.Parent = info
 		local hpBack = make("Frame", {
 			Size = UDim2.fromScale(0.9, 0.075),
@@ -672,7 +703,8 @@ local function buildPortraits(state: { [string]: any })
 	portraits = {}
 	local order = 0
 	for _, u in state.units do
-		if u.side ~= "P" then
+		-- In Duo Tower the bar shows only our own 5 heroes (D-063).
+		if u.side ~= "P" or (you and u.owner ~= you) then
 			continue
 		end
 		order += 1
@@ -1233,6 +1265,24 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	if message.type == "guide" then
 		return -- Tutorial.client.luau draws these
 	end
+	if string.sub(message.type, 1, 3) == "duo" then
+		return -- the hub's Duo Tower screen handles these
+	end
+	if message.type == "partnerTurn" then -- Duo Tower: the partner is picking a move
+		timerToken += 1
+		local token = timerToken
+		local who = nameOf(message.unit)
+		task.spawn(function()
+			for left = message.seconds or 10, 1, -1 do
+				if timerToken ~= token or not fighting then
+					return
+				end
+				logLabel.Text = string.format("%s is choosing for %s...  %d", partnerName, who, left)
+				task.wait(1)
+			end
+		end)
+		return
+	end
 	revision += 1
 	local currentRevision = revision
 	local kind = message.type
@@ -1244,6 +1294,8 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		end
 		stageName.Text = message.name
 		fightNote = message.info or ""
+		you = if message.mode == "duo" then message.you else nil
+		partnerName = message.partner or ""
 		resetEndButton()
 		endButton.Visible = message.mode ~= "tutorial"
 		logLabel.Text = ""
@@ -1287,10 +1339,24 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		readyList = message.ready
 		attackButton.Visible = true
 		logLabel.Text = string.format("%s's turn: tap a ready ability, or Attack.", nameOf(message.unit))
+		timerToken += 1
+		if message.seconds then -- Duo Tower: auto picks when the time runs out
+			local token, unit = timerToken, message.unit
+			task.spawn(function()
+				for left = message.seconds, 1, -1 do
+					if timerToken ~= token or awaitingUnit ~= unit then
+						return
+					end
+					logLabel.Text = string.format("%s's turn: tap a ready ability, or Attack.  %d", nameOf(unit), left)
+					task.wait(1)
+				end
+			end)
+		end
 		if snapshot then
 			render(snapshot)
 		end
 	elseif kind == "end" then
+		timerToken += 1
 		awaitingUnit = nil
 		attackButton.Visible = false
 		resetEndButton()
