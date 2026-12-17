@@ -70,6 +70,11 @@ function Light:spark(x, y, vx, vy, life, size, kind)
 	end
 end
 
+-- A smooth curve from b to c, shaped by the points before and after, so a slow frame never bends the tail.
+local function curve(a, b, c, d, u)
+	return 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u * u * u)
+end
+
 local function keepYoung(list, limit)
 	local n = 0
 	for i = 1, #list do
@@ -171,12 +176,13 @@ function Light:show(s)
 	for i = #trail, 2, -1 do
 		local p, q = trail[i], trail[i - 1]
 		local length = math.sqrt((p.x - q.x) ^ 2 + (p.y - q.y) ^ 2)
-		if length < 260 then
+		if length < 420 then
+			local before, after = trail[i + 1] or p, trail[i - 2] or q
 			local n = math.max(1, math.ceil(length / gap))
 			for j = 0, n - 1 do
 				local u = j / n
 				local f = clamp(1 - mix(p.age, q.age, u) / keep)
-				local x, y, a = mix(p.x, q.x, u), mix(p.y, q.y, u), s.fxO * f * f
+				local x, y, a = curve(before.x, p.x, q.x, after.x, u), curve(before.y, p.y, q.y, after.y, u), s.fxO * f * f
 				local coma = f ^ 9
 				self:dab(AMBER, x, y, 12 + 36 * f + 46 * coma * s.ss / 0.42, 0.24 * strength * 1.6 * a)
 				self:dab(GOLD, x, y, 6 + 18 * f + 12 * coma, 0.62 * strength * 1.6 * a)

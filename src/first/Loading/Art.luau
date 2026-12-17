@@ -1,44 +1,44 @@
--- Roblox image IDs for the loading screen. The source PNGs are in art/LoadingScreen, with upload steps
+-- Roblox image IDs for the loading screen, owned by the Cryptic Art Studios group. The source PNGs are in art/LoadingScreen, with upload steps
 -- in the README there. An uploaded image can't be replaced: upload the new file and change its ID here.
 -- While any ID in Scene is 0 the loading screen stays off and the game opens as it did before.
 
 local Art = {}
 
 Art.Scene = {
-	Sky = 0,
-	Meadow = 0,
-	Logo = 0, -- the Riftfall logo without its star
-	Icon = 0,
-	Star1 = 0, -- the star, from the logo's own star to white heat: 3 x 3 cells
-	Star2 = 0, -- the hottest stages, then three spark dots
-	Strike1 = 0,
-	Strike2 = 0,
-	Strike3 = 0,
-	Arcs = 0,
-	CloudsNight = 0,
-	CloudsStorm = 0,
-	CloudsDawn = 0,
-	CloudDecks = 0,
-	Glow = 0,
+	Sky = 120985083864987,
+	Meadow = 86983761189516,
+	Logo = 125695922234573, -- the Riftfall logo without its star
+	Icon = 100001382861216,
+	Star1 = 110813264009296, -- the star, from the logo's own star to white heat: 3 x 3 cells
+	Star2 = 135380331053147, -- the hottest stages, then three spark dots
+	Strike1 = 85926069748242,
+	Strike2 = 75898340194076,
+	Strike3 = 111442384931150,
+	Arcs = 125940914932863,
+	CloudsNight = 125687420897599,
+	CloudsStorm = 123998038143701,
+	CloudsDawn = 113017246231351,
+	CloudDecks = 74659863834309,
+	Glow = 99225978197641,
 }
 
 -- A hero with 0 here is left out of the shuffle until its picture is uploaded.
 Art.Heroes = {
-	Pyre = 0,
-	Warden = 0,
-	FrostKnight = 0,
-	Tracker = 0,
-	Guard = 0,
-	Herbalist = 0,
-	Stoker = 0,
-	Skater = 0,
-	Drummer = 0,
-	Brawler = 0,
-	Acrobat = 0,
-	Beekeeper = 0,
-	StormCaller = 0,
-	Sniper = 0,
-	Alchemist = 0,
+	Pyre = 130041913172405,
+	Warden = 76160203620346,
+	FrostKnight = 125777747089548,
+	Tracker = 105655264994465,
+	Guard = 92084381270678,
+	Herbalist = 75738148058787,
+	Stoker = 76157552475349,
+	Skater = 70481370173329,
+	Drummer = 87980618278912,
+	Brawler = 77419805395296,
+	Acrobat = 109406803675468,
+	Beekeeper = 73329595919632,
+	StormCaller = 99022870174587,
+	Sniper = 132044286890979,
+	Alchemist = 129786430433970,
 }
 
 -- The first pictures on screen. The rest download while these play.

@@ -42,7 +42,8 @@ local function finish()
 	player:SetAttribute("Loading", nil) -- last, whatever happened: the game waits for this
 end
 
-local FIRST_PICTURES = 10 -- seconds to wait for the opening pictures before giving up on the show
+local FIRST_PICTURES = 25 -- seconds to wait for the opening pictures before giving up on the show
+local SETTLE = 6 -- seconds the star waits at most for the game's own start-up work to stop eating frames
 local GIVE_UP = 60 -- seconds after which a stuck load no longer holds the title back
 
 local function run()
@@ -82,20 +83,29 @@ local function run()
 	ReplicatedFirst:RemoveDefaultLoadingScreen()
 
 	-- Pictures: what the opening needs, then the fall, with the heroes arriving in a random order meanwhile.
+	-- Roblox must be given image objects: handed bare IDs, it reports pictures that loaded fine as failed.
 	local function load(names, from, done)
 		local list, nameOf = {}, {}
 		for _, name in ipairs(names) do
 			if from[name] ~= 0 then
 				local uri = Art.uri(from[name])
-				nameOf[uri] = name
-				table.insert(list, uri)
+				local image = Instance.new("ImageLabel")
+				image.Image = uri
+				nameOf[string.match(uri, "%d+$")] = name
+				table.insert(list, image)
 			end
 		end
 		pcall(function()
 			ContentProvider:PreloadAsync(list, function(uri, status)
-				done(nameOf[uri], status == Enum.AssetFetchStatus.Success)
+				local name = nameOf[string.match(tostring(uri), "%d+$")]
+				if name then
+					done(name, status == Enum.AssetFetchStatus.Success, status)
+				end
 			end)
 		end)
+		for _, image in ipairs(list) do
+			image:Destroy()
+		end
 	end
 	local opening, rest, isFirst = Art.First, {}, {}
 	for _, name in ipairs(opening) do
@@ -106,12 +116,12 @@ local function run()
 			table.insert(rest, name)
 		end
 	end
-	local openingGood, openingDone, restDone, restFinished = 0, false, 0, false
+	local openingDone, restDone, restFinished = false, 0, false
+	local began = os.clock()
+	local arrived = {} -- how each opening picture came in, for the warning below
 	task.spawn(function()
-		load(opening, Art.Scene, function(_, ok)
-			if ok then
-				openingGood = openingGood + 1
-			end
+		load(opening, Art.Scene, function(name, ok, status)
+			arrived[name] = { ok = ok, note = string.format("%s after %.1fs", status.Name, os.clock() - began) }
 		end)
 		openingDone = true
 		task.spawn(function()
@@ -149,16 +159,30 @@ local function run()
 		hubDone = true
 	end)
 
-	local began = os.clock()
 	while not openingDone and os.clock() - began < FIRST_PICTURES do
 		task.wait()
 	end
-	if openingGood < #opening then -- slow or blocked: keep the plain join screen until the hub is there
-		warn("The loading screen's pictures did not arrive, so the hub opens without it.")
+	local missing = {}
+	for _, name in ipairs(opening) do
+		local picture = arrived[name]
+		if not picture then
+			table.insert(missing, name .. " (nothing yet)")
+		elseif not picture.ok then
+			table.insert(missing, name .. " (" .. picture.note .. ")")
+		end
+	end
+	if #missing > 0 then -- slow or blocked: keep the plain join screen until the hub is there
+		warn(string.format("After %.1fs the loading screen is still missing pictures, so the hub opens without it: %s", os.clock() - began, table.concat(missing, ", ")))
 		while not hubDone and os.clock() - began < GIVE_UP do
 			task.wait()
 		end
 		return
+	end
+
+	-- The game builds a lot in its first seconds. Starting in the middle of that plays in slow motion.
+	local settling, smooth = os.clock(), 0
+	while smooth < 5 and os.clock() - settling < SETTLE do
+		smooth = RunService.RenderStepped:Wait() < 1 / 15 and smooth + 1 or 0
 	end
 
 	show.onPart = function(part)
@@ -196,7 +220,7 @@ local function run()
 			return
 		end
 		local ok, err = pcall(function()
-			dt = math.min(dt, 1 / 20) -- a slow frame delays the motion instead of skipping it
+			dt = math.min(dt, 1 / 12) -- a slow frame delays the motion instead of skipping it
 			local real = 0.35 * (game:IsLoaded() and 1 or 0) + 0.45 * (restFinished and 1 or restDone / #rest) + 0.2 * (hubDone and 1 or 0)
 			show.loaded = (game:IsLoaded() and restFinished and hubDone) or os.clock() - began > GIVE_UP
 			shownProgress = show.loaded and 1 or shownProgress + (math.max(real, shownProgress) - shownProgress) * math.min(1, dt * 6)
