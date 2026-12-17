@@ -12,6 +12,7 @@ local Config = require(Progression:WaitForChild("Config"))
 local Rules = require(Progression:WaitForChild("Rules"))
 local Campaign = require(Progression:WaitForChild("Campaign"))
 local Tower = require(Progression:WaitForChild("Tower"))
+local Afk = require(Progression:WaitForChild("Afk"))
 local BossChallenge = require(Progression:WaitForChild("BossChallenge"))
 local HeroData = require(ReplicatedStorage.Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
 
@@ -40,7 +41,8 @@ local TEMPLATE = {
 	shards = 0, -- Timekeeper shards (BossChallenge)
 	pity = { Epic = 0, Legendary = 0, Mythic = 0 },
 	firstTenDone = false,
-	lastOfflineClaim = 0, -- os.time(); 0 means "set on first load"
+	lastOfflineClaim = 0, -- os.time() the AFK timer counts from; 0 means "set on first load"
+	afk = { stage = 0, clear = 0, bonus = 0 }, -- Afk.Save
 }
 
 local store = ProfileStore.New("RiftfallPlayers_v1", TEMPLATE)
@@ -48,6 +50,7 @@ local store = ProfileStore.New("RiftfallPlayers_v1", TEMPLATE)
 local PlayerData = {}
 local profiles: { [Player]: any } = {}
 local loaded = Instance.new("BindableEvent")
+local fightSince: { [Player]: number } = {} -- os.time() up to which a running battle was left out of the AFK timer
 
 export type Data = typeof(TEMPLATE)
 
@@ -75,6 +78,32 @@ end
 -- Only brand new players get the guided first battle.
 function PlayerData.needsTutorial(data: Data): boolean
 	return not data.tutorialDone and data.stage == 1 and data.xp == 0
+end
+
+-- Moves the start of the AFK timer past the time spent fighting.
+local function skipFight(player: Player)
+	local since, data = fightSince[player], PlayerData.get(player)
+	if since and data then
+		local now = os.time()
+		data.lastOfflineClaim += now - since
+		fightSince[player] = now
+	end
+end
+
+-- The AFK timer pauses while the player is in a battle.
+function PlayerData.setFighting(player: Player, fighting: boolean)
+	skipFight(player)
+	fightSince[player] = if fighting and profiles[player] then os.time() else nil
+end
+
+function PlayerData.highestCleared(data: Data): number
+	return if data.campaignDone then #Campaign else data.stage - 1
+end
+
+-- What the player's saved-up AFK time is worth right now.
+function PlayerData.afkPay(player: Player, data: Data): Afk.Pay
+	skipFight(player)
+	return Afk.pay(data.afk, PlayerData.highestCleared(data), os.time() - data.lastOfflineClaim)
 end
 
 -- What the client sees: everything it needs to draw the hub screens.
@@ -105,7 +134,7 @@ function PlayerData.view(player: Player): { [string]: any }?
 	table.sort(heroes, function(a, b)
 		return a.power > b.power
 	end)
-	local offGold, offXp, offMinutes = Rules.offline(os.time() - data.lastOfflineClaim, data.stage)
+	local afk = PlayerData.afkPay(player, data)
 	return {
 		gold = data.gold,
 		gems = data.gems,
@@ -128,7 +157,7 @@ function PlayerData.view(player: Player): { [string]: any }?
 		shards = data.shards,
 		pity = data.pity,
 		firstTenDone = data.firstTenDone,
-		offline = { gold = offGold, xp = offXp, minutes = offMinutes },
+		offline = { gold = afk.gold, xp = afk.xp, minutes = afk.minutes },
 	}
 end
 
@@ -188,6 +217,7 @@ local function onPlayerAdded(player: Player)
 	end
 	if profile.Data.lastOfflineClaim == 0 then
 		profile.Data.lastOfflineClaim = os.time()
+		profile.Data.afk.bonus = Config.AfkWelcomeSeconds -- brand new players only
 	end
 	profiles[player] = profile
 	loaded:Fire()
@@ -199,6 +229,8 @@ for _, player in Players:GetPlayers() do
 end
 
 Players.PlayerRemoving:Connect(function(player)
+	skipFight(player)
+	fightSince[player] = nil
 	local profile = profiles[player]
 	profiles[player] = nil
 	if profile then
