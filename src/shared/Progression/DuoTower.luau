@@ -23,6 +23,7 @@ DuoTower.SEASON_DAYS = 28 -- the leaderboard resets every 4 weeks (approved)
 DuoTower.SEASON_START = nil :: number? -- set to the launch time (os.time) when the game goes live
 DuoTower.CAPSULE_RANKS = 50 -- ranks 1-50 of a season each earn a mystery capsule (Earl, 2026-12-17)
 DuoTower.CAPSULE_LOOKBACK = 2 -- finished seasons checked for a capsule when a player joins
+DuoTower.LOCK_AWAY_DAYS = 7 -- a locked partner away this long frees the other player (Earl, 2026-12-17)
 
 export type Layout = { Front: { string }, Mid: { string }, Back: { string } }
 export type Floor = {
