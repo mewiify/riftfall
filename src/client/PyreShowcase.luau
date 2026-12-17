@@ -46,8 +46,9 @@ return function(root,hero)
 	local pane = add(root,UI.make("Frame",{
 		Name="PyreShowcase",Size=UDim2.fromScale(1,1),BackgroundColor3=UI.COLORS.bg,ZIndex=60,Active=true,
 	}))
-	local left = add(pane,UI.make("Frame",{BackgroundColor3=plum,BorderSizePixel=0},{UI.corner(.055)}))
-	local right = add(pane,UI.make("Frame",{BackgroundTransparency=1}))
+	local content = UI.stage(pane)
+	local left = add(content,UI.make("Frame",{BackgroundColor3=plum,BorderSizePixel=0},{UI.corner(.055)}))
+	local right = add(content,UI.make("Frame",{BackgroundTransparency=1}))
 	local function layout()
 		local tall = root.AbsoluteSize.Y > root.AbsoluteSize.X
 		left.Position = if tall then UDim2.fromScale(.05,.065) else UDim2.fromScale(.045,.095)
