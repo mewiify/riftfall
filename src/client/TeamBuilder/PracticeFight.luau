@@ -524,7 +524,7 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		return battle
 	end
 
-	local function loop(id: number, team: Layout, mult: { [string]: number })
+	local function loop(id: number, team: Layout, mult: { [string]: number }, joined: { [string]: boolean }?)
 		local function rest(seconds: number): boolean
 			task.wait(seconds)
 			return run == id
@@ -541,6 +541,16 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 			local counts = { Front = #team.Front, Back = #team.Back } :: { [string]: number }
 			for _, u in state.units do
 				buildCard(u, counts[u.row])
+			end
+			-- A hero who was just dragged onto the team makes an entrance, once.
+			if joined then
+				for _, card in cards do
+					local u = card.unit
+					if u.side == "P" and joined[u.defId] and card.actor and card.art and card.art.perform then
+						card.art.perform(field, card.body, "BattleEnter", options.speed())
+					end
+				end
+				joined = nil
 			end
 			local function play(events: { any })
 				local speed = options.speed()
@@ -690,6 +700,7 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 			link:Disconnect()
 		end
 		slot = target
+		local before = if stage.Visible then layout else nil -- only an edit while the page is open counts as joining
 		layout = team
 		local function follow()
 			local corner = target.AbsolutePosition - gui.AbsolutePosition
@@ -726,7 +737,22 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		if newKey ~= key then
 			key = newKey
 			run += 1
-			task.spawn(loop, run, team, mult)
+			local joined: { [string]: boolean }? = nil
+			if before then
+				local had = {}
+				for _, row in { before.Front, before.Back } do
+					for _, id in row do had[id] = true end
+				end
+				for _, row in { team.Front, team.Back } do
+					for _, id in row do
+						if not had[id] then
+							joined = joined or {}
+							;(joined :: any)[id] = true
+						end
+					end
+				end
+			end
+			task.spawn(loop, run, team, mult, joined)
 		end
 	end
 
