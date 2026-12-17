@@ -161,11 +161,4 @@ function Rules.autoFill(owned: { [string]: HeroSave }, slots: number): Layout
 	return team
 end
 
--- Offline rewards for `seconds` away, scaled by campaign progress.
-function Rules.offline(seconds: number, highestStage: number): (number, number, number)
-	local minutes = math.clamp(math.floor(seconds / 60), 0, Config.OfflineCapMinutes)
-	local scale = 1 + 0.25 * (highestStage - 1)
-	return math.floor(minutes * Config.OfflineGoldPerMinute * scale), math.floor(minutes * Config.OfflineXpPerMinute * scale), minutes
-end
-
 return Rules
