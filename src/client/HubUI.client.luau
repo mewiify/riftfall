@@ -1574,7 +1574,7 @@ local function buildExpeditions()
 		if not view then
 			return
 		elseif table.find(view.expeditions.sent, selectedMission) then
-			showToast("That mission already went out today. New missions come at midnight UTC.")
+			showToast("That mission already went out today. New missions come when daily tasks reset.")
 		elseif #picked == 0 then
 			showToast("Tap heroes below to pick them first")
 		else

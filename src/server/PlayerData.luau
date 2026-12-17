@@ -240,7 +240,7 @@ function PlayerData.view(player: Player): { [string]: any }?
 			board = PlayerData.expeditionBoard(player, data),
 			sent = data.expeditions.sent,
 			away = data.expeditions.away,
-			nextDay = (data.expeditions.day + 1) * Expeditions.DAY_SECONDS,
+			nextDay = Expeditions.nextReset(data.expeditions.day),
 		},
 		combos = data.combos,
 	}
