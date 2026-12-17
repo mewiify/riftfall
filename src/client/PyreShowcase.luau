@@ -1,20 +1,10 @@
 -- Preview controls only. Actual combat continues to use the project's server decisions.
 local UI = require(script.Parent.UIKit)
-local Pyre = require(script.Parent.PyreArt)
-local Guard = require(script.Parent:WaitForChild("GuardArt"))
-local StormCaller = require(script.Parent:WaitForChild("StormCallerArt"))
-local Drummer = require(script.Parent:WaitForChild("DrummerArt"))
-local Beekeeper = require(script.Parent:WaitForChild("BeekeeperArt"))
-local Acrobat = require(script.Parent:WaitForChild("AcrobatArt"))
-local FrostKnight = require(script.Parent:WaitForChild("FrostKnightArt"))
-local Alchemist = require(script.Parent:WaitForChild("AlchemistArt"))
-local Sniper = require(script.Parent:WaitForChild("SniperArt"))
-local Skater = require(script.Parent:WaitForChild("SkaterArt"))
-local Brawler = require(script.Parent:WaitForChild("BrawlerArt"))
-local Herbalist = require(script.Parent:WaitForChild("HerbalistArt"))
-local Stoker = require(script.Parent:WaitForChild("StokerArt"))
-local Warden = require(script.Parent:WaitForChild("WardenArt"))
-local Tracker = require(script.Parent.TrackerArt)
+local HeroArt = require(script.Parent:WaitForChild("HeroArt"))
+local Pyre, Guard, Drummer, Alchemist, Sniper = HeroArt.Pyre, HeroArt.Guard, HeroArt.Drummer, HeroArt.Alchemist, HeroArt.Sniper
+local Skater, Herbalist, Stoker, Warden, Tracker = HeroArt.Skater, HeroArt.Herbalist, HeroArt.Stoker, HeroArt.Warden, HeroArt.Tracker
+-- Heroes whose title says more than their suggested row.
+local ROLES = {Pyre="FIRE MAGE", Warden="GUARDIAN", Herbalist="SUPPORT", FrostKnight="EITHER ROW"}
 local Keywords = require(script.Parent.Keywords)
 local function add(parent, item)
 	item.Parent = parent
@@ -52,7 +42,7 @@ return function(root,hero)
 	local herb = hero.id == "Herbalist"
 	local furnace = hero.id == "Stoker"
 	local guardian = hero.id == "Warden"
-	local Art = if storm then StormCaller elseif drummer then Drummer elseif keeper then Beekeeper elseif acrobat then Acrobat elseif frost then FrostKnight elseif alchemist then Alchemist elseif sniper then Sniper elseif skater then Skater elseif brawler then Brawler elseif herb then Herbalist elseif guard then Guard elseif furnace then Stoker elseif guardian then Warden elseif scout then Tracker else Pyre
+	local Art = HeroArt[hero.id]
 	local pane = add(root,UI.make("Frame",{
 		Name="PyreShowcase",Size=UDim2.fromScale(1,1),BackgroundColor3=UI.COLORS.bg,ZIndex=60,Active=true,
 	}))
@@ -98,7 +88,8 @@ return function(root,hero)
 	end
 	btn(left,.065,.835,.41,.125,if scout then "Poison sweep" else "Attack",berry).Activated:Connect(function() play("Attack") end)
 	btn(left,.525,.835,.41,.125,"Take hit",UI.COLORS.panelLight).Activated:Connect(function() play("Hit") end)
-	label(right,0,0,.99,.06,if storm then "RIFTFALL     /     EPIC     /     BACK ROW" elseif drummer then "RIFTFALL     /     COMMON     /     BACK ROW" elseif keeper then "RIFTFALL     /     RARE     /     BACK ROW" elseif acrobat then "RIFTFALL     /     RARE     /     FRONTLINE" elseif frost then "RIFTFALL     /     LEGENDARY     /     EITHER ROW" elseif alchemist then "RIFTFALL     /     LEGENDARY     /     BACK ROW" elseif sniper then "RIFTFALL     /     EPIC     /     BACK ROW" elseif skater then "RIFTFALL     /     COMMON     /     BACK ROW" elseif brawler then "RIFTFALL     /     COMMON     /     FRONTLINE" elseif herb then "RIFTFALL     /     COMMON     /     SUPPORT" elseif guard then "RIFTFALL     /     COMMON     /     FRONTLINE" elseif furnace then "RIFTFALL     /     COMMON     /     BACK ROW" elseif guardian then "RIFTFALL     /     EPIC     /     GUARDIAN" elseif scout then "RIFTFALL     /     RARE     /     BACK ROW" else "RIFTFALL     /     LEGENDARY     /     FIRE MAGE",15,gold)
+	local role = ROLES[hero.id] or (if hero.row == "Front" then "FRONTLINE" else "BACK ROW")
+	label(right,0,0,.99,.06,"RIFTFALL     /     "..string.upper(hero.rarity).."     /     "..role,15,gold)
 	local title = label(right,0,.065,.43,.145,hero.name,if storm then 41 else 54,ivory)
 	title.Font = Enum.Font.Antique
 	label(right,.42,.075,.57,.1,string.format("%d HP    %d ATK    %d SPD",hero.hp,hero.atk,hero.spd),18,light)

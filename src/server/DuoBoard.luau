@@ -6,14 +6,15 @@
 -- Without data store access (Studio with API access off) it keeps scores in memory for this server.
 
 local DataStoreService = game:GetService("DataStoreService")
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserService = game:GetService("UserService")
 
 local DuoTower = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("DuoTower"))
 
 local DuoBoard = {}
 
 local REFRESH_SECONDS = 120 -- each refresh reads the partner of every listed player
+local RETRY_SECONDS = 10 -- how long to wait after the data store failed
 
 export type Entry = { rank: number, name: string, partner: string, floor: number, rounds: number, userId: number }
 
@@ -21,7 +22,11 @@ local stores: { [number]: OrderedDataStore } = {}
 local partnerStores: { [number]: DataStore } = {}
 local memory: { [number]: { [string]: number } } = {} -- fallback scores by season and user id
 local memoryPartners: { [number]: { [string]: string } } = {}
-local cache: { [number]: { at: number, top: { Entry } } } = {}
+type Row = { key: string, value: number }
+-- live = read while the season was still running, so it may miss the last scores.
+type Board = { expires: number, live: boolean, readable: boolean, rows: { Row }, top: { Entry }? }
+local cache: { [number]: Board } = {}
+local busy: { [string]: boolean } = {}
 local names: { [number]: string } = {}
 
 local function storeFor(season: number): (OrderedDataStore?, DataStore?)
@@ -40,15 +45,20 @@ local function storeFor(season: number): (OrderedDataStore?, DataStore?)
 	return nil, nil
 end
 
-local function nameOf(userId: number): string
-	if names[userId] then
-		return names[userId]
+-- Runs `work` unless another thread is already on the same job; then it only waits for that one.
+local function once(job: string, work: () -> ())
+	if busy[job] then
+		while busy[job] do
+			task.wait()
+		end
+		return
 	end
-	local ok, name = pcall(function()
-		return Players:GetNameFromUserIdAsync(userId)
-	end)
-	names[userId] = if ok and name then name else "Player " .. userId
-	return names[userId]
+	busy[job] = true
+	local ok, problem = pcall(work)
+	busy[job] = nil
+	if not ok then
+		warn("Duo leaderboard:", problem)
+	end
 end
 
 function DuoBoard.season(): number
@@ -90,80 +100,134 @@ function DuoBoard.submit(player: Player, partner: string, floor: number, rounds:
 			memoryPartners[season][key] = partner
 		end
 	end
-	cache[season] = nil -- show the new score on the next look
 end
 
--- The top of a season, best first, one row per player. Cached to stay inside data store limits.
--- Also says whether the list could be read (false when the data store failed this time).
-local function fetch(s: number): ({ Entry }, boolean)
-	local cached = cache[s]
-	if cached and os.clock() - cached.at < REFRESH_SECONDS then
-		return cached.top, true
+local function fresh(s: number): Board?
+	local board = cache[s]
+	if board and os.clock() < board.expires and board.live == (s == DuoBoard.season()) then
+		return board
 	end
-	local rows: { { key: string, value: number, partner: string? } } = {}
-	local store, partnerStore = storeFor(s)
-	local ok = false
-	if store then
-		ok = pcall(function()
-			local pages = store:GetSortedAsync(false, DuoTower.CAPSULE_RANKS)
-			for _, row in pages:GetCurrentPage() do
-				table.insert(rows, { key = row.key, value = row.value })
-			end
-		end)
-		if ok and partnerStore then
-			for _, row in rows do
-				pcall(function()
-					row.partner = partnerStore:GetAsync(row.key)
+	return nil
+end
+
+-- The top scores of a season, best first, one row per player. Cached to stay inside data store limits.
+-- readable is false when the data store failed this time.
+local function boardFor(s: number): Board
+	if not fresh(s) then
+		once("rows" .. s, function()
+			local rows: { Row } = {}
+			local live = s == DuoBoard.season()
+			local store = storeFor(s)
+			local ok = false
+			if store then
+				ok = pcall(function()
+					for _, row in store:GetSortedAsync(false, DuoTower.CAPSULE_RANKS):GetCurrentPage() do
+						table.insert(rows, { key = row.key, value = row.value })
+					end
 				end)
 			end
-		end
-	end
-	if not ok then
-		rows = {}
-		for key, value in memory[s] or {} do
-			table.insert(rows, { key = key, value = value, partner = (memoryPartners[s] or {})[key] })
-		end
-		table.sort(rows, function(a, b)
-			return a.value > b.value
+			if not ok then
+				rows = {}
+				for key, value in memory[s] or {} do
+					table.insert(rows, { key = key, value = value })
+				end
+				table.sort(rows, function(a, b)
+					return a.value > b.value
+				end)
+			end
+			local readable = ok or not store
+			cache[s] = {
+				expires = os.clock() + (if readable then REFRESH_SECONDS else RETRY_SECONDS),
+				live = live,
+				readable = readable,
+				rows = rows,
+			}
 		end)
 	end
-	local top: { Entry } = {}
-	for i, row in rows do
-		if i > DuoTower.CAPSULE_RANKS then
-			break
-		end
-		local userId = tonumber(row.key) or 0
-		local floor, rounds = DuoTower.unscore(row.value)
-		table.insert(top, {
-			rank = i,
-			name = nameOf(userId),
-			partner = if typeof(row.partner) == "string" then row.partner else "?",
-			floor = floor,
-			rounds = rounds,
-			userId = userId,
-		})
-	end
-	local readable = ok or not store
-	if readable then
-		cache[s] = { at = os.clock(), top = top }
-	end
-	return top, readable
+	return cache[s]
 end
 
-function DuoBoard.top(season: number?): { Entry }
-	return (fetch(season or DuoBoard.season()))
+-- Looks up all missing names with one request.
+local function loadNames(rows: { Row })
+	local missing = {}
+	for _, row in rows do
+		local userId = tonumber(row.key)
+		if userId and not names[userId] then
+			table.insert(missing, userId)
+		end
+	end
+	if #missing > 0 then
+		pcall(function()
+			for _, info in UserService:GetUserInfosByUserIdsAsync(missing) do
+				names[info.Id] = info.Username
+			end
+		end)
+	end
+end
+
+local function loadPartners(s: number, rows: { Row }): { [string]: string }
+	local partners = table.clone(memoryPartners[s] or {})
+	local _, partnerStore = storeFor(s)
+	if partnerStore then
+		local left = #rows
+		for _, row in rows do
+			task.spawn(function()
+				local ok, partner = pcall(function()
+					return partnerStore:GetAsync(row.key)
+				end)
+				if ok and typeof(partner) == "string" then
+					partners[row.key] = partner
+				end
+				left -= 1
+			end)
+		end
+		while left > 0 do
+			task.wait()
+		end
+	end
+	return partners
+end
+
+-- The current season's list, ready to show.
+function DuoBoard.top(): { Entry }
+	local s = DuoBoard.season()
+	local board = boardFor(s)
+	if not board.top then
+		once("top" .. s, function()
+			loadNames(board.rows)
+			local partners = loadPartners(s, board.rows)
+			local top: { Entry } = {}
+			for i, row in board.rows do
+				if i > DuoTower.CAPSULE_RANKS then
+					break
+				end
+				local userId = tonumber(row.key) or 0
+				local floor, rounds = DuoTower.unscore(row.value)
+				table.insert(top, {
+					rank = i,
+					name = names[userId] or "Player " .. userId,
+					partner = partners[row.key] or "?",
+					floor = floor,
+					rounds = rounds,
+					userId = userId,
+				})
+			end
+			board.top = top
+		end)
+	end
+	return board.top or {}
 end
 
 -- The player's rank in a finished season if it earns a capsule (top 50), 0 if it does not, or nil
 -- if the board could not be read (try again later).
 function DuoBoard.capsuleRank(userId: number, season: number): number?
-	local list, readable = fetch(season)
-	if not readable then
+	local board = boardFor(season)
+	if not board.readable then
 		return nil
 	end
-	for _, e in list do
-		if e.userId == userId then
-			return e.rank
+	for rank, row in board.rows do
+		if rank <= DuoTower.CAPSULE_RANKS and row.key == tostring(userId) then
+			return rank
 		end
 	end
 	return 0
