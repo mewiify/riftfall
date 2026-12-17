@@ -529,12 +529,12 @@ function View.new(player,dispatch,battleGui,legacy)
    if res and not res.ok then modal("Unable to level up",res.message or "Try again in a moment.") end
   end else nil,"Gold")
   local c=if enough then ink else white
-  label(b,"Level "..h.level.." → "..(h.level+1),76,8,168,27,c)
-  icon(b,"Gold",if cores then 78 else 108,37,25)
-  label(b,num(h.levelGold),if cores then 106 else 137,39,if cores then 66 else 90,22,c,true)
+  label(b,"Level "..h.level.." → "..(h.level+1),76,6,168,27,c)
+  icon(b,"Gold",if cores then 74 else 104,33,32)
+  label(b,num(h.levelGold),if cores then 108 else 139,34,if cores then 66 else 90,30,c,true)
   if cores then
-   icon(b,"Cores",178,37,25)
-   label(b,h.levelCores,206,39,34,22,c,true)
+   icon(b,"Cores",174,33,32)
+   label(b,h.levelCores,209,34,32,30,c,true)
   end
  end
  local function selectHero(id,list)
