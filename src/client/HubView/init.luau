@@ -621,7 +621,7 @@ function View.new(player,dispatch,battleGui,legacy)
    desc.Font=Enum.Font.GothamMedium
    local limit=Instance.new("UITextSizeConstraint")
    limit.MaxTextSize=30 limit.Parent=desc
-   local status=if e[4] then (if e[6]=="tower" then "Best floor  "..state.towerBest elseif e[6]=="duo" then "Best floor  "..state.duoBest elseif e[6]=="expeditions" then "Away  "..#state.expeditions.away else "Shards  "..state.shards.." / "..Boss.SHARDS_NEEDED) else e[5]
+   local status=if e[4] then (if e[6]=="tower" then "Best floor  "..state.towerBest elseif e[6]=="duo" then "Season floor  "..(state.duoSeasonBest or 0) elseif e[6]=="expeditions" then "Away  "..#state.expeditions.away else "Shards  "..state.shards.." / "..Boss.SHARDS_NEEDED) else e[5]
    local bar=surface(b,"Status",a+34,h-125,w-a-68,88,if e[4] then "745227" else "24213F","10152D",if e[4] then gold else rim,19,4)
    icon(bar,if e[4] then "Attack" else "Lock",25,17,53)
    chunky(bar,status,87,25,w-a-183,36,gold)
