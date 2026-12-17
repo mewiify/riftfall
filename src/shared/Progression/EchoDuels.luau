@@ -8,7 +8,7 @@
 --
 -- Still open (asked Earl 2026-12-17, not decided): how stats are equalized, which heroes are allowed,
 -- how teams are picked, ranking and rewards. The values below follow Claude's suggestions and are
--- placeholders until he picks. The end rules (round limit, draws) belong to Mechanics.
+-- placeholders until he picks. The end rules below belong to Mechanics.
 
 local EchoDuels = {}
 
@@ -23,9 +23,14 @@ EchoDuels.MAX_TIMEOUTS = 3 -- turns in a row left to the timer before the player
 -- how long fights take.
 EchoDuels.EQUAL_MULT = 1
 
--- End rules (placeholder, PvP only; Mechanics is putting the real rule to Earl).
-EchoDuels.ROUND_LIMIT = 60
-EchoDuels.LIMIT_RULE = "health" -- higher share of health left wins; exact tie = draw
+-- End rules (Earl approved 2026-12-17 via Mechanics: "Sudden death, then HP%"; numbers are placeholders).
+-- From round 15 all damage rises by another 25% each round (added up: +25%, +50%, +75%...).
+-- At round 30 the side with the higher share of health left wins; an exact tie is a draw.
+-- Both teams down on the same turn is also a draw. PvE keeps its own 60-round rule.
+EchoDuels.SUDDEN_DEATH_ROUND = 15
+EchoDuels.SUDDEN_DEATH_STEP = 0.25
+EchoDuels.ROUND_LIMIT = 30
+EchoDuels.LIMIT_RULE = "health"
 
 -- Matchmaking across servers (D-068 to D-072). Placeholder numbers.
 EchoDuels.QUEUE_POLL = 2 -- seconds between looks at the shared queue

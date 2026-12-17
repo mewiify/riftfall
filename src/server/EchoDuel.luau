@@ -101,7 +101,12 @@ function EchoDuel.new(deps: Deps)
 			return
 		end
 		local battle = BattleEngine.new(teamA :: Rules.Layout, teamB :: Rules.Layout, {
-			pvp = { roundLimit = EchoDuels.ROUND_LIMIT, limitRule = EchoDuels.LIMIT_RULE },
+			pvp = {
+				roundLimit = EchoDuels.ROUND_LIMIT,
+				limitRule = EchoDuels.LIMIT_RULE,
+				suddenDeathRound = EchoDuels.SUDDEN_DEATH_ROUND,
+				suddenDeathStep = EchoDuels.SUDDEN_DEATH_STEP,
+			},
 			heroMult = EchoDuels.mults(teamA :: Rules.Layout),
 			enemyMult = EchoDuels.mults(teamB :: Rules.Layout),
 		})

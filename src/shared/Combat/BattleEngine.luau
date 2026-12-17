@@ -12,8 +12,11 @@
 --   D-061/D-062 up to 3 abilities, one action per turn, each ability has its own cooldown,
 --                auto uses the first ready ability
 --   Echo Duels (live PvP, D-047/D-052): opts.pvp puts a second player's heroes on side E.
---                Both sides can wait for a choice, and the end rules are fair to both sides
---                (placeholder until Mechanics' PvP end rule is approved).
+--                Both sides can wait for a choice, and the end rules are fair to both sides:
+--                sudden death from round 15 (all damage +25% more each round, added up:
+--                round 15 = +25%, round 16 = +50%...), then at round 30 the higher share of
+--                health left wins; an exact tie or both teams down on the same turn = draw
+--                (Earl approved 2026-12-17 via Mechanics; numbers are placeholders).
 
 local Effects = require(script.Parent.Effects)
 local HeroData = require(script.Parent.HeroData)
@@ -99,6 +102,7 @@ export type Battle = typeof(setmetatable(
 		roundLimit: number,
 		lastStandDone: boolean,
 		pvp: PvpOptions?, -- Echo Duels: side E is another player's heroes
+		suddenDeathShown: number, -- last round whose sudden-death notice was sent
 	},
 	BattleEngine
 ))
@@ -168,6 +172,8 @@ end
 -- scaled by opts.enemyMult, and the PvP end rules below apply.
 export type PvpOptions = {
 	roundLimit: number?, -- rounds before the fight is decided on health (default: the safety limit)
+	suddenDeathRound: number?, -- first round of sudden death (nil = none)
+	suddenDeathStep: number?, -- extra damage added each sudden-death round (0.25 = +25%)
 	limitRule: string?, -- "health": higher share of total health left wins, exact tie = draw; "draw": always a draw
 }
 
@@ -204,6 +210,7 @@ function BattleEngine.new(
 		roundLimit = Tuning.SAFETY_ROUND_LIMIT,
 		lastStandDone = false,
 		pvp = if opts then opts.pvp else nil,
+		suddenDeathShown = 0,
 		tieFirst = if opts and opts.tieFirst then opts.tieFirst elseif math.random(2) == 1 then "P" else "E",
 	}, BattleEngine)
 
@@ -557,7 +564,20 @@ function BattleEngine.heal(self: Battle, target: Unit, amount: number, sourceId:
 	table.insert(events, { type = "heal", target = target.id, source = sourceId, amount = target.hp - before })
 end
 
+-- Echo Duels sudden death: extra damage this round (0 before it starts, or outside PvP).
+function BattleEngine.suddenDeathBonus(self: Battle): number
+	local pvp = self.pvp
+	if not pvp or not pvp.suddenDeathRound or self.round < pvp.suddenDeathRound then
+		return 0
+	end
+	return (self.round - pvp.suddenDeathRound + 1) * (pvp.suddenDeathStep or 0)
+end
+
 function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, sourceId: string, kind: string, events: { Event })
+	local bonus = self:suddenDeathBonus()
+	if bonus > 0 then
+		amount = math.floor(amount * (1 + bonus))
+	end
 	if target.def.passive.id == "DamageReduction" then
 		amount = math.floor(amount * (1 - Tuning.GUARD_DAMAGE_REDUCTION))
 	end
@@ -1205,6 +1225,16 @@ function BattleEngine.startTurn(self: Battle): ({ Event }, boolean)
 	u.turnsTaken += 1
 	u.actedRound = self.round
 	local events: { Event } = { { type = "turn", unit = u.id, turn = self.turn } }
+	local bonus = self:suddenDeathBonus()
+	if bonus > 0 and self.suddenDeathShown < self.round then
+		self.suddenDeathShown = self.round
+		local first = self.pvp and self.round == self.pvp.suddenDeathRound
+		table.insert(events, {
+			type = "passive",
+			source = u.id,
+			text = string.format("%s All damage +%d%% this round.", if first then "Sudden death!" else "Sudden death grows.", math.floor(bonus * 100 + 0.5)),
+		})
+	end
 
 	-- Start-of-battle passives, once, before anyone acts.
 	if not self.started then
