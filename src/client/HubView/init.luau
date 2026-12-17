@@ -58,7 +58,6 @@ local rewards=require(script.Parent.SummonResults)
 local preview=require(script.Parent.PyreShowcase)
 local Keywords=require(script.Parent.Keywords)
 local Results=require(script.Parent.Results)
-local Config=require(Shared.Progression.Config)
 local Backstory=require(script.Parent:WaitForChild("Backstory"))
 local pos=UDim2.fromOffset
 local white,gold,mint,mist,ink=Color3.fromHex("FFF8E9"),Color3.fromHex("FFDE93"),Color3.fromHex("92FFF1"),Color3.fromHex("CEDDF4"),Color3.fromHex("101933")
