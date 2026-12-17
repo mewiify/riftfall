@@ -160,6 +160,7 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-150 | 2026-12-17 | The game keeps the name Riftfall. | [[D-150 Keep the Name Riftfall]] |
 | D-151 | 2026-12-17 | A Christmas banner pull costs 100 bells. | [[D-151 Christmas Banner Price]] |
 | D-152 | 2026-12-17 | Snowglobe Keeper has a 0.5% chance per Christmas banner pull. Still no pity. | [[D-152 Snowglobe Keeper Odds]] |
+| D-153 | 2026-12-17 | The Winter Tower softly requires almost-maxed heroes. | [[D-153 Winter Tower Difficulty]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |
