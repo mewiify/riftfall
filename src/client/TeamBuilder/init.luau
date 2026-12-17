@@ -1,7 +1,7 @@
 --!strict
 -- The Units page (team builder). Left: the party fights two training dummies (PracticeFight).
 -- Right: every hero in a grid, and tapping one opens its unit card in the same place, so the
--- fight stays in view while reading. The hub (HubView) owns the data and hands over its drawing
+-- fight stays in view while reading. Heroes can be dragged into, around and out of the party. The hub (HubView) owns the data and hands over its drawing
 -- helpers; this module only draws and calls back.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +14,7 @@ local Heroes = require(Shared.Combat.HeroData) :: { [string]: any }
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Keywords = require(script.Parent:WaitForChild("Keywords"))
 local PracticeFight = require(script:WaitForChild("PracticeFight"))
+local DragDrop = require(script:WaitForChild("DragDrop"))
 
 local pos = UDim2.fromOffset
 local WHITE, GOLD = Color3.fromHex("FFF8E9"), Color3.fromHex("FFDE93")
@@ -27,7 +28,117 @@ local TeamBuilder = {}
 -- ui: HubView's drawing helpers. gui: its screen. speed(): the battle speed setting.
 -- pick(id): a hero was tapped in the practice fight.
 function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (string) -> ())
-	local fight = PracticeFight.new({ gui = gui, speed = speed, pick = pick })
+	local drag: any
+	local fight = PracticeFight.new({
+		gui = gui,
+		speed = speed,
+		pick = function(id: string)
+			if not drag.dragged() then
+				pick(id)
+			end
+		end,
+		grab = function(id: string, input: InputObject)
+			drag.begin(id, input)
+		end,
+	})
+
+	-- Draws a hero's tile into a 129 x 139 box.
+	local function tile(b: GuiObject, id: string)
+		local d = Heroes[id]
+		if ui.hasPicture("Tile" .. id) then
+			ui.picture(b, "Tile" .. id, 0, 0, 129, 139, 1)
+			ui.label(b, d.name, 9, 102, 111, 21, WHITE).TextStrokeTransparency = 0.5
+		else
+			ui.picture(b, "Token" .. d.rarity, 0, 0, 129, 139, 1)
+			ui.icon(b, d.passive.id, 22, 7, 85)
+			ui.label(b, d.name, 9, 94, 111, 23, WHITE)
+		end
+	end
+
+	-- Dragging heroes -----------------------------------------------------------------------
+
+	local now: any = nil -- what the page shows, as last handed to paint
+	local roster: Frame? = nil -- the hero grid while it is open
+	local targets: { any }? = nil -- where the hero being dragged can go
+
+	local function find(draft: any, id: string): (string?, number?)
+		for _, row in { "Front", "Back" } do
+			local at = table.find(draft[row], id)
+			if at then
+				return row, at
+			end
+		end
+		return nil, nil
+	end
+
+	-- Every place the hero can go, each with the party it would make.
+	local function targetsFor(id: string): { any }
+		local draft = now.draft
+		local from, at = find(draft, id)
+		local list = {}
+		local function offer(target: any, change: (any) -> ())
+			local team = { Front = table.clone(draft.Front), Back = table.clone(draft.Back) }
+			change(team)
+			if Rules.validTeam(team, now.owned, now.state.slots, true) then
+				target.team = team
+				table.insert(list, target)
+			end
+		end
+		for _, row in { "Front", "Back" } do
+			for i, other in draft[row] do
+				if other ~= id then
+					offer({ hero = other, label = "Swap with " .. Heroes[other].name }, function(team)
+						team[row][i] = id
+						if from then
+							team[from][at] = other
+						end
+					end)
+				end
+			end
+			if row ~= from then
+				offer({ row = row, label = row .. " row" }, function(team)
+					if from then
+						table.remove(team[from], at)
+					end
+					table.insert(team[row], id)
+				end)
+			end
+		end
+		return list
+	end
+
+	drag = DragDrop.new({
+		gui = gui,
+		draw = tile,
+		shown = fight.shown,
+		scale = function(): number
+			return (now.right :: Frame).AbsoluteSize.X / (now.right :: Frame).Size.X.Offset
+		end,
+		aim = function(id: string, point: Vector2): any
+			if not targets then
+				targets = targetsFor(id)
+				fight.mark(targets)
+			end
+			local best = fight.aim(targets, point)
+			local from, at = find(now.draft, id)
+			if not best and from and roster and roster.Parent then -- back to the roster: leaves the party
+				local corner = point - roster.AbsolutePosition
+				if corner.X >= 0 and corner.Y >= 0 and corner.X <= roster.AbsoluteSize.X and corner.Y <= roster.AbsoluteSize.Y then
+					local team = { Front = table.clone(now.draft.Front), Back = table.clone(now.draft.Back) } :: any
+					table.remove(team[from], at)
+					return { label = "Remove", team = team }
+				end
+			end
+			return best
+		end,
+		done = function()
+			targets = nil
+			fight.unmark()
+		end,
+		drop = function(_id: string, target: any)
+			now.fill(target.team)
+		end,
+	})
 
 	local function partyOrder(draft: any): { string }
 		local list = table.clone(draft.Front)
@@ -53,7 +164,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		local help = ui.hit(p, "Help", 757, 18, 84, 76, function()
 			c.modal(
 				"Your party",
-				"Your party practices on the dummies, so you can see how their effects work together. Tap any hero to read about them and choose a row. Save your party before leaving."
+				"Your party practices on the dummies, so you can see how their effects work together. Drag a hero into your party, onto another hero to swap them, or back to the roster to remove them. Tap any hero to read about them. Save your party before leaving."
 			)
 		end)
 		ui.picture(help, "Help", 12, 8, 58, 58, 1)
@@ -79,8 +190,8 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 
 		local y = 98 + fieldHeight + 12
 		local hint = if count < c.state.slots
-			then "You have room for " .. (c.state.slots - count) .. " more. Tap a hero, then choose a row."
-			else "Tap a hero to read about them or change their row."
+			then "You have room for " .. (c.state.slots - count) .. " more. Drag a hero in, or tap one to read about them."
+			else "Drag a hero onto another to swap them. Tap one to read about them."
 		ui.label(p, hint, 30, y, 800, 26, MIST)
 		y += 40
 
@@ -161,16 +272,16 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			local d = Heroes[id]
 			local b = ui.hit(list, "Tile" .. id, x, y, 129, 139, if owned[id]
 				then function()
-					c.select(id, mine)
+					if not drag.dragged() then
+						c.select(id, mine)
+					end
 				end
 				else nil)
-			if ui.hasPicture("Tile" .. id) then
-				ui.picture(b, "Tile" .. id, 0, 0, 129, 139, 1)
-				ui.label(b, d.name, 9, 102, 111, 21, WHITE).TextStrokeTransparency = 0.5
-			else
-				ui.picture(b, "Token" .. d.rarity, 0, 0, 129, 139, 1)
-				ui.icon(b, d.passive.id, 22, 7, 85)
-				ui.label(b, d.name, 9, 94, 111, 23, WHITE)
+			tile(b, id)
+			if owned[id] then
+				b.InputBegan:Connect(function(input)
+					drag.begin(id, input, list)
+				end)
 			end
 			if table.find(c.draft.Front, id) or table.find(c.draft.Back, id) then
 				ui.picture(b, "Selected_tile", 0, 0, 129, 139, 6)
@@ -326,6 +437,8 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 
 	-- c: what to show and what to call back (see `team` in HubView).
 	local function paint(left: Frame, right: Frame, portrait: boolean, c: any)
+		now = { draft = c.draft, owned = c.owned, state = c.state, fill = c.fill, right = right }
+		targets = nil -- the page was redrawn: a hero still being dragged gets fresh places to go
 		-- This page has no title bar, so both columns start higher than on the other pages.
 		left.Position, left.Size = pos(if portrait then 10 else 240, 160), pos(860, if portrait then 760 else 877)
 		right.Position, right.Size = pos(if portrait then 70 else 1100, if portrait then 925 else 160), pos(739, 877)
@@ -348,6 +461,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			end)
 		end
 		local body = ui.frame(right, "Body", 5, 98, 729, 768)
+		roster = if c.detail then nil else body
 		if c.detail then
 			card(body, c)
 		else

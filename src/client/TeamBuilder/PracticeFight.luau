@@ -219,8 +219,9 @@ local FLOATS: { [string]: { any } } = {
 
 local PracticeFight = {}
 
--- options: gui = the screen it lives on, speed() = battle speed, pick(heroId) = a hero was tapped.
-function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick: (string) -> () })
+-- options: gui = the screen it lives on, speed() = battle speed, pick(heroId) = a hero was tapped,
+-- grab(heroId, input) = a hero was pressed and may be dragged.
+function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick: (string) -> (), grab: (string, InputObject) -> () })
 	local gui = options.gui
 	-- The stage sits beside the hub's own scaled page, not inside it: hit effects place themselves in
 	-- real pixels, and the page is rebuilt on every tap while the fight should carry on.
@@ -262,6 +263,8 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 	local run = 0 -- goes up whenever the fight changes, which ends the older loop
 	local key = ""
 	local slot: GuiObject? = nil
+	local layout: Layout = { Front = {}, Back = {} } -- the party on the field
+	local marks: Frame? = nil -- the places a dragged hero can go
 	local links: { RBXScriptConnection } = {}
 
 	local function isSmall(): boolean
@@ -424,6 +427,9 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		if u.side == "P" then
 			frame.Activated:Connect(function()
 				options.pick(u.defId)
+			end)
+			frame.InputBegan:Connect(function(input)
+				options.grab(u.defId, input)
 			end)
 		end
 		frame.Parent = field
@@ -615,8 +621,80 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		end
 	end
 
+	-- Drop places ---------------------------------------------------------------------------
+
+	local function unmark()
+		if marks then
+			marks:Destroy()
+			marks = nil
+		end
+	end
+
+	-- Where a drop target stands. target: { hero = id } or { row = row with room for one more }.
+	local function feetAt(target: any): Vector2
+		for _, row in { "Front", "Back" } do
+			local list = (layout :: any)[row]
+			local at = target.hero and table.find(list, target.hero)
+			if at then
+				return feetOf(row, at, #list)
+			end
+		end
+		local count = #(layout :: any)[target.row]
+		if count == 0 then
+			return feetOf(target.row, 1, 1)
+		end
+		-- A lone back-row hero stands on the middle spot, so the free one shown is the last.
+		return if target.row == "Front" then feetOf("Front", 2, 2) else feetOf("Back", 3, 3)
+	end
+
+	local function mark(targets: { any })
+		unmark()
+		local box = make("Frame", { Name = "Marks", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 9 })
+		for _, target in targets do
+			local feet = feetAt(target)
+			local ring = UIKit.icon("Ring", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(feet.X, feet.Y),
+				Size = UDim2.fromScale(CARD_WIDTH * 1.35, CARD_HEIGHT * 0.28),
+				ScaleType = Enum.ScaleType.Stretch,
+			})
+			if target.row then
+				label({
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.5, 0.45),
+					Size = UDim2.fromScale(0.5, 1.5),
+					Text = "+",
+					MaxText = 60,
+				}).Parent = ring
+			end
+			ring.Parent = box
+			target.ring, target.feet = ring, feet
+		end
+		box.Parent = field
+		marks = box
+	end
+
+	-- The target closest to a point on the screen, or nil if none is near. It is shown larger.
+	local function aim(targets: { any }, point: Vector2): any
+		local size = field.AbsoluteSize
+		local best, distance = nil, size.Y * CARD_HEIGHT * 0.85
+		for _, target in targets do
+			local body = field.AbsolutePosition + Vector2.new(target.feet.X, target.feet.Y - CARD_HEIGHT * 0.3) * size
+			local away = (point - body).Magnitude
+			if away < distance then
+				best, distance = target, away
+			end
+		end
+		for _, target in targets do
+			local grow = if target == best then 1.3 else 1
+			target.ring.Size = UDim2.fromScale(CARD_WIDTH * 1.35 * grow, CARD_HEIGHT * 0.28 * grow)
+		end
+		return best
+	end
+
 	local function stop()
 		run += 1
+		unmark()
 		key = ""
 		slot = nil
 		for _, link in links do
@@ -637,6 +715,7 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 			link:Disconnect()
 		end
 		slot = target
+		layout = team
 		local function follow()
 			local corner = target.AbsolutePosition - gui.AbsolutePosition
 			stage.Position = UDim2.fromOffset(corner.X, corner.Y)
@@ -682,7 +761,16 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		end
 	end)
 
-	return { show = show, stop = stop }
+	return {
+		show = show,
+		stop = stop,
+		mark = mark,
+		unmark = unmark,
+		aim = aim,
+		shown = function(): boolean
+			return stage.Visible
+		end,
+	}
 end
 
 return PracticeFight
