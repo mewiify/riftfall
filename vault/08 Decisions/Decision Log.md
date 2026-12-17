@@ -153,6 +153,7 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-143 | 2026-12-17 | Friends and guilds: gifts, 20-member guilds, chat, gold bonus up to 10%, and a guild coin shop. | [[D-143 Friends and Guilds]] |
 | D-144 | 2026-12-17 | Cozy music in menus and bold music in battles. Settings save to the account. | [[D-144 Sound Style and Settings]] |
 | D-145 | 2026-12-17 | Weekly challenge: one fight a week with two Tower rules, ranked by fewest rounds, with a top-50 board. | [[D-145 Weekly Challenge]] |
+| D-146 | 2026-12-17 | Heroes keep the DPS, Tank, Support and Healer tags as suggestions only. They give no bonuses or limits. Refines D-021. | [[D-146 Suggested Hero Roles]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |

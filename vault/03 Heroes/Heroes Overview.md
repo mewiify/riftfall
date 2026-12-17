@@ -13,7 +13,7 @@ No specific heroes exist yet.
 - Late heroes are keystones ([[D-007 Keystone Heroes]]).
 - Synergies come from effect combos ([[D-019 Synergy Mechanism]], [[D-020 Synergy Guardrails]]).
 - Some heroes break the front-row-first targeting rule, others protect against them ([[D-012 Formation and Targeting]]); this is part of each hero's abilities.
-- **Soft roles:** no fixed roles; heroes get slight buffs based on where they stand ([[D-021 Soft Roles]]).
+- **Soft roles:** no fixed roles; heroes get slight buffs based on where they stand ([[D-021 Soft Roles]]). DPS, Tank, Support and Healer tags are suggestions only ([[D-146 Suggested Hero Roles]]).
 - **Personal row buffs:** each hero has a suggested row on their card and gains their own buff there ([[D-022 Personal Row Buffs]]).
 - **Flex heroes:** a few heroes have a different buff in each row. **No row buff grants speed.** ([[D-023 Flex Heroes and No Speed Buffs]])
 - **Rarity means complexity, not power.** Commons are simple; rarer heroes have richer kits; power stays level. ([[D-024 Rarity Means Complexity]])

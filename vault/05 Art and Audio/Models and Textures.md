@@ -838,13 +838,19 @@ The live code is in Riftfall Game/src/client under StormCallerArt, BattleUI.clie
 
 ## Riftwalker
 
-### Riftwalker v1 · Draft awaiting approval · 2026-12-17
+### Riftwalker v2 · Draft awaiting approval · 2026-12-17
+
+Earl requested smoother surfaces. The revised idle uses softer shading on the ponytail, robes and leather, with clearer highlights on the silver armor. Checked beside Guard at equal height and at 126 pixels. Hold production until this version is approved.
+
+[Transparent design](Assets/Riftwalker/Concepts/Riftwalker-v2.png) · [Guard comparison](Assets/Riftwalker/Concepts/Guard-comparison-v2.png) · [Revision prompt](Assets/Riftwalker/Concepts/Prompt-v2.txt)
+
+### Riftwalker v1 · Earlier draft · 2026-12-17
 
 The Mythic swordsman can fight in either row. His idle faces right, with a high dark ponytail, a horned silver circlet set with amethyst, one silver pauldron and a wine sash. A narrow violet edge lights the katana. The large rift in the reference is reserved for action art so the idle silhouette stays clear. Checked beside Guard at equal height and at 126 pixels.
 
 [Transparent design](Assets/Riftwalker/Concepts/Riftwalker-v1.png) · [Original reference](Assets/Riftwalker/Concepts/Reference-v1.png) · [Guard comparison](Assets/Riftwalker/Concepts/Guard-comparison-v1.png) · [Art prompt](Assets/Riftwalker/Concepts/Prompt-v1.txt)
 
-The existing kit in Riftfall Game/src/shared/Combat/HeroData.luau includes Rift Power, Unravel, Rift Tear and Void Step. Design review only. Wait for Earl to approve this version before producing the rig, poses, effects, animations, cards or Studio integration. See [[Unit Art Workflow]] and [[D-125 Hero Card Standard]].
+The existing kit in Riftfall Game/src/shared/Combat/HeroData.luau includes Rift Power, Unravel, Rift Tear and Void Step. Design review only. Wait for Earl to approve the current Riftwalker draft before producing the rig, poses, effects, animations, cards or Studio integration. See [[Unit Art Workflow]] and [[D-125 Hero Card Standard]].
 
 ## Grunt
 
