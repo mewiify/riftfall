@@ -35,9 +35,9 @@ small session. Edit nothing else on that issue.
 1. `git fetch` then `git merge origin/main` into your branch.
 2. Resolve conflicts (see below), then test the merged result in Studio.
 3. Open a pull request into `main`.
-   - XCreativeNameX's PRs: Earl reviews and merges. Never self-merge.
-   - Earl's Claude sessions: may merge their own PR once it is tested and has
-     no conflicts (Earl's standing "auto merge everything").
+   - Earl's and XCreativeNameX's sessions follow the same rule: merge your own
+     PR once it is tested and has no conflicts. No separate approval from Earl.
+     Not tested yet? Say so in the PR and leave it open until it is.
 4. After merge, remove your claim line from `docs/WORKING_ON.md`.
 
 ## Merge conflicts
