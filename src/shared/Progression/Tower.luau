@@ -212,6 +212,9 @@ local SEALED_TEXT = string.format("Only %d heroes can fight on this floor.", Tow
 
 -- Why this team cannot start the floor, or nil if it can.
 function Tower.teamProblem(floor: Floor, team: Layout): string?
+	if #team.Front + #team.Back == 0 then
+		return "Add heroes to your team first."
+	end
 	for _, row in { team.Front, team.Back } do
 		for _, id in row do
 			if not heroAllowed(floor, id) then

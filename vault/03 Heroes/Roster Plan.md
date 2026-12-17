@@ -92,3 +92,6 @@ All 28 heroes are playable. The ideas are Earl's approved ones; **the ability na
 **Balance result:** 6,000 random teams of five on the late stages. Swapping one hero for another moves a team's strength by about 8% at most. Strongest: Stoker, Tracker, Warden, Pyre. Weakest: Herbalist, Brewer, Baker, Skater. Support heroes score lower in random teams because auto play does not time their abilities.
 
 **Open:** Timekeeper is the shard Mythic for now (Claude's pick). Shards are not built, so he can only be summoned in Studio.
+
+## Event heroes
+- **Snowglobe Keeper** (Mythic, back row): the limited winter hero, outside the 28. Kit approved, look not approved. ([[D-139 Snowglobe Keeper]])

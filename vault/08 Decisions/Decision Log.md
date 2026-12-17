@@ -144,6 +144,15 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-134 | 2026-12-17 | Duo Tower ranks 1 to 50 get a mystery capsule that opens into an exclusive unit in update 1. Each player is listed once, with their best score. Earl kept real hero levels for this race, knowing paying players get an edge. | [[D-134 Duo Season Capsules]] |
 | D-135 | 2026-12-17 | Launch shop: one-time convenience pass (3x speed, auto-next, extra saved teams, VIP badge, gold frame, no AFK perk), only a free first-season track, and Astra outfits plus frames, name colors and effect colors. No recolors. | [[D-135 Launch Shop]] |
 | D-136 | 2026-12-17 | PvP fights end in sudden death: damage rises 25% each round from round 15, higher total health % wins at round 30, and ties or double wipes are draws. PvP only. | [[D-136 PvP End Rule]] |
+| D-137 | 2026-12-17 | Each Duo Tower season restarts the climb from floor 1. Gems and cores pay only past your all-time best; gold pays on every win. | [[D-137 Duo Season Climb]] |
+| D-138 | 2026-12-17 | Winter Tower event: an endless tower that pays Christmas bells for a Christmas banner, with no pity for now. | [[D-138 Winter Tower Event]] |
+| D-139 | 2026-12-17 | Snowglobe Keeper is the limited winter Mythic, with its kit approved. | [[D-139 Snowglobe Keeper]] |
+| D-140 | 2026-12-17 | Hero expeditions are matching missions: cover what a mission asks for and it pays more. | [[D-140 Expeditions]] |
+| D-141 | 2026-12-17 | Three daily tasks and a repeating 28-day login calendar, which replaces the 7-day rewards in D-066. | [[D-141 Daily Tasks and Login Calendar]] |
+| D-142 | 2026-12-17 | One Codex button with four tabs, 25 gems per new combo, 16 combo names, and backstories at 1, 3 and 5 stars. | [[D-142 Codex and Backstories]] |
+| D-143 | 2026-12-17 | Friends and guilds: gifts, 20-member guilds, chat, gold bonus up to 10%, and a guild coin shop. | [[D-143 Friends and Guilds]] |
+| D-144 | 2026-12-17 | Cozy music in menus and bold music in battles. Settings save to the account. | [[D-144 Sound Style and Settings]] |
+| D-145 | 2026-12-17 | Weekly challenge: one fight a week with two Tower rules, ranked by fewest rounds, with a top-50 board. | [[D-145 Weekly Challenge]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |
