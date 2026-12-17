@@ -6,7 +6,8 @@ Discord's REST API with a bot token, so nothing has to stay online.
 It never creates channels. It posts into the server's existing channels,
 matched by name (see CHANNELS below):
 
-  dev-log        pushes / merges into main
+  dev-log        pushes / merges into main (combat, economy, progression and
+                 campaign changes go to those channels instead; see AREAS)
   pull-requests  PR opened, ready, reopened, merged, closed; reviews
   handoffs       new comments on the handoff issue (#6)
 
@@ -31,12 +32,43 @@ import urllib.request
 API = os.environ.get("DISCORD_API", "https://discord.com/api/v10")
 HANDOFF_ISSUE = int(os.environ.get("HANDOFF_ISSUE", "6"))
 # Kind -> channel names to look for, best first. A channel matches if its name
-# equals one of these, or failing that, contains one. Edit to match the server.
+# equals one of these, or failing that, contains one (so emoji prefixes are
+# fine). Edit to match the server. Never add STAFF channels here.
 CHANNELS = {
     "dev-log": ["dev-chat"],
     "pull-requests": ["dev-chat"],
     "handoffs": ["priorities"],
+    "combat": ["combat"],
+    "economy": ["economy"],
+    "progression": ["progression"],
+    "campaign": ["campaign"],
 }
+
+# Merges into main are routed by the files each commit touches. First matching
+# prefix wins per file; a commit touching several areas posts in each. Commits
+# that touch none of these go to the dev-log channel.
+AREAS = [
+    ("src/shared/Combat/", "combat"),
+    ("src/server/BattleService", "combat"),
+    ("src/client/BattleUI", "combat"),
+    ("src/client/Keywords", "combat"),
+    ("src/shared/Progression/Campaign", "campaign"),
+    ("src/client/Battlefields/", "campaign"),
+    ("src/shared/Progression/Config", "economy"),
+    ("src/client/SummonResults/", "economy"),
+    ("src/shared/Progression/", "progression"),
+    ("src/server/PlayerData", "progression"),
+]
+
+
+def areas_for(commit):
+    files = (commit.get("added") or []) + (commit.get("modified") or []) + (commit.get("removed") or [])
+    found = []
+    for f in files:
+        area = next((a for prefix, a in AREAS if f.startswith(prefix)), None)
+        if area and area not in found:
+            found.append(area)
+    return found or ["dev-log"]
 
 EMBER, RIFT, GREEN, GREY, RED, GOLD = 15105570, 10181046, 3066993, 9807270, 15158332, 15844367
 
@@ -116,23 +148,29 @@ def embed(title, url, desc, color, sender):
 
 
 def build(event_name, ev):
-    """Return (channel_name, embed) or None to skip."""
+    """Return a list of (kind, embed); empty to skip."""
     sender = ev.get("sender") or {}
 
     if event_name == "push":
         commits = ev.get("commits") or []
-        if not commits:
-            return None
-        lines = [
-            f"• [`{c['id'][:7]}`]({c['url']}) {clip(c['message'].splitlines()[0], 90)}"
-            f" — {(c.get('author') or {}).get('name', 'someone')}"
-            for c in commits[:10]
-        ]
-        if len(commits) > 10:
-            lines.append(f"…and {len(commits) - 10} more")
-        s = "" if len(commits) == 1 else "s"
-        return "dev-log", embed(f"main updated ({len(commits)} commit{s})", ev.get("compare"),
-                                "\n".join(lines), EMBER, sender)
+        groups = {}
+        for c in commits:
+            for area in areas_for(c):
+                groups.setdefault(area, []).append(c)
+        posts = []
+        for area, cs in groups.items():
+            lines = [
+                f"• [`{c['id'][:7]}`]({c['url']}) {clip(c['message'].splitlines()[0], 90)}"
+                f" — {(c.get('author') or {}).get('name', 'someone')}"
+                for c in cs[:10]
+            ]
+            if len(cs) > 10:
+                lines.append(f"…and {len(cs) - 10} more")
+            s = "" if len(cs) == 1 else "s"
+            label = "main updated" if area == "dev-log" else f"{area.title()} update"
+            posts.append((area, embed(f"{label} ({len(cs)} commit{s})", ev.get("compare"),
+                                      "\n".join(lines), EMBER, sender)))
+        return posts
 
     if event_name == "pull_request":
         p, action = ev["pull_request"], ev.get("action")
@@ -147,26 +185,26 @@ def build(event_name, ev):
         else:
             label, color = "Opened", RIFT
         desc = f"**{p['head']['ref']}** → **{p['base']['ref']}**\n{clip(p.get('body'), 600)}"
-        return "pull-requests", embed(f"{label}: #{p['number']} {p['title']}", p["html_url"], desc, color, sender)
+        return [("pull-requests", embed(f"{label}: #{p['number']} {p['title']}", p["html_url"], desc, color, sender))]
 
     if event_name == "pull_request_review":
         r, p = ev["review"], ev["pull_request"]
         state, body = r.get("state"), r.get("body") or ""
         if state == "commented" and not body:
-            return None
+            return []
         label, color = {"approved": ("Approved", GREEN),
                         "changes_requested": ("Changes requested", RED)}.get(state, ("Review comment", GREY))
-        return "pull-requests", embed(f"{label}: #{p['number']} {p['title']}", r.get("html_url"),
-                                      clip(body, 800), color, sender)
+        return [("pull-requests", embed(f"{label}: #{p['number']} {p['title']}", r.get("html_url"),
+                                        clip(body, 800), color, sender))]
 
     if event_name == "issue_comment":
         issue, c = ev["issue"], ev["comment"]
         if issue.get("number") != HANDOFF_ISSUE or issue.get("pull_request"):
-            return None
-        return "handoffs", embed(f"New handoff from {c['user']['login']}", c["html_url"],
-                                 clip(c.get("body"), 3000), GOLD, sender)
+            return []
+        return [("handoffs", embed(f"New handoff from {c['user']['login']}", c["html_url"],
+                                   clip(c.get("body"), 3000), GOLD, sender))]
 
-    return None
+    return []
 
 
 def main():
@@ -176,15 +214,15 @@ def main():
         return
     with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
         ev = json.load(f)
-    built = build(os.environ.get("GITHUB_EVENT_NAME", ""), ev)
-    if built is None:
+    posts = build(os.environ.get("GITHUB_EVENT_NAME", ""), ev)
+    if not posts:
         print("Nothing to post for this event.")
         return
-    channel, msg = built
     bot = Discord(token)
     ids = bot.channels(bot.guild_id())
-    bot.post(ids[channel], msg)
-    print(f"Posted to #{channel}.")
+    for kind, msg in posts:
+        bot.post(ids[kind], msg)
+        print(f"Posted {kind} update.")
 
 
 if __name__ == "__main__":
