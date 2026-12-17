@@ -315,7 +315,7 @@ return {
 	poseScale = 3.41,
 	tints = {Color3.fromHex("#e2b6ff"), Color3.fromHex("#ffffff"), Color3.fromHex("#e25c3e"), Color3.fromHex("#8a8a96"), Color3.fromHex("#b446eb"), Color3.fromHex("#0d0518"), Color3.fromHex("#ff7a3c"), Color3.fromHex("#84d646"), Color3.fromHex("#60c4ff"), Color3.fromHex("#ffb488"), Color3.fromHex("#c8ff9a"), Color3.fromHex("#a4e0ff"), Color3.fromHex("#ff6a5a"), Color3.fromHex("#c78bff"), Color3.fromHex("#8a35e0"), Color3.fromHex("#08030f"), Color3.fromHex("#ffd9a0")},
 	clips = {"Breathe", "Idle", "Focus", "Flourish", "Walk", "Run", "Dash", "Jump", "Hit", "HeavyHit", "Block", "Dodge", "LowHealth", "Stunned", "Defeat", "Revive", "Victory", "VictoryLoop", "Select", "LevelUp", "Attack", "Unravel", "RiftTear", "VoidStep", "RiftPower", "Empowered", "BattleEnter", "Summon", "SummonLoop"},
-	fx = {Flourish = 1, Walk = 1, Run = 1, Dash = 1, Jump = 1, Hit = 1, HeavyHit = 1, Block = 1, Dodge = 1, LowHealth = 1, Stunned = 1, Defeat = 1, Revive = 1, Victory = 1, Select = 1, LevelUp = 1, Attack = 1, Unravel = 1, RiftTear = 1, VoidStep = 1, RiftPower = 1, Empowered = 2, BattleEnter = 1, Summon = 2, SummonLoop = 2},
+	fx = {Flourish = 1, Walk = 1, Run = 1, Dash = 1, Jump = 1, Hit = 1, HeavyHit = 1, Block = 1, Dodge = 1, LowHealth = 1, Stunned = 1, Defeat = 1, Revive = 1, Victory = 1, Select = 1, LevelUp = 1, Attack = 1, Unravel = 1, RiftTear = 1, VoidStep = 1, RiftPower = 1, Empowered = 2, BattleEnter = 1, Summon = 3, SummonLoop = 2},
 	-- where the enemies stood, from his feet, when the threads were drawn
 	links = { Unravel = {{610,0}}, RiftPower = {{470,14},{635,-30},{790,10}} },
 }

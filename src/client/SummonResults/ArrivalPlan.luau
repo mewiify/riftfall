@@ -62,8 +62,8 @@ function P.make(results,reduced)
 		v.title=if reduced then .45 elseif v.full then v.hit+1.65 elseif v.quick then .77 else 1.56
 		v.start=if reduced then 0 elseif v.full then .35 elseif v.quick then .07 else .14
 		if v.id=="Riftwalker" and not reduced then
-			-- His own cutscene: the card is sewn and torn, he is lit at 4 s, and his name comes once he stands still.
-			v.duration,v.hit,v.title,v.start=9.4,3.98,5.6,.35
+			-- His own cutscene: the card is sewn and torn, he is lit at 5.2 s, and his name comes once he stands still.
+			v.duration,v.hit,v.title,v.start=10.6,5.18,6.8,.35
 		end
 		length+=v.duration
 	end
