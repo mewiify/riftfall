@@ -233,20 +233,6 @@ local function arrow(p,name,x,y,right,cb)
  local b=hit(p,name,x,y,79,85,cb)
  picture(b,if right then "Next" else "Arrow",15,18,48,48,2)
 end
--- Shows a new player where to go next: a gold frame around the button and an arrow moving beside it.
-local function point(b,w,h,side) -- side = where the arrow stands: "left", "right" or "top"
- local glow=frame(b,"Guide",0,0,w,h,5)
- glow.BackgroundTransparency=1
- curve(glow,14)
- stroke(glow,hex("F8D692"),3)
- local x,y=if side=="left" then -68 elseif side=="right" then w+12 else w/2-28,if side=="top" then -66 else h/2-28
- local a=picture(b,if side=="right" then "Arrow" else "Next",x,y,56,56,6)
- a.Name="GuideArrow"
- if side=="top" then a.Rotation=90 end
- if GuiService.ReducedMotionEnabled then return end
- local to=a.Position+(if side=="left" then pos(-16,0) elseif side=="right" then pos(16,0) else pos(0,-16))
- TweenService:Create(a,TweenInfo.new(.55,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Position=to}):Play()
-end
 local function section(p,title,x,y,w)
  label(p,title,x,y,w*.45,31,white,true,true)
  fill(frame(p,"Rule",x+w*.45,y+16,w*.55,2),mist,.73)
@@ -351,6 +337,20 @@ local function logo(p,x,y,s)
  local link=me:GetAttributeChangedSignal("Loading"):Connect(land)
  star.Destroying:Once(function() link:Disconnect() end)
  return true
+end
+-- Shows a new player where to go next: a gold frame around the button and an arrow moving beside it.
+local function point(b,w,h,side) -- side = where the arrow stands: "left", "right" or "top"
+ local glow=frame(b,"Guide",0,0,w,h,5)
+ glow.BackgroundTransparency=1
+ curve(glow,14)
+ stroke(glow,hex("F8D692"),3)
+ local x,y=if side=="left" then -68 elseif side=="right" then w+12 else w/2-28,if side=="top" then -66 else h/2-28
+ local a=picture(b,if side=="right" then "Arrow" else "Next",x,y,56,56,6)
+ a.Name="GuideArrow"
+ if side=="top" then a.Rotation=90 end
+ if GuiService.ReducedMotionEnabled then return end
+ local to=a.Position+(if side=="left" then pos(-16,0) elseif side=="right" then pos(16,0) else pos(0,-16))
+ TweenService:Create(a,TweenInfo.new(.55,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Position=to}):Play()
 end
 local function pressable(b)
  local scale=Instance.new("UIScale")
