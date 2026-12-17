@@ -1,13 +1,13 @@
 ---
 type: story
-status: draft
+status: approved
 pass: 7
 updated: 2026-12-17
-tags: [story, campaign, script, draft]
+tags: [story, campaign, script]
 ---
-# Chapter 4 Script: The Clockworks (draft)
+# Chapter 4 Script: The Clockworks
 
-> **Not canon.** Built on [[Story Bible]] pass 7. Fights, enemies and rewards belong to the Campaign thread; this note is only the words. Same rules as [[Chapter 1 Script]]. **[Deep]** marks hidden details.
+> ✅ **Approved by Earl, 2026-12-17.** Builds on [[Story Bible]]. Looks, kits, fights, rewards and how lines are shown still belong to the Characters, Campaign and Core gameplay threads.
 
 **Chapter goal a child can say:** "Shut down the factory where the monsters were made, and find out about the little boy."
 **Teaches** (blueprint draft): cooldowns and timing.
@@ -86,12 +86,12 @@ tags: [story, campaign, script, draft]
 **Sniper** *(if on team):* Middle tunnel. The left one floods.
 **Morrow:** How would *you* know that?
 **Sniper:** Lucky guess.
-**Morrow:** *(staring at her, then away)* ...Middle tunnel.
+**Morrow:** *(staring at him, then away)* ...Middle tunnel.
 
 *Without Sniper:*
 **Guard:** Three tunnels. *(sniffs)* Left one smells like a swamp. Middle.
 
-**[Deep]** Sniper used to work here. Morrow recognizes her and says nothing.
+**[Deep]** Sniper used to work here. Morrow recognizes him and says nothing.
 
 ---
 
@@ -227,7 +227,7 @@ tags: [story, campaign, script, draft]
 
 **What was weak, and what changed**
 1. **Chapter 4 is the saddest chapter, and the humor dried up after 4-3.** *Changed:* the "jam" line (4-8) and "Busy coward" (4-3) stay, and Brewer now has a comic line at 4-9 (the cheese clock).
-2. **Sniper carries 4-4 and 4-6,** but she's an Epic most players won't own early. *Changed:* both stages have Guard fallbacks with physical clues (the smell, the tiny shoe).
+2. **Sniper carries 4-4 and 4-6,** but he's an Epic most players won't own early. *Changed:* both stages have Guard fallbacks with physical clues (the smell, the tiny shoe).
 3. **"I am trying to FIX it!" in capitals** may read as harsh to small kids. *Kept*, since it's one line, and it's followed straight away by a quiet, sad repeat. Voice acting (if any) should be hurt, not scary.
 4. **Morrow saying "Yes. Break it."** is a big character beat (he chooses to destroy his work). It earns the chapter 5 confession. Keep.
-5. **Sniper is written as "she".** The approved idea doesn't fix a gender. Needs Earl or the Characters thread.
+5. **Sniper is a man** (Earl, 2026-12-17).

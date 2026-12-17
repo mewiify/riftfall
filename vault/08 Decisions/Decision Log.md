@@ -139,6 +139,7 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-129 | 2026-12-17 | Hero art loads from images uploaded to the Roblox group, instead of pictures packed in scripts. | [[D-129 Uploaded Hero Art]] |
 | D-130 | 2026-12-17 | What is behind the Rift is Tomorrow: a version of the villain from a timeline where he won, now a world-eating machine. The rest of the Story Bible is still draft. | [[D-130 What Is Behind the Rift]] |
 | D-131 | 2026-12-17 | The Grey Men are canon: Tomorrow's servants in grey coats, who steal or arrange big moments in other worlds. | [[D-131 The Grey Men]] |
+| D-132 | 2026-12-17 | The launch story is approved: Story Bible, 28 hero bios, chapter 1 to 5 scripts, names and the three-arc plan. Sniper is a man and Alchemist is a woman. | [[D-132 Launch Story]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |

@@ -1,6 +1,6 @@
 ---
 type: story
-status: draft
+status: approved
 updated: 2026-12-17
 tags: [story, audit]
 ---

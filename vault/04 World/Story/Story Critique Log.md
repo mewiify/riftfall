@@ -1,6 +1,6 @@
 ---
 type: story
-status: draft
+status: approved
 updated: 2026-12-17
 tags: [story, critique]
 ---
@@ -165,7 +165,7 @@ Earl asked for a full audit that learns from popular stories. Full audit: [[Stor
 - Storm Caller's lightning passes through grey things: they're hollow. That's a lore rule for future enemies.
 - Duelist was taken the second before apologizing, and now pushes Morrow to say it. He carries the theme.
 - Puppeteer is the puppet who came alive. It sees the Grey Men's strings running into the Rift.
-- Sniper ("Kit") was Morrow's apprentice and Tobin's "big sister". Tobin was saying "not yet" even as a child.
+- Sniper ("Kit") was Morrow's apprentice and Tobin's "big brother". Tobin was saying "not yet" even as a child.
 - Lamplighter guided the stitched traveler (Wren) toward Wending, and left a light on.
 - Chapter 4's "W. Laugh." jar.
 
@@ -198,3 +198,8 @@ Earl asked for a full audit that learns from popular stories. Full audit: [[Stor
 5. **Lines that need specific heroes:** every stage has a Guard fallback. The Campaign thread needs a simple "speaker if on team, else fallback" rule.
 
 **Stopping here** to wait for Earl's notes before arc 2.
+
+
+**2026-12-17 06:57Z:** Earl approved the Grey Men (card). Marked in the bible and bios.
+
+**2026-12-17 07:00Z:** Earl approved everything else in the story (bible, all 28 bios, chapters 1-5 scripts, audit, names). Sniper is a man; Alchemist is a woman. All files updated and marked approved.

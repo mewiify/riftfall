@@ -1,13 +1,13 @@
 ---
 type: story
-status: draft
+status: approved
 pass: 8
 updated: 2026-12-17
-tags: [story, heroes, bios, draft]
+tags: [story, heroes, bios]
 ---
-# Hero Bios (draft)
+# Hero Bios 
 
-> **Not canon.** Built on [[Story Bible]] pass 3. Looks, names and kits belong to the Characters thread; these bios only add story. Where a hero's gender isn't settled, the bio avoids pronouns.
+> ✅ **Approved by Earl, 2026-12-17.** Builds on [[Story Bible]]. Looks, kits, fights, rewards and how lines are shown still belong to the Characters, Campaign and Core gameplay threads.
 
 Every hero gets:
 - **Card line:** one sentence on the hero card. A 5-year-old can read it.
@@ -364,7 +364,7 @@ I'll fight his monsters. I won't fight *for* him. And if I find that man in the 
 - Idle (if Morrow is speaking): "...Liar."
 
 ### Secrets (writers only)
-- **New proposal: the Grey Men.** Tomorrow's servants are lifted moments walking around as people, in grey coats, with watches stopped at 3:59. They visit other worlds to arrange hinge moments that the Rift can feed on. One fixed Brawler's fight. An arc 2 and 3 enemy type that needs approval.
+- **The Grey Men (approved by Earl 2026-12-17).** Tomorrow's servants are lifted moments walking around as people, in grey coats, with watches stopped at 3:59. They visit other worlds to arrange hinge moments that the Rift can feed on. One fixed Brawler's fight. An arc 2 and 3 enemy type.
 - Gameplay mirror: Brawler hits harder the more he's hurt (never stays down).
 
 ---
@@ -538,7 +538,7 @@ Brawler says a man in a grey coat paid him to lose a fight. Same watch. Same gre
 - Idle: *(holding a carrot out to nobody)* "...Turnip?"
 
 ### Secrets (writers only)
-- **Lancer's thread (depends on the Grey Men proposal):** Pell was taken by a Grey Man at a hinge moment, to feed the Rift. Pell can be found in arc 2 or 3, possibly as a future hero.
+- **Lancer's thread (Grey Men, approved):** Pell was taken by a Grey Man at a hinge moment, to feed the Rift. Pell can be found in arc 2 or 3, possibly as a future hero.
 - Turnip came through the Rift years *earlier* and is an old, happy horse living on a farm in Wending. Pure joy payoff; could be a small Codex find. ⚙
 - Gameplay mirror: Lancer's hits go through to the enemy behind (finishing the charge).
 
@@ -568,7 +568,7 @@ Whatever sails grey through the sky isn't alive. It's just *pretending*. And the
 - Idle: *(glaring at the Rift)* "...Nothing to hit."
 
 ### Secrets (writers only)
-- The grey fleet is the Grey Men's (proposal) first attempt to take a world by force.
+- The grey fleet is the Grey Men's first attempt to take a world by force.
 - Story reason for the passive: lightning jumps to every enemy with an effect, because effects are "sparks", and anything with a moment inside it has a spark. Grey things (Tomorrow's) are hollow: a lore rule for future enemy design.
 
 ---
@@ -626,7 +626,7 @@ And I can see strings. Most people can't. The heroes have none. The Mess have sh
 
 ### Secrets (writers only)
 - The Puppeteer is the puppet; the wooden double is the maker, who may wake one day (arc 3 or an event).
-- Sees the Grey Men's strings into the Rift (proposal): proof that they're Tomorrow's puppets.
+- Sees the Grey Men's strings into the Rift: proof that they're Tomorrow's puppets.
 - The Puppeteer mirrors the Mess: made things that became real. The emotional bridge between the heroes and the enemies.
 
 ---
@@ -655,8 +655,8 @@ I know there was a family. I know there was a boy who wound the clocks. And I kn
 - Idle (if Timekeeper is on the team): "...Hey, duckling."
 
 ### Secrets (writers only)
-- Sniper is the only hero who knew the Morrow family **before**. She's the living proof of Wren and Tobin that Morrow can't deny.
-- She was pulled from her own past (the day she left), like Bellringer.
+- Sniper is the only hero who knew the Morrow family **before**. He's the living proof of Wren and Tobin that Morrow can't deny.
+- He was pulled from his own past (the day he left), like Bellringer.
 - "Not yet": Tobin was already saying it as a child.
 
 ---

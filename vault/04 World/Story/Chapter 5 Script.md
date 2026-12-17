@@ -1,13 +1,13 @@
 ---
 type: story
-status: draft
+status: approved
 pass: 8
 updated: 2026-12-17
-tags: [story, campaign, script, draft]
+tags: [story, campaign, script]
 ---
-# Chapter 5 Script: The Workshop (draft)
+# Chapter 5 Script: The Workshop
 
-> **Not canon** except Tomorrow, the thing behind the Rift (approved by Earl 2026-12-17). Built on [[Story Bible]] pass 8. Fights, enemies and rewards belong to the Campaign thread; this note is only the words. Same rules as [[Chapter 1 Script]]. **[Deep]** marks hidden details.
+> ✅ **Approved by Earl, 2026-12-17** (Tomorrow is D-130). Builds on [[Story Bible]]. Fights, enemies, rewards and how lines are shown still belong to the Campaign and Core gameplay threads.
 
 **Chapter goal a child can say:** "Go into the inventor's house, beat the biggest monster, and fill the crack so everyone can go home."
 **What the child learns by the end:** "The monster was made of the inventor's worst memory. He was the one who broke everything. And the thing in the crack is a big bad future version of him. A little boy froze time to stop it."
@@ -196,8 +196,8 @@ tags: [story, campaign, script, draft]
 
 *A voice comes out of it. It is Morrow's voice, deep and tired and enormous.*
 
-**Tomorrow:** *Hello, yesterday.*
-**Tomorrow:** *Thank you for winding me.*
+**???** *Hello, yesterday.*
+**???** *Thank you for winding me.*
 
 *Morrow stares up at it. Very small.*
 
@@ -250,4 +250,5 @@ tags: [story, campaign, script, draft]
 2. **"Thank you for winding me"** may confuse small children. *Kept*, because "Hello, yesterday" carries the kid meaning (he's from the future) and the winding line is for older players.
 3. **The memory is called "The Memory" in 5-8 and "the First Mistake" in 5-10.** Intentional: Morrow names it only once he admits what it is.
 4. **The ending runs long** (two After parts). Each part is under 12 lines. Acceptable for a finale; consider a skip button per part.
-5. **The Riftwalker has no line in the finale.** *Deliberate:* their reveal belongs to arc 2. In 5-4 they touch the portrait and stay silent.
+5. **The speaker name shows "???"**, never "Tomorrow". The name is saved for arc 2, so the pun stays for lore hunters to find.
+6. **The Riftwalker has no line in the finale.** *Deliberate:* their reveal belongs to arc 2. In 5-4 they touch the portrait and stay silent.

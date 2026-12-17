@@ -1,13 +1,13 @@
 ---
 type: story
-status: draft
+status: approved
 pass: 8
 updated: 2026-12-17
-tags: [story, lore, draft]
+tags: [story, lore]
 ---
-# Riftfall Story Bible (draft, pass 8)
+# Riftfall Story Bible (approved, pass 8)
 
-> **Nothing here is canon.** Approved so far: anime-style original fantasy (D-040), no factions, layered optional lore (D-043), and the premise "The Mess" with its twist (D-044). Everything else in this note is Claude's proposal until Earl, Gabr or Spencer approves it. Each pass is critiqued in [[Story Critique Log]]. Pass 4 applies [[Story Audit]] (techniques learned from popular stories, plus an originality check). Full bios are in [[Hero Bios]] and campaign scripts in [[Chapter 1 Script]].
+> ✅ **Approved by Earl, 2026-12-17 07:00Z** ("approve everything else"), after approving Tomorrow (D-130) and the Grey Men (D-131). Sniper is a man and Alchemist is a woman (Earl). Builds on D-040, D-043 and D-044. Changes from here on need Earl's, Gabr's or Spencer's OK. How the story appears in the game (Codex, Archive, art clues, stage names) is decided by each area thread. Each pass is critiqued in [[Story Critique Log]]. Pass 4 applies [[Story Audit]] (techniques learned from popular stories, plus an originality check). Full bios are in [[Hero Bios]] and campaign scripts in [[Chapter 1 Script]].
 
 ## At a glance (one page)
 
@@ -30,7 +30,7 @@ tags: [story, lore, draft]
 | **Tobin / Timekeeper** | A quiet boy with a broken watch | Morrow's son; scattered through time; the 61st tick; rang the first bell |
 | **Wren / Riftwalker** | A stitched-together wanderer | Morrow's wife, taken by the first door |
 | **Tomorrow** | A huge, scary Morrow in the Rift ✅ | A Morrow who won and kept undoing time |
-| **The Grey Men** *(proposal)* | Strangers in grey coats in other worlds | Tomorrow's servants: lifted moments walking as people |
+| **The Grey Men** ✅ (approved by Earl 2026-12-17, D-131) | Strangers in grey coats in other worlds | Tomorrow's servants: lifted moments walking as people |
 | **The Bellkeepers** | Old monks in carvings | Sealed the First Tear 300 years ago with bells; Bellringer was one |
 | **The Mess** | Goofy scrap monsters | Built around Leftovers, some of them Morrow's own |
 | **The Held** | Frozen villagers | Alive, stuck between two ticks since Tobin smashed the watch |
@@ -235,7 +235,7 @@ This is the order things really happened. The player learns it out of order, in 
 
 ---
 
-## 5. The thing behind the Rift ✅ Tomorrow (approved by Earl, 2026-12-17)
+## 5. The thing behind the Rift ✅ Tomorrow (approved by Earl, 2026-12-17, D-130)
 
 D-044 says the heroes' victories feed the Rift "for something far worse". **Earl chose Tomorrow on 2026-12-17** (over the Unwinder, the Grey Hour come alive, and the Audience; see [[Story Critique Log]]). The idea is approved; the details below are still drafts.
 
@@ -335,7 +335,7 @@ Delivery (approved in spirit by D-043, format from the blueprint draft): a few s
 
 **Beats.**
 - **4-2.** The heroes find a child's bedroom inside the factory. Drawings on the wall: a tall man, a woman with a map, a small boy, all holding hands. Morrow: "Don't touch those."
-- **4-5.** Sniper, who knows this factory too well, admits she used to work here (see her bio). "He had a son. Ask him where the son is."
+- **4-5.** Sniper, who knows this factory too well, admits he used to work here (see his bio). "He had a son. Ask him where the son is."
 - **4-7.** The Summoner asks. Morrow loses his temper for the first and only time: "I am trying to FIX it!" Then, quieter: "I'm trying to fix it."
 - **4-9.** Drummer and Conductor both notice the factory's great clock ticks **61 times** in a minute.
 - **4-10 boss: The Assembly Line** (blueprint label). After the win, the line stops, and one last jar rolls off the belt, empty, with a child's handprint on the inside of the glass.
@@ -457,7 +457,7 @@ Each hero's three backstory entries (unlocked at Mastery 2, 5 and 8 in the bluep
 | **Storm Caller** | The Skyward Isles | Calling a storm to sink an invading fleet | The storm went through the Rift with her. She thinks the Grey sky over Wending is that storm, still raging. |
 | **Duelist** | The Rose Duchies | About to lower his sword and apologize to his brother | Has never said "I'm sorry". Sees himself in Morrow and pushes him to confess. |
 | **Puppeteer** | The Circus of Nowhere | Cutting the strings | The wooden double is the real Puppeteer; the "person" is the puppet who came alive. Understands the Mess better than anyone: made things that want to be real. |
-| **Sniper** | Wending (local) | Walking out of Morrow's factory for good | Morrow's former apprentice. Knew Tobin. Built her crossbow from factory scraps. |
+| **Sniper** | Wending (local) | Walking out of Morrow's factory for good | Morrow's former apprentice. Knew Tobin. Built his crossbow from factory scraps. |
 | **Lamplighter** | The Lantern Roads, the paths between worlds | Lighting the way for a lost traveler | That traveler was a stitched-together wanderer. He's met the Riftwalker before. |
 | **Pyre** | The Ashen Hearth, a world of living fire | Escaping the furnace | Was the flame Stoker spared. Burns hotter near Leftovers. |
 | **Alchemist** | The Gilded Vials | Opening a strange letter that came through a crack in her wall | Answered Morrow's first letter. Warned him. Recognizes his handwriting. |
@@ -499,10 +499,10 @@ Tomorrow lives outside time, so this is the order he *reached*, not a calendar. 
 | 4 | Highwatch | A silent grey storm (Falconer) | He reached for Grumble, the Bellkeeper's falcon, and missed. |
 | 5 | The Hive Kingdom | A grey cloud swallows the old queen (Beekeeper) | Bees smell time. He wanted the swarm to sniff out Tobin's pieces for him. |
 | 6 | The Ninefold Gate | A grey sky; something comes over the hills (Guard, Warden) | He reaches for Guard in every rewind. The city survives; Guard never comes home. |
-| 7 | Halbrook | A grey knight takes Pell (Lancer) | *(Grey Men proposal)* His servants begin collecting hinge moments by hand. |
-| 8 | Cog-and-Gutter | A grey-coated man fixes a fight (Brawler) | *(Grey Men proposal)* Another hinge moment, arranged on purpose. |
+| 7 | Halbrook | A grey knight takes Pell (Lancer) | *(Grey Men, approved)* His servants begin collecting hinge moments by hand. |
+| 8 | Cog-and-Gutter | A grey-coated man fixes a fight (Brawler) | *(Grey Men, approved)* Another hinge moment, arranged on purpose. |
 | 9 | Wetcanopy | An invisible creature (Tracker) | A Leftover pushed out through a crack, testing whether the Mess can spread. |
-| 10 | The Skyward Isles | A fleet with grey sails (Storm Caller) | *(Grey Men proposal)* The first world he tried to take by force. |
+| 10 | The Skyward Isles | A fleet with grey sails (Storm Caller) | *(Grey Men, approved)* The first world he tried to take by force. |
 
 **Rule for future writers:** a new world can be touched by Tomorrow only if it gets a grey sign *and* a hinge moment. Never show Tomorrow himself outside Wending until arc 3.
 
