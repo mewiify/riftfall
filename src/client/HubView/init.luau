@@ -444,7 +444,7 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   for i,pair in navs do
    local key,id=pair[1],pair[2]
-   local active=key==mode or (key=="modes" and (mode=="tower" or mode=="boss" or mode=="duo" or mode=="expeditions"))
+   local active=key==mode or (key=="modes" and (mode=="tower" or mode=="boss" or mode=="duo" or mode=="expeditions")) or (key=="events" and (mode=="winter" or mode=="banner" or mode=="weekly"))
    local west=i<4
    local w=if portrait then 876/7 else 170
    local h=if portrait then 136 elseif west then 224 else 186
