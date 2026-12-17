@@ -35,3 +35,8 @@ assert(gems == 400 and frame ~= nil)
 gems, frame = C.reward(80, 100)
 assert(gems == 100 and frame == nil, "every winner gets the clear gems")
 print("Weekly challenge checks passed")
+
+-- The winter Mythic is on the banner and never in normal summons (it has event = true).
+local HeroData = require(Shared.Combat.HeroData)
+assert(table.find(W.pool(), "SnowglobeKeeper") and (HeroData.SnowglobeKeeper :: any).event == true)
+print("Winter banner checks passed")

@@ -20,6 +20,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local Rejoin = require(script.Parent.Rejoin)
 local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus, Duo invite tags
 local DuoBoard = require(script.Parent.DuoBoard)
+local EchoDuel = require(script.Parent.EchoDuel)
 local DailyRewards = require(script.Parent.DailyRewards)
 local WeeklyBoard = require(script.Parent.WeeklyBoard)
 local WinterTower = require(Progression:WaitForChild("WinterTower"))
@@ -61,6 +62,8 @@ type Session = {
 	inDuo: boolean, -- the running fight is the pair's Duo fight, not a solo one
 	duoInvites: { [Player]: boolean }, -- invites this player has not answered yet
 	winterRun: WinterTower.Run?, -- the Winter Tower run in progress; a loss or quit ends it
+	inEcho: boolean, -- the running fight is an Echo Duel (live PvP)
+	echoOpponent: Player?,
 }
 
 local sessions: { [Player]: Session } = {}
@@ -460,8 +463,9 @@ local function sendDuoState(session: Session)
 		partner = if partner then partner.DisplayName else nil,
 		partnerId = if partner then partner.UserId else nil,
 		host = session.duoHost,
-		floor = if data and partnerData then DuoTower.nextFloor(data.duoBest, partnerData.duoBest) else nil,
+		floor = if data and partnerData then DuoTower.nextFloor(PlayerData.duoSeasonBest(data), PlayerData.duoSeasonBest(partnerData)) else nil,
 		best = if data then data.duoBest else 0,
+		seasonBest = if data then PlayerData.duoSeasonBest(data) else 0,
 		invites = invites,
 		turnSeconds = DuoTower.TURN_SECONDS,
 	})
@@ -483,11 +487,11 @@ local function unpair(session: Session, note: string?)
 	end
 end
 
--- Pays one player for a won Duo floor. Every win pays gold; gems and cores only on that player's
--- own first clear, like the solo Tower. Both players get the full amount.
+-- Pays one player for a won Duo floor. Every win pays gold; gems and cores only on a floor past that
+-- player's all-time best, so re-climbing in a new season can't farm them. Both get the full amount.
 local function payDuo(data: PlayerData.Data, index: number, floor: DuoTower.Floor, goldBonus: number): ({ [string]: number }, boolean)
 	local r = floor.rewards
-	local firstClear = index == data.duoBest + 1
+	local firstClear = index > data.duoBest
 	local rewards = {
 		gold = math.floor(r.gold * (1 + goldBonus)),
 		xp = r.xp,
@@ -501,6 +505,9 @@ local function payDuo(data: PlayerData.Data, index: number, floor: DuoTower.Floo
 	if firstClear then
 		data.duoBest = index
 	end
+	if index > PlayerData.duoSeasonBest(data) then
+		data.duoSeason.best = index
+	end
 	return rewards, firstClear
 end
 
@@ -510,7 +517,7 @@ local function runDuo(host: Session, guest: Session)
 		return
 	end
 	local hostTeam, guestTeam = duoTeam(hostData), duoTeam(guestData)
-	local index = DuoTower.nextFloor(hostData.duoBest, guestData.duoBest)
+	local index = DuoTower.nextFloor(PlayerData.duoSeasonBest(hostData), PlayerData.duoSeasonBest(guestData))
 	local floor = DuoTower.floor(index)
 	for _, pair in { { host, hostTeam }, { guest, guestTeam } } do
 		local problem = if pair[2] then DuoTower.teamProblem(floor, pair[2] :: Rules.Layout) else "Set up your Duo team first."
@@ -648,6 +655,13 @@ local function runDuo(host: Session, guest: Session)
 	end
 end
 
+-- Echo Duels (live PvP, update 1, off by default): see EchoDuel.luau.
+local Echo = EchoDuel.new({
+	sessions = sessions :: any,
+	send = send :: any,
+	delays = { start = BATTLE_START_DELAY, turn = TURN_START_DELAY, action = ACTION_DELAY },
+})
+
 local function duoAction(session: Session, action: string, value: any): boolean
 	local player = session.player
 	if action == "duoState" then
@@ -722,6 +736,10 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 	end
 	if action:sub(1, 3) == "duo" or action == "startDuo" then
 		duoAction(session, action, value)
+		return
+	end
+	if action:sub(1, 4) == "echo" then
+		Echo.action(session, action)
 		return
 	end
 
@@ -842,6 +860,10 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		end
 	elseif action == "setSpeed" then
 		-- 3x is a Rift Pass perk (ShopService sets the attribute). Not in Duo, where the partner shares the speed.
+		-- Echo Duels lock speed at 1x: both players watch the same fight.
+		if session.inEcho then
+			return
+		end
 		if value == 1 or value == 2 or (value == 3 and player:GetAttribute("RiftPass") == true and not session.inDuo) then
 			session.speed = value
 		end
@@ -928,6 +950,8 @@ local function onPlayerAdded(player: Player)
 		inDuo = false,
 		duoInvites = {},
 		winterRun = nil,
+		inEcho = false,
+		echoOpponent = nil,
 	}
 end
 
@@ -940,6 +964,7 @@ Players.PlayerRemoving:Connect(function(player)
 	local session = sessions[player]
 	if session then
 		session.closed = true
+		Echo.left(session)
 		-- A partner who leaves mid-fight is played by auto; the pair splits up when the fight ends.
 		if session.duoPartner and not session.inDuo then
 			unpair(session, player.DisplayName .. " left the game.")
@@ -958,3 +983,4 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 end)
 
+Echo.start()

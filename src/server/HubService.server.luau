@@ -15,6 +15,7 @@ local Tower = require(Shared.Progression.Tower)
 local Campaign = require(Shared.Progression.Campaign)
 local Expeditions = require(Shared.Progression.Expeditions)
 local WinterTower = require(Shared.Progression.WinterTower)
+local DuoTower = require(Shared.Progression.DuoTower)
 local HeroData = require(Shared.Combat.HeroData)
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
@@ -287,6 +288,7 @@ if RunService:IsStudio() then
 		data.xp = math.max(data.xp, Config.PlayerXpPerLevel * (Config.SlotUnlocks[5] - 1))
 		data.towerBest = math.max(0, arg.floor // 1 - 1)
 		data.duoBest = math.max(0, (arg.duoFloor or arg.floor) // 1 - 1)
+		data.duoSeason = { season = DuoTower.season(os.time()), best = data.duoBest }
 		return true, nil
 	end
 	-- Brings every expedition home now: HubRequest:InvokeServer("debugExpeditions")
