@@ -11,8 +11,8 @@ matched by name (see CHANNELS below):
   pull-requests  PR opened, ready, reopened, merged, closed; reviews
   handoffs       new comments on the handoff issue (#6)
 
-A kind with no matching channel falls back to the dev-log channel. If nothing
-matches at all, the run fails and prints the server's channel names.
+A kind with no matching channel is skipped. If nothing matches at all, the
+run fails and prints the server's channel names.
 
 Env:
   DISCORD_BOT_TOKEN  (secret) bot token. Missing = skip quietly.
@@ -33,10 +33,11 @@ API = os.environ.get("DISCORD_API", "https://discord.com/api/v10")
 HANDOFF_ISSUE = int(os.environ.get("HANDOFF_ISSUE", "6"))
 # Kind -> channel names to look for, best first. A channel matches if its name
 # equals one of these, or failing that, contains one (so emoji prefixes are
-# fine). Edit to match the server. Never add STAFF channels here.
+# fine). Edit to match the server. Never add STAFF channels or dev-chat here
+# (Earl: the bot must not post in dev-chat).
 CHANNELS = {
-    "dev-log": ["dev-chat"],
-    "pull-requests": ["dev-chat"],
+    "dev-log": ["milestones"],
+    "pull-requests": ["milestones"],
     "handoffs": ["priorities"],
     "combat": ["combat"],
     "economy": ["economy"],
@@ -129,8 +130,10 @@ class Discord:
             sys.exit("No matching channel. Server channels: "
                      + ", ".join("#" + c["name"] for c in text)
                      + ". Edit CHANNELS in .github/scripts/discord_bot.py.")
-        fallback = found.get("dev-log") or next(iter(found.values()))
-        return {kind: found.get(kind, fallback) for kind in CHANNELS}
+        missing = [k for k in CHANNELS if k not in found]
+        if missing:
+            print("No channel found for: " + ", ".join(missing) + " (those posts are skipped).")
+        return found
 
     def post(self, channel_id, embed):
         self.call("POST", f"/channels/{channel_id}/messages",
@@ -222,6 +225,8 @@ def main():
     bot = Discord(token)
     ids = bot.channels(bot.guild_id())
     for kind, msg in posts:
+        if kind not in ids:
+            continue
         bot.post(ids[kind], msg)
         print(f"Posted {kind} update.")
 
