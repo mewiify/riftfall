@@ -68,6 +68,12 @@ local strong = { Guard = Rules.newHero(), Skater = Rules.newHero(), Stoker = Rul
 strong.Skater.level = 20
 assert(table.find(Rules.autoFill(strong, 2).Back, "Skater"), "power comes first")
 
+local weak = { Bellringer = Rules.newHero(), IceFisher = Rules.newHero(), FrostKnight = Rules.newHero(), Skater = Rules.newHero() }
+weak.Bellringer.level = 12
+assert(table.find(Rules.autoFill(weak, 3).Back, "Bellringer"), "a synergy never beats a much stronger hero")
+weak.Bellringer.level = 1
+assert(table.find(Rules.autoFill(weak, 3).Back, "IceFisher"), "between equals, the one that fits the team wins")
+
 -- AFK pay
 local save = { stage = 1, clear = 30, bonus = 0 }
 local cap = Afk.pay(save, 1, Config.AfkCapSeconds)
