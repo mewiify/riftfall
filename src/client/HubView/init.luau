@@ -83,7 +83,7 @@ local Motion={
 }
 -- Where tabs sit relative to each other, so the same trip always moves the same way.
 local ORDER={modes=1,units=2,events=3,campaign=4,summon=5}
-local PARENT={tower="modes",boss="modes",duo="modes",expeditions="modes"}
+local PARENT={tower="modes",boss="modes",duo="modes",expeditions="modes",winter="events",banner="events",weekly="events"}
 function Motion.tab(mode) -- the menu button a page belongs to
  local key=PARENT[mode] or mode
  return "Go"..key:sub(1,1):upper()..key:sub(2)
@@ -615,7 +615,7 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   for i,pair in navs do
    local key,id=pair[1],pair[2]
-   local active=key==mode or (key=="modes" and (mode=="tower" or mode=="boss" or mode=="duo" or mode=="expeditions"))
+   local active=key==mode or (key=="modes" and (mode=="tower" or mode=="boss" or mode=="duo" or mode=="expeditions")) or (key=="events" and (mode=="winter" or mode=="banner" or mode=="weekly"))
    local west=i<4
    local w=if portrait then 876/7 else 170
    local h=if portrait then 136 elseif west then 224 else 186
@@ -1146,7 +1146,7 @@ function View.new(player,dispatch,battleGui,legacy)
    trip.tabFace=nav:FindFirstChild("Selection")
   end
   if borrowed then
-   -- Tower, Boss, Duo and Expeditions are live panels on loan, so a picture of them leaves instead.
+   -- Pages from HubUI (Tower, Events and so on) are live panels on loan, so a picture of them leaves instead.
    local ok,copy=pcall(function() return borrowed:Clone() end)
    if ok and copy then
     copy.Parent=screen
