@@ -53,6 +53,7 @@ type Session = {
 	waitToken: {}?, -- the Duo turn timer only ends the wait it was started for
 	duoPartner: Player?, -- the other player of this Duo pair
 	duoHost: boolean, -- the one who sent the invite starts the fights
+	inDuo: boolean, -- the running fight is the pair's Duo fight, not a solo one
 	duoInvites: { [Player]: boolean }, -- invites this player has not answered yet
 }
 
@@ -500,6 +501,7 @@ local function runDuo(host: Session, guest: Session)
 
 	for i, s in players do
 		s.running = true
+		s.inDuo = true
 		s.quit = false
 		PlayerData.setFighting(s.player, true)
 		send(s, {
@@ -578,6 +580,7 @@ local function runDuo(host: Session, guest: Session)
 			hitLimit = result == "lose" and battle.round > battle.roundLimit,
 		})
 		s.running = false
+		s.inDuo = false
 		PlayerData.setFighting(s.player, false)
 	end
 	-- If one of them left during the fight, the pair splits up now.
@@ -644,6 +647,8 @@ local function duoAction(session: Session, action: string, value: any): boolean
 		local other = if partner then sessions[partner] else nil
 		if session.duoHost and other and other.duoPartner == player and not session.running and not other.running then
 			task.spawn(runDuo, session, other)
+		elseif session.duoHost and partner and other and other.running and not session.running then
+			send(session, { type = "duoNote", text = partner.DisplayName .. " is still in another battle." })
 		end
 	elseif action == "duoBoard" then
 		local season = DuoBoard.season()
@@ -742,6 +747,11 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 			if session.waitingFor then
 				session.choiceSignal:Fire(nil)
 			end
+			-- In Duo the partner may be the one choosing: don't make the end wait for their timer.
+			local partner = if session.inDuo and session.duoPartner then sessions[session.duoPartner] else nil
+			if partner and partner.waitingFor then
+				partner.choiceSignal:Fire(nil)
+			end
 		end
 	elseif action == "setSpeed" then
 		if value == 1 or value == 2 then
@@ -775,6 +785,7 @@ local function onPlayerAdded(player: Player)
 		waitToken = nil,
 		duoPartner = nil,
 		duoHost = false,
+		inDuo = false,
 		duoInvites = {},
 	}
 end
@@ -789,7 +800,7 @@ Players.PlayerRemoving:Connect(function(player)
 	if session then
 		session.closed = true
 		-- A partner who leaves mid-fight is played by auto; the pair splits up when the fight ends.
-		if session.duoPartner and not session.running then
+		if session.duoPartner and not session.inDuo then
 			unpair(session, player.DisplayName .. " left the game.")
 		elseif session.duoPartner then
 			local partner = sessions[session.duoPartner :: Player]

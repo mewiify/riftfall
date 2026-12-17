@@ -161,16 +161,19 @@ eventsButton.Name = "NavEvents"
 eventsButton.Parent = root
 
 -- Short notices. They take over the log line's spot while they show, so nothing is covered.
--- The hub sends its notices here through the "Toast" attribute.
+-- The hub sends its notices here through the "Toast" attribute. They get their own screen layer,
+-- because the hub (display order 12) covers this one.
+local noticeGui = make("ScreenGui", { Name = "RiftfallNotices", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 13 })
 local toast = label({
 	Position = UDim2.fromScale(0.13, 0.73),
 	Size = UDim2.fromScale(0.74, 0.05),
 	Text = "",
 	TextColor3 = COLORS.ready,
 	MaxText = 18,
-	ZIndex = 20,
+	BackgroundColor3 = COLORS.panel,
 })
-toast.Parent = root
+corner(0.3).Parent = toast
+toast.Parent = UIKit.stage(noticeGui)
 local toastId = 0
 local function showToast(text: string)
 	toast.Text = text
@@ -207,17 +210,19 @@ local logLabel = label({
 })
 logLabel.Parent = root
 -- In a battle, messages sit in the open ground between the two front lines, clear of every
--- unit's name, HP bar and effects. Menus have no units there, so notices get the full width.
+-- unit's name, HP bar and effects. In menus, notices sit on a dark plate under the page.
 logLabel.Position = UDim2.fromScale(0.405, 0.665)
 logLabel.Size = UDim2.fromScale(0.19, 0.12)
 local function placeToast()
 	local inBattle = gui:GetAttribute("Center") == "battle"
-	toast.Position = if inBattle then logLabel.Position else UDim2.fromScale(0.13, 0.73)
-	toast.Size = if inBattle then logLabel.Size else UDim2.fromScale(0.74, 0.05)
+	toast.Position = if inBattle then logLabel.Position else UDim2.fromScale(0.16, 0.885)
+	toast.Size = if inBattle then logLabel.Size else UDim2.fromScale(0.55, 0.055)
+	toast.BackgroundTransparency = if inBattle or toast.Text == "" then 1 else 0.1
 end
 gui:GetAttributeChangedSignal("Center"):Connect(placeToast)
 placeToast()
 toast:GetPropertyChangedSignal("Text"):Connect(function()
+	placeToast()
 	logLabel.Visible = toast.Text == "" and gui:GetAttribute("Tutorial") ~= true
 end)
 gui:GetAttributeChangedSignal("Toast"):Connect(function()
@@ -1367,6 +1372,10 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			TweenService:Create(card.frame, TweenInfo.new(0.6, Enum.EasingStyle.Quad), { Position = to }):Play()
 		end
 	elseif kind == "turn" or kind == "action" then
+		-- In Duo Tower the timer may have picked for us, or the partner chose early: the prompt and countdown are over.
+		timerToken += 1
+		awaitingUnit = nil
+		attackButton.Visible = false
 		for _, u in message.state.units do
 			unitById[u.id] = u
 		end
@@ -1414,4 +1423,5 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 end)
 
 gui.Parent = player:WaitForChild("PlayerGui")
+noticeGui.Parent = gui.Parent
 battleAction:FireServer("hello")

@@ -602,7 +602,7 @@ function View.new(player,dispatch,battleGui,legacy)
    limit.MaxTextSize=30 limit.Parent=desc
    local status=if e[4] then (if i==1 then "Best floor  "..state.towerBest elseif i==3 then "Best floor  "..state.duoBest else "Shards  "..state.shards.." / "..Boss.SHARDS_NEEDED) else e[5]
    local bar=surface(b,"Status",a+34,h-125,w-a-68,88,if e[4] then "745227" else "24213F","10152D",if e[4] then gold else rim,19,4)
-   icon(bar,if e[4] then "Attack" elseif i==3 then "Cooldown" else "Lock",25,17,53)
+   icon(bar,if e[4] then "Attack" else "Lock",25,17,53)
    chunky(bar,status,87,25,w-a-183,36,gold)
    pressable(b)
   end

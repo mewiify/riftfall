@@ -768,12 +768,12 @@ end
 -- half of the team. The one who sent the invite starts each fight.
 
 local duoPanel = panel()
-heading(duoPanel, "Duo Tower", UDim2.fromScale(0.02, 0.02), UDim2.fromScale(0.2, 0.09), COLORS.active)
-local duoBest = label({ Position = UDim2.fromScale(0.2, 0.03), Size = UDim2.fromScale(0.1, 0.07), Text = "", TextXAlignment = Enum.TextXAlignment.Right, MaxText = 20, ZIndex = 6 })
+heading(duoPanel, "Duo Tower", UDim2.fromScale(0.02, 0.02), UDim2.fromScale(0.15, 0.09), COLORS.active)
+local duoBest = label({ Position = UDim2.fromScale(0.19, 0.03), Size = UDim2.fromScale(0.11, 0.07), Text = "", TextXAlignment = Enum.TextXAlignment.Right, MaxText = 20, ZIndex = 6 })
 duoBest.Parent = duoPanel
 local duoBack = button({ Position = UDim2.fromScale(0.85, 0.02), Size = UDim2.fromScale(0.13, 0.08), Text = "Back", Icon = "Back", IconSide = "Left", ZIndex = 6 })
 duoBack.Parent = duoPanel
-local duoResultLabel = label({ Position = UDim2.fromScale(0.52, 0.02), Size = UDim2.fromScale(0.32, 0.08), Text = "", TextColor3 = COLORS.ready, TextWrapped = true, MaxText = 17, ZIndex = 6 })
+local duoResultLabel = label({ Position = UDim2.fromScale(0.56, 0.02), Size = UDim2.fromScale(0.28, 0.08), Text = "", TextColor3 = COLORS.ready, TextWrapped = true, MaxText = 17, ZIndex = 6 })
 duoResultLabel.Parent = duoPanel
 local partnerLabel = label({ Position = UDim2.fromScale(0.02, 0.12), Size = UDim2.fromScale(0.28, 0.07), Text = "", TextXAlignment = Enum.TextXAlignment.Left, MaxText = 20, ZIndex = 6 })
 partnerLabel.Parent = duoPanel
@@ -823,6 +823,7 @@ boardClose.Parent = boardFrame
 local boardText = textBlock({ Position = UDim2.fromScale(0.04, 0.15), Size = UDim2.fromScale(0.92, 0.82), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, MaxText = 20, ZIndex = 10, Text = "" })
 boardText.Parent = boardFrame
 
+local DUO_ROW = 84 -- the hub is drawn at about a third of this on a phone, so rows must stay tappable
 local function duoNextFloor(): number
 	return duoState.floor or ((view :: any).duoBest + 1)
 end
@@ -842,12 +843,12 @@ local function drawDuo()
 	-- Invites waiting for an answer come first.
 	for _, invite in duoState.invites or {} do
 		order += 1
-		local row = make("Frame", { Size = UDim2.new(1, -14, 0, 42), BackgroundTransparency = 1, LayoutOrder = order, ZIndex = 7 })
+		local row = make("Frame", { Size = UDim2.new(1, -14, 0, DUO_ROW), BackgroundTransparency = 1, LayoutOrder = order, ZIndex = 7 })
 		row.Parent = playerList
-		label({ Size = UDim2.fromScale(0.5, 1), Text = invite.name .. " invites you", TextXAlignment = Enum.TextXAlignment.Left, MaxText = 16, ZIndex = 7 }).Parent = row
-		local yes = button({ Position = UDim2.fromScale(0.52, 0), Size = UDim2.fromScale(0.23, 1), Text = "Join", BackgroundColor3 = COLORS.green, ZIndex = 7, MaxText = 16 })
+		label({ Size = UDim2.fromScale(0.5, 1), Text = invite.name .. " invites you", TextXAlignment = Enum.TextXAlignment.Left, MaxText = 28, ZIndex = 7 }).Parent = row
+		local yes = button({ Position = UDim2.fromScale(0.52, 0), Size = UDim2.fromScale(0.23, 1), Text = "Join", BackgroundColor3 = COLORS.green, ZIndex = 7, MaxText = 28 })
 		yes.Parent = row
-		local no = button({ Position = UDim2.fromScale(0.77, 0), Size = UDim2.fromScale(0.23, 1), Text = "No", BackgroundColor3 = COLORS.red, ZIndex = 7, MaxText = 16 })
+		local no = button({ Position = UDim2.fromScale(0.77, 0), Size = UDim2.fromScale(0.23, 1), Text = "No", BackgroundColor3 = COLORS.red, ZIndex = 7, MaxText = 28 })
 		no.Parent = row
 		yes.Activated:Connect(function()
 			battleAction:FireServer("duoAnswer", { userId = invite.userId, accept = true })
@@ -867,12 +868,12 @@ local function drawDuo()
 			friend = player:IsFriendsWith(other.UserId)
 		end)
 		local b = button({
-			Size = UDim2.new(1, -14, 0, 42),
+			Size = UDim2.new(1, -14, 0, DUO_ROW),
 			Text = other.DisplayName .. (if isPartner then "  (partner)" elseif friend then "  (friend)" else ""),
 			BackgroundColor3 = if isPartner then COLORS.green elseif partner then COLORS.cooling else COLORS.blue,
 			LayoutOrder = if friend then order - 100 else order, -- friends first
 			ZIndex = 7,
-			MaxText = 16,
+			MaxText = 28,
 		})
 		b.Parent = playerList
 		b.Activated:Connect(function()
@@ -884,7 +885,7 @@ local function drawDuo()
 		end)
 	end
 	if order == 0 then
-		label({ Size = UDim2.new(1, -14, 0, 42), Text = "Nobody else is in this server yet.", TextColor3 = COLORS.muted, ZIndex = 7, MaxText = 16 }).Parent = playerList
+		label({ Size = UDim2.new(1, -14, 0, DUO_ROW), Text = "Nobody else is in this server yet.", TextColor3 = COLORS.muted, ZIndex = 7, MaxText = 28 }).Parent = playerList
 	end
 
 	local n = duoNextFloor()
