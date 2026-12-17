@@ -13,7 +13,11 @@ DuoTower.TURN_SECONDS = 10 -- time to pick an ability before auto picks (approve
 DuoTower.REWARD_MULT = 1.25 -- "a bit more than the solo Tower" (placeholder number)
 DuoTower.SCALE_MULT = 1.5 -- enemies are tougher than in the solo Tower (placeholder; sim: pairs then climb about as far as solo players)
 DuoTower.SEASON_DAYS = 28 -- the leaderboard resets every 4 weeks (approved)
-DuoTower.SEASON_START = 1797465600 -- 2026-12-17 00:00 UTC, the start of season 1
+-- Season 1 starts at launch. Until then (nil) everything is "preseason" (season 0): the board works,
+-- but it never ends and earns no capsules, so testers can't take the exclusive unit.
+DuoTower.SEASON_START = nil :: number? -- set to the launch time (os.time) when the game goes live
+DuoTower.CAPSULE_RANKS = 50 -- ranks 1-50 of a season each earn a mystery capsule (Earl, 2026-12-17)
+DuoTower.CAPSULE_LOOKBACK = 2 -- finished seasons checked for a capsule when a player joins
 
 export type Layout = { Front: { string }, Mid: { string }, Back: { string } }
 export type Floor = {
@@ -93,7 +97,21 @@ end
 
 -- Season number for a time (os.time()). Season 1 starts at SEASON_START.
 function DuoTower.season(now: number): number
-	return math.max(1, (now - DuoTower.SEASON_START) // (DuoTower.SEASON_DAYS * 86400) + 1)
+	local start = DuoTower.SEASON_START
+	if not start or now < start then
+		return 0
+	end
+	return (now - start) // (DuoTower.SEASON_DAYS * 86400) + 1
+end
+
+-- Seconds until the current season ends, or nil in preseason (it does not end).
+function DuoTower.secondsLeft(now: number): number?
+	local start = DuoTower.SEASON_START
+	local season = DuoTower.season(now)
+	if not start or season == 0 then
+		return nil
+	end
+	return start + season * DuoTower.SEASON_DAYS * 86400 - now
 end
 
 -- Leaderboard score: higher floor first, then fewer rounds on it (approved tie-break).

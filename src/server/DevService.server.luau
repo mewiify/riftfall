@@ -379,6 +379,7 @@ actions.resetSave = function(player, data)
 	data.bossTeam = { Front = {}, Back = {} }
 	data.duoTeam = { Front = {}, Back = {} }
 	data.duoBest = 0
+	data.duoCapsules = { checked = 0, seasons = {} }
 	data.stage, data.campaignDone, data.tutorialDone = 1, false, false
 	data.towerBest, data.bossWins = 0, 0
 	data.pity = { Epic = 0, Legendary = 0, Mythic = 0 }
