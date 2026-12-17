@@ -21,6 +21,7 @@ local Rejoin = require(script.Parent.Rejoin)
 local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus, Duo invite tags
 local DuoBoard = require(script.Parent.DuoBoard)
 local EchoDuel = require(script.Parent.EchoDuel)
+local DailyRewards = require(script.Parent.DailyRewards)
 
 local BATTLE_START_DELAY = 0.8
 local TURN_START_DELAY = 0.45
@@ -230,6 +231,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				end
 			end
 			final = result
+			DailyRewards.battleEnded(session.player, mode, result, stats:summary())
 			if boss then
 				if result ~= "win" then
 					session.replay = false -- the same team would only lose again
@@ -583,6 +585,7 @@ local function runDuo(host: Session, guest: Session)
 			-- Saving can take seconds, and the partner must not wait for it to be paid.
 			task.spawn(DuoBoard.submit, s.player, players[3 - table.find(players, s) :: number].player.Name, index, battle.round)
 		end
+		DailyRewards.battleEnded(s.player, "duo", result or "quit", nil)
 		send(s, {
 			type = "end",
 			result = result or "quit",

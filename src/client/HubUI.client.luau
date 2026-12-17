@@ -1948,7 +1948,16 @@ do
 	summonOne.Activated:Connect(function() reveal(1) end)
 	summonTen.Activated:Connect(function() reveal(10) end)
 end
+-- The Rewards page (RewardsUI.client.luau) holds daily tasks, the login calendar and offline rewards.
 rewardsButton.Activated:Connect(function()
+	local rewardsGui = gui.Parent and gui.Parent:FindFirstChild("RewardsGui")
+	local openRewards = rewardsGui and rewardsGui:FindFirstChild("OpenRewards")
+	if openRewards and openRewards:IsA("BindableFunction") then
+		task.spawn(function()
+			openRewards:Invoke("daily")
+		end)
+		return
+	end
 	local res = request("claimOffline")
 	if res and res.ok and res.result then
 		showToast(string.format("Collected %d %s and %d XP (%d min away)", res.result.gold, NAMES.gold, res.result.xp, res.result.minutes))
