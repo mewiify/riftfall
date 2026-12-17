@@ -64,12 +64,12 @@ end
 
 -- Spends everything a player would: ten-pulls, stars, then gold on the team's lowest levels.
 local function upgrade(p)
-	while p.gems >= Config.SummonTenCost do
+	while p.gems >= Config.SummonTenCost and p.pulls < (p.maxTen or math.huge) * 10 do
 		p.gems -= Config.SummonTenCost
 		tenPull(p, if p.firstTen then nil else Config.FirstTenGuarantee)
 		p.firstTen = true
 	end
-	for _, h in p.heroes do
+	for _, h in if p.noStars then {} else p.heroes do
 		local cost = Rules.starCost(h)
 		while cost and h.dupes >= cost do
 			h.dupes -= cost
@@ -215,13 +215,14 @@ opts:
   freeTenRarity guarantee on that free pull, e.g. "Epic" (optional)
   stages        overrides per stage number, e.g. { ["9"] = { scale = 1.9 } }; fields scale, hpScale, enemies, rewards
   skill         "auto" (default) or "good"
+  maxTenPulls   stop summoning after this many ten-pulls; noStars = never adds duplicates for stars
   patience      replays a player will do for one stage before quitting (default 30)
 After each loss the player replays the highest stage they can beat once, upgrades, and tries again.]]
 function Sim.career(opts, seed)
 	local p = {
 		rng = Random.new(seed), ties = Random.new(seed + 1e6), heroes = {}, gems = Config.StartingGems, gold = Config.StartingGold, xp = 0, cores = 0,
 		pity = { Epic = 0, Legendary = 0, Mythic = 0 }, pulls = 0, firstTen = false,
-		noLevels = opts.noLevels, focus = opts.focus, casual = opts.casual and Random.new(seed + 2e6),
+		noLevels = opts.noLevels, noStars = opts.noStars, maxTen = opts.maxTenPulls, focus = opts.focus, casual = opts.casual and Random.new(seed + 2e6),
 	} :: any
 	for _, id in Config.StarterHeroes do
 		p.heroes[id] = Rules.newHero()

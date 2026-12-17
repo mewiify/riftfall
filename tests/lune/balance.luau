@@ -13,6 +13,9 @@ local args = process.args
 
 if args[1] == "worker" then -- one core's share, see below
 	local opts = serde.decode("json", args[2])
+	if opts.changes then -- try other hero numbers (same keys as TeamPower.set)
+		require("./roblox")("tests/lune/TeamPower.luau").set(opts.changes)
+	end
 	print(serde.encode("json", Sim.careers(opts, tonumber(args[3]), tonumber(args[4]))))
 	return
 end
