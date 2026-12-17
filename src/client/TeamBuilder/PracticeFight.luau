@@ -541,6 +541,11 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		end
 		while run == id do
 			clear()
+			if #team.Front + #team.Back == 0 then
+				note.Text = "Add heroes to start practicing"
+				note.TextColor3 = COLORS.text
+				return
+			end
 			local battle = newBattle(team, mult)
 			local state = battle:snapshot()
 			local counts = { Front = #team.Front, Back = #team.Back } :: { [string]: number }
