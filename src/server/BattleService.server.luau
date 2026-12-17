@@ -16,6 +16,18 @@ local DuoTower = require(Progression:WaitForChild("DuoTower"))
 local BossChallenge = require(Progression:WaitForChild("BossChallenge"))
 local Rules = require(Progression:WaitForChild("Rules"))
 local Tutorial = require(Progression:WaitForChild("Tutorial"))
+
+-- Made before the server modules below load: some of them wait for this folder.
+local remotes = Instance.new("Folder")
+remotes.Name = "RiftfallRemotes"
+local battleEvent = Instance.new("RemoteEvent")
+battleEvent.Name = "BattleEvent" -- server -> client
+battleEvent.Parent = remotes
+local battleAction = Instance.new("RemoteEvent")
+battleAction.Name = "BattleAction" -- client -> server
+battleAction.Parent = remotes
+remotes.Parent = ReplicatedStorage
+
 local PlayerData = require(script.Parent.PlayerData)
 local Rejoin = require(script.Parent.Rejoin)
 local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus, Duo invite tags
@@ -32,16 +44,6 @@ local ACTION_DELAY = 0.9
 local REPLAY_DELAY = 1.5 -- pause between two boss fights on auto replay
 
 local rng = Random.new()
-
-local remotes = Instance.new("Folder")
-remotes.Name = "RiftfallRemotes"
-local battleEvent = Instance.new("RemoteEvent")
-battleEvent.Name = "BattleEvent" -- server -> client
-battleEvent.Parent = remotes
-local battleAction = Instance.new("RemoteEvent")
-battleAction.Name = "BattleAction" -- client -> server
-battleAction.Parent = remotes
-remotes.Parent = ReplicatedStorage
 
 type Session = {
 	player: Player,
