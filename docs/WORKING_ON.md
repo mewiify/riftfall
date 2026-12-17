@@ -6,3 +6,5 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude, battle layout thread) | `earl/plain-hub-previews` | Plain hub: preview buttons no longer cover Fight | `src/client/HubUI.client.luau` (one line) | 2026-12-17 |
+
