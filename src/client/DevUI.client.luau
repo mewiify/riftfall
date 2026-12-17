@@ -52,7 +52,7 @@ local gui = make("ScreenGui", {
 	Name = "DevGui",
 	ResetOnSpawn = false,
 	IgnoreGuiInset = true,
-	DisplayOrder = 150,
+	DisplayOrder = 13,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 })
 local stage = UIKit.stage(gui)
@@ -61,40 +61,36 @@ local function rounded(pixels: number): UICorner
 	return make("UICorner", { CornerRadius = UDim.new(0, pixels) })
 end
 
-local opener = make("TextButton", {
-	Name = "Open",
-	Position = UDim2.fromScale(0, 0.68),
-	Size = UDim2.fromOffset(48, 44),
-	BackgroundColor3 = COLORS.purple,
-	BorderSizePixel = 0,
-	Font = Enum.Font.GothamBold,
-	TextColor3 = COLORS.text,
-	TextSize = 14,
-	Text = "DEV",
-}, { rounded(8), UIKit.outline(2) })
+local opener = UIKit.button({
+	Name = "Open", Position = UDim2.fromScale(0.015,0.836), Size = UDim2.fromScale(0.096,0.055),
+	BackgroundColor3 = COLORS.inset, TextColor3 = COLORS.active, MaxText = 16, Text = "Dev", Icon = "Settings", IconSide = "Left",
+})
 opener.Parent = stage
+UIKit.dock(opener, stage, true)
 
-local WIDTH, TALLEST = 380, 620
+local WIDTH, TALLEST = 568, 787
 local window = make("Frame", {
 	Name = "Window",
 	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 8, 0.5, 0),
+	Position = UDim2.new(0, 12, 0.5, 26),
 	BackgroundColor3 = COLORS.bg,
 	BorderSizePixel = 0,
 	Active = true, -- taps on the window must not reach the game behind it
 	Visible = false,
-}, { rounded(10), UIKit.outline(2, COLORS.purple) })
+}, { rounded(15) })
+UIKit.panel(window)
 window.Parent = stage
 local scale = make("UIScale", {})
 scale.Parent = window
 
 -- The same size in the hand on every screen: it grows on large monitors and gets shorter on phones.
 local function fit()
-	local size = gui.AbsoluteSize
-	scale.Scale = math.clamp(size.Y / 900, 1, 2.4)
-	window.Size = UDim2.fromOffset(math.min(WIDTH, size.X - 16), math.min(TALLEST, size.Y / scale.Scale - 16))
+	local size = stage.AbsoluteSize
+	if size.X < 1 or size.Y < 1 then return end
+	scale.Scale = math.min(math.clamp(size.Y / 890, 0.83, 2), math.max(0.1, (size.X - 24) / WIDTH))
+	window.Size = UDim2.fromOffset(WIDTH, math.clamp((size.Y-74)/scale.Scale, 205, TALLEST))
 end
-gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 
 local function text(props: { [string]: any }): TextLabel
 	local base = {
@@ -111,50 +107,52 @@ local function text(props: { [string]: any }): TextLabel
 end
 
 local function plainButton(caption: string, color: Color3?): TextButton
-	return make("TextButton", {
-		BackgroundColor3 = color or COLORS.panelLight,
-		BorderSizePixel = 0,
-		Font = Enum.Font.GothamBold,
-		TextColor3 = COLORS.text,
-		TextSize = 13,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		Text = caption,
-	}, { rounded(6) })
+	local b = make("TextButton", {
+		BackgroundColor3 = if color == COLORS.yellow then COLORS.active else color or COLORS.panelLight,
+		BorderSizePixel = 0, Font = Enum.Font.GothamBold, TextColor3 = if color == COLORS.yellow then COLORS.bg else COLORS.text,
+		TextScaled = true, Text = caption, Name = caption,
+	}, { rounded(7), UIKit.shade(0.81), make("UITextSizeConstraint", { MaxTextSize = 18 }),
+		make("UIPadding",{PaddingLeft=UDim.new(0,4),PaddingRight=UDim.new(0,4)}) })
+	UIKit.trim(b, COLORS.muted, 0.64)
+	return b
 end
 
-text({ Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -60, 0, 36), Text = "Dev panel", Font = Enum.Font.GothamBold, TextSize = 16 }).Parent = window
-local close = plainButton("X", COLORS.red)
-close.Position = UDim2.new(1, -40, 0, 4)
-close.Size = UDim2.fromOffset(34, 28)
+UIKit.icon("Settings", {Position=UDim2.fromOffset(16,9), Size=UDim2.fromOffset(42,42)}).Parent = window
+text({ Position = UDim2.fromOffset(68, 8), Size = UDim2.fromOffset(290, 42), Text = "Developer tools", TextColor3=COLORS.active, Font = Enum.Font.Merriweather, TextSize = 24 }).Parent = window
+text({ Position = UDim2.fromOffset(364, 11), Size = UDim2.fromOffset(116, 36), Text = "F2 to toggle", TextColor3=COLORS.muted, TextXAlignment=Enum.TextXAlignment.Right, TextSize=14 }).Parent = window
+local close = plainButton("Close")
+close.Position = UDim2.new(1, -76, 0, 12)
+close.Size = UDim2.fromOffset(64, 34)
 close.Parent = window
 
-local tabBar = make("Frame", { Position = UDim2.fromOffset(8, 38), Size = UDim2.new(1, -16, 0, 34), BackgroundTransparency = 1 }, {
-	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
+local tabBar = make("Frame", { Name = "Tabs", Position = UDim2.fromOffset(14, 62), Size = UDim2.new(1, -28, 0, 42), BackgroundTransparency = 1 }, {
+	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 })
 tabBar.Parent = window
 local tabButtons = {}
 for i, name in TABS do
 	local b = plainButton(name)
-	b.TextSize = 12
+	b.Name = "Tab"..name
 	b.LayoutOrder = i
-	b.Size = UDim2.new(1 / #TABS, -4, 1, 0)
+	b.Size = UDim2.new(1 / #TABS, -5, 1, 0)
 	b.Parent = tabBar
 	tabButtons[name] = b
 end
 
 local body = make("ScrollingFrame", {
-	Position = UDim2.fromOffset(8, 78),
-	Size = UDim2.new(1, -16, 1, -110),
+	Name = "Body",
+	Position = UDim2.fromOffset(14, 114),
+	Size = UDim2.new(1, -28, 1, -154),
 	BackgroundTransparency = 1,
 	BorderSizePixel = 0,
-	ScrollBarThickness = 5,
+	ScrollBarThickness = 4, ScrollBarImageColor3 = COLORS.active,
 	CanvasSize = UDim2.new(),
 	AutomaticCanvasSize = Enum.AutomaticSize.Y,
 	ScrollingDirection = Enum.ScrollingDirection.Y,
 })
 body.Parent = window
 
-local status = text({ Position = UDim2.new(0, 12, 1, -30), Size = UDim2.new(1, -24, 0, 28), Text = "", TextColor3 = COLORS.muted, TextTruncate = Enum.TextTruncate.AtEnd })
+local status = text({ Position = UDim2.new(0, 12, 1, -30), Size = UDim2.new(1, -24, 0, 28), Text = "Choose a tab to inspect or change test data.", TextColor3 = COLORS.muted, TextTruncate = Enum.TextTruncate.AtEnd })
 status.Parent = window
 
 local function say(message: string, bad: boolean?)
@@ -208,7 +206,11 @@ local function row(height: number): Frame
 end
 
 local function section(title: string)
-	text({ Size = UDim2.fromScale(1, 1), Text = title, Font = Enum.Font.GothamBold, TextColor3 = COLORS.active, TextYAlignment = Enum.TextYAlignment.Bottom }).Parent = row(22)
+	local line = row(32)
+	make("Frame",{Position=UDim2.fromOffset(5,16), Size=UDim2.fromOffset(8,8),Rotation=45,BorderSizePixel=0,BackgroundColor3=COLORS.active}).Parent=line
+	local heading=text({Position=UDim2.fromOffset(24,3), Size=UDim2.new(1,-28,1,-3), Text=title, Font=Enum.Font.GothamBold, TextColor3=COLORS.active, TextScaled=true})
+	make("UITextSizeConstraint",{MaxTextSize=19}).Parent=heading
+	heading.Parent=line
 end
 
 local function note(message: string)
@@ -258,6 +260,7 @@ local function field(name: string, value: any, list: { Choice })
 		ClearTextOnFocus = false,
 		Text = tostring(value),
 	}, { rounded(6) })
+	UIKit.trim(box, COLORS.active, 0.62)
 	box.Parent = frame
 	local function use(action: (number?) -> ())
 		action(tonumber((box.Text:gsub("[,%s]", ""))))
@@ -281,16 +284,17 @@ end
 -- Four names across, colored by rarity. The picked one is outlined.
 local function picker(ids: { string }, data: any, chosen: string, choose: (string) -> ())
 	local lines = math.ceil(#ids / 4)
-	local frame = row(lines * 34)
+	local frame = row(lines * 38)
 	for i, id in ids do
 		local def = data[id]
 		local color = UIKit.RARITY_COLORS[def.rarity] or COLORS.red
 		local b = plainButton(def.name, color:Lerp(COLORS.bg, if data == HeroData and not owned(id) then 0.72 else 0.4))
-		b.TextSize = 11
-		b.Position = UDim2.new(((i - 1) % 4) / 4, 2, 0, math.floor((i - 1) / 4) * 34 + 2)
-		b.Size = UDim2.new(0.25, -4, 0, 30)
+		b.Name = "Pick"..id
+		b.Position = UDim2.new(((i - 1) % 4) / 4, 2, 0, math.floor((i - 1) / 4) * 38 + 2)
+		b.Size = UDim2.new(0.25, -5, 0, 33)
 		if id == chosen then
-			UIKit.outline(2.5, COLORS.active).Parent = b
+			UIKit.trim(b, COLORS.active, 0).Thickness=2
+			b.TextColor3 = COLORS.active
 		end
 		b.Parent = frame
 		b.Activated:Connect(function()
@@ -623,7 +627,7 @@ function draw()
 		make("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
 	for name, b in tabButtons do
-		b.BackgroundColor3 = if name == tab then COLORS.purple else COLORS.panelLight
+		UIKit.tab(b, name == tab)
 	end
 	pages[tab]()
 	content.Parent = body
@@ -636,6 +640,7 @@ function draw()
 end
 
 function setOpen(open: boolean)
+	gui.DisplayOrder = if open then 150 else 13
 	window.Visible = open
 	opener.Visible = not open
 	armed = nil
