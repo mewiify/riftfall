@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude, battle layout thread) | `earl/unit-card-story` | Story button on the unit card | `src/client/TeamBuilder/init.luau` | 2026-12-17 |
