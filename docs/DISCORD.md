@@ -26,6 +26,20 @@ Nothing posts in STAFF channels.
 
 Messages never ping `@everyone`, `@here`, roles or users.
 
+## Roadmap post (#roadmap)
+
+One message in the roadmap channel shows progress for each phase of the
+progress checklist page, the current phase's next tasks, and link buttons
+(full roadmap page, GitHub, handoffs). The bot edits that same message
+instead of posting new ones; pin it once by hand.
+
+- Code: `.github/scripts/roadmap.py`, workflow `.github/workflows/discord-roadmap.yml`
+  (run by workflow dispatch with a `snapshot` input).
+- A scheduled Claude task reads the page's `tasks.json` and `status` data,
+  runs `roadmap.py snapshot`, and dispatches the workflow when the numbers
+  change. GitHub Actions can't read the page's data itself.
+- The "Open full roadmap" button only works for people the page is shared with.
+
 ## Setup (Earl, once)
 
 1. https://discord.com/developers/applications > **New Application**, name it
@@ -35,8 +49,8 @@ Messages never ping `@everyone`, `@here`, roles or users.
    New repository secret**, name `DISCORD_BOT_TOKEN`, paste the token.
 4. **OAuth2** tab, copy the **Client ID**, then open this link with that ID
    and pick the Riftfall server:
-   `https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot&permissions=19456`
-   (permissions: View Channels, Send Messages, Embed Links).
+   `https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot&permissions=84992`
+   (permissions: View Channels, Send Messages, Embed Links, Read Message History).
 5. Done. The next push, PR or handoff comment posts.
 
 If the bot is ever in more than one server, add a `DISCORD_GUILD_ID` secret
