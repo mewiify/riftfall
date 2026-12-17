@@ -316,8 +316,9 @@ local function displayResult(target: TextLabel, text: string)
 	local Results = require(script.Parent:WaitForChild("Results"))
 	if Results.last and Results.last.text == text then -- the fight this line is about: tap for its stats
 		target.Text = text .. "  (Tap for stats)"
-		make("TextButton", { Name = "Stats", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 8 }).Parent = target
-		(target:FindFirstChild("Stats") :: TextButton).Activated:Connect(Results.reopen)
+		local stats = make("TextButton", { Name = "Stats", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 8 })
+		stats.Activated:Connect(Results.reopen)
+		stats.Parent = target
 	end
 	local key = target:GetAttribute("OutcomeIcon")
 	if typeof(key) == "string" and UIKit.hasIcon(key) then
