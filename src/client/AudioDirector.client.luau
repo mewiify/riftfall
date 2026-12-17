@@ -114,12 +114,17 @@ end)
 
 -- Buttons -------------------------------------------------------------------------------
 
+-- The click plays on press, not on Activated: the hub redraws (and so destroys) its buttons
+-- inside their own Activated handlers, which would cut our handler off.
 local hooked: { [GuiButton]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local function hook(inst: Instance)
 	if inst:IsA("GuiButton") and not hooked[inst] then
 		hooked[inst] = true
-		inst.Activated:Connect(function()
-			Sound.play("click")
+		inst.InputBegan:Connect(function(input)
+			local t = input.UserInputType
+			if (t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch) and inst.Selectable then
+				Sound.play("click")
+			end
 		end)
 	end
 end

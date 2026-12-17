@@ -80,6 +80,24 @@ end
 Settings.changed:Connect(applyVolumes)
 applyVolumes()
 
+-- An AudioFader that follows the effects slider and Mute, for screens that use the newer
+-- Audio API (AudioPlayer + Wire) instead of Sound objects, such as the summon screens.
+-- Wire their players into it and it into their AudioDeviceOutput.
+function Sound.effectsFader(parent: Instance): AudioFader
+	local fader = Instance.new("AudioFader")
+	fader.Name = "Effects volume"
+	local function apply()
+		fader.Volume = if Settings.get("muted") then 0 else Settings.get("effects")
+	end
+	apply()
+	local connection = Settings.changed:Connect(apply)
+	fader.Destroying:Connect(function()
+		connection:Disconnect()
+	end)
+	fader.Parent = parent
+	return fader
+end
+
 -- One Sound per effect, cloned when it plays so quick repeats can overlap.
 local templates: { [string]: Sound } = {}
 for name, info in EFFECTS do

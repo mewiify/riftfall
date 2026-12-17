@@ -4,6 +4,7 @@
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Settings = require(script.Parent:WaitForChild("Settings"))
 local Sound = require(script.Parent:WaitForChild("Sound"))
@@ -71,11 +72,8 @@ cover.Activated:Connect(close)
 openEvent.Event:Connect(function()
 	gui.Enabled = true
 end)
-UserInputService.InputBegan:Connect(function(input, processed)
-	if gui.Enabled and not processed and input.KeyCode == Enum.KeyCode.Escape then
-		close()
-	end
-end)
+-- Esc opens Roblox's own menu, so close the window when that menu opens.
+GuiService.MenuOpened:Connect(close)
 
 -- One row: a name on the left, a control on the right.
 local function row(index: number, name: string): Frame
@@ -98,14 +96,22 @@ end
 -- A slider from 0 to 100 for one setting. Drag or tap anywhere on the bar.
 local function slider(index: number, name: string, key: string, preview: string)
 	local r = row(index, name)
-	local bar = make("TextButton", {
+	local bar = make("Frame", {
 		Position = UDim2.fromScale(0.42, 0.38),
 		Size = UDim2.fromScale(0.42, 0.24),
 		BackgroundColor3 = COLORS.outline,
-		Text = "",
-		AutoButtonColor = false,
 	}, { UIKit.corner(1) })
 	bar.Parent = r
+	-- The bar is thin, so the area that takes a press is the full height of the row.
+	local grab = make("TextButton", {
+		Position = UDim2.fromScale(0.4, 0),
+		Size = UDim2.fromScale(0.46, 1),
+		BackgroundTransparency = 1,
+		Text = "",
+		Selectable = false, -- no button click: the slider plays its own preview
+		ZIndex = 3,
+	})
+	grab.Parent = r
 	local fill = make("Frame", {
 		Size = UDim2.fromScale(Settings.get(key), 1),
 		BackgroundColor3 = COLORS.yellow,
@@ -144,7 +150,7 @@ local function slider(index: number, name: string, key: string, preview: string)
 		local value = math.clamp((x - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
 		Settings.set(key, math.round(value * 20) / 20) -- steps of 5
 	end
-	bar.InputBegan:Connect(function(input)
+	grab.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dragging = input
 			setFrom(input.Position.X)

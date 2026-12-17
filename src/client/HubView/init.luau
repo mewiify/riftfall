@@ -415,7 +415,10 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   local sx=if portrait then 4 else offset
   local settings=deckButton(screen,"Settings","","Settings",sx,23,if portrait then 91 else 124,88,function()
-   dialog={"Battle settings","Change the battle speed or let your heroes act automatically.",nil,nil,true}
+   dialog={"Settings","Change the battle speed or let your heroes act automatically. Music and sound volume are under Sound.","Sound",function()
+    local open=script.Parent:FindFirstChild("OpenSettings") -- SettingsUI.client.luau
+    if open then open:Fire() end
+   end,true}
    draw()
   end)
   local sw=if portrait then 63 else 72
