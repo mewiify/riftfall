@@ -567,7 +567,7 @@ local function runDuo(host: Session, guest: Session)
 		local data = PlayerData.get(s.player)
 		if result == "win" and data then
 			rewards, firstClear = payDuo(data, index, floor)
-			DuoBoard.submit(s.player, index, battle.round)
+			DuoBoard.submit(s.player, players[3 - table.find(players, s) :: number].player.DisplayName, index, battle.round)
 		end
 		send(s, {
 			type = "end",
@@ -651,9 +651,7 @@ local function duoAction(session: Session, action: string, value: any): boolean
 			send(session, { type = "duoNote", text = partner.DisplayName .. " is still in another battle." })
 		end
 	elseif action == "duoBoard" then
-		local season = DuoBoard.season()
-		local endsAt = DuoTower.SEASON_START + season * DuoTower.SEASON_DAYS * 86400
-		send(session, { type = "duoBoard", season = season, entries = DuoBoard.top(), endsIn = endsAt - os.time() })
+		send(session, { type = "duoBoard", season = DuoBoard.season(), entries = DuoBoard.top(), endsIn = DuoTower.secondsLeft(os.time()), capsules = DuoTower.CAPSULE_RANKS })
 	else
 		return false
 	end
@@ -768,7 +766,33 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 	end
 end)
 
+-- Hands out the mystery capsules a player earned in recently finished seasons (top 50).
+-- A season counts as checked only once its board could be read.
+local function checkCapsules(player: Player)
+	local data = PlayerData.wait(player)
+	if not data then
+		return
+	end
+	local caps = data.duoCapsules
+	local last = DuoTower.season(os.time()) - 1
+	for season = math.max(caps.checked + 1, last - DuoTower.CAPSULE_LOOKBACK + 1, 1), last do
+		local rank = DuoBoard.capsuleRank(player.UserId, season)
+		if rank == nil or not player.Parent then
+			return -- try again next time they join
+		end
+		if rank > 0 and not table.find(caps.seasons, season) then
+			table.insert(caps.seasons, season)
+			local session = sessions[player]
+			if session then
+				send(session, { type = "duoNote", text = string.format("You placed #%d in Duo Tower season %d and earned a mystery capsule!", rank, season) })
+			end
+		end
+		caps.checked = season
+	end
+end
+
 local function onPlayerAdded(player: Player)
+	task.spawn(checkCapsules, player)
 	sessions[player] = {
 		player = player,
 		auto = false,
