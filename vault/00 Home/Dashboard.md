@@ -1,12 +1,12 @@
 ---
 type: dashboard
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 # Riftfall: Dashboard
 
 > **Riftfall** is the working title ([[D-045 Working Title Riftfall]]). Another Roblox game already uses the name; revisit before release.
 > **Current stage:** Phase 0, securing the base ([[Phase 0 Audit]])
-> **Playable now:** 28 hero kits, 50 campaign stages, the Tower, the Clock Boss and a guided first battle. Fifteen heroes and Grunt have finished art.
+> **Playable now:** 28 hero kits, 50 campaign stages, the Tower, the Clock Boss and a guided first battle. Sixteen heroes and Grunt have finished art.
 
 ## Status at a glance
 | Area | Status | Note |

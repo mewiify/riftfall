@@ -266,7 +266,7 @@ A hero is defined by one passive, which is always on and shows what the hero is 
 
 **Stats** are health, attack and speed. Health and attack grow with levels and stars. Speed never grows, so turn order stays readable.
 
-**Roles and groups** stay informal, as already decided (D-021). The game shows no class labels and gives no bonus for matching groups. A hero card instead shows the effects a hero uses and a "Works well with" row, built from combos the player has discovered.
+**Roles and groups** stay informal, as already decided (D-021). The game shows DPS, Tank, Support and Healer tags as suggestions only (D-146), and gives no bonus for matching groups. A hero card instead shows the effects a hero uses and a "Works well with" row, built from combos the player has discovered.
 
 ### The launch roster
 

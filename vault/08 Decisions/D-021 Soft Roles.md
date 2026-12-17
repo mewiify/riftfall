@@ -20,7 +20,7 @@ tags: [decision, heroes, roles, formation]
 ## Consequences
 - Any hero can go in any slot; formation is always a decision.
 - Rule-breaking targeting from [[D-012 Formation and Targeting]] becomes part of individual heroes' abilities rather than a role.
-- New players have no role label telling them who belongs in front.
+- New players have no role label telling them who belongs in front. (Later solved with suggested tags: [[D-146 Suggested Hero Roles]].)
 - Position buffs must stay small, or "put the highest HP hero in front" becomes the only correct answer.
 
 ## Proposed (P-009, not approved)
