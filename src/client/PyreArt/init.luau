@@ -42,8 +42,8 @@ end
 
 -- Pyre's face icon with her full hair and upper torso: hair, head, arms and costume layers from the cutout,
 -- framed on her head and shoulders. The window is in 1440px artboard coordinates.
-local PORTRAIT = { x = 376, y = 225, size = 680 }
-local PORTRAIT_LAYERS = { ["Hair-back"] = true, ["Arm-grip"] = true, ["Arm-cast"] = true, ["Costume"] = true, ["Head"] = true, ["Hair-front"] = true }
+local PORTRAIT = { x = 418, y = 145, size = 610 }
+local PORTRAIT_LAYERS = { Crown = true, Cape = true, ["Hair-back"] = true, ["Arm-grip"] = true, ["Arm-cast"] = true, ["Costume"] = true, ["Head"] = true, ["Hair-front"] = true }
 local portraitMotion = nil
 local function portrait(parent, scale)
 	portraitMotion = portraitMotion or require(script:WaitForChild("Motion"))
@@ -77,7 +77,7 @@ local function portrait(parent, scale)
 	return frame
 end
 
--- 0 face, 1 Flare, 2 Detonate, 3 Strike
+-- 0 face, 1 Flare, 2 Detonate, 3 basic fireball
 function Art.icon(parent, number, scale)
 	if not ok then return nil end
 	if number == 0 then return portrait(parent, scale) end
@@ -87,7 +87,7 @@ function Art.icon(parent, number, scale)
 end
 
 local motion = require(script:WaitForChild("Motion"))
-local seconds = { Idle = 2.4, Attack = 0.67, Ability = 0.82, Hit = 0.4 }
+local seconds = { Idle = 2.4, Attack = 0.72, Flare = 0.96, Detonate = 0.88, Hit = 0.48 }
 
 local function interpolate(a, b, t)
 	return a + (b - a) * t
@@ -114,6 +114,7 @@ function Art.actor(parent, scale)
 	end
 
 	local clip, elapsed, rate = "Idle", 0, 1
+	local previous, blendTime = {}, 0
 	local function draw()
 		local frames = motion[clip]
 		local frame = elapsed / seconds[clip] * #frames
@@ -121,12 +122,15 @@ function Art.actor(parent, scale)
 		local current = frames[index + 1]
 		local following = frames[index + 2] or motion.Idle[1]
 		local alpha = frame - index
+		local weight = if blendTime > 0 then math.clamp(elapsed/blendTime,0,1) else 1
+		weight = weight*weight*(3-2*weight)
+		if weight >= 1 then blendTime = 0 end
 		for i, view in views do
 			local pose = current[i]
 			view.Visible = pose ~= nil
 			if not pose then continue end
 			local nextPose = following[i] or pose
-			if nextPose[1] ~= pose[1] and i == 10 then nextPose = pose end
+			-- Expressions only switch the atlas rectangle. Keep following the moving head.
 			local rect = motion.regions[pose[1]]
 			view.ImageRectOffset = Vector2.new(rect[1], rect[2])
 			view.ImageRectSize = Vector2.new(rect[3], rect[4])
@@ -134,13 +138,28 @@ function Art.actor(parent, scale)
 			local y = interpolate(pose[3], nextPose[3], alpha)
 			local width = interpolate(pose[4], nextPose[4], alpha)
 			local height = interpolate(pose[5], nextPose[5], alpha)
+			local angle = interpolate(pose[6], nextPose[6], alpha)
+			local from = previous[i]
+			if weight < 1 and from then
+				x = interpolate(from[1],x,weight)
+				y = interpolate(from[2],y,weight)
+				angle = interpolate(from[3],angle,weight)
+				width = interpolate(from[4],width,weight)
+				height = interpolate(from[5],height,weight)
+			end
 			view.Position = UDim2.fromScale(x / 1440, y / 1440)
 			view.Size = UDim2.fromScale(width / 1440, height / 1440)
-			view.Rotation = interpolate(pose[6], nextPose[6], alpha)
+			view.Rotation = angle
 		end
 	end
 	local actor = {}
 	function actor.play(name, speed)
+		-- Ease from the current breathing pose without resetting the neck on frame one.
+		blendTime = if name == "Attack" or name == "Flare" or name == "Detonate" then .095 else .045
+		for i, view in views do
+			previous[i] = {view.Position.X.Scale*1440, view.Position.Y.Scale*1440, view.Rotation, view.Size.X.Scale*1440, view.Size.Y.Scale*1440}
+		end
+		if name == "Ability" then name = "Flare" end
 		clip = if seconds[name] then name else "Idle"
 		rate, elapsed = speed or 1, 0
 		draw()
@@ -162,37 +181,59 @@ function Art.actor(parent, scale)
 end
 
 
-function Art.cast(field, src, dest, move, speed)
+-- One-based sheet cues are 8 for fireball, 9 for Flare and 10 for Detonate.
+local release = {Attack=seconds.Attack*7/16, Flare=seconds.Flare*8/16, Detonate=seconds.Detonate*9/16}
+local flight = .18
+function Art.impact(move)
+	return (release[move] or release.Attack) + (if move=="Flare" or move=="Detonate" then 0 else flight)
+end
+
+function Art.cast(field,src,dest,move,speed)
 	if not ok or not src or not dest then return 0 end
-	local symbol = if move == "Flare" then 1 elseif move == "Detonate" then 2 else 3
-	local delayTime = if symbol == 3 then .285 else .52
-	local travelTime = .18
-	local function center(body)
-		return body.AbsolutePosition + body.AbsoluteSize * .5 - field.AbsolutePosition
+	local symbol = if move=="Flare" then 1 elseif move=="Detonate" then 2 else 3
+	local function center(o)
+		return o.AbsolutePosition + o.AbsoluteSize*.5 - field.AbsolutePosition
 	end
-	local start = center(src) + Vector2.new(src.AbsoluteSize.X*.32,0)
-	local finish = center(dest)
-	local d = math.clamp(dest.AbsoluteSize.Y*.88,24,92)
-	task.delay(delayTime / speed, function()
+	task.delay((release[move] or release.Attack)/speed,function()
 		if not src.Parent or not dest.Parent or not field.Parent then return end
+		local target = center(dest)
+		local d = math.clamp(dest.AbsoluteSize.Y,26,110)
 		local v = Art.icon(field,symbol)
-		if not v then return end
-		v.ZIndex = 12
-		v.Size = UDim2.fromOffset(d,d)
-		if symbol ~= 3 then start = finish + Vector2.new(0, d*.22) end
-		v.Position = UDim2.fromOffset(start.X,start.Y)
-		local fly = tween:Create(v,TweenInfo.new(travelTime/speed,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{
-			Position = UDim2.fromOffset(finish.X,finish.Y),
-			Rotation = if symbol == 2 then 110 else 0,
-		})
-		fly.Completed:Once(function()
+		v.ZIndex = 14
+		local function expand(size,life)
 			if not v.Parent then return end
-			local fade = tween:Create(v,TweenInfo.new(.15/speed),{ImageTransparency=1,Size=UDim2.fromOffset(d*1.45,d*1.45)})
-			fade:Play()
-			game:GetService("Debris"):AddItem(v,.2)
-		end)
-		fly:Play()
+			v.Position = UDim2.fromOffset(target.X,target.Y)
+			v.Size = UDim2.fromOffset(size*.5,size*.5)
+			tween:Create(v,TweenInfo.new(.11/speed,Enum.EasingStyle.Quad),{
+				Size=UDim2.fromOffset(size,size),Rotation=if symbol==2 then 26 else 0,
+			}):Play()
+			task.delay(.12/speed,function()
+				if not v.Parent then return end
+				tween:Create(v,TweenInfo.new((life-.12)/speed),{
+					ImageTransparency=1,Size=UDim2.fromOffset(size*1.24,size*1.24),
+					Position=UDim2.fromOffset(target.X,target.Y-(if symbol==1 then size*.45 else 0)),
+				}):Play()
+			end)
+		end
+		if symbol==3 then
+			local hand = src:FindFirstChild("Palm",true)
+			local start = if hand and hand:IsA("ImageLabel") then center(hand) else center(src)
+			v.Position=UDim2.fromOffset(start.X,start.Y)
+			v.Size=UDim2.fromOffset(d*.78,d*.78)
+			v.Rotation=math.deg(math.atan2(target.Y-start.Y,target.X-start.X))
+			local path=tween:Create(v,TweenInfo.new(flight/speed,Enum.EasingStyle.Linear),{Position=UDim2.fromOffset(target.X,target.Y)})
+			path.Completed:Once(function()
+				if not v.Parent then return end
+				v.ImageRectOffset=Vector2.zero
+				v.Rotation=0
+				expand(d*.88,.24)
+			end)
+			path:Play()
+		else
+			expand(d*(if symbol==1 then 1.15 else 1.45),.4)
+		end
+		game:GetService("Debris"):AddItem(v,.5/speed)
 	end)
-	return (delayTime + travelTime) / speed
+	return Art.impact(move)/speed
 end
 return Art
