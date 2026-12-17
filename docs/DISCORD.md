@@ -1,0 +1,50 @@
+# Discord updates bot
+
+The **Riftfall Updates** bot posts repo activity to the Riftfall Discord.
+Code: `.github/scripts/discord_bot.py`, run by
+`.github/workflows/discord-updates.yml` on every change. It uses Discord's
+REST API from GitHub Actions, so nothing has to stay running anywhere. (That
+also means the bot shows as offline in the member list. That's normal.)
+
+The bot never creates channels. It finds the server's existing channels by
+name (list in `CHANNELS` at the top of the script). A kind with no match
+goes to the dev-log channel; if nothing matches, the run fails and its log
+lists the server's channel names.
+
+| Channel | What gets posted |
+|---|---|
+| #combat | Merges touching `src/shared/Combat/`, `BattleService`, `BattleUI`, `Keywords` |
+| #campaign | Merges touching `Progression/Campaign`, `client/Battlefields/` |
+| #economy | Merges touching `Progression/Config`, `client/SummonResults/` |
+| #progression | Merges touching the rest of `src/shared/Progression/`, `PlayerData` |
+| #dev-chat | Other merges into `main`; PR opened, ready, reopened, merged, closed; reviews |
+| #priorities | New comments on the handoff issue (#6) |
+
+A commit that touches several areas posts in each. The routing lives in
+`AREAS` and `CHANNELS` at the top of `.github/scripts/discord_bot.py`.
+Nothing posts in STAFF channels.
+
+Messages never ping `@everyone`, `@here`, roles or users.
+
+## Setup (Earl, once)
+
+1. https://discord.com/developers/applications > **New Application**, name it
+   "Riftfall Updates".
+2. **Bot** tab > **Reset Token** > copy it. Treat it like a password.
+3. GitHub: **mewiify/riftfall > Settings > Secrets and variables > Actions >
+   New repository secret**, name `DISCORD_BOT_TOKEN`, paste the token.
+4. **OAuth2** tab, copy the **Client ID**, then open this link with that ID
+   and pick the Riftfall server:
+   `https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot&permissions=19456`
+   (permissions: View Channels, Send Messages, Embed Links).
+5. Done. The next push, PR or handoff comment posts.
+
+If the bot is ever in more than one server, add a `DISCORD_GUILD_ID` secret
+with the Riftfall server's ID.
+
+## Rules
+
+- The bot token lives only in the repo secret. Never put it in code, a
+  commit, an issue or a chat. If it leaks, press **Reset Token** in the
+  Developer Portal and update the secret.
+- Branch pushes are not posted, only `main`, so #dev-log stays readable.

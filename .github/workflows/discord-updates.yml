@@ -1,0 +1,40 @@
+# Runs the Riftfall Updates Discord bot (.github/scripts/discord_bot.py) on
+# every repo change. The bot creates its own "Riftfall Updates" category and
+# channels. Setup: docs/DISCORD.md
+#
+# Secrets (repo settings, never in this file):
+#   DISCORD_BOT_TOKEN  required. Missing = runs skip quietly.
+#   DISCORD_GUILD_ID   optional, only if the bot is in more than one server.
+
+name: Discord updates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, reopened, ready_for_review, closed]
+  pull_request_review:
+    types: [submitted]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: discord-updates
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Post to Discord
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_GUILD_ID: ${{ secrets.DISCORD_GUILD_ID }}
+        run: python3 .github/scripts/discord_bot.py

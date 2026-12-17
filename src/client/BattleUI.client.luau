@@ -203,6 +203,17 @@ local logLabel = label({
 	MaxText = 20,
 })
 logLabel.Parent = root
+-- In a battle, messages sit in the open ground between the two front lines, clear of every
+-- unit's name, HP bar and effects. Menus have no units there, so notices get the full width.
+logLabel.Position = UDim2.fromScale(0.405, 0.665)
+logLabel.Size = UDim2.fromScale(0.19, 0.12)
+local function placeToast()
+	local inBattle = gui:GetAttribute("Center") == "battle"
+	toast.Position = if inBattle then logLabel.Position else UDim2.fromScale(0.13, 0.73)
+	toast.Size = if inBattle then logLabel.Size else UDim2.fromScale(0.74, 0.05)
+end
+gui:GetAttributeChangedSignal("Center"):Connect(placeToast)
+placeToast()
 toast:GetPropertyChangedSignal("Text"):Connect(function()
 	logLabel.Visible = toast.Text == "" and gui:GetAttribute("Tutorial") ~= true
 end)
@@ -428,6 +439,12 @@ local ROWS = {
 }
 local ROW_STEP = 0.108 -- how far each lower unit steps back
 local INFO_LAYER = 10 -- above the units, below hit effects
+-- Phones: names, HP bars and effects are drawn larger, and everyone stands a little higher to make room.
+local SMALL_SCREEN = 600 -- screen height in pixels
+local SMALL_LIFT = 0.048
+local function isSmallScreen(): boolean
+	return root.AbsoluteSize.Y < SMALL_SCREEN
+end
 local function cardPosition(side: string, row: string, slot: number, rowCount: number): UDim2
 	local spot = if row == "Front" then ROWS.Front else ROWS.Back
 	local x = spot.x - (slot - 1) * ROW_STEP
@@ -442,6 +459,9 @@ local function cardPosition(side: string, row: string, slot: number, rowCount: n
 	end
 	if side ~= "P" then
 		x = 1 - x
+	end
+	if isSmallScreen() then
+		feet -= SMALL_LIFT
 	end
 	return UDim2.fromScale(x - CARD_WIDTH / 2, feet - CARD_HEIGHT * FEET)
 end
@@ -585,6 +605,16 @@ local function buildCards(state: { [string]: any })
 		local shieldBadge = badge(badges, "Shield", Effects.Info.Shield.color, 2)
 		local markBadge = badge(badges, "Mark", Effects.Info.Mark.color, 3)
 		local tauntBadge = badge(badges, "Taunt", Effects.Info.Taunt.color, 4)
+		local function fitInfo()
+			local small = isSmallScreen()
+			nameLabel.Position = UDim2.fromScale(0, if small then 0.56 else 0.6)
+			nameLabel.Size = UDim2.fromScale(1, if small then 0.24 else 0.14)
+			hpBack.Position = UDim2.fromScale(0.05, if small then 0.81 else 0.76)
+			hpBack.Size = UDim2.fromScale(0.9, if small then 0.1 else 0.075)
+			badges.Position = UDim2.fromScale(0, if small then 0.94 else 0.88)
+			badges.Size = UDim2.fromScale(1, if small then 0.21 else 0.11)
+		end
+		fitInfo()
 		frame.Parent = battlefield
 		info.Parent = battlefield
 		frame.Activated:Connect(function()
@@ -592,6 +622,10 @@ local function buildCards(state: { [string]: any })
 		end)
 		cards[u.id] = {
 			frame = frame,
+			refit = function()
+				fitInfo()
+				frame.Position = cardPosition(u.side, u.row, u.slot, rowCounts[u.side .. u.row])
+			end,
 			body = body,
 			ring = ring,
 			token = token,
@@ -612,6 +646,16 @@ local function buildCards(state: { [string]: any })
 		}
 	end
 end
+-- Crossing between phone and full size (a rotated or resized screen) lays the units out again.
+local wasSmall = isSmallScreen()
+root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	if isSmallScreen() ~= wasSmall then
+		wasSmall = not wasSmall
+		for _, card in cards do
+			card.refit()
+		end
+	end
+end)
 
 -- Bottom bar portraits with ability dots ------------------------------------------------
 
@@ -744,7 +788,7 @@ local function render(state: { [string]: any })
 				end
 			end
 			for _, b in shown do
-				local compact = #shown > 3
+				local compact = #shown > 3 or isSmallScreen() -- icons only: words would be too small to read
 				b.Size = UDim2.fromScale(math.min(0.41, 1 / #shown - 0.02), 1)
 				local art = b:FindFirstChild("Effect") :: ImageLabel?
 				if art then
