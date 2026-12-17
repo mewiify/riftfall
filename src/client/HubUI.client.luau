@@ -409,8 +409,14 @@ local function drawEnemies(row: Frame, stage: any)
 	for _, side in { "Front", "Mid", "Back" } do
 		count += #(stage.enemies[side] or {})
 	end
-	-- Five fit at full size; Duo Tower's bigger groups share the same width.
-	local width = if count > 5 then 0.985 / count - 0.015 else 0.185
+	-- Five fit at full size. Duo Tower's bigger groups wrap into two rows of five, so names stay
+	-- readable on phones.
+	local twoRows = count > 5
+	local layout = row:FindFirstChildOfClass("UIListLayout")
+	if layout then
+		layout.Wraps = twoRows
+	end
+	local width = 0.185
 	local order = 0
 	for _, side in { "Front", "Mid", "Back" } do
 		for _, id in stage.enemies[side] or {} do
@@ -421,7 +427,7 @@ local function drawEnemies(row: Frame, stage: any)
 			local hpScale = if hero then stage.heroMult or 1 else stage.hpScale or stage.scale
 			local atkScale = if hero then stage.heroMult or 1 else stage.scale
 			local footer = string.format("%d HP  %d ATK", math.floor(def.hp * hpScale), math.floor(def.atk * atkScale))
-			unitCard(id, footer, { Size = UDim2.fromScale(width, 1), LayoutOrder = order, AutoButtonColor = false, ZIndex = 7 }).Parent = row
+			unitCard(id, footer, { Size = UDim2.fromScale(width, if twoRows then 0.48 else 1), LayoutOrder = order, AutoButtonColor = false, ZIndex = 7 }).Parent = row
 		end
 	end
 end
@@ -973,6 +979,7 @@ function drawDuo()
 	local ready = inBattle or (partner ~= nil and duoState.host and not problem)
 	duoClimb.Text = if inBattle then "Back to battle"
 		elseif problem then "Change your team"
+		elseif not partner and locked then "Invite " .. locked
 		elseif not partner then "Find a partner"
 		elseif not duoState.host then partner .. " starts"
 		else "Climb together!"
@@ -993,7 +1000,7 @@ function drawDuo()
 			if #lines == 0 then
 				table.insert(lines, "No pair has cleared a Duo floor this season yet.")
 			end
-			capsuleNote.Text = string.format("Season rewards for the top %d are given when the season ends.  Capsules: %d", board.capsules or 50, mine)
+			capsuleNote.Text = string.format("Top %d get rewards when the season ends. Capsules: %d", board.capsules or 50, mine)
 		else
 			boardTitle.Text = "Leaderboard"
 			table.insert(lines, "Loading...")
@@ -2114,6 +2121,13 @@ duoClimb.Activated:Connect(function()
 	elseif DuoTower.teamProblem(DuoTower.floor(duoNextFloor()), view.duoTeam) then
 		editing = "duoTeam"
 		open("units")
+	elseif not duoState.partner and duoState.lockedId then
+		-- Locked partners: the button invites the partner if they are in this server.
+		if Players:GetPlayerByUserId(duoState.lockedId) then
+			battleAction:FireServer("duoInvite", duoState.lockedId)
+		else
+			showToast(tostring(duoState.locked) .. " isn't in this server. Join them from Friends, or wait for them here.")
+		end
 	elseif not duoState.partner then
 		showToast("Tap a player on the left to invite them.")
 	elseif not duoState.host then

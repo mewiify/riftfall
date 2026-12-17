@@ -449,8 +449,11 @@ local function sendDuoState(session: Session)
 	local data = PlayerData.get(session.player)
 	local partnerData = if partner then PlayerData.get(partner) else nil
 	local invites = {}
+	local lockedId = if data then PlayerData.duoLockedPartner(data) else nil
 	for from in session.duoInvites do
-		table.insert(invites, { name = from.DisplayName, userId = from.UserId })
+		if not lockedId or from.UserId == lockedId then -- a locked player only sees their partner's invite
+			table.insert(invites, { name = from.DisplayName, userId = from.UserId })
+		end
 	end
 	-- Friends and guildmates: tags for players in this server, Join buttons for other servers.
 	local tags = {}
@@ -719,6 +722,7 @@ local function duoAction(session: Session, action: string, value: any): boolean
 			-- Confirmed partners stay together for the rest of the season (Earl, 2026-12-17).
 			data.duoSeason.partnerId, data.duoSeason.partnerName = from.UserId, from.DisplayName
 			fromData.duoSeason.partnerId, fromData.duoSeason.partnerName = player.UserId, player.DisplayName
+			other.duoInvites = {} -- locked now: older invites from anyone else can't be accepted
 			sendDuoState(other)
 		elseif value.accept == true and other and (other.running or session.running) then
 			-- Not a no: one of them is mid-fight. Keep the invite so it can be accepted afterwards.
