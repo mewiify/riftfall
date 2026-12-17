@@ -6,4 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude) | earl/discord-updates | Tooling | .github/workflows/discord-updates.yml, docs/DISCORD.md | 2026-12-17 |
+| | | | | |
