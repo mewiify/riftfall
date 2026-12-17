@@ -19,6 +19,7 @@ local Tutorial = require(Progression:WaitForChild("Tutorial"))
 local PlayerData = require(script.Parent.PlayerData)
 local Rejoin = require(script.Parent.Rejoin)
 local DuoBoard = require(script.Parent.DuoBoard)
+local EchoDuel = require(script.Parent.EchoDuel)
 
 local BATTLE_START_DELAY = 0.8
 local TURN_START_DELAY = 0.45
@@ -55,6 +56,8 @@ type Session = {
 	duoHost: boolean, -- the one who sent the invite starts the fights
 	inDuo: boolean, -- the running fight is the pair's Duo fight, not a solo one
 	duoInvites: { [Player]: boolean }, -- invites this player has not answered yet
+	inEcho: boolean, -- the running fight is an Echo Duel (live PvP)
+	echoOpponent: Player?,
 }
 
 local sessions: { [Player]: Session } = {}
@@ -596,6 +599,13 @@ local function runDuo(host: Session, guest: Session)
 	end
 end
 
+-- Echo Duels (live PvP, update 1, off by default): see EchoDuel.luau.
+local Echo = EchoDuel.new({
+	sessions = sessions :: any,
+	send = send :: any,
+	delays = { start = BATTLE_START_DELAY, turn = TURN_START_DELAY, action = ACTION_DELAY },
+})
+
 local function duoAction(session: Session, action: string, value: any): boolean
 	local player = session.player
 	if action == "duoState" then
@@ -670,6 +680,10 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 	end
 	if action:sub(1, 3) == "duo" or action == "startDuo" then
 		duoAction(session, action, value)
+		return
+	end
+	if action:sub(1, 4) == "echo" then
+		Echo.action(session, action)
 		return
 	end
 
@@ -757,7 +771,7 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 			end
 		end
 	elseif action == "setSpeed" then
-		if value == 1 or value == 2 then
+		if (value == 1 or value == 2) and not session.inEcho then
 			session.speed = value
 		end
 	elseif action == "setAuto" then
@@ -816,6 +830,8 @@ local function onPlayerAdded(player: Player)
 		duoHost = false,
 		inDuo = false,
 		duoInvites = {},
+		inEcho = false,
+		echoOpponent = nil,
 	}
 end
 
@@ -828,6 +844,7 @@ Players.PlayerRemoving:Connect(function(player)
 	local session = sessions[player]
 	if session then
 		session.closed = true
+		Echo.left(session)
 		-- A partner who leaves mid-fight is played by auto; the pair splits up when the fight ends.
 		if session.duoPartner and not session.inDuo then
 			unpair(session, player.DisplayName .. " left the game.")
@@ -846,3 +863,4 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 end)
 
+Echo.start()

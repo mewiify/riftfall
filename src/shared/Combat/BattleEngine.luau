@@ -11,6 +11,9 @@
 --   D-022 personal row buff when a hero stands in its suggested row
 --   D-061/D-062 up to 3 abilities, one action per turn, each ability has its own cooldown,
 --                auto uses the first ready ability
+--   Echo Duels (live PvP, D-047/D-052): opts.pvp puts a second player's heroes on side E.
+--                Both sides can wait for a choice, and the end rules are fair to both sides
+--                (placeholder until Mechanics' PvP end rule is approved).
 
 local Effects = require(script.Parent.Effects)
 local HeroData = require(script.Parent.HeroData)
@@ -95,6 +98,7 @@ export type Battle = typeof(setmetatable(
 		extraTurns: number, -- added to every effect that lasts a number of turns (Rift Surge)
 		roundLimit: number,
 		lastStandDone: boolean,
+		pvp: PvpOptions?, -- Echo Duels: side E is another player's heroes
 	},
 	BattleEngine
 ))
@@ -160,7 +164,16 @@ end
 -- opts.tieFirst sets which side wins speed ties in the first round (default: random).
 -- opts.partnerTeam adds a second player's heroes to side P (Duo Tower), scaled by opts.partnerMult.
 -- Their slots carry on after the first team's, so every hero has its own place and turn order.
+-- opts.pvp makes it an Echo Duel: `enemies` is the other player's hero team (HeroData),
+-- scaled by opts.enemyMult, and the PvP end rules below apply.
+export type PvpOptions = {
+	roundLimit: number?, -- rounds before the fight is decided on health (default: the safety limit)
+	limitRule: string?, -- "health": higher share of total health left wins, exact tie = draw; "draw": always a draw
+}
+
 export type Options = {
+	pvp: PvpOptions?,
+	enemyMult: { [string]: number }?,
 	heroMult: { [string]: number }?,
 	partnerTeam: { Front: { string }, Back: { string } }?,
 	partnerMult: { [string]: number }?,
@@ -190,6 +203,7 @@ function BattleEngine.new(
 		extraTurns = 0,
 		roundLimit = Tuning.SAFETY_ROUND_LIMIT,
 		lastStandDone = false,
+		pvp = if opts then opts.pvp else nil,
 		tieFirst = if opts and opts.tieFirst then opts.tieFirst elseif math.random(2) == 1 then "P" else "E",
 	}, BattleEngine)
 
@@ -229,9 +243,18 @@ function BattleEngine.new(
 			return mult, mult
 		end, 2)
 	end
-	add(enemies, "E", EnemyData, function()
-		return enemyScale, enemyHpScale
-	end, 1)
+	if opts and opts.pvp then
+		local enemyMult = opts.enemyMult or {}
+		add(enemies, "E", HeroData, function(id)
+			local mult = enemyMult[id] or 1
+			return mult, mult
+		end, 1)
+		self.roundLimit = opts.pvp.roundLimit or Tuning.SAFETY_ROUND_LIMIT
+	else
+		add(enemies, "E", EnemyData, function()
+			return enemyScale, enemyHpScale
+		end, 1)
+	end
 	if opts and opts.rules then
 		self:applyRules(opts.rules)
 	end
@@ -1281,9 +1304,10 @@ function BattleEngine.startTurn(self: Battle): ({ Event }, boolean)
 end
 
 -- True when a player hero is waiting for the player to pick (manual mode).
+-- In an Echo Duel both sides belong to players.
 function BattleEngine.needsChoice(self: Battle, autoOn: boolean): boolean
 	local u = self.current
-	return u ~= nil and u.alive and u.side == "P" and not autoOn and #self:readyAbilities(u) > 0
+	return u ~= nil and u.alive and (u.side == "P" or self.pvp ~= nil) and not autoOn and #self:readyAbilities(u) > 0
 end
 
 -- choice: ability index, 0 for a basic attack, or nil for the auto rule
@@ -1316,13 +1340,52 @@ function BattleEngine.resolveAction(self: Battle, choice: number?): { Event }
 	return events
 end
 
--- Checks for a winner after a turn. Returns "win", "lose" or nil.
+-- Share of a side's total max health still standing (0 to 1).
+function BattleEngine.healthShare(self: Battle, side: string): number
+	local hp, max = 0, 0
+	for _, u in self.units do
+		if u.side == side then
+			max += u.maxHp
+			if u.alive then
+				hp += u.hp
+			end
+		end
+	end
+	return if max > 0 then hp / max else 0
+end
+
+-- Echo Duels: both sides are players, so neither side gets the PvE tie-breaks.
+-- Both teams down on the same turn = draw. At the round limit, the side with the larger share of
+-- its health left wins; an exact tie is a draw.
+local function pvpResult(self: Battle): string?
+	local pAlive, eAlive = #self:aliveOn("P") > 0, #self:aliveOn("E") > 0
+	if not pAlive and not eAlive then
+		return "draw"
+	elseif not eAlive then
+		return "win"
+	elseif not pAlive then
+		return "lose"
+	elseif self.round > self.roundLimit then
+		local rule = if self.pvp then self.pvp.limitRule else nil
+		if rule == "draw" then
+			return "draw"
+		end
+		local p, e = self:healthShare("P"), self:healthShare("E")
+		return if p > e then "win" elseif e > p then "lose" else "draw"
+	end
+	return nil
+end
+
+-- Checks for a winner after a turn. Returns "win", "lose" or nil ("draw" is possible in Echo Duels).
+-- "win" and "lose" are from side P's point of view.
 function BattleEngine.endTurn(self: Battle): string?
 	local u = self.current
 	if u and u.rally > 0 then
 		u.rally -= 1
 	end
-	if #self:aliveOn("E") == 0 then
+	if self.pvp then
+		self.result = pvpResult(self)
+	elseif #self:aliveOn("E") == 0 then
 		self.result = "win"
 	elseif #self:aliveOn("P") == 0 then
 		self.result = "lose"
