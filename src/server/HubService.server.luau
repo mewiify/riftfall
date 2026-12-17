@@ -17,6 +17,7 @@ local Expeditions = require(Shared.Progression.Expeditions)
 local WinterTower = require(Shared.Progression.WinterTower)
 local DuoTower = require(Shared.Progression.DuoTower)
 local HeroData = require(Shared.Combat.HeroData)
+local Evolution = require(Shared.Progression.Evolution)
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 local hubRequest = Instance.new("RemoteFunction")
@@ -189,6 +190,28 @@ handlers.starUp = function(_player, data, heroId)
 	end
 	hero.dupes -= cost -- D-037: duplicates are never refunded
 	hero.stars += 1
+	return true, nil
+end
+
+-- Hero evolution: the first pick pays duplicates and Rift Cores; swapping paths later is free.
+-- arg = { id = hero id, path = "A" or "B" }
+handlers.evolve = function(_player, data, arg)
+	local heroId = typeof(arg) == "table" and arg.id or nil
+	local hero = typeof(heroId) == "string" and data.heroes[heroId]
+	if not hero then
+		return false, "Unknown hero"
+	end
+	local key = arg.path
+	local problem = Evolution.problem(heroId, hero, key, data.cores)
+	if problem then
+		return false, problem
+	end
+	if not hero.evo then
+		local dupes, cores = Evolution.cost(heroId)
+		hero.dupes -= dupes -- D-037: duplicates are never refunded
+		data.cores -= cores
+	end
+	hero.evo = key
 	return true, nil
 end
 

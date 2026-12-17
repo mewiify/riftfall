@@ -6,7 +6,8 @@ local HeroData = require(script.Parent.Parent.Combat.HeroData)
 
 local Rules = {}
 
-export type HeroSave = { level: number, stars: number, dupes: number, goldSpent: number, coresSpent: number }
+-- evo: chosen evolution path ("A" or "B"), nil until the hero evolves (Progression/Evolution).
+export type HeroSave = { level: number, stars: number, dupes: number, goldSpent: number, coresSpent: number, evo: string? }
 export type Layout = { Front: { string }, Back: { string } }
 
 -- A hero as it is when the player first gets it.

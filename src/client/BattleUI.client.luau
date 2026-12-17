@@ -21,6 +21,7 @@ local function effectColor(name: string): Color3
 end
 local HeroData = require(Combat:WaitForChild("HeroData"))
 local EnemyData = require(Combat:WaitForChild("EnemyData"))
+local Evolutions = require(Combat:WaitForChild("Evolutions"))
 local Story = require(Combat.Parent:WaitForChild("Progression"):WaitForChild("Story"))
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
@@ -61,8 +62,13 @@ local button = UIKit.button
 
 local PYRE_BATTLE_SCALE = 1.39 * 1.5
 
-local function defFor(defId: string)
-	return HeroData[defId] or EnemyData[defId]
+-- evo: the unit's evolution path, so an evolved hero shows its new ability and passive.
+local function defFor(defId: string, evo: string?)
+	local def = HeroData[defId]
+	if def and evo then
+		return Evolutions.def(def, evo)
+	end
+	return def or EnemyData[defId]
 end
 
 -- Screen layout --------------------------------------------------------------------
@@ -396,7 +402,7 @@ end
 
 -- Hero card text
 local function showCard(defId: string, unit: { [string]: any }?)
-	local def = defFor(defId)
+	local def = defFor(defId, if unit then unit.evo else nil)
 	if not def or not fighting then
 		return
 	end
@@ -559,7 +565,7 @@ local function buildCards(state: { [string]: any })
 	end
 	local cardScale = if compact then COMPACT_SCALE else 1
 	for _, u in state.units do
-		local def = defFor(u.defId)
+		local def = defFor(u.defId, u.evo)
 		local position = cardPosition(u.side, u.row, u.slot, rowCounts[u.side .. u.row])
 		local frame = make("TextButton", {
 			Name = u.id,
@@ -742,7 +748,7 @@ local function buildPortraits(state: { [string]: any })
 			continue
 		end
 		order += 1
-		local def = defFor(u.defId)
+		local def = defFor(u.defId, u.evo)
 		local frame = make("TextButton", {
 			Name = u.id,
 			Text = "",
@@ -877,7 +883,7 @@ local function render(state: { [string]: any })
 			stroke.Thickness = UIKit.px(if awaitingUnit == u.id then 5 else 3)
 			for i, dot in portrait.dots do
 				local cd = u.cooldowns[i] or 0
-				local ability = defFor(u.defId).abilities[i]
+				local ability = defFor(u.defId, u.evo).abilities[i]
 				local icon = dot:FindFirstChild("SpellIcon") :: ImageLabel?
 				if icon then icon.Visible = cd == 0 end
 				local blocked = u.blocked ~= nil and u.blocked[i] == true

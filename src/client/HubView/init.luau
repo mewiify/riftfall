@@ -48,6 +48,8 @@ local function picture(p,id,x,y,w,h,z)
 end
 
 local Rules=require(Shared.Progression.Rules)
+local Evolution=require(Shared.Progression.Evolution)
+local Evolutions=require(Shared.Combat.Evolutions)
 local Campaign=require(Shared.Progression.Campaign)
 local BossChallenge=require(Shared.Progression.BossChallenge)
 local Story=require(Shared.Progression.Story)
@@ -1025,8 +1027,10 @@ function View.new(player,dispatch,battleGui,legacy)
    label(r,num(a[2]),x+80,124,118,31,white,true)
   end
   label(r,"Normal attack: 100% of attack   •   "..d.rowBuffText,50,182,628,26,mint,true)
-  local skills={d.passive}
-  for _,a in d.abilities do table.insert(skills,a) end
+  -- An evolved hero shows its path: the passive names it, and Epic+ heroes list the new ability.
+  local shown=if h and h.evo then Evolutions.def(d,id.."."..h.evo) else d
+  local skills={shown.passive}
+  for _,a in shown.abilities do table.insert(skills,a) end
   local gap=math.min(113,327/#skills)
   for i,a in skills do
    local y=225+(i-1)*gap
@@ -1056,7 +1060,30 @@ function View.new(player,dispatch,battleGui,legacy)
     modal("Reset "..d.name.." to level 1?","You get back "..num(h.refundGold).." Gold and "..(h.refundCores or 0).." Rift Cores. Stars stay the same.","Reset",function() change(key,id) end)
    end
   end
-  action(r,"StarUp",if h.starCost then "Star up" else "Max stars","StarUp",41,557,204,75,if h.starCost then function() promote("starUp") end else nil)
+  -- Hero evolution: at max stars the star button becomes Evolve, then shows the path (swap is free).
+  local function evolve()
+   local paths=Evolution.paths(id)
+   local dupes,cores=Evolution.cost(id)
+   local lines={}
+   for _,p in paths do
+    table.insert(lines,string.format("%s  %s%s: %s",p.key,p.name,if p.cooldown then " (cooldown "..p.cooldown..")" else "",p.text))
+   end
+   table.insert(lines,if h.evo then "Swapping paths is free." else string.format("Costs %d spare duplicates (you have %d) and %d Rift Cores.",dupes,h.dupes,cores))
+   modal(if h.evo then "Change "..d.name.."'s path" else "Evolve "..d.name,table.concat(lines,"\n\n"),nil,nil,nil,function(p)
+    for i,path in paths do
+     local mine=h.evo==path.key
+     action(p,"Path"..path.key,(if mine then "Current: " else "Take ")..path.name,nil,if i==1 then 80 else 410,325,286,79,
+      if mine then nil else function() dialog=nil draw() change("evolve",{id=id,path=path.key}) end,"Gold")
+    end
+   end)
+  end
+  if h.starCost then
+   action(r,"StarUp","Star up","StarUp",41,557,204,75,function() promote("starUp") end)
+  elseif Evolutions.ByHero[id] then
+   action(r,"StarUp",if h.evo then "Path "..h.evo else "Evolve","StarUp",41,557,204,75,evolve)
+  else
+   action(r,"StarUp","Max stars","StarUp",41,557,204,75,nil)
+  end
   action(r,"Reset","Reset","Reset",252,557,169,75,if h.level>1 then function() promote("reset") end else nil)
   levelButton(r,557,id)
   action(r,"EditParty","Edit party","EditTeam",189,644,349,76,function() nav("units") end)

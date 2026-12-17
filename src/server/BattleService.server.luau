@@ -15,6 +15,7 @@ local Tower = require(Progression:WaitForChild("Tower"))
 local DuoTower = require(Progression:WaitForChild("DuoTower"))
 local BossChallenge = require(Progression:WaitForChild("BossChallenge"))
 local Rules = require(Progression:WaitForChild("Rules"))
+local Evolution = require(Progression:WaitForChild("Evolution"))
 local Tutorial = require(Progression:WaitForChild("Tutorial"))
 
 -- Made before the server modules below load: some of them wait for this folder.
@@ -152,6 +153,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 	end
 	local battle = BattleEngine.new(team, stage.enemies, {
 		heroMult = heroMults(data),
+		heroEvo = Evolution.choices(data.heroes),
 		enemyScale = stage.scale,
 		enemyHpScale = stage.hpScale,
 		rules = ruleIds,
@@ -543,8 +545,10 @@ local function runDuo(host: Session, guest: Session)
 	end
 	local battle = BattleEngine.new(hostTeam :: Rules.Layout, floor.enemies, {
 		heroMult = heroMults(hostData),
+		heroEvo = Evolution.choices(hostData.heroes),
 		partnerTeam = guestTeam,
 		partnerMult = heroMults(guestData),
+		partnerEvo = Evolution.choices(guestData.heroes),
 		enemyScale = floor.scale,
 		enemyHpScale = floor.hpScale,
 		enemyHeroMult = floor.heroMult,

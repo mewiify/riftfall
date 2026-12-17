@@ -2718,7 +2718,7 @@ do
 					end
 				end
 			end)
-		elseif key == "levelUp" or key == "starUp" or key == "reset" or key == "claimOffline" then
+		elseif key == "levelUp" or key == "starUp" or key == "evolve" or key == "reset" or key == "claimOffline" then
 			return request(key, arg)
 		else
 			open(key)
