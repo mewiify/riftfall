@@ -288,7 +288,7 @@ if RunService:IsStudio() then
 		data.xp = math.max(data.xp, Config.PlayerXpPerLevel * (Config.SlotUnlocks[5] - 1))
 		data.towerBest = math.max(0, arg.floor // 1 - 1)
 		data.duoBest = math.max(0, (arg.duoFloor or arg.floor) // 1 - 1)
-		data.duoSeason = { season = DuoTower.season(os.time()), best = data.duoBest }
+		data.duoSeason.season, data.duoSeason.best = DuoTower.season(os.time()), data.duoBest
 		return true, nil
 	end
 	-- Brings every expedition home now: HubRequest:InvokeServer("debugExpeditions")

@@ -181,6 +181,8 @@ end
 -- opts.tieFirst sets which side wins speed ties in the first round (default: random).
 -- opts.partnerTeam adds a second player's heroes to side P (Duo Tower), scaled by opts.partnerMult.
 -- Their slots carry on after the first team's, so every hero has its own place and turn order.
+-- opts.enemyHeroMult lets the enemy group hold heroes as well as creatures (Duo Tower); heroes
+-- are scaled by it and fight on auto.
 -- opts.pvp makes it an Echo Duel: `enemies` is the other player's hero team (HeroData),
 -- scaled by opts.enemyMult, and the PvP end rules below apply.
 export type PvpOptions = {
@@ -198,6 +200,7 @@ export type Options = {
 	partnerMult: { [string]: number }?,
 	enemyScale: number?,
 	enemyHpScale: number?,
+	enemyHeroMult: number?, -- Duo Tower: heroes in the enemy group, scaled by this (creatures use enemyScale)
 	rules: { string }?,
 	tieFirst: string?,
 }
@@ -270,6 +273,20 @@ function BattleEngine.new(
 			return mult, mult
 		end, 1)
 		self.roundLimit = opts.pvp.roundLimit or Tuning.SAFETY_ROUND_LIMIT
+	elseif opts and opts.enemyHeroMult then
+		-- Duo Tower: enemy groups may mix creatures and heroes. Heroes use enemyHeroMult instead.
+		local heroScale = opts.enemyHeroMult
+		local mixed = setmetatable({}, {
+			__index = function(_, id)
+				return EnemyData[id] or HeroData[id]
+			end,
+		})
+		add(enemies, "E", mixed, function(id)
+			if EnemyData[id] then
+				return enemyScale, enemyHpScale
+			end
+			return heroScale, heroScale
+		end, 1)
 	else
 		add(enemies, "E", EnemyData, function()
 			return enemyScale, enemyHpScale

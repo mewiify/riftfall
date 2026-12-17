@@ -409,15 +409,25 @@ local function drawEnemies(row: Frame, stage: any)
 	for _, side in { "Front", "Mid", "Back" } do
 		count += #(stage.enemies[side] or {})
 	end
-	-- Five fit at full size; Duo Tower's bigger groups share the same width.
-	local width = if count > 5 then 0.985 / count - 0.015 else 0.185
+	-- Five fit at full size. Duo Tower's bigger groups wrap into two rows of five, so names stay
+	-- readable on phones.
+	local twoRows = count > 5
+	local layout = row:FindFirstChildOfClass("UIListLayout")
+	if layout then
+		layout.Wraps = twoRows
+	end
+	local width = 0.185
 	local order = 0
 	for _, side in { "Front", "Mid", "Back" } do
 		for _, id in stage.enemies[side] or {} do
 			order += 1
-			local def = EnemyData[id]
-			local footer = string.format("%d HP  %d ATK", math.floor(def.hp * (stage.hpScale or stage.scale)), math.floor(def.atk * stage.scale))
-			unitCard(id, footer, { Size = UDim2.fromScale(width, 1), LayoutOrder = order, AutoButtonColor = false, ZIndex = 7 }).Parent = row
+			-- Duo Tower's higher floors also field rival heroes, scaled by heroMult.
+			local def = EnemyData[id] or HeroData[id]
+			local hero = EnemyData[id] == nil
+			local hpScale = if hero then stage.heroMult or 1 else stage.hpScale or stage.scale
+			local atkScale = if hero then stage.heroMult or 1 else stage.scale
+			local footer = string.format("%d HP  %d ATK", math.floor(def.hp * hpScale), math.floor(def.atk * atkScale))
+			unitCard(id, footer, { Size = UDim2.fromScale(width, if twoRows then 0.48 else 1), LayoutOrder = order, AutoButtonColor = false, ZIndex = 7 }).Parent = row
 		end
 	end
 end
@@ -549,7 +559,7 @@ local function drawModes()
 	bossCard.BackgroundColor3 = if view.bossOpen then COLORS.red else COLORS.cooling
 	bossStatus.Text = if view.bossOpen then string.format("Shards: %d/%d", view.shards, BossChallenge.SHARDS_NEEDED) else bossLockText
 	duoCard.BackgroundColor3 = if view.duoOpen then COLORS.purple else COLORS.cooling
-	duoStatus.Text = if view.duoOpen then string.format("Best floor: %d", view.duoBest) else towerLockText
+	duoStatus.Text = if view.duoOpen then string.format("Season floor: %d", view.duoSeasonBest or 0) else towerLockText
 	Exp.card.BackgroundColor3 = if view.expeditionsOpen then COLORS.green else COLORS.cooling
 	Exp.status.Text = if view.expeditionsOpen then string.format("Away: %d", #view.expeditions.away) else Exp.lockText
 end
@@ -866,7 +876,10 @@ function drawDuo()
 	local partner = duoState.partner
 	duoBest.Text = "Season: " .. (view.duoSeasonBest or 0)
 	displayResult(duoResultLabel, duoResult)
-	partnerLabel.Text = if partner then "Partner: " .. partner else "Invite a partner"
+	local locked = duoState.locked -- confirmed partners stay together for the season
+	partnerLabel.Text = if partner then "Partner: " .. partner
+		elseif locked then "Locked with " .. locked
+		else "Invite a partner"
 	partnerLabel.TextColor3 = if partner then COLORS.ready else COLORS.text
 	leaveButton.Visible = partner ~= nil
 	clear(playerList)
@@ -876,7 +889,7 @@ function drawDuo()
 		order += 1
 		local row = make("Frame", { Size = UDim2.new(1, -14, 0, DUO_ROW), BackgroundTransparency = 1, LayoutOrder = order, ZIndex = 7 })
 		row.Parent = playerList
-		label({ Size = UDim2.fromScale(0.5, 1), Text = invite.name .. " invites you", TextXAlignment = Enum.TextXAlignment.Left, MaxText = 28, ZIndex = 7 }).Parent = row
+		label({ Size = UDim2.fromScale(0.5, 1), Text = invite.name .. " invites you" .. (if locked then "" else "\n(partners for the whole season)"), TextXAlignment = Enum.TextXAlignment.Left, MaxText = 28, ZIndex = 7 }).Parent = row
 		local yes = button({ Position = UDim2.fromScale(0.52, 0), Size = UDim2.fromScale(0.23, 1), Text = "Join", BackgroundColor3 = COLORS.green, ZIndex = 7, MaxText = 28 })
 		yes.Parent = row
 		local no = button({ Position = UDim2.fromScale(0.77, 0), Size = UDim2.fromScale(0.23, 1), Text = "No", BackgroundColor3 = COLORS.red, ZIndex = 7, MaxText = 28 })
@@ -908,6 +921,8 @@ function drawDuo()
 		b.Activated:Connect(function()
 			if partner then
 				showToast(if isPartner then "You're already a pair." else "Leave your Duo first to invite someone else.")
+			elseif duoState.lockedId and duoState.lockedId ~= other.UserId then
+				showToast("You're locked with " .. tostring(locked) .. " until the season ends.")
 			else
 				battleAction:FireServer("duoInvite", other.UserId)
 			end
@@ -951,7 +966,7 @@ function drawDuo()
 	drawEnemies(duoEnemyRow, f)
 	drawTeam(duoTeamRow, duoTeamTitle, "duoTeam")
 	clear(duoRewardRow)
-	local first = n > view.duoBest -- gems and cores only past the all-time best
+	local first = n > (view.duoSeasonBest or 0) -- each floor pays its gems once a season
 	rewardChip(1, "Gold", compact(f.rewards.gold), duoRewardRow)
 	if first and f.rewards.gems > 0 then
 		rewardChip(2, "Gems", tostring(f.rewards.gems), duoRewardRow)
@@ -964,6 +979,7 @@ function drawDuo()
 	local ready = inBattle or (partner ~= nil and duoState.host and not problem)
 	duoClimb.Text = if inBattle then "Back to battle"
 		elseif problem then "Change your team"
+		elseif not partner and locked then "Invite " .. locked
 		elseif not partner then "Find a partner"
 		elseif not duoState.host then partner .. " starts"
 		else "Climb together!"
@@ -982,9 +998,9 @@ function drawDuo()
 				table.insert(lines, string.format("%d.  %s  (with %s)   Floor %d, %d rounds", e.rank, e.name, e.partner, e.floor, e.rounds))
 			end
 			if #lines == 0 then
-				table.insert(lines, "No one has cleared a Duo floor this season yet.")
+				table.insert(lines, "No pair has cleared a Duo floor this season yet.")
 			end
-			capsuleNote.Text = string.format("Ranks 1-%d earn a mystery capsule each season.  Yours: %d", board.capsules or 50, mine)
+			capsuleNote.Text = string.format("Top %d get rewards when the season ends. Capsules: %d", board.capsules or 50, mine)
 		else
 			boardTitle.Text = "Leaderboard"
 			table.insert(lines, "Loading...")
@@ -2105,6 +2121,13 @@ duoClimb.Activated:Connect(function()
 	elseif DuoTower.teamProblem(DuoTower.floor(duoNextFloor()), view.duoTeam) then
 		editing = "duoTeam"
 		open("units")
+	elseif not duoState.partner and duoState.lockedId then
+		-- Locked partners: the button invites the partner if they are in this server.
+		if Players:GetPlayerByUserId(duoState.lockedId) then
+			battleAction:FireServer("duoInvite", duoState.lockedId)
+		else
+			showToast(tostring(duoState.locked) .. " isn't in this server. Join them from Friends, or wait for them here.")
+		end
 	elseif not duoState.partner then
 		showToast("Tap a player on the left to invite them.")
 	elseif not duoState.host then

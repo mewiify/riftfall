@@ -449,8 +449,11 @@ local function sendDuoState(session: Session)
 	local data = PlayerData.get(session.player)
 	local partnerData = if partner then PlayerData.get(partner) else nil
 	local invites = {}
+	local lockedId = if data then PlayerData.duoLockedPartner(data) else nil
 	for from in session.duoInvites do
-		table.insert(invites, { name = from.DisplayName, userId = from.UserId })
+		if not lockedId or from.UserId == lockedId then -- a locked player only sees their partner's invite
+			table.insert(invites, { name = from.DisplayName, userId = from.UserId })
+		end
 	end
 	-- Friends and guildmates: tags for players in this server, Join buttons for other servers.
 	local tags = {}
@@ -470,6 +473,8 @@ local function sendDuoState(session: Session)
 		floor = if data and partnerData then DuoTower.nextFloor(PlayerData.duoSeasonBest(data), PlayerData.duoSeasonBest(partnerData)) else nil,
 		best = if data then data.duoBest else 0,
 		seasonBest = if data then PlayerData.duoSeasonBest(data) else 0,
+		locked = if data then select(2, PlayerData.duoLockedPartner(data)) else nil,
+		lockedId = if data then PlayerData.duoLockedPartner(data) else nil,
 		invites = invites,
 		turnSeconds = DuoTower.TURN_SECONDS,
 	})
@@ -491,11 +496,12 @@ local function unpair(session: Session, note: string?)
 	end
 end
 
--- Pays one player for a won Duo floor. Every win pays gold; gems and cores only on a floor past that
--- player's all-time best, so re-climbing in a new season can't farm them. Both get the full amount.
+-- Pays one player for a won Duo floor. Every win pays gold; gems (50 + 5 per floor, Earl 2026-12-17)
+-- and cores only the first time that player clears the floor this season. Floors can't be replayed, so
+-- in practice every new floor pays. Both players get the full amount.
 local function payDuo(data: PlayerData.Data, index: number, floor: DuoTower.Floor, goldBonus: number): ({ [string]: number }, boolean)
 	local r = floor.rewards
-	local firstClear = index > data.duoBest
+	local firstClear = index > PlayerData.duoSeasonBest(data)
 	local rewards = {
 		gold = math.floor(r.gold * (1 + goldBonus)),
 		xp = r.xp,
@@ -506,10 +512,8 @@ local function payDuo(data: PlayerData.Data, index: number, floor: DuoTower.Floo
 	data.xp += rewards.xp
 	data.cores += rewards.cores
 	data.gems += rewards.gems
+	data.duoBest = math.max(data.duoBest, index)
 	if firstClear then
-		data.duoBest = index
-	end
-	if index > PlayerData.duoSeasonBest(data) then
 		data.duoSeason.best = index
 	end
 	return rewards, firstClear
@@ -543,6 +547,7 @@ local function runDuo(host: Session, guest: Session)
 		partnerMult = heroMults(guestData),
 		enemyScale = floor.scale,
 		enemyHpScale = floor.hpScale,
+		enemyHeroMult = floor.heroMult,
 		rules = ruleIds,
 	})
 	local stats = BattleStats.new(battle)
@@ -666,6 +671,34 @@ local Echo = EchoDuel.new({
 	delays = { start = BATTLE_START_DELAY, turn = TURN_START_DELAY, action = ACTION_DELAY },
 })
 
+-- Partner lock (Earl, 2026-12-17): confirmed partners stay together for the season, unless the partner
+-- hasn't played for LOCK_AWAY_DAYS or is now locked with someone else. Reads a data store, so it yields.
+-- Also records that this player is here and who they are locked with. Returns true if the lock ended.
+local function refreshLock(player: Player): boolean
+	local data = PlayerData.get(player)
+	if not data then
+		return false
+	end
+	local partnerId, partnerName = PlayerData.duoLockedPartner(data)
+	local ended = false
+	if partnerId and not Players:GetPlayerByUserId(partnerId) then
+		local record = DuoBoard.getSeen(partnerId)
+		local away = record and os.time() - record.at > DuoTower.LOCK_AWAY_DAYS * 86400
+		local movedOn = record and record.partner ~= player.UserId
+		if away or movedOn then
+			data.duoSeason.partnerId, data.duoSeason.partnerName = 0, ""
+			ended = true
+			local session = sessions[player]
+			if session then
+				send(session, { type = "duoNote", text = (partnerName or "Your partner") .. (if away then " hasn't played for a week" else " has a new partner") .. ", so you can pick a new Duo partner." })
+				sendDuoState(session)
+			end
+		end
+	end
+	DuoBoard.setSeen(player.UserId, data.duoSeason.partnerId or 0)
+	return ended
+end
+
 local function duoAction(session: Session, action: string, value: any): boolean
 	local player = session.player
 	if action == "duoState" then
@@ -678,7 +711,19 @@ local function duoAction(session: Session, action: string, value: any): boolean
 		if not target or not other or target == player or not data or not otherData then
 			return true
 		end
-		if session.duoPartner or other.duoPartner then
+		local myLock, myLockName = PlayerData.duoLockedPartner(data)
+		if myLock and myLock ~= target.UserId and refreshLock(player) then
+			myLock, myLockName = nil, nil
+		end
+		local theirLock = PlayerData.duoLockedPartner(otherData)
+		if theirLock and theirLock ~= player.UserId and refreshLock(target) then
+			theirLock = nil
+		end
+		if myLock and myLock ~= target.UserId then
+			send(session, { type = "duoNote", text = "You're locked with " .. (myLockName or "your partner") .. " for this season." })
+		elseif theirLock and theirLock ~= player.UserId then
+			send(session, { type = "duoNote", text = target.DisplayName .. " is locked with another partner this season." })
+		elseif session.duoPartner or other.duoPartner then
 			send(session, { type = "duoNote", text = target.DisplayName .. " already has a partner." })
 		elseif not DuoTower.unlocked(otherData.stage, otherData.campaignDone) then
 			send(session, { type = "duoNote", text = target.DisplayName .. " hasn't unlocked Duo Tower yet." })
@@ -698,11 +743,28 @@ local function duoAction(session: Session, action: string, value: any): boolean
 		end
 		session.duoInvites[from] = nil
 		local other = sessions[from]
-		if value.accept == true and other and not other.duoPartner and not session.duoPartner and not other.running and not session.running then
+		local data, fromData = PlayerData.get(player), PlayerData.get(from)
+		local myLock = if data then PlayerData.duoLockedPartner(data) else nil
+		if myLock and myLock ~= from.UserId and refreshLock(player) then
+			myLock = nil
+		end
+		local theirLock = if fromData then PlayerData.duoLockedPartner(fromData) else nil
+		if theirLock and theirLock ~= player.UserId and refreshLock(from) then
+			theirLock = nil
+		end
+		if value.accept == true and ((myLock and myLock ~= from.UserId) or (theirLock and theirLock ~= player.UserId)) then
+			send(session, { type = "duoNote", text = "One of you is already locked with another partner this season." })
+		elseif value.accept == true and data and fromData and other and not other.duoPartner and not session.duoPartner and not other.running and not session.running then
 			session.duoInvites = {}
 			other.duoInvites[player] = nil
 			session.duoPartner, session.duoHost = from, false
 			other.duoPartner, other.duoHost = player, true
+			-- Confirmed partners stay together for the rest of the season (Earl, 2026-12-17).
+			data.duoSeason.partnerId, data.duoSeason.partnerName = from.UserId, from.DisplayName
+			fromData.duoSeason.partnerId, fromData.duoSeason.partnerName = player.UserId, player.DisplayName
+			other.duoInvites = {} -- locked now: older invites from anyone else can't be accepted
+			task.spawn(DuoBoard.setSeen, player.UserId, from.UserId)
+			task.spawn(DuoBoard.setSeen, from.UserId, player.UserId)
 			sendDuoState(other)
 		elseif value.accept == true and other and (other.running or session.running) then
 			-- Not a no: one of them is mid-fight. Keep the invite so it can be accepted afterwards.
@@ -934,6 +996,10 @@ end
 
 local function onPlayerAdded(player: Player)
 	task.spawn(checkCapsules, player)
+	task.spawn(function()
+		PlayerData.wait(player)
+		refreshLock(player)
+	end)
 	task.spawn(checkWeekly, player)
 	sessions[player] = {
 		player = player,
@@ -965,6 +1031,10 @@ for _, player in Players:GetPlayers() do
 end
 
 Players.PlayerRemoving:Connect(function(player)
+	local leaving = PlayerData.get(player)
+	if leaving then
+		task.spawn(DuoBoard.setSeen, player.UserId, leaving.duoSeason.partnerId or 0)
+	end
 	local session = sessions[player]
 	if session then
 		session.closed = true
