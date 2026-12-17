@@ -883,12 +883,13 @@ function drawDuo()
 		end
 		order += 1
 		local isPartner = duoState.partnerId == other.UserId
-		local friend = isFriend(other.UserId)
+		-- Friends and guildmates (from SocialServer) come first, with a tag.
+		local tag = duoState.tags and duoState.tags[tostring(other.UserId)] or (if isFriend(other.UserId) then "Friend" else nil)
 		local b = button({
 			Size = UDim2.new(1, -14, 0, DUO_ROW),
-			Text = other.DisplayName .. (if isPartner then "  (partner)" elseif friend then "  (friend)" else ""),
+			Text = other.DisplayName .. (if isPartner then "  (partner)" elseif tag == "Friend" then "  (friend)" elseif tag == "Guild" then "  (guild)" else ""),
 			BackgroundColor3 = if isPartner then COLORS.green elseif partner then COLORS.cooling else COLORS.blue,
-			LayoutOrder = if friend then order - 100 else order, -- friends first
+			LayoutOrder = if tag then order - 100 else order,
 			ZIndex = 7,
 			MaxText = 28,
 		})
@@ -900,6 +901,24 @@ function drawDuo()
 				battleAction:FireServer("duoInvite", other.UserId)
 			end
 		end)
+	end
+	-- Friends and guildmates in other servers: pairing stays in one server (D-070), so offer a Join.
+	for _, contact in duoState.contacts or {} do
+		order += 1
+		local row = make("Frame", { Size = UDim2.new(1, -14, 0, DUO_ROW), BackgroundTransparency = 1, LayoutOrder = order, ZIndex = 7 })
+		row.Parent = playerList
+		label({ Size = UDim2.fromScale(0.72, 1), Text = contact.name .. (if contact.tag == "Guild" then "  (guild)" else "  (friend)") .. "  •  other server", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = COLORS.muted, MaxText = 28, ZIndex = 7 }).Parent = row
+		if contact.canJoin then
+			local join = button({ Position = UDim2.fromScale(0.75, 0), Size = UDim2.fromScale(0.25, 1), Text = "Join", BackgroundColor3 = COLORS.blue, ZIndex = 7, MaxText = 28 })
+			join.Parent = row
+			join.Activated:Connect(function()
+				local socialRequest = remotes:FindFirstChild("SocialRequest") :: RemoteFunction?
+				if socialRequest then
+					local ok, reply = pcall(socialRequest.InvokeServer, socialRequest, "join", contact.userId)
+					showToast(if ok and reply and reply.message then reply.message else "Couldn't join right now.")
+				end
+			end)
+		end
 	end
 	if order == 0 then
 		label({ Size = UDim2.new(1, -14, 0, DUO_ROW), Text = "Nobody else is in this server yet.", TextColor3 = COLORS.muted, ZIndex = 7, MaxText = 28 }).Parent = playerList
@@ -1929,7 +1948,16 @@ do
 	summonOne.Activated:Connect(function() reveal(1) end)
 	summonTen.Activated:Connect(function() reveal(10) end)
 end
+-- The Rewards page (RewardsUI.client.luau) holds daily tasks, the login calendar and offline rewards.
 rewardsButton.Activated:Connect(function()
+	local rewardsGui = gui.Parent and gui.Parent:FindFirstChild("RewardsGui")
+	local openRewards = rewardsGui and rewardsGui:FindFirstChild("OpenRewards")
+	if openRewards and openRewards:IsA("BindableFunction") then
+		task.spawn(function()
+			openRewards:Invoke("daily")
+		end)
+		return
+	end
 	local res = request("claimOffline")
 	if res and res.ok and res.result then
 		showToast(string.format("Collected %d %s and %d XP (%d min away)", res.result.gold, NAMES.gold, res.result.xp, res.result.minutes))
@@ -2115,6 +2143,16 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			end
 		end
 		redraw()
+		-- Rift Pass auto-next (switched on in the shop's Pass page): go straight on to the next campaign stage.
+		if res and view and message.result == "win" and message.firstClear and not (boss or duo or tower)
+			and player:GetAttribute("RiftPass") == true and player:GetAttribute("AutoNext") == true
+			and not view.campaignDone and current == "campaign" then
+			task.wait(1.2)
+			if not inBattle and current == "campaign" and player:GetAttribute("AutoNext") == true then
+				lastResult = ""
+				battleAction:FireServer("start", selectedStage)
+			end
+		end
 	end
 end)
 

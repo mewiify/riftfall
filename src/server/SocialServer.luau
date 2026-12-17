@@ -1,0 +1,1593 @@
+--!strict
+-- Friends and guilds on the server (design approved by Earl 2026-12-17; numbers in Social.luau are
+-- placeholders). SocialService.server.luau starts it. Other server scripts may require this module:
+--   SocialServer.goldBonus(player) -> 0..0.10, the guild gold bonus (for battle and AFK gold)
+--   SocialServer.tag(player, otherUserId) -> "Friend", "Guild" or nil (for the Duo invite list)
+--   SocialServer.contacts(player) -> friends and guildmates online in other servers, with Join info
+--
+-- Friends: Roblox friends plus in-game friends added by request. Friends can send each other one
+-- gold gift a day, look at each other's profile and join each other's server.
+-- Guilds: up to 20 members, leader / officers / members, open or by request, cross-server chat run
+-- through Roblox's text filter, guild XP from check-ins and play, guild coins and a weekly shop.
+
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
+local TextChatService = game:GetService("TextChatService")
+local TextService = game:GetService("TextService")
+
+local PlayerData = require(script.Parent.PlayerData)
+local Stores = require(script.Parent.SocialStores)
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Social = require(Shared:WaitForChild("Social"):WaitForChild("Social"))
+local Rules = require(Shared:WaitForChild("Progression"):WaitForChild("Rules"))
+
+local SocialServer = {}
+
+type Record = { [string]: any }
+type Guild = { [string]: any }
+
+local records: { [Player]: Record } = {} -- each player's social record, as last read or written
+local guilds: { [string]: Guild } = {} -- guilds that have members in this server
+local robloxFriends: { [Player]: { [number]: string } } = {} -- Roblox friends: userId -> name
+local xpSeen: { [Player]: number } = {} -- player XP already counted toward guild points
+local pending: { [Player]: number } = {} -- guild points not yet written
+local lastChat: { [Player]: number } = {}
+local lastList: { [Player]: { at: number, list: { any } } } = {}
+local names: { [number]: string } = {}
+
+local changed = Instance.new("BindableEvent") -- fires (player) when that player's social view changed
+
+local function now(): number
+	return os.time()
+end
+
+local function key(userId: number): string
+	return tostring(userId)
+end
+
+local function nameOf(userId: number): string
+	local player = Players:GetPlayerByUserId(userId)
+	if player then
+		return player.Name
+	end
+	if names[userId] then
+		return names[userId]
+	end
+	local ok, name = pcall(function()
+		return Players:GetNameFromUserIdAsync(userId)
+	end)
+	names[userId] = if ok and name then name else "Player " .. userId
+	return names[userId]
+end
+
+-- Records -------------------------------------------------------------------------------
+
+-- Fills in any missing fields so old records keep working.
+local function fill(record: any): Record
+	local r = if type(record) == "table" then record else {}
+	r.friends = r.friends or {} -- userId -> time added
+	r.incoming = r.incoming or {} -- userId -> time asked
+	r.outgoing = r.outgoing or {}
+	r.giftsIn = r.giftsIn or {} -- userId -> day sent
+	r.sent = r.sent or {} -- userId -> day of the last gift sent
+	r.claimDay = r.claimDay or 0
+	r.claimed = r.claimed or 0
+	r.coins = r.coins or 0
+	r.shopWeek = r.shopWeek or 0
+	r.bought = r.bought or {}
+	r.checkInDay = r.checkInDay or 0
+	r.pointsDay = r.pointsDay or 0
+	r.points = r.points or 0
+	r.card = r.card or {}
+	return r
+end
+
+local function updateRecord(userId: number, change: (Record) -> Record?): Record?
+	local result = Stores.updateSocial(userId, function(old)
+		return change(fill(old))
+	end)
+	local player = Players:GetPlayerByUserId(userId)
+	if result and player and records[player] then
+		records[player] = fill(result)
+	end
+	return if result then fill(result) else nil
+end
+
+local function myRecord(player: Player): Record
+	return records[player] or fill(nil)
+end
+
+-- Tells a player's server (any server) that their social data changed.
+local function ping(userId: number)
+	Stores.broadcast({ k = "user", u = userId })
+end
+
+local function pingGuild(id: string)
+	Stores.broadcast({ k = "guild", g = id })
+end
+
+-- Profile card ------------------------------------------------------------------------------
+
+-- A small public picture of the player, saved so friends in other servers can see it.
+local function card(player: Player): any
+	local data = PlayerData.get(player)
+	if not data then
+		return nil
+	end
+	local function row(ids: { string }): { any }
+		local list = {}
+		for _, id in ids do
+			local hero = data.heroes[id]
+			if hero then
+				table.insert(list, { id = id, level = hero.level, stars = hero.stars })
+			end
+		end
+		return list
+	end
+	local power = 0
+	for _, id in data.team.Front do
+		if data.heroes[id] then
+			power += Rules.power(id, data.heroes[id])
+		end
+	end
+	for _, id in data.team.Back do
+		if data.heroes[id] then
+			power += Rules.power(id, data.heroes[id])
+		end
+	end
+	local heroCount = 0
+	for _ in data.heroes do
+		heroCount += 1
+	end
+	return {
+		name = player.Name,
+		display = player.DisplayName,
+		level = Rules.playerLevel(data.xp),
+		stage = if data.campaignDone then data.stage else data.stage - 1,
+		towerBest = data.towerBest,
+		duoBest = data.duoBest,
+		heroes = heroCount,
+		power = math.floor(power),
+		team = { Front = row(data.team.Front), Back = row(data.team.Back) },
+		at = now(),
+	}
+end
+
+-- Guilds ------------------------------------------------------------------------------------
+
+local function memberCount(guild: Guild): number
+	local count = 0
+	for _ in guild.members do
+		count += 1
+	end
+	return count
+end
+
+local function summary(guild: Guild): any
+	return {
+		id = guild.id,
+		name = guild.name,
+		about = guild.about,
+		open = guild.open,
+		members = memberCount(guild),
+		level = Social.guildLevel(guild.xp),
+	}
+end
+
+local function role(guild: Guild?, userId: number): string?
+	if not guild then
+		return nil
+	end
+	local member = guild.members[key(userId)]
+	return if member then member.role else nil
+end
+
+-- Passes the leader role on when the leader has been away too long (or has left).
+local function fixLeader(guild: Guild): boolean
+	local leader, best, bestRank, bestJoined = nil, nil, 0, math.huge
+	for id, member in guild.members do
+		if member.role == "Leader" then
+			leader = id
+		end
+	end
+	if leader and now() - (guild.members[leader].seen or 0) < Social.LeaderAwayDays * 86400 then
+		return false
+	end
+	for id, member in guild.members do
+		local rank = Social.RoleRank[member.role] or 1
+		local recent = now() - (member.seen or 0) < Social.LeaderAwayDays * 86400
+		if id ~= leader and recent and (rank > bestRank or (rank == bestRank and member.joined < bestJoined)) then
+			best, bestRank, bestJoined = id, rank, member.joined
+		end
+	end
+	if not best then
+		return false
+	end
+	if leader then
+		guild.members[leader].role = "Officer"
+	end
+	guild.members[best].role = "Leader"
+	return true
+end
+
+-- Reads a guild into this server's cache. Returns nil if it no longer exists.
+local function loadGuild(id: string): Guild?
+	local ok, guild = pcall(Stores.getGuild, id)
+	if not ok then
+		return guilds[id] -- keep what we had if the store hiccups
+	end
+	guilds[id] = guild
+	return guild
+end
+
+local function updateGuild(id: string, change: (Guild) -> Guild?): Guild?
+	local result = Stores.updateGuild(id, function(old)
+		if type(old) ~= "table" then
+			return nil
+		end
+		return change(old)
+	end)
+	if result then
+		guilds[id] = result
+		pcall(Stores.indexGuild, id, summary(result), result.xp)
+	end
+	return result
+end
+
+local function myGuild(player: Player): Guild?
+	local id = myRecord(player).guild
+	if not id then
+		return nil
+	end
+	local guild = guilds[id]
+	if guild and guild.members[key(player.UserId)] then
+		return guild
+	end
+	return nil
+end
+
+-- Makes the player's record and the guild agree, after a load or a change from another server.
+local function checkMembership(player: Player)
+	local record = myRecord(player)
+	if not record.guild then
+		return
+	end
+	local guild = loadGuild(record.guild)
+	if guild and guild.members[key(player.UserId)] then
+		return
+	end
+	-- Removed (kicked, or the guild is gone): forget the guild on our side.
+	local gone = record.guild
+	updateRecord(player.UserId, function(r)
+		if r.guild ~= gone then
+			return nil
+		end
+		r.guild = nil
+		return r
+	end)
+end
+
+-- Marks the member as seen and hands on leadership if needed.
+local function touchMember(player: Player)
+	local guild = myGuild(player)
+	if not guild then
+		return
+	end
+	updateGuild(guild.id, function(g)
+		local member = g.members[key(player.UserId)]
+		if not member then
+			return nil
+		end
+		member.seen = now()
+		member.name = player.Name
+		fixLeader(g)
+		return g
+	end)
+end
+
+-- Guild points: XP to the guild and coins to the member, capped per member per day.
+local function addPoints(player: Player, points: number, flat: boolean?)
+	local guild = myGuild(player)
+	if not guild or points <= 0 then
+		return 0
+	end
+	local today = Social.day(now())
+	local given = 0
+	updateRecord(player.UserId, function(r)
+		if r.pointsDay ~= today then
+			r.pointsDay = today
+			r.points = 0
+		end
+		given = if flat then points else math.min(points, Social.DailyPointCap - r.points)
+		if given <= 0 then
+			return nil
+		end
+		if not flat then
+			r.points += given
+		end
+		return r
+	end)
+	if given <= 0 then
+		return 0
+	end
+	updateGuild(guild.id, function(g)
+		local member = g.members[key(player.UserId)]
+		if not member then
+			return nil
+		end
+		g.xp += given
+		member.xp = (member.xp or 0) + given
+		return g
+	end)
+	return given
+end
+
+-- Writes points earned from play (player XP) since the last flush.
+local function flushPoints(player: Player)
+	local data = PlayerData.get(player)
+	if not data then
+		return
+	end
+	local seen = xpSeen[player]
+	xpSeen[player] = data.xp
+	if not seen or not myGuild(player) then
+		pending[player] = 0
+		return
+	end
+	local total = (pending[player] or 0) + math.max(0, data.xp - seen) / Social.PlayerXpPerPoint
+	local whole = math.floor(total)
+	pending[player] = total - whole
+	if whole > 0 then
+		local given = addPoints(player, whole)
+		if given > 0 then
+			updateRecord(player.UserId, function(r)
+				r.coins += given
+				return r
+			end)
+		end
+	end
+end
+
+-- Views for the client ----------------------------------------------------------------------
+
+local function presenceOf(userId: number): any
+	local ok, value = pcall(Stores.getPresence, userId)
+	if ok and type(value) == "table" and now() - (value.at or 0) < 150 then
+		return value
+	end
+	return nil
+end
+
+local function placeOf(userId: number): (string, string?)
+	if Players:GetPlayerByUserId(userId) then
+		return "here", nil
+	end
+	local p = presenceOf(userId)
+	if p and p.place == game.PlaceId and p.job ~= game.JobId then
+		return "online", p.job
+	end
+	return "offline", nil
+end
+
+local function friendList(player: Player): { any }
+	local cached = lastList[player]
+	if cached and now() - cached.at < 15 then
+		return cached.list
+	end
+	local record = myRecord(player)
+	local today = Social.day(now())
+	local list, seen = {}, {}
+	local function add(userId: number, name: string?, kind: string)
+		if seen[userId] or userId == player.UserId then
+			return
+		end
+		local place, job = placeOf(userId)
+		if kind == "Roblox" and place == "offline" and not record.friends[key(userId)] then
+			return -- only Roblox friends who play Riftfall right now
+		end
+		seen[userId] = true
+		table.insert(list, {
+			userId = userId,
+			name = name or nameOf(userId),
+			kind = kind,
+			place = place,
+			canJoin = job ~= nil,
+			giftSent = record.sent[key(userId)] == today,
+		})
+	end
+	for id in record.friends do
+		local userId = tonumber(id)
+		if userId then
+			add(userId, nil, if robloxFriends[player] and robloxFriends[player][userId] then "Both" else "Game")
+		end
+	end
+	for userId, name in robloxFriends[player] or {} do
+		add(userId, name, "Roblox")
+	end
+	local order = { here = 1, online = 2, offline = 3 }
+	table.sort(list, function(a, b)
+		if a.place ~= b.place then
+			return order[a.place] < order[b.place]
+		end
+		return string.lower(a.name) < string.lower(b.name)
+	end)
+	lastList[player] = { at = now(), list = list }
+	return list
+end
+
+local function giftCount(record: Record): number
+	local count = 0
+	local oldest = Social.day(now()) - Social.GiftKeepDays + 1
+	for _, day in record.giftsIn do
+		if day >= oldest then
+			count += 1
+		end
+	end
+	return count
+end
+
+local function guildView(player: Player): any
+	local guild = myGuild(player)
+	if not guild then
+		return nil
+	end
+	local members = {}
+	for id, member in guild.members do
+		local userId = tonumber(id) :: number
+		local place, job = placeOf(userId)
+		table.insert(members, {
+			userId = userId,
+			name = member.name,
+			role = member.role,
+			xp = member.xp or 0,
+			place = place,
+			canJoin = job ~= nil,
+			seen = member.seen,
+		})
+	end
+	table.sort(members, function(a, b)
+		local ra, rb = Social.RoleRank[a.role] or 1, Social.RoleRank[b.role] or 1
+		if ra ~= rb then
+			return ra > rb
+		end
+		return a.xp > b.xp
+	end)
+	local requests = {}
+	for id, request in guild.requests or {} do
+		table.insert(requests, { userId = tonumber(id), name = request.name, at = request.at })
+	end
+	table.sort(requests, function(a, b)
+		return a.at < b.at
+	end)
+	local level = Social.guildLevel(guild.xp)
+	return {
+		id = guild.id,
+		name = guild.name,
+		about = guild.about,
+		open = guild.open,
+		xp = guild.xp,
+		level = level,
+		nextXp = Social.nextLevelXp(guild.xp),
+		bonus = Social.goldBonus(level),
+		members = members,
+		requests = requests,
+		myRole = role(guild, player.UserId),
+	}
+end
+
+local function state(player: Player): any
+	local record = myRecord(player)
+	local data = PlayerData.get(player)
+	local today = Social.day(now())
+	local week = Social.week(now())
+	local requests = {}
+	for id, at in record.incoming do
+		local userId = tonumber(id) :: number
+		table.insert(requests, { userId = userId, name = nameOf(userId), at = at })
+	end
+	table.sort(requests, function(a, b)
+		return a.at < b.at
+	end)
+	local shop = {}
+	for _, item in Social.Shop do
+		local bought = if record.shopWeek == week then record.bought[item.id] or 0 else 0
+		table.insert(shop, { id = item.id, name = item.name, cost = item.cost, left = item.perWeek - bought, perWeek = item.perWeek })
+	end
+	return {
+		level = if data then Rules.playerLevel(data.xp) else 1,
+		friends = friendList(player),
+		friendCount = (function()
+			local n = 0
+			for _ in record.friends do
+				n += 1
+			end
+			return n
+		end)(),
+		requests = requests,
+		gifts = giftCount(record),
+		giftsLeft = math.max(0, Social.GiftClaimsPerDay - (if record.claimDay == today then record.claimed else 0)),
+		coins = record.coins,
+		checkedIn = record.checkInDay == today,
+		pointsToday = if record.pointsDay == today then record.points else 0,
+		guild = guildView(player),
+		shop = shop,
+		appliedTo = record.applied,
+	}
+end
+
+-- Actions -----------------------------------------------------------------------------------
+
+local actions: { [string]: (Player, any) -> (boolean, any) } = {}
+
+local function userIdArg(arg: any): number?
+	return if type(arg) == "number" and arg > 0 and arg == math.floor(arg) then arg else nil
+end
+
+local function isRobloxFriend(player: Player, userId: number): boolean
+	if robloxFriends[player] and robloxFriends[player][userId] then
+		return true
+	end
+	local ok, result = pcall(function()
+		return player:IsFriendsWith(userId)
+	end)
+	return ok and result == true
+end
+
+local function isFriend(player: Player, userId: number): boolean
+	return myRecord(player).friends[key(userId)] ~= nil or isRobloxFriend(player, userId)
+end
+
+actions.state = function(player)
+	return true, state(player)
+end
+
+actions.refresh = function(player)
+	lastList[player] = nil
+	local ok, fresh = pcall(Stores.getSocial, player.UserId)
+	if ok then
+		records[player] = fill(fresh)
+	end
+	checkMembership(player)
+	return true, state(player)
+end
+
+-- Sends a friend request, by user id (from a list) or by username (typed).
+actions.addFriend = function(player, arg)
+	local target = userIdArg(arg)
+	if not target and type(arg) == "string" and #arg >= 3 and #arg <= 20 then
+		local ok, id = pcall(function()
+			return Players:GetUserIdFromNameAsync(arg)
+		end)
+		target = if ok then id else nil
+		if not target then
+			return false, "No Roblox player has that name"
+		end
+	end
+	if not target then
+		return false, "Pick a player"
+	end
+	if target == player.UserId then
+		return false, "That's you!"
+	end
+	local record = myRecord(player)
+	if record.friends[key(target)] then
+		return false, "You're already friends"
+	end
+	if isRobloxFriend(player, target) then
+		return false, "You're already friends on Roblox"
+	end
+	local count = 0
+	for _ in record.friends do
+		count += 1
+	end
+	if count >= Social.MaxFriends then
+		return false, `Your friend list is full ({Social.MaxFriends})`
+	end
+	-- If they already asked us, this accepts their request instead.
+	if record.incoming[key(target)] then
+		return actions.accept(player, target)
+	end
+	local result = "sent"
+	updateRecord(target, function(r)
+		if r.friends[key(player.UserId)] then
+			result = "already"
+			return nil
+		end
+		local waiting = 0
+		for _ in r.incoming do
+			waiting += 1
+		end
+		if waiting >= Social.MaxRequests and not r.incoming[key(player.UserId)] then
+			result = "full"
+			return nil
+		end
+		r.incoming[key(player.UserId)] = now()
+		return r
+	end)
+	if result == "full" then
+		return false, "They have too many requests waiting"
+	end
+	updateRecord(player.UserId, function(r)
+		if result == "already" then
+			r.friends[key(target)] = now()
+		else
+			r.outgoing[key(target)] = now()
+		end
+		return r
+	end)
+	ping(target)
+	return true, if result == "already" then "You're friends now" else `Request sent to {nameOf(target)}`
+end
+
+actions.accept = function(player, arg)
+	local from = userIdArg(arg)
+	if not from then
+		return false, "Pick a request"
+	end
+	local ok = false
+	updateRecord(player.UserId, function(r)
+		if not r.incoming[key(from)] then
+			return nil
+		end
+		r.incoming[key(from)] = nil
+		r.outgoing[key(from)] = nil
+		r.friends[key(from)] = now()
+		ok = true
+		return r
+	end)
+	if not ok then
+		return false, "That request is gone"
+	end
+	updateRecord(from, function(r)
+		r.outgoing[key(player.UserId)] = nil
+		r.incoming[key(player.UserId)] = nil
+		r.friends[key(player.UserId)] = now()
+		return r
+	end)
+	lastList[player] = nil
+	ping(from)
+	return true, `You and {nameOf(from)} are friends`
+end
+
+actions.decline = function(player, arg)
+	local from = userIdArg(arg)
+	if not from then
+		return false, "Pick a request"
+	end
+	updateRecord(player.UserId, function(r)
+		r.incoming[key(from)] = nil
+		return r
+	end)
+	updateRecord(from, function(r)
+		if not r.outgoing[key(player.UserId)] then
+			return nil
+		end
+		r.outgoing[key(player.UserId)] = nil
+		return r
+	end)
+	return true, nil
+end
+
+actions.unfriend = function(player, arg)
+	local other = userIdArg(arg)
+	if not other then
+		return false, "Pick a friend"
+	end
+	updateRecord(player.UserId, function(r)
+		r.friends[key(other)] = nil
+		r.sent[key(other)] = nil
+		return r
+	end)
+	updateRecord(other, function(r)
+		if not r.friends[key(player.UserId)] then
+			return nil
+		end
+		r.friends[key(player.UserId)] = nil
+		return r
+	end)
+	lastList[player] = nil
+	ping(other)
+	return true, "Removed"
+end
+
+local function sendGift(player: Player, target: number): boolean
+	local today = Social.day(now())
+	local okToSend = false
+	updateRecord(player.UserId, function(r)
+		if r.sent[key(target)] == today then
+			return nil
+		end
+		-- Forget gifts from earlier days so the list stays small.
+		for id, day in r.sent do
+			if day ~= today then
+				r.sent[id] = nil
+			end
+		end
+		r.sent[key(target)] = today
+		okToSend = true
+		return r
+	end)
+	if not okToSend then
+		return false
+	end
+	updateRecord(target, function(r)
+		r.giftsIn[key(player.UserId)] = today
+		return r
+	end)
+	ping(target)
+	return true
+end
+
+actions.gift = function(player, arg)
+	local target = userIdArg(arg)
+	if not target or not isFriend(player, target) then
+		return false, "You can only send gifts to friends"
+	end
+	if not sendGift(player, target) then
+		return false, "Already sent one today"
+	end
+	lastList[player] = nil
+	return true, `Sent {Social.GiftGold} gold to {nameOf(target)}`
+end
+
+actions.giftAll = function(player)
+	local sent = 0
+	for _, friend in friendList(player) do
+		if not friend.giftSent and sendGift(player, friend.userId) then
+			sent += 1
+		end
+	end
+	lastList[player] = nil
+	return true, if sent > 0 then `Sent {sent} gift{if sent == 1 then "" else "s"}` else "No one left to send to today"
+end
+
+actions.claimGifts = function(player)
+	local data = PlayerData.get(player)
+	if not data then
+		return false, "Still loading"
+	end
+	local today = Social.day(now())
+	local oldest = today - Social.GiftKeepDays + 1
+	local opened = 0
+	updateRecord(player.UserId, function(r)
+		opened = 0
+		if r.claimDay ~= today then
+			r.claimDay = today
+			r.claimed = 0
+		end
+		for id, day in r.giftsIn do
+			if day < oldest then
+				r.giftsIn[id] = nil
+			elseif r.claimed < Social.GiftClaimsPerDay then
+				r.giftsIn[id] = nil
+				r.claimed += 1
+				opened += 1
+			end
+		end
+		return r
+	end)
+	if opened == 0 then
+		return false, "No gifts to open"
+	end
+	data.gold += opened * Social.GiftGold
+	return true, `+{opened * Social.GiftGold} gold from {opened} gift{if opened == 1 then "" else "s"}`
+end
+
+actions.profile = function(player, arg)
+	local target = userIdArg(arg)
+	if not target then
+		return false, "Pick a player"
+	end
+	local other = Players:GetPlayerByUserId(target)
+	local result
+	if other then
+		result = card(other)
+	else
+		local ok, record = pcall(Stores.getSocial, target)
+		result = if ok and record and record.card and record.card.name then record.card else nil
+	end
+	if not result then
+		return false, "No profile yet"
+	end
+	local record = if other then records[other] else nil
+	local guildId = if record then record.guild else nil
+	if not other then
+		local ok, r = pcall(Stores.getSocial, target)
+		guildId = if ok and r then r.guild else nil
+	end
+	local guild = if guildId then guilds[guildId] or loadGuild(guildId) else nil
+	result.userId = target
+	result.guild = if guild then guild.name else nil
+	result.isFriend = isFriend(player, target)
+	return true, result
+end
+
+actions.join = function(player, arg)
+	local target = userIdArg(arg)
+	if not target then
+		return false, "Pick a player"
+	end
+	local guild = myGuild(player)
+	if not isFriend(player, target) and not (guild and guild.members[key(target)]) then
+		return false, "You can only join friends and guildmates"
+	end
+	local p = presenceOf(target)
+	if not p or p.place ~= game.PlaceId or p.job == game.JobId then
+		return false, "They're not in another server right now"
+	end
+	if RunService:IsStudio() then
+		return false, "Joining servers doesn't work in Studio"
+	end
+	local ok, err = pcall(function()
+		TeleportService:TeleportToPlaceInstance(game.PlaceId, p.job, player)
+	end)
+	return ok, if ok then "Joining..." else "Couldn't join: " .. tostring(err)
+end
+
+-- Guild actions -------------------------------------------------------------------------------
+
+local function filterText(text: string, userId: number): string?
+	local ok, result = pcall(function()
+		local filtered = TextService:FilterStringAsync(text, userId, Enum.TextFilterContext.PublicChat)
+		return filtered:GetNonChatStringForBroadcastAsync()
+	end)
+	return if ok then result else nil
+end
+
+local chatAllowed: { [number]: { at: number, ok: boolean } } = {}
+
+-- Roblox's per-account chat setting, checked at most every 5 minutes per player.
+local function canChat(userId: number): boolean
+	local cached = chatAllowed[userId]
+	if cached and now() - cached.at < 300 then
+		return cached.ok
+	end
+	local ok, result = pcall(function()
+		return TextChatService:CanUserChatAsync(userId)
+	end)
+	local allowed = if ok then result == true else RunService:IsStudio()
+	chatAllowed[userId] = { at = now(), ok = allowed }
+	return allowed
+end
+
+-- Puts the player in a guild: their record first (so they can't be in two), then the guild.
+local function enterGuild(userId: number, name: string, id: string, asRole: string): (boolean, string?)
+	local claimed = false
+	updateRecord(userId, function(r)
+		if r.guild and r.guild ~= id then
+			return nil
+		end
+		r.guild = id
+		r.applied = nil
+		claimed = true
+		return r
+	end)
+	if not claimed then
+		return false, "Already in a guild"
+	end
+	local full = false
+	local guild = updateGuild(id, function(g)
+		g.requests = g.requests or {}
+		g.requests[key(userId)] = nil
+		if g.members[key(userId)] then
+			return g
+		end
+		if memberCount(g) >= Social.GuildMaxMembers then
+			full = true
+			return nil
+		end
+		g.members[key(userId)] = { name = name, role = asRole, joined = now(), seen = now(), xp = 0 }
+		return g
+	end)
+	if not guild then
+		updateRecord(userId, function(r)
+			if r.guild ~= id then
+				return nil
+			end
+			r.guild = nil
+			return r
+		end)
+		return false, if full then "That guild is full" else "That guild no longer exists"
+	end
+	return true, nil
+end
+
+actions.browse = function(player)
+	local ok, list = pcall(Stores.topGuilds, 50)
+	if not ok then
+		return false, "Couldn't load guilds, try again soon"
+	end
+	return true, list
+end
+
+actions.search = function(player, arg)
+	if type(arg) ~= "string" then
+		return false, "Type a guild name"
+	end
+	local name = Social.cleanName(arg)
+	if not name then
+		return false, "No guild has that name"
+	end
+	local ok, id = pcall(Stores.findName, name)
+	local guild = if ok and id then loadGuild(id) else nil
+	if not guild then
+		return false, "No guild has that name"
+	end
+	return true, { summary(guild) }
+end
+
+actions.createGuild = function(player, arg)
+	local data = PlayerData.get(player)
+	if not data then
+		return false, "Still loading"
+	end
+	if Rules.playerLevel(data.xp) < Social.GuildCreateLevel then
+		return false, `Reach player level {Social.GuildCreateLevel} to start a guild`
+	end
+	if myRecord(player).guild then
+		return false, "Leave your guild first"
+	end
+	if type(arg) ~= "table" or type(arg.name) ~= "string" then
+		return false, "Pick a name"
+	end
+	local name, problem = Social.cleanName(arg.name)
+	if not name then
+		return false, problem
+	end
+	local filtered = filterText(name, player.UserId)
+	if not filtered or filtered ~= name then
+		return false, "That name isn't allowed"
+	end
+	local about = ""
+	if type(arg.about) == "string" and arg.about ~= "" then
+		about = filterText(string.sub(arg.about, 1, Social.GuildAboutMax), player.UserId) or ""
+	end
+	local id = string.sub(string.gsub(HttpService:GenerateGUID(false), "-", ""), 1, 16)
+	if not Stores.claimName(name, id) then
+		return false, "Another guild has that name"
+	end
+	local created = Stores.updateGuild(id, function(old)
+		if old ~= nil then
+			return nil
+		end
+		return {
+			id = id,
+			name = name,
+			about = about,
+			open = arg.open ~= false,
+			created = now(),
+			xp = 0,
+			members = {},
+			requests = {},
+		}
+	end)
+	if not created then
+		Stores.freeName(name)
+		return false, "Couldn't create it, try again"
+	end
+	local ok, err = enterGuild(player.UserId, player.Name, id, "Leader")
+	if not ok then
+		Stores.removeGuild(id)
+		Stores.freeName(name)
+		return false, err
+	end
+	return true, `{name} is open for members!`
+end
+
+actions.joinGuild = function(player, arg)
+	if type(arg) ~= "string" then
+		return false, "Pick a guild"
+	end
+	if myRecord(player).guild then
+		return false, "Leave your guild first"
+	end
+	local guild = loadGuild(arg)
+	if not guild then
+		return false, "That guild no longer exists"
+	end
+	if guild.open then
+		local ok, err = enterGuild(player.UserId, player.Name, guild.id, "Member")
+		if ok then
+			pingGuild(guild.id)
+			return true, `Welcome to {guild.name}!`
+		end
+		return false, err
+	end
+	local result = "sent"
+	updateGuild(guild.id, function(g)
+		g.requests = g.requests or {}
+		local count = 0
+		for _ in g.requests do
+			count += 1
+		end
+		if count >= Social.GuildMaxRequests and not g.requests[key(player.UserId)] then
+			result = "full"
+			return nil
+		end
+		g.requests[key(player.UserId)] = { name = player.Name, at = now() }
+		return g
+	end)
+	if result == "full" then
+		return false, "That guild has too many requests waiting"
+	end
+	updateRecord(player.UserId, function(r)
+		r.applied = guild.id
+		return r
+	end)
+	pingGuild(guild.id)
+	return true, `Asked to join {guild.name}`
+end
+
+local function needRole(player: Player, minimum: string): (Guild?, string?)
+	local guild = myGuild(player)
+	if not guild then
+		return nil, "You're not in a guild"
+	end
+	local mine = role(guild, player.UserId)
+	if (Social.RoleRank[mine or ""] or 0) < Social.RoleRank[minimum] then
+		return nil, `Only the {if minimum == "Leader" then "leader" else "leader and officers"} can do that`
+	end
+	return guild, nil
+end
+
+actions.acceptMember = function(player, arg)
+	local guild, problem = needRole(player, "Officer")
+	local target = userIdArg(arg)
+	if not guild or not target then
+		return false, problem or "Pick a request"
+	end
+	local request = guild.requests and guild.requests[key(target)]
+	if not request then
+		return false, "That request is gone"
+	end
+	local ok, err = enterGuild(target, request.name or nameOf(target), guild.id, "Member")
+	if not ok then
+		updateGuild(guild.id, function(g)
+			if g.requests then
+				g.requests[key(target)] = nil
+			end
+			return g
+		end)
+		return false, err
+	end
+	ping(target)
+	pingGuild(guild.id)
+	return true, `{request.name} joined`
+end
+
+actions.declineMember = function(player, arg)
+	local guild, problem = needRole(player, "Officer")
+	local target = userIdArg(arg)
+	if not guild or not target then
+		return false, problem or "Pick a request"
+	end
+	updateGuild(guild.id, function(g)
+		if g.requests then
+			g.requests[key(target)] = nil
+		end
+		return g
+	end)
+	pcall(updateRecord, target, function(r)
+		if r.applied ~= guild.id then
+			return nil
+		end
+		r.applied = nil
+		return r
+	end)
+	ping(target)
+	return true, nil
+end
+
+local function removeMember(id: string, userId: number)
+	local emptied = false
+	local result = updateGuild(id, function(g)
+		g.members[key(userId)] = nil
+		if memberCount(g) == 0 then
+			emptied = true
+		else
+			fixLeader(g)
+			-- Nobody left as leader (the leader just left): the next in line takes over.
+			local hasLeader = false
+			for _, m in g.members do
+				if m.role == "Leader" then
+					hasLeader = true
+				end
+			end
+			if not hasLeader then
+				local best, bestRank, bestJoined = nil, 0, math.huge
+				for mid, m in g.members do
+					local rank = Social.RoleRank[m.role] or 1
+					if rank > bestRank or (rank == bestRank and m.joined < bestJoined) then
+						best, bestRank, bestJoined = mid, rank, m.joined
+					end
+				end
+				if best then
+					g.members[best].role = "Leader"
+				end
+			end
+		end
+		return g
+	end)
+	if emptied and result then
+		pcall(Stores.removeGuild, id)
+		pcall(Stores.freeName, result.name)
+		pcall(Stores.indexGuild, id, nil, 0)
+		pcall(Stores.clearChat, id)
+		guilds[id] = nil
+	end
+	updateRecord(userId, function(r)
+		if r.guild ~= id then
+			return nil
+		end
+		r.guild = nil
+		return r
+	end)
+end
+
+actions.leaveGuild = function(player)
+	local guild = myGuild(player)
+	if not guild then
+		return false, "You're not in a guild"
+	end
+	removeMember(guild.id, player.UserId)
+	pingGuild(guild.id)
+	return true, `You left {guild.name}`
+end
+
+actions.kick = function(player, arg)
+	local guild, problem = needRole(player, "Officer")
+	local target = userIdArg(arg)
+	if not guild or not target then
+		return false, problem or "Pick a member"
+	end
+	local theirs = role(guild, target)
+	if not theirs then
+		return false, "They're not in the guild"
+	end
+	if Social.RoleRank[theirs] >= Social.RoleRank[role(guild, player.UserId) :: string] then
+		return false, "You can only remove members below you"
+	end
+	removeMember(guild.id, target)
+	ping(target)
+	pingGuild(guild.id)
+	return true, "Removed from the guild"
+end
+
+local function setRole(player: Player, target: number?, newRole: string): (boolean, any)
+	local guild, problem = needRole(player, "Leader")
+	if not guild or not target then
+		return false, problem or "Pick a member"
+	end
+	if target == player.UserId or not role(guild, target) then
+		return false, "Pick another member"
+	end
+	local problemText: string? = nil
+	updateGuild(guild.id, function(g)
+		local member = g.members[key(target)]
+		if not member then
+			problemText = "They're not in the guild"
+			return nil
+		end
+		if newRole == "Officer" then
+			local officers = 0
+			for _, m in g.members do
+				if m.role == "Officer" then
+					officers += 1
+				end
+			end
+			if officers >= Social.GuildMaxOfficers then
+				problemText = `A guild can have {Social.GuildMaxOfficers} officers`
+				return nil
+			end
+		end
+		if newRole == "Leader" then
+			g.members[key(player.UserId)].role = "Officer"
+		end
+		member.role = newRole
+		return g
+	end)
+	if problemText then
+		return false, problemText
+	end
+	pingGuild(guild.id)
+	return true, nil
+end
+
+actions.promote = function(player, arg)
+	return setRole(player, userIdArg(arg), "Officer")
+end
+
+actions.demote = function(player, arg)
+	return setRole(player, userIdArg(arg), "Member")
+end
+
+actions.makeLeader = function(player, arg)
+	return setRole(player, userIdArg(arg), "Leader")
+end
+
+actions.editGuild = function(player, arg)
+	local guild, problem = needRole(player, "Leader")
+	if not guild or type(arg) ~= "table" then
+		return false, problem or "Nothing to change"
+	end
+	local about: string? = nil
+	if type(arg.about) == "string" then
+		about = if arg.about == "" then "" else filterText(string.sub(arg.about, 1, Social.GuildAboutMax), player.UserId)
+		if not about then
+			return false, "Couldn't check that text, try again"
+		end
+	end
+	updateGuild(guild.id, function(g)
+		if about then
+			g.about = about
+		end
+		if type(arg.open) == "boolean" then
+			g.open = arg.open
+		end
+		return g
+	end)
+	pingGuild(guild.id)
+	return true, nil
+end
+
+actions.checkIn = function(player)
+	if not myGuild(player) then
+		return false, "Join a guild first"
+	end
+	local today = Social.day(now())
+	local fresh = false
+	updateRecord(player.UserId, function(r)
+		if r.checkInDay == today then
+			return nil
+		end
+		r.checkInDay = today
+		r.coins += Social.CheckInCoins
+		fresh = true
+		return r
+	end)
+	if not fresh then
+		return false, "Already checked in today"
+	end
+	addPoints(player, Social.CheckInXp, true)
+	pingGuild((myGuild(player) :: Guild).id)
+	return true, `+{Social.CheckInCoins} guild coins, +{Social.CheckInXp} guild XP`
+end
+
+actions.buy = function(player, arg)
+	local item = if type(arg) == "string" then Social.shopItem(arg) else nil
+	local data = PlayerData.get(player)
+	if not item or not data then
+		return false, "Pick an item"
+	end
+	if not myGuild(player) then
+		return false, "Join a guild to use the guild shop"
+	end
+	local week = Social.week(now())
+	local problemText: string? = nil
+	updateRecord(player.UserId, function(r)
+		problemText = nil
+		if r.shopWeek ~= week then
+			r.shopWeek = week
+			r.bought = {}
+		end
+		if (r.bought[item.id] or 0) >= item.perWeek then
+			problemText = "Sold out until next week"
+			return nil
+		end
+		if r.coins < item.cost then
+			problemText = "Not enough guild coins"
+			return nil
+		end
+		r.coins -= item.cost
+		r.bought[item.id] = (r.bought[item.id] or 0) + 1
+		return r
+	end)
+	if problemText then
+		return false, problemText
+	end
+	data.gold += item.gold or 0
+	data.cores += item.cores or 0
+	return true, `Bought {item.name}`
+end
+
+actions.chatHistory = function(player)
+	local guild = myGuild(player)
+	if not guild then
+		return false, "You're not in a guild"
+	end
+	if not canChat(player.UserId) then
+		return true, { blocked = true, messages = {} }
+	end
+	local ok, list = pcall(Stores.getChat, guild.id)
+	return true, { messages = if ok then list else {} }
+end
+
+actions.chat = function(player, arg)
+	local guild = myGuild(player)
+	if not guild then
+		return false, "You're not in a guild"
+	end
+	if type(arg) ~= "string" then
+		return false, nil
+	end
+	local text = string.gsub(string.gsub(arg, "^%s+", ""), "%s+$", "")
+	if text == "" then
+		return false, nil
+	end
+	if (utf8.len(text) or #text) > Social.ChatMax then
+		return false, `Messages can be {Social.ChatMax} letters long`
+	end
+	if os.clock() - (lastChat[player] or -100) < Social.ChatCooldown then
+		return false, "Slow down a little"
+	end
+	if not canChat(player.UserId) then
+		return false, "Chat is off for your account"
+	end
+	lastChat[player] = os.clock()
+	local filtered = filterText(text, player.UserId)
+	if not filtered then
+		return false, "Couldn't send, try again"
+	end
+	local message = { u = player.UserId, n = player.Name, t = filtered, at = now() }
+	pcall(Stores.addChat, guild.id, message, Social.ChatKeep)
+	Stores.broadcast({ k = "chat", g = guild.id, m = message })
+	return true, nil
+end
+
+-- Remotes and events ---------------------------------------------------------------------------
+
+local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
+local request = Instance.new("RemoteFunction")
+request.Name = "SocialRequest"
+local event = Instance.new("RemoteEvent")
+event.Name = "SocialEvent"
+
+local busy: { [Player]: boolean } = {}
+
+request.OnServerInvoke = function(player: Player, action: any, arg: any): any
+	if typeof(action) ~= "string" or not actions[action] then
+		return nil
+	end
+	if not records[player] then
+		return { ok = false, message = "Still loading" }
+	end
+	while busy[player] do
+		task.wait()
+	end
+	busy[player] = true
+	local ok, success, result = pcall(actions[action], player, arg)
+	busy[player] = false
+	if not ok then
+		warn("Social action failed", action, success)
+		return { ok = false, message = "Something went wrong, try again" }
+	end
+	local reply: any = { ok = success, message = if type(result) == "string" then result else nil, result = result }
+	if success and action ~= "state" and action ~= "refresh" and action ~= "profile" and action ~= "browse" and action ~= "search" and action ~= "chatHistory" then
+		lastList[player] = nil
+		reply.state = state(player)
+	end
+	return reply
+end
+request.Parent = remotes
+event.Parent = remotes
+
+changed.Event:Connect(function(player: Player)
+	if player.Parent then
+		event:FireClient(player, "changed")
+	end
+end)
+
+Stores.onMessage(function(data: any)
+	if type(data) ~= "table" then
+		return
+	end
+	if data.k == "user" then
+		local player = Players:GetPlayerByUserId(data.u)
+		if player and records[player] then
+			local ok, fresh = pcall(Stores.getSocial, player.UserId)
+			if ok then
+				records[player] = fill(fresh)
+			end
+			checkMembership(player)
+			lastList[player] = nil
+			changed:Fire(player)
+		end
+	elseif data.k == "guild" then
+		local here = {}
+		for player, record in records do
+			if record.guild == data.g then
+				table.insert(here, player)
+			end
+		end
+		if #here > 0 then
+			loadGuild(data.g)
+			for _, player in here do
+				checkMembership(player)
+				changed:Fire(player)
+			end
+		end
+	elseif data.k == "chat" then
+		for player, record in records do
+			if record.guild == data.g and player.Parent then
+				task.spawn(function()
+					if canChat(player.UserId) then
+						event:FireClient(player, "chat", data.m)
+					end
+				end)
+			end
+		end
+	end
+end)
+
+-- Players coming and going ------------------------------------------------------------------------
+
+local function loadRobloxFriends(player: Player)
+	local list: { [number]: string } = {}
+	local ok = pcall(function()
+		local pages = Players:GetFriendsAsync(player.UserId)
+		local count = 0
+		while true do
+			for _, friend in pages:GetCurrentPage() do
+				list[friend.Id] = friend.Username
+				count += 1
+				if count >= Social.RobloxFriendsShown then
+					return
+				end
+			end
+			if pages.IsFinished then
+				return
+			end
+			pages:AdvanceToNextPageAsync()
+		end
+	end)
+	if ok or next(list) then
+		robloxFriends[player] = list
+	end
+end
+
+local function setPresence(player: Player)
+	pcall(Stores.setPresence, player.UserId, { job = game.JobId, place = game.PlaceId, at = now() })
+end
+
+local function onPlayerAdded(player: Player)
+	local data = PlayerData.wait(player, 30)
+	if not data or not player.Parent then
+		return
+	end
+	local ok, record = pcall(Stores.getSocial, player.UserId)
+	if not player.Parent then
+		return
+	end
+	records[player] = fill(if ok then record else nil)
+	xpSeen[player] = data.xp
+	pending[player] = 0
+	setPresence(player)
+	task.spawn(loadRobloxFriends, player)
+	checkMembership(player)
+	touchMember(player)
+	local c = card(player)
+	if c then
+		pcall(updateRecord, player.UserId, function(r)
+			r.card = c
+			return r
+		end)
+	end
+	changed:Fire(player)
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+for _, player in Players:GetPlayers() do
+	task.spawn(onPlayerAdded, player)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	if records[player] then
+		pcall(flushPoints, player)
+		local c = card(player)
+		if c then
+			pcall(updateRecord, player.UserId, function(r)
+				r.card = c
+				return r
+			end)
+		end
+		pcall(Stores.setPresence, player.UserId, nil)
+	end
+	records[player] = nil
+	robloxFriends[player] = nil
+	xpSeen[player] = nil
+	pending[player] = nil
+	lastChat[player] = nil
+	lastList[player] = nil
+	busy[player] = nil
+	chatAllowed[player.UserId] = nil
+	-- Drop guilds nobody here belongs to any more.
+	for id in guilds do
+		local used = false
+		for _, record in records do
+			if record.guild == id then
+				used = true
+			end
+		end
+		if not used then
+			guilds[id] = nil
+		end
+	end
+end)
+
+-- Every minute: keep presence fresh. Every two minutes: write guild points from play.
+task.spawn(function()
+	local tick = 0
+	while true do
+		task.wait(60)
+		tick += 1
+		for player in records do
+			setPresence(player)
+			if tick % 2 == 0 then
+				pcall(flushPoints, player)
+			end
+			if tick % 5 == 0 then
+				local c = card(player)
+				if c then
+					pcall(updateRecord, player.UserId, function(r)
+						r.card = c
+						return r
+					end)
+				end
+			end
+		end
+	end
+end)
+
+-- For other server scripts -------------------------------------------------------------------------
+
+-- The gold bonus from the player's guild level (0 to 0.10). Gold and AFK gold only.
+function SocialServer.goldBonus(player: Player): number
+	local guild = myGuild(player)
+	return if guild then Social.goldBonus(Social.guildLevel(guild.xp)) else 0
+end
+
+-- "Friend" or "Guild" for someone the player knows, else nil. Friend wins when both.
+function SocialServer.tag(player: Player, otherUserId: number): string?
+	if isFriend(player, otherUserId) then
+		return "Friend"
+	end
+	local guild = myGuild(player)
+	if guild and guild.members[key(otherUserId)] then
+		return "Guild"
+	end
+	return nil
+end
+
+-- Friends and guildmates who are in another server of this game right now, for Join buttons.
+function SocialServer.contacts(player: Player): { any }
+	local list, seen = {}, {}
+	for _, friend in friendList(player) do
+		if friend.place == "online" then
+			seen[friend.userId] = true
+			table.insert(list, { userId = friend.userId, name = friend.name, tag = "Friend", canJoin = friend.canJoin })
+		end
+	end
+	local guild = myGuild(player)
+	if guild then
+		for id, member in guild.members do
+			local userId = tonumber(id) :: number
+			if not seen[userId] and userId ~= player.UserId then
+				local place, job = placeOf(userId)
+				if place == "online" then
+					table.insert(list, { userId = userId, name = member.name, tag = "Guild", canJoin = job ~= nil })
+				end
+			end
+		end
+	end
+	return list
+end
+
+-- Lets the Duo panel's Join button use the same rules as the social window.
+function SocialServer.join(player: Player, userId: number): (boolean, string?)
+	return actions.join(player, userId)
+end
+
+return SocialServer

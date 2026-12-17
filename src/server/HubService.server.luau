@@ -6,6 +6,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local PlayerData = require(script.Parent.PlayerData)
+local DailyRewards = require(script.Parent.DailyRewards)
+local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Progression.Config)
 local Rules = require(Shared.Progression.Rules)
@@ -108,7 +110,7 @@ handlers.summon = function(_player, data, count)
 	return true, results
 end
 
-handlers.levelUp = function(_player, data, heroId)
+handlers.levelUp = function(player, data, heroId)
 	local hero = typeof(heroId) == "string" and data.heroes[heroId]
 	if not hero then
 		return false, "Unknown hero"
@@ -128,6 +130,7 @@ handlers.levelUp = function(_player, data, heroId)
 	hero.goldSpent += gold
 	hero.coresSpent += cores
 	hero.level += 1
+	DailyRewards.record(player, "levelUp")
 	return true, nil
 end
 
@@ -191,11 +194,13 @@ handlers.claimOffline = function(player, data)
 	if pay.minutes < 1 then
 		return false, "Nothing to collect yet"
 	end
-	data.gold += pay.gold
+	local gold = math.floor(pay.gold * (1 + SocialServer.goldBonus(player)))
+	data.gold += gold
 	data.xp += pay.xp
 	data.afk.bonus -= pay.bonusUsed
 	data.lastOfflineClaim = os.time()
-	return true, { gold = pay.gold, xp = pay.xp, minutes = pay.minutes }
+	DailyRewards.record(player, "collect")
+	return true, { gold = gold, xp = pay.xp, minutes = pay.minutes }
 end
 
 -- Expeditions: send up to 3 heroes on one of today's missions. They can still fight while away.
