@@ -13,7 +13,7 @@ local IDS: { [string]: { [string]: number } } = {
 	Grunt = { Parts = 103379792292174 },
 	Guard = { Parts = 124193209738901, Icons = 92762795763218 },
 	Herbalist = { Parts = 108267654102320, Icons = 127309941801766 },
-	Pyre = { Parts = 111233449998716, Icons = 87761922796221 },
+	Pyre = { Parts = 111233449998716, Icons = 87761922796221, Body1 = 72310823680664, Body2 = 93574404443447, Boom = 120048427805650, Pillar = 105817153245368, Flames = 124017879008504, Sprites = 131658124497702 },
 	Skater = { Parts = 122988753200259, Icons = 103392621198356 },
 	Sniper = { Parts = 76603238797640, Icons = 102769815807094 },
 	Stoker = { Parts = 96324809150137, Icons = 114975591449602 },
