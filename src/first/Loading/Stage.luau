@@ -327,6 +327,14 @@ function Stage:fit()
 	self:measure()
 end
 
+-- The hub crops the same meadow a little differently, so the fall lands on the hub's own picture.
+function Stage:landOn(picture)
+	local size = picture.AbsoluteSize / self.scale.Scale
+	local x, y = self:toCanvas(picture.AbsolutePosition + picture.AbsoluteSize / 2)
+	local w = math.max(size.X, size.Y * 16 / 9)
+	self.landing = { x = x, y = y, w = w, h = w * 9 / 16 }
+end
+
 -- Where a point on the screen is on the canvas, so the star can land on the hub's own logo.
 function Stage:toCanvas(point)
 	local k = self.scale.Scale
@@ -395,11 +403,12 @@ function Stage:draw(show_, dt)
 
 	-- The meadow rises into place under a soft edge, then lands exactly where the hub keeps it.
 	if show(self.meadow, (T and T > 2.3) and lid or 0) then
-		local land = out(ramp(T - (Parts.FALL - 2.6), 1.8, 3.5))
+		local land = out(ramp(T, 2.3, Parts.FALL)) -- still by the time it fades into the hub
 		local below = 640 * self.h / 720 * (1 - both(ramp(T, 2.3, 3.34)))
 		local m = mix(1.14, 1, land)
-		local w, h = 1280 * self.grow * m, 720 * self.grow * m
-		place(self.meadow, 640, 360 + 44 * (1 - land) + below, w, h)
+		local l = self.landing or { x = 640, y = 360, w = 1280 * self.grow, h = 720 * self.grow }
+		local w, h = l.w * m, l.h * m
+		place(self.meadow, l.x, l.y + 44 * (1 - land) + below, w, h)
 		local soft = below > 0.5
 		if self.meadowEdge.Enabled ~= soft then
 			self.meadowEdge.Enabled = soft

@@ -186,6 +186,13 @@ local function run()
 	end
 
 	show.onPart = function(part)
+		if part == "fall" then
+			local hub = playerGui:FindFirstChild("RiftfallHubView")
+			local field = hub and hub.Enabled and hub:FindFirstChild("CampaignField", true)
+			if field then
+				stage:landOn(field)
+			end
+		end
 		if part ~= "home" then
 			return
 		end
