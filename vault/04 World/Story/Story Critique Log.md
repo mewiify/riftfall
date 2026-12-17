@@ -1,6 +1,6 @@
 ---
 type: story
-status: draft
+status: approved
 updated: 2026-12-17
 tags: [story, critique]
 ---
@@ -132,3 +132,74 @@ Earl asked for a full audit that learns from popular stories. Full audit: [[Stor
 4. **The bible needs a short "people" list:** Morrow, Wren, Tobin, Guard, Tomorrow, the Grey Men, the Bellkeepers.
 
 **Plan for pass 6:** a people list in the bible; Rare hero bios (Acrobat, Beekeeper, Ice Fisher, Baker, Bellringer, Lancer); chapter 3 script with the WRENISHERE stage names.
+
+---
+
+## Pass 6 (2026-12-17)
+
+**New:** a people list in the bible; Rare bios (Acrobat, Beekeeper, Ice Fisher, Baker, Bellringer, Lancer); [[Chapter 3 Script]] with WRENISHERE stage names, a read-aloud test and a rewrite.
+
+**Highlights:**
+- Acrobat was pulled from the Grey Hour itself and saw Morrow laughing before he screamed (his pride, witnessed).
+- Beekeeper's queenless bees swarm Tobin's shards: four in a jar, looking for a fifth.
+- Ice Fisher's hook brought up a scrap of Wren's star-and-map cloth.
+- Baker proves the frozen people are alive: the bread in a frozen oven is still warm.
+- Bellringer's hand was an inch from the rope when the first bell rang without him. His sister is the carved monk, and Grumble was her falcon.
+- Lancer's brother was taken by a grey knight with a watch stopped at 3:59 (Grey Men). His horse, Turnip, is waiting on a farm in Wending.
+
+**Critique of pass 6:**
+1. **The Grey Men now appear in two bios (Brawler, Lancer).** If Earl rejects them, both bios need a rewrite. Keep them out of the campaign scripts until approved. ✓ (none in chapters 1-3)
+2. **Wren clues are piling up:** Skater, Ice Fisher, Acrobat, chapter 3 (cloth, knot, star crack), the portrait. That may be too many for a secret meant to be "argued about". *Fix next pass:* keep every Wren clue *physical* (cloth, knot), never a name, and cut the Riftwalker's 3-8 line about being caught by a line, or leave it as is since it's Mythic-owner-only.
+3. **Grey skies over many worlds** (Ninefold Gate, Highwatch, the Hive Kingdom, Halbrook) are a good pattern. A lore hunter can map them, which is the point. Write the order in which Tomorrow reached each world (writers only), so later bios stay consistent.
+4. **Chapter 3 is the best-paced chapter so far**: hope (bread), humor (left/right), stakes (Rift tugging).
+
+**Plan for pass 7:** Tomorrow's reach timeline (writers only); Epic bios (Warden done; Storm Caller, Duelist, Puppeteer, Sniper, Lamplighter); chapter 4 script with the TOBINLIVES names.
+
+---
+
+## Pass 7 (2026-12-17)
+
+**New:** Tomorrow's reach timeline (bible 11b: grey is his fingerprint, ten worlds in order); Epic bios (Storm Caller, Duelist, Puppeteer, Sniper, Lamplighter); [[Chapter 4 Script]] with TOBINLIVES names, a read-aloud test and a rewrite.
+
+**Highlights:**
+- Storm Caller's lightning passes through grey things: they're hollow. That's a lore rule for future enemies.
+- Duelist was taken the second before apologizing, and now pushes Morrow to say it. He carries the theme.
+- Puppeteer is the puppet who came alive. It sees the Grey Men's strings running into the Rift.
+- Sniper ("Kit") was Morrow's apprentice and Tobin's "big brother". Tobin was saying "not yet" even as a child.
+- Lamplighter guided the stitched traveler (Wren) toward Wending, and left a light on.
+- Chapter 4's "W. Laugh." jar.
+
+**Critique of pass 7:**
+1. **Duelist changed** from "a duel he meant to lose" to "about to apologize", so he doesn't repeat Brawler's thrown fight. Bible table updated.
+2. **The Grey Men now touch four bios** (Brawler, Lancer, Storm Caller, Puppeteer). If they're approved, they're a big new piece of the world; if not, those four need small rewrites. This is now the most important open approval.
+3. **Gender calls:** Sniper is written as "she" (the approved idea doesn't say). Needs Earl's or the Characters thread's call.
+4. **Morrow's arc lands well** across chapters 1-4: rude, then sad, then guilty, then broken, then choosing to break his own machine.
+
+---
+
+## Pass 8 (2026-12-17)
+
+**New:** bios for Alchemist, Frost Knight, Conductor, Riftwalker and Timekeeper (**all 28 heroes now have bios**), and the [[Chapter 5 Script]] with a read-aloud test and rewrite. **The full launch campaign, chapters 1-5, is now scripted.**
+
+**Highlights:**
+- Alchemist carries Morrow's last, unopened letter, a planned arc 2 reveal.
+- Conductor hears a lullaby coming from the Rift, played backwards: Tobin's music-box tune, undone forever. It's Tomorrow.
+- The Riftwalker remembers a hundred lives and can't tell which is theirs; "a woman who laughed too loudly at dinner" is the "W. Laugh." jar.
+- Timekeeper's bio is all literal truth ("That's one" counts the turn he's in).
+- Chapter 5: the confession has its own stage (5-9), Morrow finally says "I'm sorry", the speaker shows as "???", and Morrow recognizes Tobin.
+
+**Changed in the bible:** Secret 3 (Timekeeper is Tobin) is now confirmed at the very end of chapter 5, because a child needs that payoff. The deeper secrets stay hidden.
+
+**Critique of pass 8 (whole launch story):**
+1. **The surface works.** At every chapter a child can say who the bad guy is, what the heroes want and what just happened. Each chapter has at least one laugh.
+2. **The depth works.** Seven secrets, about 40 clues, three acrostic/code puzzles and a full payoff ledger. The writers know the ending.
+3. **Biggest risk: too many Wren clues.** Physical clues (cloth, knot, portrait, maps, laugh jar) now come from 7 sources. Fine for lore hunters, but arc 2 must pay her off early.
+4. **Open approvals block the rest:** the Grey Men (4 bios), genders for Sniper and Alchemist, and the names (Morrow, Wending, Tobin, Wren).
+5. **Lines that need specific heroes:** every stage has a Guard fallback. The Campaign thread needs a simple "speaker if on team, else fallback" rule.
+
+**Stopping here** to wait for Earl's notes before arc 2.
+
+
+**2026-12-17 06:57Z:** Earl approved the Grey Men (card). Marked in the bible and bios.
+
+**2026-12-17 07:00Z:** Earl approved everything else in the story (bible, all 28 bios, chapters 1-5 scripts, audit, names). Sniper is a man; Alchemist is a woman. All files updated and marked approved.
