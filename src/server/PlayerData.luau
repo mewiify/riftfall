@@ -49,6 +49,7 @@ local TEMPLATE = {
 	firstTenDone = false,
 	lastOfflineClaim = 0, -- os.time() the AFK timer counts from; 0 means "set on first load"
 	afk = { stage = 0, clear = 0, bonus = 0 }, -- Afk.Save
+	settings = { music = 0.6, effects = 0.8, muted = false }, -- SettingsService (Earl OK'd this save entry 2026-12-17)
 }
 
 local store = ProfileStore.New("RiftfallPlayers_v1", TEMPLATE)

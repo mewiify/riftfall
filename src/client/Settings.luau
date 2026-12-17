@@ -1,7 +1,10 @@
 --!strict
 -- The player's own settings: volumes, mute, text size.
 -- Any client script can read them with Settings.get and listen with Settings.changed.
--- Values live for this visit only until saving them to the account is approved.
+-- They are saved to the player's account (SettingsService.server.luau), so they follow the player
+-- to any device. Until the saved values arrive, the defaults below are used.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Settings = {}
 
@@ -9,7 +12,6 @@ Settings.DEFAULTS = {
 	music = 0.6, -- 0 to 1
 	effects = 0.8, -- 0 to 1
 	muted = false,
-	textScale = 1, -- 1, 1.2 or 1.4
 }
 
 local values: { [string]: any } = table.clone(Settings.DEFAULTS)
@@ -35,5 +37,46 @@ function Settings.reset()
 		Settings.set(key, value)
 	end
 end
+
+-- Saving: changes are gathered for a second, then sent in one go.
+local remote: RemoteFunction? = nil
+local pending = false
+local function save()
+	if pending or not remote then
+		return
+	end
+	pending = true
+	task.delay(1, function()
+		pending = false
+		local r = remote :: RemoteFunction
+		local ok, result = pcall(r.InvokeServer, r, "set", table.clone(values))
+		if ok and result == false then
+			save() -- too soon after the last save: try again shortly
+		end
+	end)
+end
+
+local loading = true
+changedEvent.Event:Connect(function()
+	if not loading then
+		save()
+	end
+end)
+
+task.spawn(function()
+	local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
+	remote = remotes:WaitForChild("SettingsRequest", 30) :: RemoteFunction?
+	if remote then
+		local ok, saved = pcall((remote :: RemoteFunction).InvokeServer, remote, "get")
+		if ok and typeof(saved) == "table" then
+			for key, default in Settings.DEFAULTS do
+				if typeof(saved[key]) == typeof(default) then
+					Settings.set(key, saved[key])
+				end
+			end
+		end
+	end
+	loading = false
+end)
 
 return Settings
