@@ -9,6 +9,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Rules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("Rules"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local COLORS = UIKit.COLORS
 local make = UIKit.make

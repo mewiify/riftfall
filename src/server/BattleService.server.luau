@@ -224,7 +224,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		if result then
 			-- Placeholder reward rule: gold, XP and cores on every win; most gems on the first clear, a few on a campaign replay.
 			-- A Tower floor can only be won once, so it always pays in full.
-			local rewards = nil
+			local rewards: { [string]: any }? = nil
 			local firstClear = false
 			local current = PlayerData.get(session.player)
 			if result == "win" and current and boss then
@@ -247,11 +247,11 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				firstClear = if tower then index == current.towerBest + 1 else index == current.stage and not current.campaignDone
 				local r = stage.rewards
 				local gold = math.floor(r.gold * (1 + SocialServer.goldBonus(session.player))) + (if firstClear then r.firstGold or 0 else 0)
-				rewards = { joined = nil :: { string }?, gold = gold, xp = r.xp, cores = r.cores, gems = if firstClear then r.gems elseif tower then 0 else Config.ReplayGems }
-				current.gold += rewards.gold
-				rewards.joined = Rules.addXp(current, rewards.xp)
-				current.cores += rewards.cores
-				current.gems += rewards.gems
+				local pay = { gold = gold, xp = r.xp, cores = r.cores, gems = if firstClear then r.gems elseif tower then 0 else Config.ReplayGems }
+				current.gold += pay.gold
+				current.cores += pay.cores
+				current.gems += pay.gems
+				rewards = { gold = pay.gold, xp = pay.xp, cores = pay.cores, gems = pay.gems, joined = Rules.addXp(current, pay.xp) }
 				if firstClear and tower then
 					current.towerBest = index
 				elseif firstClear then
