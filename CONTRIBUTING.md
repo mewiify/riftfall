@@ -3,7 +3,7 @@
 Two people, two Claude Codes, two clones, one repo. Claude Code reads
 `CLAUDE.md` (the full rule list) automatically. This page is the human version.
 
-- **Earl** owns the repo, approves PRs and decides what is canon. Branches: `earl/...`
+- **Earl** owns the repo and decides what is canon. Branches: `earl/...`
 - **XCreativeNameX** is a collaborator. Branches: `xcreativenamex/...`
 
 ## One-time setup (XCreativeNameX)
@@ -22,11 +22,11 @@ Two people, two Claude Codes, two clones, one repo. Claude Code reads
 4. Add your claim line, commit, `git push -u origin yourname/area-topic`.
 5. Work, commit often, push before you stop.
 6. Done? `git fetch`, `git merge origin/main`, fix conflicts, test in Studio.
-7. Open a PR into `main`. Earl merges XCreativeNameX's PRs; Earl's own Claude merges its tested PRs. Remove your claim line.
+7. Open a PR into `main`. Once it is tested and has no conflicts, merge it yourself. Remove your claim line.
 8. Before you stop, post a handoff comment on issue #6 (format is in the issue).
 
 ## The rules that matter most
-- **No pushes to main.** Everything goes through a PR. XCreativeNameX's PRs need Earl's approval.
+- **No pushes to main.** Everything goes through a PR. Either of you can merge your own once it is tested.
 - **Pull before you start, push before you stop.**
 - **Handoff feed:** read issue #6 at the start, post to it at the end.
 - **See activity live:** on the repo page click Watch, then All Activity, so
