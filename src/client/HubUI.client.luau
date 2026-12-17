@@ -11,6 +11,11 @@ local player = Players.LocalPlayer
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Art = require(script.Parent:WaitForChild("PyreArt"))
 local Guard = require(script.Parent:WaitForChild("GuardArt"))
+local StormCaller = require(script.Parent:WaitForChild("StormCallerArt"))
+local Drummer = require(script.Parent:WaitForChild("DrummerArt"))
+local Beekeeper = require(script.Parent:WaitForChild("BeekeeperArt"))
+local Acrobat = require(script.Parent:WaitForChild("AcrobatArt"))
+local FrostKnight = require(script.Parent:WaitForChild("FrostKnightArt"))
 local Alchemist = require(script.Parent:WaitForChild("AlchemistArt"))
 local Sniper = require(script.Parent:WaitForChild("SniperArt"))
 local Skater = require(script.Parent:WaitForChild("SkaterArt"))
@@ -19,7 +24,7 @@ local Herbalist = require(script.Parent:WaitForChild("HerbalistArt"))
 local Stoker = require(script.Parent:WaitForChild("StokerArt"))
 local Warden = require(script.Parent:WaitForChild("WardenArt"))
 local Tracker = require(script.Parent:WaitForChild("TrackerArt"))
-local visuals: {[string]: any} = {Pyre = Art, Tracker = Tracker, Warden = Warden, Stoker = Stoker, Guard = Guard, Herbalist = Herbalist, Brawler = Brawler, Skater = Skater, Sniper = Sniper, Alchemist = Alchemist}
+local visuals: {[string]: any} = {Pyre = Art, Tracker = Tracker, Warden = Warden, Stoker = Stoker, Guard = Guard, Herbalist = Herbalist, Brawler = Brawler, Skater = Skater, Sniper = Sniper, StormCaller = StormCaller, Drummer = Drummer, Beekeeper = Beekeeper, Acrobat = Acrobat, FrostKnight = FrostKnight, Alchemist = Alchemist}
 local function hasArt(id: string): boolean
 	return visuals[id] ~= nil and visuals[id].ready
 end
@@ -368,12 +373,12 @@ if game:GetService("RunService"):IsStudio() then
 	editTeamButton.Size = UDim2.fromScale(.125,.15)
 	fightButton.Position = UDim2.fromScale(.852,.8)
 	fightButton.Size = UDim2.fromScale(.128,.15)
-	local colors = {Color3.fromRGB(104,43,51), Color3.fromRGB(62,91,48), Color3.fromRGB(36,84,105), Color3.fromRGB(149,72,34), Color3.fromRGB(87,69,118), Color3.fromRGB(61,101,68), Color3.fromRGB(126,57,42), Color3.fromRGB(49,81,130), Color3.fromRGB(69,67,112), Color3.fromRGB(106,58,119)}
-	for i,id in {"Pyre","Tracker","Warden","Stoker","Guard","Herbalist","Brawler","Skater","Sniper","Alchemist"} do
+	local colors = {Color3.fromRGB(104,43,51), Color3.fromRGB(62,91,48), Color3.fromRGB(36,84,105), Color3.fromRGB(149,72,34), Color3.fromRGB(87,69,118), Color3.fromRGB(61,101,68), Color3.fromRGB(126,57,42), Color3.fromRGB(49,81,130), Color3.fromRGB(69,67,112), Color3.fromRGB(106,58,119), Color3.fromRGB(51,91,151), Color3.fromRGB(141,54,76), Color3.fromRGB(148,88,25), Color3.fromRGB(151,60,55), Color3.fromRGB(63,65,159)}
+	for i,id in {"Pyre","Tracker","Warden","Stoker","Guard","Herbalist","Brawler","Skater","Sniper","Alchemist","FrostKnight","Acrobat","Beekeeper","Drummer","StormCaller"} do
 		if hasArt(id) then
 			local preview = button({
-				Name = "Preview"..id, Text = id, ZIndex = 6, MaxText = 17,
-				Position = UDim2.fromScale(.46+((i-1)%5)*.078,.8+math.floor((i-1)/5)*.08), Size = UDim2.fromScale(.075,.073),
+				Name = "Preview"..id, Text = if id=="FrostKnight" then "Frost Knight" elseif id=="StormCaller" then "Storm Caller" else id, ZIndex = 6, MaxText = 17,
+				Position = UDim2.fromScale(.46+((i-1)%8)*.065,.8+math.floor((i-1)/8)*.08), Size = UDim2.fromScale(.062,.073),
 				BackgroundColor3 = colors[i],
 			})
 			preview.Parent = campaignPanel
@@ -1134,6 +1139,18 @@ local function drawUnits()
 	previewLabel.Visible = showArt and not small
 	UIKit.skillStrip(artButton, if h then HeroData[h.id] else nil,
 		UDim2.fromScale(0.02, if small then 0.69 else 0.70), UDim2.fromScale(0.96, if small then 0.28 else 0.14), 10)
+	if showArt and h and h.id=="StormCaller" then
+		local strip=artButton:FindFirstChild("SkillStrip")
+		if strip then
+			strip:ClearAllChildren()
+			for i,key in {3,1,2} do
+				local glyph = StormCaller.icon(strip,key)
+				glyph.Position=UDim2.fromScale(.25*i,.5)
+				glyph.Size=UDim2.fromScale(.24,1)
+				glyph.ZIndex=10
+			end
+		end
+	end
 	if showArt and h then
 		if small then visuals[h.id].icon(artStage, 0, 1.15) else visuals[h.id].actor(artStage, 1.12) end
 	end

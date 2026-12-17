@@ -1,27 +1,10 @@
 -- Client-side Pyre textures shared by the battle and collection screens.
 local Art = {}
-local assets = game:GetService("AssetService")
-local encoding = game:GetService("EncodingService")
 local run = game:GetService("RunService")
 local tween = game:GetService("TweenService")
-local index = require(script:WaitForChild("Index"))
-local textures = {}
-local function decode(key, edge)
-	local pieces = {}
-	for i = 1, index[key] do
-		pieces[i] = require(script:WaitForChild(key .. i))
-	end
-	local packed = encoding:Base64Decode(buffer.fromstring(table.concat(pieces)))
-	local rgba = encoding:DecompressBuffer(packed, Enum.CompressionAlgorithm.Zstd)
-	assert(buffer.len(rgba) == edge * edge * 4, "Invalid Pyre atlas length")
-	local size = Vector2.new(edge, edge)
-	local image = assert(assets:CreateEditableImage({Size = size}), "Image memory unavailable")
-	image:WritePixelsBuffer(Vector2.zero, size, rgba)
-	textures[key] = image
-	return Content.fromObject(image)
-end
+local images = require(script.Parent:WaitForChild("ArtImages"))
 local ok, parts, icons = pcall(function()
-	return decode("Parts", 1024), decode("Icons", 512)
+	return images.content("Pyre", "Parts"), images.content("Pyre", "Icons")
 end)
 Art.ready = ok
 if not ok then warn("Pyre art unavailable. Using the original controls. ", parts) end
