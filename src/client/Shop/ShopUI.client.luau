@@ -345,7 +345,7 @@ local function drawTrack(v: { [string]: any })
 	title(head, string.format("%s  ·  tier %d of %d", track.name, v.trackTier, track.tiers),
 		if v.trackTier >= track.tiers then "Track complete" else string.format("%d / %d XP to the next tier. Earn XP in any mode.", inTier, track.pointsPerTier))
 	local claimable = v.trackTier > v.trackClaimed
-	price(if claimable then "Claim" else "Claimed", COLORS.green, claimable, function()
+	price(if claimable then "Claim" elseif v.trackClaimed > 0 then "Claimed" else "Keep playing", COLORS.green, claimable, function()
 		request("claimTrack")
 	end).Parent = head
 	local tiers = strip("Tiers", 1, v.trackClaimed + 1)
@@ -389,6 +389,8 @@ function draw()
 	end
 	if not body:FindFirstChildOfClass("UIListLayout") then
 		make("UIListLayout", { Padding = UDim.new(0, UIKit.px(8)), SortOrder = Enum.SortOrder.LayoutOrder }).Parent = body
+		-- Room for the rows' outlines, which the scrolling list would otherwise cut off at the edges.
+		make("UIPadding", { PaddingTop = UDim.new(0, UIKit.px(6)), PaddingLeft = UDim.new(0, UIKit.px(6)), PaddingBottom = UDim.new(0, UIKit.px(6)) }).Parent = body
 	end
 	local v = view
 	if not v then
@@ -427,7 +429,7 @@ end)
 local function blocked(): boolean
 	local battleGui = playerGui:FindFirstChild("RiftfallGui")
 	local results = playerGui:FindFirstChild("RiftfallResults")
-	return (battleGui ~= nil and battleGui:GetAttribute("Tutorial") == true)
+	return (battleGui ~= nil and (battleGui:GetAttribute("Tutorial") == true or battleGui:GetAttribute("Center") == "card"))
 		or (results ~= nil and results:IsA("ScreenGui") and results.Enabled)
 end
 local function follow()
