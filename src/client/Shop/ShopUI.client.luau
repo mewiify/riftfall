@@ -22,7 +22,7 @@ local gui = make("ScreenGui", {
 	Name = "RiftfallShop",
 	ResetOnSpawn = false,
 	IgnoreGuiInset = true,
-	DisplayOrder = 20,
+	DisplayOrder = 13, -- above the hub (12), below the fight results screen (14)
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 })
 local area = UIKit.stage(gui)
@@ -56,17 +56,33 @@ end
 
 -- Window --------------------------------------------------------------------------------
 
+-- The Shop button sits right under the Units button (on phones, above it), wherever that is drawn.
+-- It lives in the same screen layer as that button, so it scales and hides with it.
 local openButton = button({
-	Position = UDim2.fromScale(0.01, 0.69),
-	Size = UDim2.fromScale(0.1, 0.09),
+	Size = UDim2.fromOffset(100, 50),
 	Text = "Shop",
 	Icon = if UIKit.hasIcon("Shop") then "Shop" else nil,
 	IconSide = "Left",
 	BackgroundColor3 = COLORS.yellow,
+	Visible = false,
 })
 openButton.Name = "OpenShop"
-openButton.Parent = area
 
+local function unitsButton(): (GuiObject?, LayerCollector?)
+	local styled = playerGui:FindFirstChild("RiftfallHubView")
+	if styled and styled:IsA("ScreenGui") and styled.Enabled then
+		local b = styled:FindFirstChild("GoUnits", true)
+		if b and b:IsA("GuiObject") then
+			return b, styled
+		end
+	end
+	local battle = playerGui:FindFirstChild("RiftfallGui")
+	local nav = battle and battle:FindFirstChild("NavUnits", true)
+	if battle and nav and nav:IsA("GuiObject") and nav.Visible and (nav.Parent :: GuiObject).Visible then
+		return nav, battle :: LayerCollector
+	end
+	return nil, nil
+end
 local window = make("Frame", {
 	Name = "ShopWindow",
 	Position = UDim2.fromScale(0.13, 0.12),
@@ -359,21 +375,41 @@ closeButton.Activated:Connect(function()
 	window.Visible = false
 end)
 
--- Hidden during the guided first battle, like the hub's side buttons.
-task.spawn(function()
-	local battleGui = playerGui:WaitForChild("RiftfallGui", 30)
-	if not battleGui then
-		return
-	end
-	local function follow()
-		local guided = battleGui:GetAttribute("Tutorial") == true
-		openButton.Visible = not guided
-		if guided then
+-- Keep the button next to Units. Hidden during the guided first battle and while a fight's results show.
+local function blocked(): boolean
+	local battleGui = playerGui:FindFirstChild("RiftfallGui")
+	local results = playerGui:FindFirstChild("RiftfallResults")
+	return (battleGui ~= nil and battleGui:GetAttribute("Tutorial") == true)
+		or (results ~= nil and results:IsA("ScreenGui") and results.Enabled)
+end
+local function follow()
+	local target, layer = unitsButton()
+	if not target or not layer or blocked() then
+		openButton.Visible = false
+		if blocked() then
 			window.Visible = false
 		end
+		return
 	end
-	battleGui:GetAttributeChangedSignal("Tutorial"):Connect(follow)
-	follow()
+	if openButton.Parent ~= layer then
+		openButton.Parent = layer
+	end
+	local at = target.AbsolutePosition - layer.AbsolutePosition
+	local size = target.AbsoluteSize
+	local h = math.max(36, math.floor(size.Y * 0.42))
+	local w = math.max(90, math.floor(size.X))
+	local gap = 6
+	local below = at.Y + size.Y + gap + h <= layer.AbsoluteSize.Y
+	openButton.Size = UDim2.fromOffset(w, h)
+	openButton.Position = UDim2.fromOffset(at.X, if below then at.Y + size.Y + gap else at.Y - gap - h)
+	openButton.ZIndex = 20
+	openButton.Visible = true
+end
+task.spawn(function()
+	while true do
+		pcall(follow)
+		task.wait(0.2)
+	end
 end)
 
 gui.Parent = playerGui
