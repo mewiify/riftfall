@@ -19,6 +19,7 @@ export type UnitDef = {
 	id: string,
 	name: string,
 	rarity: string,
+	class: string?, -- "DPS", "Tank", "Support" or "Healer"; set from CLASSES below, enemies have none
 	hp: number,
 	atk: number,
 	spd: number,
@@ -318,5 +319,21 @@ local HeroData: { [string]: UnitDef } = {
 		{ id = "SlowTime", name = "Slow Time", cooldown = 4, value = 0.5, text = "Hit every enemy for {v}% of my attack and Chill them." },
 	}),
 }
+
+-- What each hero is for. Shown as a tag, and auto-fill builds a team from these.
+local CLASSES: { [string]: { string } } = {
+	Tank = { "Guard", "Warden", "Mason", "Brawler", "Duelist", "FrostKnight" },
+	DPS = {
+		"Stoker", "Tracker", "Pyre", "Skater", "Falconer", "Acrobat", "Beekeeper", "Lancer",
+		"StormCaller", "Sniper", "Alchemist", "Riftwalker",
+	},
+	Support = { "Brewer", "Drummer", "IceFisher", "Bellringer", "Puppeteer", "Conductor", "Timekeeper" },
+	Healer = { "Herbalist", "Baker", "Lamplighter" },
+}
+for class, ids in CLASSES do
+	for _, id in ids do
+		HeroData[id].class = class
+	end
+end
 
 return HeroData

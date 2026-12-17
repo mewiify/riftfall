@@ -118,7 +118,8 @@ local function isList(row: { [any]: any }): boolean
 end
 
 -- A team is valid if every hero is owned, used once, rows are within limits, and it fits the unlocked slots.
-function Rules.validTeam(team: any, owned: { [string]: HeroSave }, slots: number): boolean
+-- An empty team may be saved (allowEmpty) but never fights.
+function Rules.validTeam(team: any, owned: { [string]: HeroSave }, slots: number, allowEmpty: boolean?): boolean
 	if typeof(team) ~= "table" or typeof(team.Front) ~= "table" or typeof(team.Back) ~= "table" then
 		return false
 	end
@@ -129,7 +130,7 @@ function Rules.validTeam(team: any, owned: { [string]: HeroSave }, slots: number
 		return false
 	end
 	local count = #team.Front + #team.Back
-	if count < 1 or count > slots then
+	if count > slots or (count < 1 and not allowEmpty) then
 		return false
 	end
 	local seen = {}
@@ -144,37 +145,173 @@ function Rules.validTeam(team: any, owned: { [string]: HeroSave }, slots: number
 	return true
 end
 
--- Auto-fill (D-064/D-065, campaign only): strongest heroes, each in its suggested row when there is room.
-function Rules.autoFill(owned: { [string]: HeroSave }, slots: number): Layout
-	local list = {}
-	for id, hero in owned do
-		table.insert(list, { id = id, power = Rules.power(id, hero) })
-	end
-	table.sort(list, function(a, b)
-		if a.power ~= b.power then
-			return a.power > b.power
-		end
-		return a.id < b.id
-	end)
+-- Auto-fill (D-064/D-065, campaign only) ----------------------------------------------
+-- Builds 2 DPS, 2 tanks and a support from the strongest heroes that also work well together.
+
+-- The order in which team slots are filled, for players who have fewer than 5.
+local ROLE_ORDER = { "DPS", "Tank", "Support", "DPS", "Tank" }
+
+-- What a hero puts on the battlefield, and what makes that hero stronger ("Debuff" = any bad effect).
+local GIVES: { [string]: { string } } = {
+	Stoker = { "Burn" },
+	Pyre = { "Burn" },
+	Tracker = { "Poison", "Mark" },
+	Beekeeper = { "Poison" },
+	Alchemist = { "Poison" },
+	Skater = { "Chill" },
+	IceFisher = { "Chill" },
+	FrostKnight = { "Chill" },
+	Timekeeper = { "Chill" },
+	Riftwalker = { "Burn", "Poison", "Chill" },
+	Falconer = { "Mark" },
+	Sniper = { "Mark" },
+	StormCaller = { "Mark" },
+	Brewer = { "Rally" },
+	Drummer = { "Rally" },
+	Conductor = { "Rally" },
+	Guard = { "Shield" },
+	Warden = { "Shield" },
+	Lamplighter = { "Shield" },
+}
+local WANTS: { [string]: string } = {
+	Stoker = "Burn",
+	Pyre = "Burn",
+	Beekeeper = "Poison",
+	Alchemist = "Poison",
+	IceFisher = "Chill",
+	FrostKnight = "Chill",
+	Falconer = "Mark",
+	Sniper = "Mark",
+	Mason = "Shield",
+	StormCaller = "Debuff",
+	Puppeteer = "Debuff",
+	Riftwalker = "Debuff",
+}
+local DEBUFFS = { Burn = true, Poison = true, Chill = true, Mark = true }
+-- Placeholder weights, as a share of the helped hero's power.
+local WANT_BONUS = 0.12 -- a teammate gives what this hero wants
+local AMP_BONUS = 0.06 -- a teammate raises the damage of this DPS (Mark, Rally)
+local WRONG_ROW = 0.9 -- a hero outside the suggested row misses the row bonus
+
+local function inRow(id: string, row: string): boolean
+	return HeroData[id].row == row or HeroData[id].rowBuff[row] ~= nil
+end
+
+-- Tanks stand in front, everyone else in the suggested row when there is room.
+local function arrange(ids: { string }): Layout
 	local team: Layout = { Front = {}, Back = {} }
-	for _, entry in list do
-		if Rules.teamSize(team) >= slots then
-			break
-		end
-		local preferred = HeroData[entry.id].row
-		local frontFull = #team.Front >= Rules.MAX_FRONT
-		local backFull = #team.Back >= Rules.MAX_BACK
-		if preferred == "Front" and not frontFull or backFull then
-			table.insert(team.Front, entry.id)
-		else
-			table.insert(team.Back, entry.id)
+	for _, tanks in { true, false } do
+		for _, id in ids do
+			if (HeroData[id].class == "Tank") == tanks then
+				local front = tanks or HeroData[id].row == "Front"
+				if front and #team.Front < Rules.MAX_FRONT or #team.Back >= Rules.MAX_BACK then
+					table.insert(team.Front, id)
+				else
+					table.insert(team.Back, id)
+				end
+			end
 		end
 	end
-	-- Someone has to stand in front.
+	-- Someone has to stand in front: whoever has the most health.
 	if #team.Front == 0 and #team.Back > 0 then
-		table.insert(team.Front, table.remove(team.Back, 1) :: string)
+		local best = 1
+		for i, id in team.Back do
+			if HeroData[id].hp > HeroData[team.Back[best]].hp then
+				best = i
+			end
+		end
+		table.insert(team.Front, table.remove(team.Back, best) :: string)
 	end
 	return team
+end
+
+local function teamScore(ids: { string }, power: { [string]: number }): number
+	local team = arrange(ids)
+	local total = 0
+	for _, id in ids do
+		local share = if inRow(id, if table.find(team.Front, id) then "Front" else "Back") then 1 else WRONG_ROW
+		for _, other in ids do
+			if other ~= id then
+				local wanted, amp = false, false
+				for _, effect in GIVES[other] or {} do
+					wanted = wanted or WANTS[id] == effect or (WANTS[id] == "Debuff" and DEBUFFS[effect] == true)
+					amp = amp or effect == "Mark" or effect == "Rally"
+				end
+				share += (if wanted then WANT_BONUS else 0)
+					+ (if amp and HeroData[id].class == "DPS" then AMP_BONUS else 0)
+			end
+		end
+		total += power[id] * share
+	end
+	return total
+end
+
+function Rules.autoFill(owned: { [string]: HeroSave }, slots: number): Layout
+	local list, power = {}, {}
+	for id, hero in owned do
+		table.insert(list, id)
+		power[id] = Rules.power(id, hero)
+	end
+	table.sort(list, function(a, b)
+		if power[a] ~= power[b] then
+			return power[a] > power[b]
+		end
+		return a < b
+	end)
+
+	local need = { DPS = 0, Tank = 0, Support = 0 }
+	for i = 1, math.min(slots, #ROLE_ORDER) do
+		need[ROLE_ORDER[i]] += 1
+	end
+	local pools: { [string]: { string } } = { DPS = {}, Tank = {}, Support = {}, Healer = {} }
+	for _, id in list do
+		table.insert(pools[HeroData[id].class :: string], id)
+	end
+	if #pools.Support == 0 then
+		pools.Support = pools.Healer -- a healer is the next best thing
+	end
+
+	local best: { string }, bestScore = {}, -1
+	local picked: { string } = {}
+	-- Tries every way to fill the roles. Even with all heroes that is a few thousand teams.
+	local function try(roles: { string }, r: number, from: number, left: number)
+		local role = roles[r]
+		if not role then
+			local score = teamScore(picked, power)
+			if score > bestScore then
+				best, bestScore = table.clone(picked), score
+			end
+			return
+		end
+		if left == 0 then
+			local nextRole = roles[r + 1]
+			try(roles, r + 1, 1, if nextRole then math.min(need[nextRole], #pools[nextRole]) else 0)
+			return
+		end
+		for i = from, #pools[role] - left + 1 do
+			table.insert(picked, pools[role][i])
+			try(roles, r, i + 1, left - 1)
+			table.remove(picked)
+		end
+	end
+	try({ "DPS", "Tank", "Support" }, 1, 1, math.min(need.DPS, #pools.DPS))
+
+	-- Roles the player has no hero for go to whoever helps the team most.
+	while #best < math.min(slots, #list) do
+		local add, addScore = nil, -1
+		for _, id in list do
+			if not table.find(best, id) then
+				local with = table.clone(best)
+				table.insert(with, id)
+				local score = teamScore(with, power)
+				if score > addScore then
+					add, addScore = id, score
+				end
+			end
+		end
+		table.insert(best, add :: string)
+	end
+	return arrange(best)
 end
 
 return Rules
