@@ -1136,6 +1136,9 @@ end
 function BattleEngine.upcoming(self: Battle, count: number): { string }
 	local out = {}
 	for _, id in self.queue do
+		if #out >= count then
+			break -- Duo Tower rounds are longer than the strip
+		end
 		if self.byId[id].alive then
 			table.insert(out, id)
 		end
