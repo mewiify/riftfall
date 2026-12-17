@@ -13,9 +13,9 @@ lists the server's channel names.
 
 | Channel | What gets posted |
 |---|---|
-| #dev-log | Every push or merge into `main`, one line per commit |
-| #pull-requests | PR opened, ready for review, reopened, merged, closed; reviews |
-| #handoffs | New comments on the handoff issue (#6) |
+| #dev-chat | Every push or merge into `main`, one line per commit |
+| #dev-chat | PR opened, ready for review, reopened, merged, closed; reviews |
+| #priorities | New comments on the handoff issue (#6) |
 
 Messages never ping `@everyone`, `@here`, roles or users.
 
