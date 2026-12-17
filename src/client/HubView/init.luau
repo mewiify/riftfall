@@ -388,9 +388,18 @@ function View.new(player,dispatch,battleGui,legacy)
  end
  local function launch(key)
   if key=="claim" then
+   -- The Rewards page (RewardsUI.client.luau) holds daily tasks, the login calendar and offline rewards.
+   local rewardsGui=player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("RewardsGui")
+   local openRewards=rewardsGui and rewardsGui:FindFirstChild("OpenRewards")
+   if openRewards and openRewards:IsA("BindableFunction") then
+    task.spawn(function() openRewards:Invoke("daily") end)
+    return
+   end
    local r=dispatch("claimOffline")
    if r and r.ok and r.result then modal("Offline rewards",num(r.result.gold).." Gold   •   "..num(r.result.xp).." XP\n"..r.result.minutes.." minutes away")
    else modal("Offline rewards",r and r.message or "Try again in a moment.") end
+  elseif key=="social" and player.PlayerGui:FindFirstChild("OpenSocial") then
+   (player.PlayerGui:FindFirstChild("OpenSocial") :: BindableEvent):Fire() -- friends and guilds window (SocialUI)
   elseif key=="social" then
    local names={}
    for _,user in game:GetService("Players"):GetPlayers() do
@@ -484,7 +493,8 @@ function View.new(player,dispatch,battleGui,legacy)
    local ty=if portrait then 102 elseif west then h/2+56 else h/2+46
    local caption=label(b,id,9,ty-14,w-18,28,if active then hex("F9D893") else hex("FFF3D8"))
    caption.Font=Enum.Font.GothamMedium
-   if key=="claim" and state.offline and state.offline.minutes>=1 then
+   local rewardsGui=player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("RewardsGui")
+   if key=="claim" and ((state.offline and state.offline.minutes>=1) or (rewardsGui and rewardsGui:GetAttribute("HasClaim")==true)) then
     local dot=fill(frame(b,"Ready",w-37,21,18,18,8),mint)
     curve(dot,12) stroke(dot,ink,2)
    end
