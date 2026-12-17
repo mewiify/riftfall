@@ -319,6 +319,25 @@ local function chunky(p,s,x,y,w,h,color)
  stroke(a,hex("140F29"),2,.1)
  return a
 end
+-- The real Riftfall logo, once its picture is uploaded (IDs in src/first/Loading/Art.luau). x and y are its
+-- middle. The star is a picture of its own because the loading screen's star flies up and lands on it.
+local function logo(p,x,y,s)
+ local first=game:GetService("ReplicatedFirst"):FindFirstChild("First")
+ local module=first and first:FindFirstChild("Loading") and first.Loading:FindFirstChild("Art")
+ local Art=module and require(module) :: any
+ if not Art or Art.Scene.Logo==0 or Art.Scene.Star1==0 then return false end
+ local w,h=2172*s,724*s
+ make("ImageLabel",p,"Logo",4,{Position=pos(x-w/2,y-h/2),Size=pos(w,h),Image=Art.uri(Art.Scene.Logo)})
+ local image,at,size=Art.cell(0)
+ local d=640*s
+ local star=make("ImageLabel",p,"LogoStar",5,{Position=pos(x+548*s-d/2,y-174*s-d/2),Size=pos(d,d),Image=image,ImageRectOffset=at,ImageRectSize=size})
+ local me=game:GetService("Players").LocalPlayer
+ local function land() star.ImageTransparency=if me:GetAttribute("Loading") and not GuiService.ReducedMotionEnabled then 1 else 0 end
+ land()
+ local link=me:GetAttributeChangedSignal("Loading"):Connect(land)
+ star.Destroying:Once(function() link:Disconnect() end)
+ return true
+end
 local function pressable(b)
  local scale=Instance.new("UIScale")
  scale.Parent=b
@@ -601,10 +620,12 @@ function View.new(player,dispatch,battleGui,legacy)
   local right=if portrait then 344 else 1515
   local brand=surface(screen,"Banner",left,16,right-left,105,"34315D","171936",hex("BDA7DE"),25,3)
   local middle=(right-left)/2
-  chunky(brand,"Riftfall",middle-114,18,228,66)
-  if not portrait then
-   flourish(brand,middle-307,52,158,gold)
-   local wing=frame(brand,"Wing",middle+149,49,158,8,3)
+  local real=logo(brand,middle,52,.19)
+  if not real then chunky(brand,"Riftfall",middle-114,18,228,66) end
+  local wingAt=if real then 258 else 149 -- the real logo is wider than the word
+  if not portrait and (not real or middle>=wingAt+158) then
+   flourish(brand,middle-wingAt-158,52,158,gold)
+   local wing=frame(brand,"Wing",middle+wingAt,49,158,8,3)
    wing.Rotation=180
    flourish(wing,0,4,158,gold)
   end
@@ -1430,6 +1451,49 @@ function View.new(player,dispatch,battleGui,legacy)
   draw()
   gui.Enabled=not failed
  end
- return {render=render,hide=function() settle(true) unmount() gui.Enabled=false Fields.preview() end}
+ -- The end of the loading screen: once, every piece of the hub comes in from the edge it lives on.
+ local function entrance()
+  if still or dialog or not gui.Enabled then return end
+  local ok,err=pcall(function()
+   settle(true)
+   trip={kind="open",dir=1,calm=GuiService.ReducedMotionEnabled,t=0,ghosts={},exits={},enters={},release={},length=.95}
+   if trip.calm then trip=nil return end
+   local pages=contents()
+   for i,o in pages do
+    local x,y=corner(o)
+    arrive(wrap(screen,o,x,y),.28+(i-1)*.06,if x+o.Size.X.Offset/2<width/2 then -60 else 60,40)
+   end
+   local k=screen.AbsoluteSize.X/math.max(1,width)
+   local sideways=math.max(0,(gui.AbsoluteSize.X/k-width)/2)+20
+   local upright=math.max(0,(gui.AbsoluteSize.Y/k-height)/2)+100
+   for _,o in screen:GetChildren() do
+    if o:IsA("GuiObject") and not o:GetAttribute("Page") and not keep[o] then
+     local x,y=corner(o)
+     local w,h=o.Size.X.Offset,o.Size.Y.Offset
+     local home,dx,dy,delay=o.Position,0,0,.1
+     local gaps={x+w/2,width-x-w/2,y+h/2,height-y-h/2} -- to the left, right, top and bottom edge
+     local near=math.min(table.unpack(gaps))
+     if near==gaps[3] then dy=-(y+h+upright)
+     elseif near==gaps[4] then dy=height-y+upright delay=.36
+     elseif near==gaps[1] then dx=-(x+w+sideways) delay=.16
+     else dx=width-x+sideways delay=.16 end
+     local function at(t)
+      local e=1-(1-math.clamp((t-delay)/.42,0,1))^3
+      o.Position=home+pos(dx*(1-e),dy*(1-e))
+     end
+     table.insert(trip.enters,at)
+     table.insert(trip.release,function() o.Position=home end)
+    end
+   end
+   advance()
+   start()
+  end)
+  if not ok then
+   warn("The hub opens without its entrance",err)
+   trip=nil
+   draw()
+  end
+ end
+ return {render=render,entrance=entrance,hide=function() settle(true) unmount() gui.Enabled=false Fields.preview() end}
 end
 return View

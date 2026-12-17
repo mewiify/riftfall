@@ -2717,6 +2717,19 @@ task.spawn(function()
 	end
 	selectNewestStage()
 	redraw()
+	-- The loading screen (src/first/Loading) waits for the hub, and the hub waits for it: the pieces slide in
+	-- when it says "home", and the first battle starts once it has gone.
+	local hub: any = view
+	player:SetAttribute("HubReady", if hub.stage > 1 or hub.campaignDone then "back" else "new")
+	while player:GetAttribute("Loading") == "on" do
+		player:GetAttributeChangedSignal("Loading"):Wait()
+	end
+	if player:GetAttribute("Loading") == "home" and styled and styled.entrance then
+		styled.entrance()
+	end
+	while player:GetAttribute("Loading") do
+		player:GetAttributeChangedSignal("Loading"):Wait()
+	end
 	battleAction:FireServer("ready") -- starts the guided first battle for a new player
 	while true do
 		task.wait(60)

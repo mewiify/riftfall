@@ -428,6 +428,9 @@ battleGui:GetAttributeChangedSignal("Tutorial"):Connect(function()
 	end
 end)
 task.spawn(function()
+	while player:GetAttribute("Loading") do -- never pop up over the loading screen
+		player:GetAttributeChangedSignal("Loading"):Wait()
+	end
 	while true do
 		check()
 		task.wait(60)
