@@ -17,16 +17,26 @@ return function(container,plan)
 			pulse.Type=Enum.HapticEffectType.GameplayExplosion
 		end)
 	end
-	local function cue(key,t,gain,speed,len,hit,offset)
+	-- Players are shared between the cues of one sound, because a ten pull has about a hundred cues.
+	local free={}
+	local function create(key)
 		local p=Instance.new("AudioPlayer")
 		p.Name=key
 		p.Asset="rbxassetid://"..ids[key]
-		p.PlaybackSpeed=speed
 		p.Parent=container
 		local w=Instance.new("Wire",p)
 		w.SourceInstance=p
 		w.TargetInstance=output
-		table.insert(cues,{p=p,t=t,gain=gain,len=len,hit=hit,offset=offset or 0})
+		return p
+	end
+	for key in ids do free[key]={create(key)} end
+	local function release(v)
+		v.p:Stop()
+		table.insert(free[v.key],v.p)
+		v.p,v.active=nil,false
+	end
+	local function cue(key,t,gain,speed,len,hit,offset)
+		table.insert(cues,{key=key,t=t,gain=gain,speed=speed,len=len,hit=hit,offset=offset or 0})
 	end
 	local function impact(t,gain)
 		cue("boom",t,gain,.83,1.1,true)
@@ -34,7 +44,7 @@ return function(container,plan)
 		cue("shimmer",t,.53*gain,1.15,1.05,false,.25)
 	end
 	if plan.reduced then
-		cue("bell",.82,.09,1+.1*plan.lead.rank,1)
+		for _,v in plan.shots do cue("bell",v.at+v.hit,.09,1+.1*v.rank,1) end
 	else
 		cue("deep",0,.22,.81,3.72)
 		for i=1,3 do cue("crack",.8+(i-1)*.44,.19+i*.035,1.12+i*.22,.23) end
@@ -53,11 +63,16 @@ return function(container,plan)
 	return function(t,muted,seek)
 		local now=service:GetMixerTime()
 		for _,v in cues do
-			local p=v.p
 			local dt=t-v.t
-			if v.active and (muted or seek or dt>=v.len or dt<0) then p:Stop() v.active=false end
+			if v.p and (muted or seek or dt>=v.len or dt<0) then release(v) end
 			if muted or dt<0 or dt>=v.len then continue end
 			if v.hit and pulse and last<v.t and not seek then pcall(function() pulse:Play() end) end
+			local p=v.p
+			if not p then
+				p=table.remove(free[v.key]) or create(v.key)
+				p.PlaybackSpeed=v.speed
+				v.p=p
+			end
 			p.Volume=v.gain*math.clamp((v.len-dt)/.11,0,1)
 			if not v.active and p.IsReady then
 				p.TimePosition=math.min(v.offset+dt*p.PlaybackSpeed,p.TimeLength)
