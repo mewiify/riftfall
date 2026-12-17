@@ -68,3 +68,28 @@ Offered to Earl with pass 2. Recommendation: **A**.
 | **B** | **The Unwinder**: an ancient thing between worlds that eats time; Morrow's first door woke it | "A giant hungry shadow that eats clocks" | Simple, scary, no paradox | Generic cosmic monster; Morrow becomes less central |
 | **C** | **The Grey Hour**: the hour that was eaten came alive and wants every other hour | "The lost hour turned into a monster" | Original, ties right back to the Grey Hour and the 60-turn limit | Harder to draw and give a voice to |
 | **D** | **The Audience**: the Rift was always a window, and the thing on the other side is whoever is watching (the player's world) | "Someone is watching through the crack" | Huge lore-video bait, meta | Risky; can feel like it insults the player; hard to resolve |
+
+---
+
+## Pass 3 (2026-12-17)
+
+**Decision:** Earl chose **Tomorrow** as the thing behind the Rift (card, 06:11Z). Marked approved in the bible; everything else is still draft.
+
+**Applied from the pass 2 critique:**
+- Chapter 5: Morrow's confession moved to 5-9, so the ending has just two beats (Tomorrow, then "Not yet").
+- "Not yet" now means Tobin **holds** the moment, so the next arc starts inside a frozen moment instead of resetting the story.
+- Morrow got ambition as well as grief: he wanted his name on the door, and the Grey Hour came from pride.
+- Guard's tutorial "again" moved to a top-Mastery voice line.
+- Sniper and Bellringer contradiction fixed ("somewhere, or somewhen, else").
+- Mason's line softened.
+
+**New this pass:** [[Hero Bios]] for the six heroes with finished art, and [[Chapter 1 Script]], which got its own read-aloud critique and a rewrite.
+
+**Critique of pass 3:**
+1. **The bios ran sadder than the campaign.** Guard, Warden and Stoker are all about loss. That's good underneath, but the hero cards need to stay light. The card lines are warm, so keep it that way.
+2. **Stoker and Pyre's secret is strong but cheese-dependent.** The "coal and cheese" smell joke is charming. Make sure the art or the lunch tin shows up somewhere so it's not only a line.
+3. **Warden's bio confirms the loop hard** ("they never came home"). Since it unlocks at Mastery 8, only dedicated players see it. Acceptable, but watch the total number of loop hints across all heroes.
+4. **Gender assumptions (fixed in pass 3).** Pyre and Herbalist follow approved briefs; Warden is "he" in the kit text; Guard and Tracker are written without pronouns. Warden's bio uses "her" for the young recruit, so this sets Warden as female while the kit text says "himself". Fixed: the recruit is now "them".
+5. **Herbalist now holds the arc 2 solution** (planting Leftovers). Strong, but it must not be spelled out too early.
+
+**Plan for pass 4:** fix 4 now; write bios for the 7 remaining Commons; chapter 2 script with the read-aloud test.

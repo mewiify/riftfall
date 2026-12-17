@@ -1,13 +1,13 @@
 ---
 type: story
 status: draft
-pass: 2
+pass: 3
 updated: 2026-12-17
 tags: [story, lore, draft]
 ---
-# Riftfall Story Bible (draft, pass 2)
+# Riftfall Story Bible (draft, pass 3)
 
-> **Nothing here is canon.** Approved so far: anime-style original fantasy (D-040), no factions, layered optional lore (D-043), and the premise "The Mess" with its twist (D-044). Everything else in this note is Claude's proposal until Earl, Gabr or Spencer approves it. The critique that turned pass 1 into this pass is in [[Story Critique Log]].
+> **Nothing here is canon.** Approved so far: anime-style original fantasy (D-040), no factions, layered optional lore (D-043), and the premise "The Mess" with its twist (D-044). Everything else in this note is Claude's proposal until Earl, Gabr or Spencer approves it. Each pass is critiqued in [[Story Critique Log]]. Full bios are in [[Hero Bios]] and campaign scripts in [[Chapter 1 Script]].
 
 ---
 
@@ -79,11 +79,13 @@ That's the whole launch story at the surface. Five chapters, one sentence each:
 - "Don't touch that. Don't touch *that* either. Just... stand in the glowing circle and try not to die."
 - "Oh, a combo! Do it again. For science."
 
-**Story.** He really did build the Mess to take over Wending. Not for power: he wanted control of every great clock in the world, because together they could turn time back. He tells everyone it was conquest because conquest sounds less embarrassing than grief.
+**Story.** He really did build the Mess to take over Wending. He wanted control of every great clock in the world, because together they could turn time back. He tells everyone it was conquest because conquest sounds less embarrassing than grief.
+
+But grief is only half of him. Long before he lost anything, Morrow wanted to be **the man who opened the worlds**. He wanted his name on the door. The Grey Hour didn't come from love; it came from pride, and he still has plenty. Even now, part of him is thrilled every time the Rift grows. That hunger is the part of him that could become Tomorrow.
 
 **Deep.** He is the cause of everything, and he doesn't remember it. He cut the memory of his worst mistake out of himself (see "The First Mistake"). He honestly believes something terrible was done *to* him. He is a liar who is also lied to, by himself.
 
-**What he wants:** to go back to the morning before the Grey Hour.
+**What he wants:** to go back to the morning before the Grey Hour, and (though he'd never admit it) to finish the door.
 **What he needs:** to remember, and to stop.
 
 ### The Mess (the enemies)
@@ -150,23 +152,23 @@ This is the order things really happened. The player learns it out of order, in 
 1. **The clockmaker.** Ansel Morrow is the most gifted clockmaker in Wending. He marries Wren, a mapmaker who dreams of other worlds. They have a son, Tobin. The shop sign reads **"Morrow & Son"**.
 2. **The discovery.** Morrow learns to lift moments out of time. He keeps them in jars on his shelves. They glow. He calls them Leftovers.
 3. **The letters.** Wren wants to see other worlds. Together they try to fold a Leftover into a door. Their first success is tiny: a slot just big enough for a letter. They send letters into the dark. One letter is answered, in purple ink, by someone in another world (the Alchemist). Her reply says: *"Whatever you are doing, stop. Something on this side is listening."*
-4. **The Grey Hour.** Morrow ignores the warning and builds a bigger door. At **3:59** one afternoon he opens it. For one hour, the whole town turns grey and silent, as if the hour itself was eaten. When color comes back at **4:59**, Wren is gone and the town has lost an hour it can never remember. Every clock in Wending skips four o'clock forever after.
+4. **The Grey Hour.** Wren begs him to wait. Morrow ignores the warning, because a guild of clockmakers is coming to see his work that evening and he wants it finished first. He builds a bigger door. At **3:59** one afternoon he opens it. For one hour, the whole town turns grey and silent, as if the hour itself was eaten. When color comes back at **4:59**, Wren is gone and the town has lost an hour it can never remember. Every clock in Wending skips four o'clock forever after.
 5. **The cut.** Morrow cannot live with knowing he did it. So he does the one thing only he can do: he lifts the memory of opening the door out of his own head. That Leftover is the heaviest he ever made. He locks it in the deepest jar in the Workshop. Afterwards he truly believes the Grey Hour was a disaster that *happened to him*.
 6. **The plan.** He decides to turn time back to the morning before the Grey Hour. One clock isn't enough; he needs every great clock in Wending wound together. He builds an army out of Leftovers (the Mess) to take the clocks by force, and announces that he's conquering the world.
 7. **Tobin's choice.** Tobin finds out that turning Wending back would swallow everyone else's moments too: every birthday, every first word, everything since. He takes the master watch that commands the Mess and smashes it. The blast scatters him through time and turns the Mess loose. They swarm the countryside, and the "Mess" begins.
 8. **The Rift.** Alone, hunted by his own creations, Morrow uses the broken watch to tear the old door open again: the Rift. He has a new plan. Heroes from other worlds will defeat the Mess. Every defeated creature frees a Leftover. Every freed Leftover feeds the Rift. When the Rift is full, he can step through it to the morning before the Grey Hour.
 9. **The first summoning.** The Rift pulls in Guard. Then the Summoner. The game begins.
-10. **The Rewinds (hidden).** This has happened before. Each time the Rift nears full, Tobin, from the gaps between seconds, rewinds everything to step 9. Each rewind costs him. Each rewind, the Rift opens a little easier than before, because whatever is on the other side is getting closer. **This launch campaign takes place in the last rewind Tobin can afford.**
+10. **The Rewinds (hidden).** This has happened before. Each time the Rift nears full, Tobin, from the gaps between seconds, rewinds everything to step 9. Each rewind costs him. Each rewind, the Rift opens a little easier than before, because whatever is on the other side is getting closer. **This launch campaign takes place in the last rewind Tobin can afford.** At the end of chapter 5 he has nothing left to rewind with, so he does the only other thing he can: he holds the moment still.
 
 **Why the Leftovers feed the Rift (the rule):** a moment that was cut out of time doesn't belong anywhere. When it is freed, it falls. The Rift is the deepest hole there is.
 
 ---
 
-## 5. The thing behind the Rift (needs a decision)
+## 5. The thing behind the Rift ✅ Tomorrow (approved by Earl, 2026-12-17)
 
-D-044 says the heroes' victories feed the Rift "for something far worse". Here is Claude's recommendation, with the alternatives in [[Story Critique Log]].
+D-044 says the heroes' victories feed the Rift "for something far worse". **Earl chose Tomorrow on 2026-12-17** (over the Unwinder, the Grey Hour come alive, and the Audience; see [[Story Critique Log]]). The idea is approved; the details below are still drafts.
 
-### Recommended: Tomorrow
+### Approved: Tomorrow
 **Surface.** A giant, shadowy Morrow made of clocks and darkness. The kids' version: "A big scary Morrow from the future."
 
 **Story.** On the other side of the Rift is a version of Morrow from a rewind where **he won**. That Morrow stepped through, turned his world back to the morning before the Grey Hour, and found it wasn't enough: Wren still wasn't there, and the moment still broke. So he turned it back again. And again. Each time he swallowed more moments to fuel it, until he swallowed whole worlds. He is no longer a man. He is a vast machine of undone days, and he hungers for more moments to spend. He calls himself **Tomorrow**, because he is what Morrow becomes.
@@ -216,7 +218,7 @@ Delivery (approved in spirit by D-043, format from the blueprint draft): a few s
 **Teaches.** Rows, Shields, the first combos.
 
 **Beats.**
-- **Opening (tutorial).** The player falls out of the sky. Guard catches them. "Easy. I've got you. Stand behind me." (Deep: Guard says "again" under his breath. Subtitled only if you turn on full subtitles.)
+- **Opening (tutorial).** The player falls out of the sky. Guard catches them. "Easy. I've got you. Stand behind me." (Deep: Guard catches the player before they've even appeared, as if Guard knew exactly where to stand.)
 - **1-1.** Morrow appears in a puff of smoke, coughs, and looks disappointed. "You're the hero? Fine. Fine! The rift's been very picky lately."
 - **1-5.** Morrow makes the deal. "Here's how this works. My creations, the Mess, are clogging the Rift. Clean them up, the Rift opens wider, and you all go home. Everyone wins. Mostly me."
 - **1-8.** A hero asks why the defeated Mess float up into the sky. Morrow: "Recycling."
@@ -273,17 +275,19 @@ Delivery (approved in spirit by D-043, format from the blueprint draft): a few s
 - **5-1.** Morrow is cheerful and fast-talking, too cheerful. "Last chapter! Home time! Nobody touch the big jar."
 - **5-4.** The Riftwalker, if the player owns them, stops in front of the painted-over portrait and touches it. They say nothing. (A line plays only if Riftwalker is on the team. If not, the portrait just glows.)
 - **5-6.** Alchemist (if owned) recognizes Morrow's handwriting on the jar labels. "I wrote to this man once. I told him to stop."
-- **5-8.** The big jar cracks by itself.
-- **5-10 boss: The First Mistake** (blueprint label). A creature made from the memory Morrow cut out of himself. It copies the heroes' combos because it is made of the moment Morrow first copied a door between worlds. It speaks in Morrow's voice, saying the things he said at 3:59 that day: "Just one more turn of the key."
-- **After the win.** The memory goes home: not to the Rift, but back into Morrow. He remembers. He falls to his knees in the middle of the shop.
-  - Morrow: "It wasn't something that happened to me. I did it. I opened the door. She went through because of *me*."
-  - The Rift, now full, opens wide. A vast shape of clocks and darkness leans close. A voice comes out of it. It's Morrow's voice.
-  - **"Hello, yesterday. Thank you for winding me."**
-  - Morrow, staring up, very small: "...I may have made a slightly bigger mess."
-  - The screen goes white. A watch ticks. Somewhere, a child's voice: "Not yet."
+- **5-8.** The big jar cracks by itself. Something crawls out: a creature of glass and grey light that talks in Morrow's voice. It says the things he said at 3:59 that day: "Just one more turn of the key. She'll understand." It flees deeper into the Workshop. Morrow goes white.
+- **5-9. The confession.** The heroes find Morrow sitting alone among broken jars. This is the quiet scene before the last fight, so the ending doesn't have to carry it.
+  - Morrow: "That thing is a memory. Mine. I cut it out of my head a long time ago."
+  - Morrow: "It wasn't something that happened to me. I opened the door. She went through because of *me*."
+  - Morrow: "I told myself if I turned time back, it would be like it never happened. That's not fixing it. That's hiding."
+  - Guard (or the team's front-row hero): "Then stop hiding. Come on."
+- **5-10 boss: The First Mistake** (blueprint label). The memory fights to stay free. It copies the heroes' combos, because it is made of the moment Morrow first copied a door between worlds.
+- **After the win.** Two beats only:
+  1. **Tomorrow.** The memory doesn't fall into the Rift. It goes home, back into Morrow. But the Rift is full now. It opens wide, and a vast shape of clocks and darkness leans close. A voice comes out of it, in Morrow's own voice: **"Hello, yesterday. Thank you for winding me."** Morrow, staring up, very small: "...I may have made a slightly bigger mess."
+  2. **"Not yet."** Every clock in the Workshop stops. Snow, sparks and dust hang in the air. A small boy with a broken watch stands in the middle of the frozen moment. "Not yet." He is holding the moment still, with the Rift half open and the shape frozen inside it. He looks at the Summoner. "I can't hold it forever."
   - **End of launch story.** "More chapters coming soon."
 
-**What the ending does:** it delivers D-044's twist in one scene a child understands (the crack was letting in a big bad Morrow), and leaves three open threads for the next arc: Can Morrow be saved? What did Tobin just do? Who is the stitched wanderer?
+**What the ending does:** it delivers D-044's twist in one scene a child understands (the crack was letting in a big bad Morrow). Morrow's confession comes one stage earlier, so the ending isn't overloaded. Tobin **holds** the moment instead of rewinding it, so the next arc starts inside a frozen moment rather than resetting the story. It leaves three open threads: Can Morrow be saved? How long can Tobin hold? Who is the stitched wanderer?
 
 ---
 
@@ -334,7 +338,7 @@ Where each clue lives. Items marked ⚙ need art or UI work and must go through 
 - **Acrostics.** Chapter 3 stage names spell WRENISHERE; chapter 4 spell TOBINLIVES. Suggested chapter 4 names: **T**ick Hall, **O**il Stairs, **B**elt Nine, **I**dle Yard, **N**ursery, **L**ast Shift, **I**nventory, **V**ault of Jars, **E**ngine Floor, **S**pring Room.
 - **The Alchemist's letter.** Her third bio entry is the reply she sent Morrow, in full.
 - **Morrow's slips.** Morrow sometimes says "we" when talking about the old days, and corrects himself.
-- **Guard's "again".** One line in the tutorial, only in full subtitles.
+- **Guard's "again".** A rare voice line, unlocked only at Guard's highest Mastery: "Stand behind me. ...Again."
 
 ### Behaviour ⚙
 - **Riftwalker + Timekeeper on the same team**: one unique line at battle start. Timekeeper: *"You came back."* Riftwalker: *"Do I know you?"* (Flavor only; no stat bonus, per D-021/D-025.)
@@ -404,7 +408,7 @@ All world names are working labels; looks stay with the Characters thread.
 ## 12. Needs approval (Earl, Gabr or Spencer)
 
 Big choices first:
-1. **The thing behind the Rift** (section 5): Tomorrow, or an alternative.
+1. ~~The thing behind the Rift~~ ✅ Tomorrow, approved 2026-12-17.
 2. **Timekeeper = Tobin, Morrow's son.**
 3. **Riftwalker = Wren, Morrow's wife.**
 4. **The Rewinds** and Guard as the first-summoned, every time.
