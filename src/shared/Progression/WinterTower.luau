@@ -35,7 +35,7 @@ WinterTower.EVENT_CHANCE = 5 -- percent per pull to get an event hero; otherwise
 -- winter hero is designed and added to HeroData; until then the banner only gives normal summons.
 -- Earl picked Snowglobe Keeper (Mythic, 2026-12-17); its kit is still a draft in Characters.
 -- Ids not in HeroData yet are skipped, so listing a hero before it is built is safe.
-WinterTower.EVENT_HEROES = { "snowglobe_keeper" } :: { string }
+WinterTower.EVENT_HEROES = { "SnowglobeKeeper" } :: { string }
 
 export type Floor = {
 	name: string,
