@@ -57,6 +57,7 @@ local TeamBuilder=require(script.Parent:WaitForChild("TeamBuilder"))
 local rewards=require(script.Parent.SummonResults)
 local preview=require(script.Parent.PyreShowcase)
 local Keywords=require(script.Parent.Keywords)
+local Backstory=require(script.Parent:WaitForChild("Backstory"))
 local pos=UDim2.fromOffset
 local white,gold,mint,mist,ink=Color3.fromHex("FFF8E9"),Color3.fromHex("FFDE93"),Color3.fromHex("92FFF1"),Color3.fromHex("CEDDF4"),Color3.fromHex("101933")
 local colors={Common=mist,Rare=mint,Epic=Color3.fromHex("E4B5FF"),Legendary=gold,Mythic=Color3.fromHex("FFB1C1")}
@@ -893,13 +894,24 @@ function View.new(player,dispatch,battleGui,legacy)
   for i=1,stars do picture(card,"Star",w/2+34*(i-1-stars/2),449,34,34,4) end
   label(card,d.name,28,487,w-56,57,white,false,true)
   label(card,string.upper(d.rarity.."  •  "..d.class),32,548,w-64,24,colors[d.rarity])
+  -- Buttons under the portrait share the row evenly: Preview, Base card (Pyre) and Story.
+  local under={}
   if index.Rects["Card"..id] then
-   action(l,"Showcase","Preview","Preview",if id=="Pyre" then 145 else 285,674,270,75,function()
+   table.insert(under,{"Showcase","Preview","Preview",function()
     if not gui:FindFirstChild("PyreShowcase") then preview(gui,d) end
-   end)
+   end})
   end
   if id=="Pyre" then
-   action(l,"BaseCard","Base card","Index",440,674,270,75,function() folio=true draw() end)
+   table.insert(under,{"BaseCard","Base card","Index",function() folio=true draw() end})
+  end
+  if Backstory.has(id) then
+   -- Backstory entries open at 1, 3 and 5 stars (Earl, 2026-12-17).
+   table.insert(under,{"Story","Story","Index",function() Backstory.open(id,if h then h.stars else 0) end})
+  end
+  local bw=math.min(270,(820-20*(#under-1))/math.max(#under,1))
+  local bx=(860-(#under*bw+20*(#under-1)))/2
+  for i,b in under do
+   action(l,b[1],b[2],b[3],bx+(i-1)*(bw+20),674,bw,75,b[4])
   end
   picture(r,"Hero_panel",0,5,729,762,1)
   label(r,string.upper(d.name),48,40,322,30,gold,true)

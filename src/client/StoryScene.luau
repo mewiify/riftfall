@@ -305,6 +305,29 @@ function StoryScene.start(view: any, index: number, fight: (number) -> ())
 	fight(index)
 end
 
+-- Plays a scene again from the Codex Archive, even if it was already shown this visit.
+-- Returns false if the stage has no such scene.
+function StoryScene.replay(index: number, when: string, team: Story.Layout): boolean
+	if playing then
+		return false
+	end
+	local beats = Story.scene(index, when, team)
+	if not beats then
+		return false
+	end
+	playing = true
+	local ok, problem = pcall(run, beats, Fields.chapter(index))
+	playing = false
+	if not ok then
+		warn("Story scene " .. when .. index .. " stopped", problem)
+		local left = Players.LocalPlayer.PlayerGui:FindFirstChild("StoryGui")
+		if left then
+			left:Destroy()
+		end
+	end
+	return true
+end
+
 function StoryScene.playing(): boolean
 	return playing
 end
