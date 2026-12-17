@@ -213,6 +213,8 @@ local FLOATS: { [string]: { any } } = {
 	shieldGain = { "Shield!", Effects.Info.Shield.color },
 	taunt = { "Taunt!", Effects.Info.Taunt.color },
 	combo = { "Combo!", COLORS.ready },
+	trapped = { "Trapped!", Effects.Info.Chill.color },
+	globeBreak = { "Globe breaks!", Effects.Info.Chill.color },
 }
 
 local PracticeFight = {}
@@ -463,6 +465,7 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 	local function tell(battle: any, events: { any }, speed: number)
 		local line: string? = nil
 		local combo: string? = nil
+		local named: string? = nil -- a combo from the Combo Codex: two heroes working together
 		for _, e in events do
 			local unit = battle.byId[e.source]
 			if e.type == "damage" then
@@ -484,10 +487,14 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 				line = unit.name .. " uses " .. e.name
 			elseif e.type == "combo" and unit then
 				combo = string.format("Combo! %s: %s", unit.name, e.text)
+			elseif e.type == "codex" and unit then
+				named = string.format("Combo! %s: %s", e.combo, unit.name)
+				float(e.target or e.source, e.combo .. "!", COLORS.ready, speed)
 			elseif e.type == "detonate" and unit then
 				combo = string.format("Combo! %s sets off %d Burn damage", unit.name, e.total)
 			end
 		end
+		combo = named or combo
 		if combo or line then
 			note.Text = combo or line :: string
 			note.TextColor3 = if combo then COLORS.ready else COLORS.text

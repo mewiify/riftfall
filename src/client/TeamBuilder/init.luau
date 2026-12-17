@@ -135,6 +135,12 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			end
 			return a < b
 		end)
+		local mine = {} -- what the arrows on a card step through
+		for _, id in ids do
+			if owned[id] then
+				table.insert(mine, id)
+			end
+		end
 		local list = ui.make("ScrollingFrame", p, "Roster", 5, {
 			Position = pos(70, 182),
 			Size = pos(612, 438),
@@ -152,9 +158,11 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 				continue
 			end
 			local d = Heroes[id]
-			local b = ui.hit(list, "Tile" .. id, x, y, 129, 139, function()
-				c.select(id, ids)
-			end)
+			local b = ui.hit(list, "Tile" .. id, x, y, 129, 139, if owned[id]
+				then function()
+					c.select(id, mine)
+				end
+				else nil)
 			if ui.hasPicture("Tile" .. id) then
 				ui.picture(b, "Tile" .. id, 0, 0, 129, 139, 1)
 				ui.label(b, d.name, 9, 102, 111, 21, WHITE).TextStrokeTransparency = 0.5
@@ -166,28 +174,38 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			if table.find(c.draft.Front, id) or table.find(c.draft.Back, id) then
 				ui.picture(b, "Selected_tile", 0, 0, 129, 139, 6)
 			end
-			if not owned[id] then
-				ui.icon(b, "Lock", 88, 2, 41)
+			if owned[id] then
+				UIKit.classTag(d.class, { Position = pos(7, 7), Size = pos(62, 22), ZIndex = 7, MaxText = 100 }).Parent = b
+			else -- heroes the player does not own are blacked out and cannot be opened
+				local cover = ui.frame(b, "Unknown", 0, 0, 129, 139, 6)
+				cover.BackgroundColor3 = Color3.new(0, 0, 0)
+				cover.BackgroundTransparency = 0.08
+				UIKit.make("UICorner", { CornerRadius = UDim.new(0, 16) }).Parent = cover
+				ui.icon(b, "Lock", 41, 46, 47).ZIndex = 7
 			end
 		end
 		list.CanvasPosition = Vector2.new(0, c.scroll)
 		list:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
 			c.scrolled(list.CanvasPosition.Y)
 		end)
-		if c.which == "team" then
-			ui.action(p, "AutoFill", "Auto-fill", "AutoFill", 68, 639, 265, 79, function()
+		local campaign = c.which == "team" -- only the campaign party has auto-fill
+		if campaign then
+			ui.action(p, "AutoFill", "Auto-fill", "AutoFill", 64, 639, 200, 79, function()
 				c.fill(Rules.autoFill(owned, c.state.slots))
 			end)
-		else
-			ui.label(p, "Manual formation", 68, 659, 256, 28, MIST)
 		end
-		ui.action(p, "SaveParty", "Save party", "Confirm", 357, 639, 310, 79, c.save, "Gold")
+		ui.action(p, "ClearParty", "Remove all", "Remove", if campaign then 268 else 64, 639, if campaign then 200 else 265, 79, if #c.draft.Front + #c.draft.Back > 0
+			then function()
+				c.fill({ Front = {}, Back = {} })
+			end
+			else nil)
+		ui.action(p, "SaveParty", "Save party", "Confirm", if campaign then 472 else 357, 639, if campaign then 208 else 310, 79, c.save, "Gold")
 	end
 
 	-- Right: one hero's unit card -------------------------------------------------------------
 
 	-- The passive and abilities, at a fixed readable size. Long lists scroll.
-	local function skills(p: Frame, d: any, y: number, height: number, compact: boolean)
+	local function skills(p: Frame, d: any, y: number, height: number, compact: boolean, explain: (string, string) -> ())
 		local size = if compact then 30 else 24
 		local list = ui.make("ScrollingFrame", p, "Skills", 5, {
 			Position = pos(40, y),
@@ -205,11 +223,15 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			local width = 520
 			local textHeight = TextService:GetTextSize(skill.text, size, Enum.Font.GothamMedium, Vector2.new(width - 12, 2000)).Y + 4
 			local rowHeight = math.max(84, 46 + textHeight + 12)
-			local row = ui.frame(list, "Skill" .. i, 0, at, 640, rowHeight, 1)
+			local title = if i == 1 then "Passive" else skill.name
+			-- A tap explains every keyword in the text, for players without a mouse.
+			local row = ui.hit(list, "Skill" .. i, 0, at, 640, rowHeight, function()
+				explain(title, Keywords.explain(skill.text))
+			end)
 			ui.picture(row, "Skill_bar", 0, 0, 640, rowHeight, 1)
 			ui.picture(row, "Skill_slot", 16, 9, 66, 66, 2)
 			ui.icon(row, if i == 1 then skill.id else UIKit.abilityKey(skill.id), 24, 17, 50)
-			ui.label(row, if i == 1 then "Passive" else skill.name, 100, 10, 340, 30, WHITE, true, true)
+			ui.label(row, title, 100, 10, 340, 30, WHITE, true, true)
 			if skill.cooldown then
 				ui.label(row, "Every " .. skill.cooldown .. " turns", 450, 13, 168, 24, GOLD)
 			end
@@ -230,7 +252,6 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 	local function card(p: Frame, c: any)
 		local id = c.detail
 		local d, h = Heroes[id], c.owned[id]
-		local mult = if h then h.mult else 1
 		ui.picture(p, "Hero_panel", 0, 0, 729, 768, 1)
 
 		local face = ui.frame(p, "Portrait", 42, 34, 148, 159, 2)
@@ -247,26 +268,23 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			ui.icon(open, "Preview", 104, 4, 40)
 		end
 		ui.label(p, d.name, 208, 32, 300, 46, WHITE, true, true)
-		ui.label(p, string.upper(d.rarity), 208, 80, 180, 24, ui.colors[d.rarity], true)
-		for i = 1, if h then h.stars else 0 do
+		ui.label(p, string.upper(d.rarity .. "  •  " .. d.class), 208, 80, 230, 24, ui.colors[d.rarity], true)
+		for i = 1, h.stars do
 			ui.picture(p, "Star", 660 - (i - 1) * 32, 38, 32, 32, 3)
 		end
-		ui.label(p, if h then "Lv. " .. h.level .. "   •   " .. ui.num(h.power or Rules.power(id, h)) .. " power" else "Not owned yet", 392, 80, 300, 24, MIST)
-		for i, stat in { { "HP", math.floor(d.hp * mult) }, { "ATK", math.floor(d.atk * mult) }, { "SPD", d.spd } } do
+		ui.label(p, "Lv. " .. h.level .. "   •   " .. ui.num(h.power or Rules.power(id, h)) .. " power", 448, 80, 244, 24, MIST)
+		for i, stat in { { "HP", math.floor(d.hp * h.mult) }, { "ATK", math.floor(d.atk * h.mult) }, { "SPD", d.spd } } do
 			local x = 204 + (i - 1) * 164
 			ui.picture(p, "Stats_panel", x, 112, 158, 82, 2)
 			ui.icon(p, stat[1], x + 9, 131, 44)
 			ui.label(p, stat[1], x + 60, 122, 88, 19, MIST, true)
 			ui.label(p, ui.num(stat[2]), x + 60, 147, 90, 31, WHITE, true, true)
 		end
-		ui.label(p, d.rowBuffText, 45, 202, 640, 27, MINT, true)
+		ui.label(p, "Normal attack: 100% of attack   •   " .. d.rowBuffText, 45, 202, 640, 27, MINT, true)
 
-		local compact = gui.AbsoluteSize.Y < 600
-		if not h then
-			skills(p, d, 240, 480, compact)
-			return
-		end
-		skills(p, d, 240, 340, compact)
+		skills(p, d, 240, 340, gui.AbsoluteSize.Y < 600, function(title, text)
+			c.modal(title, text, nil, nil, true)
+		end)
 
 		local function promote(key: string)
 			if key == "starUp" then
@@ -311,11 +329,11 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 	end
 
 	-- c: what to show and what to call back (see `team` in HubView).
-	local function paint(screen: Frame, portrait: boolean, c: any)
-		local fieldHeight = if portrait then 470 else 594
-		local left = ui.frame(screen, "Left", if portrait then 10 else 240, 160, 860, if portrait then 760 else 877)
-		local right = ui.frame(screen, "Right", if portrait then 70 else 1100, if portrait then 925 else 160, 739, 877)
-		party(left, c, fieldHeight)
+	local function paint(left: Frame, right: Frame, portrait: boolean, c: any)
+		-- This page has no title bar, so both columns start higher than on the other pages.
+		left.Position, left.Size = pos(if portrait then 10 else 240, 160), pos(860, if portrait then 760 else 877)
+		right.Position, right.Size = pos(if portrait then 70 else 1100, if portrait then 925 else 160), pos(739, 877)
+		party(left, c, if portrait then 470 else 594)
 
 		-- The way back sits right on top of the card, where the player is already looking.
 		ui.action(right, "Back", if c.detail then "All heroes" else "Back", "Back", 24, 0, 330, 86, c.back, "Gold")
