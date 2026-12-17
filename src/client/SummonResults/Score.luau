@@ -24,8 +24,10 @@ return function(folder,impact,turn,rare,solo,reduced)
 	output.Player=game.Players.LocalPlayer
 	local bus=Instance.new("AudioFader",folder)
 	bus.Name="Summon mix"
-	bus.Volume=require(script.Parent.Parent.Audio).volume("Sound")
-	connect(bus,bus,output)
+	-- The mix goes through the player's effects volume and Mute (Settings window).
+	local volume=require(script.Parent.Parent.Sound).effectsFader(folder)
+	connect(bus,bus,volume)
+	connect(volume,volume,output)
 	local cues={}
 	local function cue(id,start,gain,rate,duration,offset)
 		local a=Instance.new("AudioPlayer")

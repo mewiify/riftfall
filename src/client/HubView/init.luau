@@ -55,7 +55,6 @@ local Enemies=require(Shared.Combat.EnemyData)
 local rewards=require(script.Parent.SummonResults)
 local preview=require(script.Parent.PyreShowcase)
 local Keywords=require(script.Parent.Keywords)
-local Settings=require(script.Parent.Settings)
 local pos=UDim2.fromOffset
 local white,gold,mint,mist,ink=Color3.fromHex("FFF8E9"),Color3.fromHex("FFDE93"),Color3.fromHex("92FFF1"),Color3.fromHex("CEDDF4"),Color3.fromHex("101933")
 local colors={Common=mist,Rare=mint,Epic=Color3.fromHex("E4B5FF"),Legendary=gold,Mythic=Color3.fromHex("FFB1C1")}
@@ -331,7 +330,7 @@ function View.new(player,dispatch,battleGui,legacy)
  battleGui:GetAttributeChangedSignal("BattleSpeed"):Connect(refreshControls)
  battleGui:GetAttributeChangedSignal("BattleAuto"):Connect(refreshControls)
  local function modal(title,body,confirm,fn,explained)
-  dialog={title,body,confirm,fn,explained}
+  dialog={title,body,confirm,fn,nil,explained} -- the fifth one adds the Auto and Speed buttons
   draw()
  end
  local function askLeave(fn)
@@ -420,7 +419,13 @@ function View.new(player,dispatch,battleGui,legacy)
    flourish(wing,0,4,158,gold)
   end
   local sx=if portrait then 4 else offset
-  local settings=deckButton(screen,"Settings","","Settings",sx,23,if portrait then 91 else 124,88,Settings.open)
+  local settings=deckButton(screen,"Settings","","Settings",sx,23,if portrait then 91 else 124,88,function()
+   dialog={"Settings","Change the battle speed or let your heroes act automatically. Music and sound volume are under Sound.","Sound",function()
+    local open=script.Parent:FindFirstChild("OpenSettings") -- SettingsUI.client.luau
+    if open then open:Fire() end
+   end,true}
+   draw()
+  end)
   local sw=if portrait then 63 else 72
   local gear=settings:FindFirstChildWhichIsA("ImageLabel")
   if gear then gear.Size=pos(sw,sw) gear.Position=pos((settings.Size.X.Offset-sw)/2,(88-sw)/2) end
@@ -931,16 +936,17 @@ function View.new(player,dispatch,battleGui,legacy)
   local function dismiss() dialog=nil draw() end
   local mask=fill(hit(screen,"Dismiss",0,0,width,height,dismiss,30),ink,.18)
   if item.chapter then chapters(mask,item,dismiss,art) return end
-  local h=if item[5] then 570 else 458
+  local h=if item[5] or item[6] then 570 else 458
   local p=frame(mask,"Dialog",(width-776)/2,(height-h)/2,776,h)
   picture(p,"Stage_panel",0,0,776,h,1)
   label(p,item[1],57,46,662,46,gold,false,true)
-  local body=label(p,item[2],60,110,656,h-274)
-  body.RichText=item[5]==true -- other texts can hold player names, which must not count as markup
+  local body=label(p,item[2],60,110,656,if item[6] then 296 else 184)
+  body.RichText=item[6]==true -- other texts can hold player names, which must not count as markup
   body.TextWrapped=true
   local limit=Instance.new("UITextSizeConstraint")
   limit.MaxTextSize=32 limit.Parent=body
-  action(p,"Cancel",if item[3] then "Cancel" else "Close",nil,if item[3] then 80 else 245,h-120,286,79,dismiss)
+  if item[5] then controls(p,109,310,271,99) end
+  action(p,"Cancel",if item[3] and not item[5] then "Cancel" else "Close",nil,if item[3] then 80 else 245,h-120,286,79,dismiss)
   if item[3] then action(p,"Accept",item[3],nil,410,h-120,286,79,function() dialog=nil draw() item[4]() end,"Gold") end
  end
  local function paint()

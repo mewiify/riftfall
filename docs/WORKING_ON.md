@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| XCreativeNameX | `xcreativenamex/party-and-results` | Classes, damage numbers, smarter auto-fill, party clear, match results, settings | `src/client/HubView/init.luau`, `HubUI.client.luau`, `BattleUI.client.luau`, `UIKit.luau`, `Keywords.luau`, `Audio.luau`, `Settings.luau`, `Results.luau` (new), `SummonResults/ArrivalAudio.luau`, `Score.luau`, `src/shared/Combat/HeroData.luau`, `Effects.luau`, `BattleStats.luau`, `BattleEngine.luau`, `EnemyData.luau`, `src/shared/Progression/Rules.luau`, `Tower.luau`, `src/server/BattleService.server.luau`, `HubService.server.luau`, `PlayerData.luau` (no save key changes), `tests/` | 2026-12-17 |

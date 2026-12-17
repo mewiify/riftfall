@@ -2,9 +2,13 @@ local service=game:GetService("SoundService")
 local ids={deep=9114344217,bell=9120288444,boom=9125402735,crack=9125403433,
 	wind=9114374049,shimmer=9116418035,fire=9114463219}
 return function(container,plan)
-	local output=Instance.new("AudioDeviceOutput",container)
-	output.Player=game.Players.LocalPlayer
-	local volume=require(script.Parent.Parent.Audio).volume("Sound")
+	local device=Instance.new("AudioDeviceOutput",container)
+	device.Player=game.Players.LocalPlayer
+	-- Everything goes through the player's effects volume and Mute (Settings window).
+	local output=require(script.Parent.Parent.Sound).effectsFader(container)
+	local link=Instance.new("Wire",output)
+	link.SourceInstance=output
+	link.TargetInstance=device
 	local cues={}
 	local pulse
 	if not plan.reduced then
@@ -54,7 +58,7 @@ return function(container,plan)
 			if v.active and (muted or seek or dt>=v.len or dt<0) then p:Stop() v.active=false end
 			if muted or dt<0 or dt>=v.len then continue end
 			if v.hit and pulse and last<v.t and not seek then pcall(function() pulse:Play() end) end
-			p.Volume=volume*v.gain*math.clamp((v.len-dt)/.11,0,1)
+			p.Volume=v.gain*math.clamp((v.len-dt)/.11,0,1)
 			if not v.active and p.IsReady then
 				p.TimePosition=math.min(v.offset+dt*p.PlaybackSpeed,p.TimeLength)
 				p:Play(now)

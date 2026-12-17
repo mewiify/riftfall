@@ -1,0 +1,55 @@
+--!strict
+-- Saves each player's settings (volumes, mute) in their profile, so they follow the player
+-- to any device. The client's Settings module loads them on join and sends changes back.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
+
+-- What each setting may hold. Anything else the client sends is ignored.
+local CHECKS: { [string]: (any) -> any } = {
+	music = function(v)
+		return if typeof(v) == "number" and v == v then math.clamp(v, 0, 1) else nil
+	end,
+	effects = function(v)
+		return if typeof(v) == "number" and v == v then math.clamp(v, 0, 1) else nil
+	end,
+	muted = function(v)
+		return if typeof(v) == "boolean" then v else nil
+	end,
+}
+
+local request = Instance.new("RemoteFunction")
+request.Name = "SettingsRequest"
+
+local lastSet: { [Player]: number } = {}
+Players.PlayerRemoving:Connect(function(player)
+	lastSet[player] = nil
+end)
+
+request.OnServerInvoke = function(player: Player, action: any, values: any)
+	local data = PlayerData.wait(player, 15)
+	if not data then
+		return nil
+	end
+	local saved = (data :: any).settings
+	if action == "get" then
+		return table.clone(saved)
+	elseif action == "set" and typeof(values) == "table" then
+		local now = os.clock()
+		if lastSet[player] and now - lastSet[player] < 0.5 then
+			return false -- the client batches its changes, so this only stops spam
+		end
+		lastSet[player] = now
+		for key, check in CHECKS do
+			local value = check(values[key])
+			if value ~= nil then
+				saved[key] = value
+			end
+		end
+		return true
+	end
+	return nil
+end
+
+request.Parent = ReplicatedStorage:WaitForChild("RiftfallRemotes")

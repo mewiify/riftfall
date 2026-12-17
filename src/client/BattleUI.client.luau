@@ -186,11 +186,15 @@ local function showToast(text: string)
 		end
 	end)
 end
-settingsButton.Activated:Connect(function()
-	require(script.Parent:WaitForChild("Settings")).open()
-end)
-navButtons[3].Activated:Connect(function() -- the hub handles Modes and Units
+local socialButton = navButtons[3] :: TextButton -- the hub handles Modes and Units
+socialButton.Activated:Connect(function()
 	showToast("Not in this test yet")
+end)
+settingsButton.Activated:Connect(function() -- SettingsUI.client.luau draws the window
+	local open = script.Parent:FindFirstChild("OpenSettings") :: BindableEvent?
+	if open then
+		open:Fire()
+	end
 end)
 
 -- Center: battlefield
