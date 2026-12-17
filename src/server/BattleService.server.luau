@@ -16,18 +16,8 @@ local DuoTower = require(Progression:WaitForChild("DuoTower"))
 local BossChallenge = require(Progression:WaitForChild("BossChallenge"))
 local Rules = require(Progression:WaitForChild("Rules"))
 local Tutorial = require(Progression:WaitForChild("Tutorial"))
-local PlayerData = require(script.Parent.PlayerData)
-local Rejoin = require(script.Parent.Rejoin)
-local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus, Duo invite tags
-local DuoBoard = require(script.Parent.DuoBoard)
 
-local BATTLE_START_DELAY = 0.8
-local TURN_START_DELAY = 0.45
-local ACTION_DELAY = 0.9
-local REPLAY_DELAY = 1.5 -- pause between two boss fights on auto replay
-
-local rng = Random.new()
-
+-- Made before the server modules below load: some of them wait for this folder.
 local remotes = Instance.new("Folder")
 remotes.Name = "RiftfallRemotes"
 local battleEvent = Instance.new("RemoteEvent")
@@ -37,6 +27,23 @@ local battleAction = Instance.new("RemoteEvent")
 battleAction.Name = "BattleAction" -- client -> server
 battleAction.Parent = remotes
 remotes.Parent = ReplicatedStorage
+
+local PlayerData = require(script.Parent.PlayerData)
+local Rejoin = require(script.Parent.Rejoin)
+local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus, Duo invite tags
+local DuoBoard = require(script.Parent.DuoBoard)
+local EchoDuel = require(script.Parent.EchoDuel)
+local DailyRewards = require(script.Parent.DailyRewards)
+local WeeklyBoard = require(script.Parent.WeeklyBoard)
+local WinterTower = require(Progression:WaitForChild("WinterTower"))
+local WeeklyChallenge = require(Progression:WaitForChild("WeeklyChallenge"))
+
+local BATTLE_START_DELAY = 0.8
+local TURN_START_DELAY = 0.45
+local ACTION_DELAY = 0.9
+local REPLAY_DELAY = 1.5 -- pause between two boss fights on auto replay
+
+local rng = Random.new()
 
 type Session = {
 	player: Player,
@@ -56,6 +63,9 @@ type Session = {
 	duoHost: boolean, -- the one who sent the invite starts the fights
 	inDuo: boolean, -- the running fight is the pair's Duo fight, not a solo one
 	duoInvites: { [Player]: boolean }, -- invites this player has not answered yet
+	winterRun: WinterTower.Run?, -- the Winter Tower run in progress; a loss or quit ends it
+	inEcho: boolean, -- the running fight is an Echo Duel (live PvP)
+	echoOpponent: Player?,
 }
 
 local sessions: { [Player]: Session } = {}
@@ -97,7 +107,8 @@ local function heroMults(data: PlayerData.Data): { [string]: number }
 	return mult
 end
 
--- mode is "campaign", "tower" or "boss"; index is the stage or floor.
+-- mode is "campaign", "tower", "boss", "winter" (Winter Tower floor) or "weekly" (index = week number);
+-- index is the stage or floor.
 -- Returns the result, or nil if the player left the game.
 local function runBattle(session: Session, mode: string, index: number, again: boolean?): string?
 	local data = PlayerData.get(session.player)
@@ -106,13 +117,23 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 	end
 	local tower = mode == "tower"
 	local boss = mode == "boss"
-	local floor = if tower then Tower.floor(index) else nil
+	local winter = mode == "winter"
+	local weekly = mode == "weekly"
+	-- Winter floors and weekly fights have the same shape as Tower floors (enemies, scale, rules).
+	local floor: any = if tower then Tower.floor(index)
+		elseif winter then WinterTower.floor(index)
+		elseif weekly then WeeklyChallenge.week(index)
+		else nil
 	local stage: any = if boss then { name = BossChallenge.NAME, enemies = BossChallenge.ENEMIES } else floor or Campaign[index]
 	local slots = Config.teamSlots(Rules.playerLevel(data.xp))
 	if not Rules.validTeam(data.team, data.heroes, slots, true) then
 		data.team = Rules.autoFill(data.heroes, slots)
 	end
-	local team = if boss then PlayerData.modeTeam(data, "bossTeam") elseif tower then PlayerData.modeTeam(data, "towerTeam") else data.team
+	local team = if boss then PlayerData.modeTeam(data, "bossTeam")
+		elseif tower then PlayerData.modeTeam(data, "towerTeam")
+		elseif winter then PlayerData.modeTeam(data, "winterTeam")
+		elseif weekly then PlayerData.modeTeam(data, "weeklyTeam")
+		else data.team
 	if not Rules.validTeam(team, data.heroes, slots) then
 		team = data.team
 	end
@@ -152,7 +173,10 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		type = "start",
 		mode = mode,
 		fight = index,
-		name = if boss then stage.name elseif tower then "Tower " .. stage.name else "Stage " .. stage.name,
+		name = if boss then stage.name
+			elseif tower then "Tower " .. stage.name
+			elseif winter or weekly then stage.name
+			else "Stage " .. stage.name,
 		info = info,
 		replay = session.replay,
 		again = again, -- auto replay started this one
@@ -204,6 +228,19 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 			if result == "win" and current and boss then
 				firstClear = current.bossWins == 0
 				rewards = payBoss(current, SocialServer.goldBonus(session.player))
+			elseif result == "win" and current and winter then
+				-- Bells are saved right away, so a later loss keeps them. Every win pays, every run.
+				local run = session.winterRun
+				local bells = if run then WinterTower.win(run) else WinterTower.bells(index)
+				current.winter.bells += bells
+				firstClear = index > current.winter.best
+				current.winter.best = WinterTower.newBest(current.winter.best, index)
+				rewards = { bells = bells }
+			elseif result == "win" and current and weekly then
+				firstClear = false
+				rewards = {}
+				local player, rounds = session.player, battle.round
+				task.spawn(WeeklyBoard.submit, player, rounds)
 			elseif result == "win" and current then
 				firstClear = if tower then index == current.towerBest + 1 else index == current.stage and not current.campaignDone
 				local r = stage.rewards
@@ -227,6 +264,10 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				end
 			end
 			final = result
+			DailyRewards.battleEnded(session.player, mode, result, stats:summary())
+			if winter and result ~= "win" then
+				session.winterRun = nil -- the run is over; bells already earned are kept
+			end
 			if boss then
 				if result ~= "win" then
 					session.replay = false -- the same team would only lose again
@@ -245,6 +286,8 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				turns = battle.round,
 				hitLimit = result == "lose" and battle.round > battle.roundLimit,
 				stats = stats:summary(),
+				nextFloor = if winter and session.winterRun then session.winterRun.floor else nil,
+				runBells = if winter and session.winterRun then session.winterRun.bells else nil,
 			})
 			break
 		end
@@ -422,8 +465,9 @@ local function sendDuoState(session: Session)
 		partner = if partner then partner.DisplayName else nil,
 		partnerId = if partner then partner.UserId else nil,
 		host = session.duoHost,
-		floor = if data and partnerData then DuoTower.nextFloor(data.duoBest, partnerData.duoBest) else nil,
+		floor = if data and partnerData then DuoTower.nextFloor(PlayerData.duoSeasonBest(data), PlayerData.duoSeasonBest(partnerData)) else nil,
 		best = if data then data.duoBest else 0,
+		seasonBest = if data then PlayerData.duoSeasonBest(data) else 0,
 		invites = invites,
 		turnSeconds = DuoTower.TURN_SECONDS,
 	})
@@ -445,11 +489,11 @@ local function unpair(session: Session, note: string?)
 	end
 end
 
--- Pays one player for a won Duo floor. Every win pays gold; gems and cores only on that player's
--- own first clear, like the solo Tower. Both players get the full amount.
+-- Pays one player for a won Duo floor. Every win pays gold; gems and cores only on a floor past that
+-- player's all-time best, so re-climbing in a new season can't farm them. Both get the full amount.
 local function payDuo(data: PlayerData.Data, index: number, floor: DuoTower.Floor, goldBonus: number): ({ [string]: number }, boolean)
 	local r = floor.rewards
-	local firstClear = index == data.duoBest + 1
+	local firstClear = index > data.duoBest
 	local rewards = {
 		gold = math.floor(r.gold * (1 + goldBonus)),
 		xp = r.xp,
@@ -463,6 +507,9 @@ local function payDuo(data: PlayerData.Data, index: number, floor: DuoTower.Floo
 	if firstClear then
 		data.duoBest = index
 	end
+	if index > PlayerData.duoSeasonBest(data) then
+		data.duoSeason.best = index
+	end
 	return rewards, firstClear
 end
 
@@ -472,7 +519,7 @@ local function runDuo(host: Session, guest: Session)
 		return
 	end
 	local hostTeam, guestTeam = duoTeam(hostData), duoTeam(guestData)
-	local index = DuoTower.nextFloor(hostData.duoBest, guestData.duoBest)
+	local index = DuoTower.nextFloor(PlayerData.duoSeasonBest(hostData), PlayerData.duoSeasonBest(guestData))
 	local floor = DuoTower.floor(index)
 	for _, pair in { { host, hostTeam }, { guest, guestTeam } } do
 		local problem = if pair[2] then DuoTower.teamProblem(floor, pair[2] :: Rules.Layout) else "Set up your Duo team first."
@@ -580,6 +627,7 @@ local function runDuo(host: Session, guest: Session)
 			-- Saving can take seconds, and the partner must not wait for it to be paid.
 			task.spawn(DuoBoard.submit, s.player, players[3 - table.find(players, s) :: number].player.Name, index, battle.round)
 		end
+		DailyRewards.battleEnded(s.player, "duo", result or "quit", nil)
 		send(s, {
 			type = "end",
 			result = result or "quit",
@@ -608,6 +656,13 @@ local function runDuo(host: Session, guest: Session)
 		end
 	end
 end
+
+-- Echo Duels (live PvP, update 1, off by default): see EchoDuel.luau.
+local Echo = EchoDuel.new({
+	sessions = sessions :: any,
+	send = send :: any,
+	delays = { start = BATTLE_START_DELAY, turn = TURN_START_DELAY, action = ACTION_DELAY },
+})
 
 local function duoAction(session: Session, action: string, value: any): boolean
 	local player = session.player
@@ -685,6 +740,10 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		duoAction(session, action, value)
 		return
 	end
+	if action:sub(1, 4) == "echo" then
+		Echo.action(session, action)
+		return
+	end
 
 	if action == "hello" then
 		send(session, { type = "menu", auto = session.auto })
@@ -724,6 +783,38 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 			return
 		end
 		task.spawn(runBattle, session, "tower", data.towerBest + 1)
+	elseif action == "startWinter" then
+		-- value: "continue" = next floor of this run, "skip" = new run from half the best floor,
+		-- anything else = new run from floor 1.
+		local data = PlayerData.get(player)
+		if session.running or not data or not PlayerData.winterOpen(data) then
+			return
+		end
+		if value ~= "continue" or not session.winterRun then
+			session.winterRun = WinterTower.newRun(data.winter.best, value == "skip")
+		end
+		task.spawn(runBattle, session, "winter", (session.winterRun :: WinterTower.Run).floor)
+	elseif action == "startWeekly" then
+		local data = PlayerData.get(player)
+		if session.running or not data or not WeeklyChallenge.unlocked(data.stage, data.campaignDone) then
+			return
+		end
+		task.spawn(runBattle, session, "weekly", WeeklyChallenge.weekOf(os.time()))
+	elseif action == "weeklyBoard" then
+		local friends = {}
+		for _, other in Players:GetPlayers() do
+			if other ~= player and player:IsFriendsWith(other.UserId) then
+				table.insert(friends, other.UserId)
+			end
+		end
+		table.insert(friends, player.UserId)
+		send(session, {
+			type = "weeklyBoard",
+			week = WeeklyBoard.week(),
+			entries = WeeklyBoard.top(),
+			friends = WeeklyBoard.friends(friends),
+			endsIn = WeeklyChallenge.secondsLeft(os.time()),
+		})
 	elseif action == "startBoss" then
 		local data = PlayerData.get(player)
 		if session.running or not data or not BossChallenge.unlocked(data.stage, data.campaignDone) then
@@ -771,6 +862,10 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		end
 	elseif action == "setSpeed" then
 		-- 3x is a Rift Pass perk (ShopService sets the attribute). Not in Duo, where the partner shares the speed.
+		-- Echo Duels lock speed at 1x: both players watch the same fight.
+		if session.inEcho then
+			return
+		end
 		if value == 1 or value == 2 or (value == 3 and player:GetAttribute("RiftPass") == true and not session.inDuo) then
 			session.speed = value
 		end
@@ -810,8 +905,34 @@ local function checkCapsules(player: Player)
 	end
 end
 
+-- Pays the weekly challenge reward for the last finished weeks (looks back 2 weeks at most).
+-- A week counts as paid only once its board could be read.
+local function checkWeekly(player: Player)
+	local data = PlayerData.wait(player)
+	if not data then
+		return
+	end
+	local last = WeeklyChallenge.weekOf(os.time()) - 1
+	for week = math.max(data.weekly.paid + 1, last - 1, 1), last do
+		local rank, total = WeeklyBoard.placement(player.UserId, week)
+		if rank == nil or not player.Parent then
+			return -- try again next time they join
+		end
+		local gems = WeeklyChallenge.reward(rank, total)
+		if gems > 0 then
+			data.gems += gems
+			local session = sessions[player]
+			if session then
+				send(session, { type = "duoNote", text = string.format("Weekly Challenge %d: you placed #%d and earned %d gems!", week, rank, gems) })
+			end
+		end
+		data.weekly.paid = week
+	end
+end
+
 local function onPlayerAdded(player: Player)
 	task.spawn(checkCapsules, player)
+	task.spawn(checkWeekly, player)
 	sessions[player] = {
 		player = player,
 		auto = false,
@@ -830,6 +951,9 @@ local function onPlayerAdded(player: Player)
 		duoHost = false,
 		inDuo = false,
 		duoInvites = {},
+		winterRun = nil,
+		inEcho = false,
+		echoOpponent = nil,
 	}
 end
 
@@ -842,6 +966,7 @@ Players.PlayerRemoving:Connect(function(player)
 	local session = sessions[player]
 	if session then
 		session.closed = true
+		Echo.left(session)
 		-- A partner who leaves mid-fight is played by auto; the pair splits up when the fight ends.
 		if session.duoPartner and not session.inDuo then
 			unpair(session, player.DisplayName .. " left the game.")
@@ -860,3 +985,4 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 end)
 
+Echo.start()

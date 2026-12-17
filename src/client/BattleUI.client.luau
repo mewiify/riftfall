@@ -1342,6 +1342,9 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	if string.sub(message.type, 1, 3) == "duo" then
 		return -- the hub's Duo Tower screen handles these
 	end
+	if string.sub(message.type, 1, 4) == "echo" then
+		return -- EchoDuelsUI.client.luau handles these
+	end
 	if message.type == "partnerTurn" then -- Duo Tower: the partner is picking a move
 		timerToken += 1
 		local token = timerToken
@@ -1439,7 +1442,10 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		attackButton.Visible = false
 		resetEndButton()
 		endButton.Visible = false
-		logLabel.Text = if message.result == "win" then "Victory!" elseif message.result == "quit" then "Battle ended" else "Defeat"
+		logLabel.Text = if message.result == "win" then "Victory!"
+			elseif message.result == "quit" then "Battle ended"
+			elseif message.result == "draw" then "Draw"
+			else "Defeat"
 		fighting = false
 		if gui:GetAttribute("Center") == "card" then
 			gui:SetAttribute("Center", "battle")

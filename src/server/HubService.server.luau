@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local PlayerData = require(script.Parent.PlayerData)
+local DailyRewards = require(script.Parent.DailyRewards)
 local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Progression.Config)
@@ -13,6 +14,8 @@ local Rules = require(Shared.Progression.Rules)
 local Tower = require(Shared.Progression.Tower)
 local Campaign = require(Shared.Progression.Campaign)
 local Expeditions = require(Shared.Progression.Expeditions)
+local WinterTower = require(Shared.Progression.WinterTower)
+local DuoTower = require(Shared.Progression.DuoTower)
 local HeroData = require(Shared.Combat.HeroData)
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
@@ -24,7 +27,8 @@ local rng = Random.new()
 
 local heroesByRarity: { [string]: { string } } = {}
 for id, def in HeroData do
-	if not Config.ShardHeroes[id] then
+	-- Shard heroes and event heroes (separate event collection, D-054) never come from normal summons.
+	if not Config.ShardHeroes[id] and not (def :: any).event then
 		heroesByRarity[def.rarity] = heroesByRarity[def.rarity] or {}
 		table.insert(heroesByRarity[def.rarity], id)
 	end
@@ -109,7 +113,32 @@ handlers.summon = function(_player, data, count)
 	return true, results
 end
 
-handlers.levelUp = function(_player, data, heroId)
+-- Winter banner: Christmas bells only, no pity (Earl, 2026-12-17). Each pull has a small chance at an
+-- event hero; otherwise it is a normal summon (which still counts toward normal pity).
+handlers.winterSummon = function(_player, data, count)
+	local cost = WinterTower.pullCost(count)
+	if not cost then
+		return false, "Bad summon"
+	end
+	if data.winter.bells < cost then
+		return false, "Not enough Christmas bells"
+	end
+	data.winter.bells -= cost
+	local results = {}
+	for _ = 1, count do
+		local eventId = WinterTower.roll(rng)
+		if eventId then
+			local isNew = Rules.grantHero(data.heroes, eventId)
+			table.insert(results, { id = eventId, rarity = HeroData[eventId].rarity, new = isNew, event = true })
+		else
+			local heroId, rarity, isNew = summonOne(data, nil)
+			table.insert(results, { id = heroId, rarity = rarity, new = isNew })
+		end
+	end
+	return true, results
+end
+
+handlers.levelUp = function(player, data, heroId)
 	local hero = typeof(heroId) == "string" and data.heroes[heroId]
 	if not hero then
 		return false, "Unknown hero"
@@ -129,6 +158,7 @@ handlers.levelUp = function(_player, data, heroId)
 	hero.goldSpent += gold
 	hero.coresSpent += cores
 	hero.level += 1
+	DailyRewards.record(player, "levelUp")
 	return true, nil
 end
 
@@ -164,7 +194,7 @@ handlers.reset = function(_player, data, heroId)
 	return true, { gold = gold, cores = cores }
 end
 
-for action, key in { setTeam = "team", setTowerTeam = "towerTeam", setBossTeam = "bossTeam", setDuoTeam = "duoTeam" } do
+for action, key in { setTeam = "team", setTowerTeam = "towerTeam", setBossTeam = "bossTeam", setDuoTeam = "duoTeam", setWinterTeam = "winterTeam", setWeeklyTeam = "weeklyTeam" } do
 	handlers[action] = function(_player, data, team)
 		local slots = Config.teamSlots(Rules.playerLevel(data.xp))
 		if not Rules.validTeam(team, data.heroes, slots, true) then
@@ -197,6 +227,7 @@ handlers.claimOffline = function(player, data)
 	data.xp += pay.xp
 	data.afk.bonus -= pay.bonusUsed
 	data.lastOfflineClaim = os.time()
+	DailyRewards.record(player, "collect")
 	return true, { gold = gold, xp = pay.xp, minutes = pay.minutes }
 end
 
@@ -257,6 +288,7 @@ if RunService:IsStudio() then
 		data.xp = math.max(data.xp, Config.PlayerXpPerLevel * (Config.SlotUnlocks[5] - 1))
 		data.towerBest = math.max(0, arg.floor // 1 - 1)
 		data.duoBest = math.max(0, (arg.duoFloor or arg.floor) // 1 - 1)
+		data.duoSeason = { season = DuoTower.season(os.time()), best = data.duoBest }
 		return true, nil
 	end
 	-- Brings every expedition home now: HubRequest:InvokeServer("debugExpeditions")

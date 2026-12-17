@@ -16,6 +16,9 @@ local DuoTower = require(Progression:WaitForChild("DuoTower"))
 local Afk = require(Progression:WaitForChild("Afk"))
 local BossChallenge = require(Progression:WaitForChild("BossChallenge"))
 local Expeditions = require(Progression:WaitForChild("Expeditions"))
+local WinterTower = require(Progression:WaitForChild("WinterTower"))
+local WeeklyChallenge = require(Progression:WaitForChild("WeeklyChallenge"))
+local RunService = game:GetService("RunService")
 local HeroData = require(ReplicatedStorage.Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
 
 local function starterHeroes()
@@ -44,6 +47,9 @@ local TEMPLATE = {
 	-- Duo season mystery capsules (top 50 of a season), unopened until update 1 (Earl OK'd 2026-12-17).
 	-- checked = the last finished season already looked at; seasons = the seasons that earned one.
 	duoCapsules = { checked = 0, seasons = {} :: { number } },
+	-- Each Duo season everyone climbs from floor 1 again (Earl chose this and OK'd the entry, 2026-12-17). best = highest floor
+	-- cleared in that season; duoBest above stays the all-time best that gems and cores are paid on.
+	duoSeason = { season = 0, best = 0 },
 	bossWins = 0,
 	shards = 0, -- Timekeeper shards (BossChallenge)
 	pity = { Epic = 0, Legendary = 0, Mythic = 0 },
@@ -54,6 +60,13 @@ local TEMPLATE = {
 	-- Expeditions.Save: day = the board's day, sent = board missions already sent that day,
 	-- away = missions out now or done but not collected.
 	expeditions = { day = 0, sent = {} :: { number }, away = {} :: { any } },
+	-- Winter Tower event (Earl OK'd this save entry 2026-12-17): best = highest floor ever cleared,
+	-- bells = Christmas bells to spend on the winter banner. Bells are kept when a run is lost.
+	winter = { best = 0, bells = 0 },
+	winterTeam = { Front = {} :: { string }, Back = {} :: { string } },
+	-- Weekly rule challenge: paid = the last finished week whose reward was handed out.
+	weekly = { paid = 0 },
+	weeklyTeam = { Front = {} :: { string }, Back = {} :: { string } },
 }
 
 local store = ProfileStore.New("RiftfallPlayers_v1", TEMPLATE)
@@ -77,6 +90,11 @@ function PlayerData.wait(player: Player, timeout: number?): Data?
 		loaded.Event:Wait()
 	end
 	return PlayerData.get(player)
+end
+
+-- Is the Winter Tower event running now? Studio can always play it.
+function PlayerData.winterOpen(data: Data): boolean
+	return WinterTower.unlocked(data.stage, data.campaignDone) and WinterTower.open(os.time(), RunService:IsStudio())
 end
 
 -- The Tower and the boss each have their own saved team (D-064), "towerTeam" and "bossTeam".
@@ -128,6 +146,17 @@ function PlayerData.expeditionBoard(player: Player, data: Data): { Expeditions.M
 end
 
 -- What the client sees: everything it needs to draw the hub screens.
+
+-- Highest Duo floor cleared this season. A new season starts everyone at floor 1 again.
+function PlayerData.duoSeasonBest(data: Data): number
+	local season = DuoTower.season(os.time())
+	if data.duoSeason.season ~= season then
+		data.duoSeason.season = season
+		data.duoSeason.best = 0
+	end
+	return data.duoSeason.best
+end
+
 function PlayerData.view(player: Player): { [string]: any }?
 	local data = PlayerData.get(player)
 	if not data then
@@ -177,12 +206,34 @@ function PlayerData.view(player: Player): { [string]: any }?
 		bossTeam = PlayerData.modeTeam(data, "bossTeam"),
 		duoOpen = DuoTower.unlocked(data.stage, data.campaignDone),
 		duoBest = data.duoBest,
+		duoSeasonBest = PlayerData.duoSeasonBest(data),
 		duoTeam = PlayerData.modeTeam(data, "duoTeam"),
 		duoCapsules = #data.duoCapsules.seasons,
 		shards = data.shards,
 		pity = data.pity,
 		firstTenDone = data.firstTenDone,
 		offline = { gold = afk.gold, xp = afk.xp, minutes = afk.minutes },
+		winterOpen = PlayerData.winterOpen(data),
+		winter = {
+			best = data.winter.best,
+			bells = data.winter.bells,
+			pullCost = WinterTower.PULL_COST,
+			tenCost = WinterTower.TEN_PULL_COST,
+			chance = WinterTower.EVENT_CHANCE,
+			heroes = WinterTower.pool(),
+			ends = WinterTower.FINISH,
+		},
+		winterTeam = PlayerData.modeTeam(data, "winterTeam"),
+		weeklyOpen = WeeklyChallenge.unlocked(data.stage, data.campaignDone),
+		weekly = (function()
+			local week = WeeklyChallenge.week(WeeklyChallenge.weekOf(os.time()))
+			local rules = {}
+			for _, rule in week.rules do
+				table.insert(rules, { name = rule.name, text = rule.text })
+			end
+			return { week = week.week, rules = rules, boss = week.boss, endsIn = WeeklyChallenge.secondsLeft(os.time()) }
+		end)(),
+		weeklyTeam = PlayerData.modeTeam(data, "weeklyTeam"),
 		expeditionsOpen = Expeditions.unlocked(data.stage, data.campaignDone),
 		expeditions = {
 			board = PlayerData.expeditionBoard(player, data),
@@ -206,7 +257,7 @@ local function updateRoster(data: any)
 		end
 	end
 	local before = Rules.teamSize(data.team)
-	for _, row in { data.team.Front, data.team.Back, data.towerTeam.Front, data.towerTeam.Back, data.bossTeam.Front, data.bossTeam.Back, data.duoTeam.Front, data.duoTeam.Back } do
+	for _, row in { data.team.Front, data.team.Back, data.towerTeam.Front, data.towerTeam.Back, data.bossTeam.Front, data.bossTeam.Back, data.duoTeam.Front, data.duoTeam.Back, data.winterTeam.Front, data.winterTeam.Back, data.weeklyTeam.Front, data.weeklyTeam.Back } do
 		for i = #row, 1, -1 do
 			if not HeroData[row[i]] then
 				table.remove(row, i)
