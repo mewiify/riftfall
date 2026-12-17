@@ -6,4 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| | | | | |
+| XCreativeNameX | `xcreativenamex/afk-rewards` | AFK rewards, server side only | `src/shared/Progression/Afk.luau` (new), `Config.luau`, `Rules.luau`, `src/server/PlayerData.luau`, `HubService.server.luau`, `BattleService.server.luau` | 2026-12-16 |
