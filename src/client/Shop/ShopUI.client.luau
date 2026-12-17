@@ -206,7 +206,7 @@ local function title(parent: Instance, text: string, sub: string?)
 end
 
 -- Perks that are sold in the list but not working yet.
-local SOON = { ["Extra saved teams"] = true, ["VIP name badge"] = true, ["Gold card frame"] = true }
+local SOON = { ["Extra saved teams"] = true }
 
 local function drawPass(v: { [string]: any })
 	local pass = Shop.Pass

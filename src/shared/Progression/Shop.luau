@@ -38,7 +38,8 @@ Shop.Pass = {
 
 -- Cosmetics. kind: "frame" (hero card frame), "name" (name color), "effect" (effect color), "outfit" (hero skin).
 -- price: gems, or robux with a productId (outfits only). source: "shop", "pass" or "track" (earned, not sold).
--- ready = false: the look is not drawn in battle or on cards yet, so it can't be bought yet.
+-- ready = false: the look is not drawn yet, so it can't be bought yet. Frames show on the battle hero card,
+-- name colors on your heroes' names in battle, effect colors on effect badges and numbers.
 export type Cosmetic = {
 	id: string,
 	kind: string,
@@ -54,24 +55,24 @@ export type Cosmetic = {
 }
 Shop.Cosmetics = {
 	-- Card frames
-	{ id = "frameEmber", kind = "frame", name = "Ember Frame", color = Color3.fromRGB(238, 118, 36), source = "shop", gems = 300, ready = false },
-	{ id = "frameFrost", kind = "frame", name = "Frost Frame", color = Color3.fromRGB(120, 200, 255), source = "shop", gems = 300, ready = false },
-	{ id = "frameVerdant", kind = "frame", name = "Verdant Frame", color = Color3.fromRGB(96, 194, 40), source = "shop", gems = 300, ready = false },
-	{ id = "frameStarlit", kind = "frame", name = "Starlit Frame", color = Color3.fromRGB(180, 140, 255), source = "shop", gems = 600, ready = false },
-	{ id = "frameGold", kind = "frame", name = "Gold Frame", color = Color3.fromRGB(255, 200, 46), source = "pass", ready = false },
-	{ id = "framePathfinder", kind = "frame", name = "Pathfinder Frame", color = Color3.fromRGB(80, 220, 200), source = "track", ready = false },
+	{ id = "frameEmber", kind = "frame", name = "Ember Frame", color = Color3.fromRGB(238, 118, 36), source = "shop", gems = 300, ready = true },
+	{ id = "frameFrost", kind = "frame", name = "Frost Frame", color = Color3.fromRGB(120, 200, 255), source = "shop", gems = 300, ready = true },
+	{ id = "frameVerdant", kind = "frame", name = "Verdant Frame", color = Color3.fromRGB(96, 194, 40), source = "shop", gems = 300, ready = true },
+	{ id = "frameStarlit", kind = "frame", name = "Starlit Frame", color = Color3.fromRGB(180, 140, 255), source = "shop", gems = 600, ready = true },
+	{ id = "frameGold", kind = "frame", name = "Gold Frame", color = Color3.fromRGB(255, 200, 46), source = "pass", ready = true },
+	{ id = "framePathfinder", kind = "frame", name = "Pathfinder Frame", color = Color3.fromRGB(80, 220, 200), source = "track", ready = true },
 	-- Name colors
-	{ id = "nameSunset", kind = "name", name = "Sunset Name", color = Color3.fromRGB(255, 150, 110), source = "shop", gems = 200, ready = false },
-	{ id = "nameMint", kind = "name", name = "Mint Name", color = Color3.fromRGB(130, 240, 190), source = "shop", gems = 200, ready = false },
-	{ id = "nameViolet", kind = "name", name = "Violet Name", color = Color3.fromRGB(190, 130, 255), source = "shop", gems = 200, ready = false },
-	{ id = "nameVip", kind = "name", name = "VIP Badge", color = Color3.fromRGB(255, 214, 90), source = "pass", ready = false },
-	{ id = "nameRiftwalker", kind = "name", name = "Riftwalker Name", color = Color3.fromRGB(110, 200, 255), source = "track", ready = false },
+	{ id = "nameSunset", kind = "name", name = "Sunset Name", color = Color3.fromRGB(255, 150, 110), source = "shop", gems = 200, ready = true },
+	{ id = "nameMint", kind = "name", name = "Mint Name", color = Color3.fromRGB(130, 240, 190), source = "shop", gems = 200, ready = true },
+	{ id = "nameViolet", kind = "name", name = "Violet Name", color = Color3.fromRGB(190, 130, 255), source = "shop", gems = 200, ready = true },
+	{ id = "nameVip", kind = "name", name = "VIP Badge", color = Color3.fromRGB(255, 214, 90), source = "pass", ready = true },
+	{ id = "nameRiftwalker", kind = "name", name = "Riftwalker Name", color = Color3.fromRGB(110, 200, 255), source = "track", ready = true },
 	-- Effect colors (the effect works the same, only its color changes)
-	{ id = "burnBlue", kind = "effect", name = "Blue Flame", effect = "Burn", color = Color3.fromRGB(70, 150, 255), source = "shop", gems = 500, ready = false },
-	{ id = "poisonViolet", kind = "effect", name = "Violet Poison", effect = "Poison", color = Color3.fromRGB(170, 80, 230), source = "shop", gems = 500, ready = false },
-	{ id = "shieldGold", kind = "effect", name = "Golden Shield", effect = "Shield", color = Color3.fromRGB(255, 205, 70), source = "track", ready = false },
+	{ id = "burnBlue", kind = "effect", name = "Blue Flame", effect = "Burn", color = Color3.fromRGB(70, 150, 255), source = "shop", gems = 500, ready = true },
+	{ id = "poisonViolet", kind = "effect", name = "Violet Poison", effect = "Poison", color = Color3.fromRGB(170, 80, 230), source = "shop", gems = 500, ready = true },
+	{ id = "shieldGold", kind = "effect", name = "Golden Shield", effect = "Shield", color = Color3.fromRGB(255, 205, 70), source = "track", ready = true },
 	-- Hero outfits by Astra (C2) are added here as each one is finished, for example:
-	-- { id = "outfitPyreX", kind = "outfit", hero = "Pyre", name = "...", robux = 0, productId = 0, source = "shop", ready = false },
+	-- { id = "outfitPyreX", kind = "outfit", hero = "Pyre", name = "...", robux = 0, productId = 0, source = "shop", ready = true },
 } :: { Cosmetic }
 
 -- The free first-season track (B4). Points come from the XP the player earns while it runs.
