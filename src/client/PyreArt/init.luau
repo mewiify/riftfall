@@ -228,6 +228,16 @@ function Art.actor(parent, scale)
 		rate, elapsed = (speed or 1) * RATE[name], 0
 		draw()
 	end
+	-- Holds one exact moment of a move, from 0 to 1. The summon cutscene drives her with its own clock.
+	function actor.sample(name, phase)
+		clip = if Rig.clips[name] then name else "Idle"
+		from = nil
+		elapsed = math.clamp(phase, 0, 0.999999) * Rig.clips[clip].length
+		draw()
+	end
+	function actor.seconds(name)
+		return Rig.clips[name].length / RATE[name]
+	end
 	draw()
 	actors[parent] = actor
 	local connection = run.PreRender:Connect(function(dt)
