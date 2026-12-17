@@ -56,7 +56,7 @@ Lore.COMBOS = {
 }
 Lore.COMBO_GEMS = 25 -- paid once, the first time a combo is found (Earl, 2026-12-17)
 
--- Battle events name a Codex combo by its exact name: { type = "combo", combo = "Set It Off", ... }.
+-- Battle events name a Codex combo by its exact name: { type = "codex", combo = "Set It Off", ... }.
 local byName: { [string]: Combo } = {}
 for _, combo in Lore.COMBOS do
 	byName[combo.name] = combo

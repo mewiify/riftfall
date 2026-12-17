@@ -1,6 +1,6 @@
 --!strict
 -- Records Codex combos the first time a player's team lands them, and pays for each new one
--- (25 gems + a Codex entry, Earl 2026-12-17). Battle events name the combo: { type = "combo", combo = "Kindling" }.
+-- (25 gems + a Codex entry, Earl 2026-12-17). Battle events name the combo: { type = "codex", combo = "Kindling" } (Mechanics, PR 46).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lore = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Codex"):WaitForChild("Lore"))
@@ -21,7 +21,7 @@ function Codex.record(player: Player, events: { any }?): { Found }?
 	end
 	local found: { Found }? = nil
 	for _, event in events do
-		local name = if type(event) == "table" and event.type == "combo" then event.combo else nil
+		local name = if type(event) == "table" and event.type == "codex" then event.combo else nil
 		-- Only the player's own side ("P1", "P2"...) can discover a combo.
 		local mine = type(event.source) == "string" and string.sub(event.source, 1, 1) == "P"
 		if type(name) == "string" and mine and Lore.combo(name) and not data.combos[name] then
