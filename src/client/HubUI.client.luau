@@ -481,7 +481,7 @@ local function drawCampaign()
 	local stage = Campaign[selectedStage]
 	local r = stage.rewards
 	local firstTime = selectedStage == view.stage and not view.campaignDone
-	stageTitle.Text = "Stage " .. stage.name
+	stageTitle.Text = require(Shared.Progression:WaitForChild("Story")).stageTitle(selectedStage)
 	clear(rewardRow)
 	drawEnemies(enemyRow, stage)
 	drawTeam(teamRow, teamTitle, "team")
@@ -2177,8 +2177,10 @@ fightButton.Activated:Connect(function()
 	if inBattle then
 		goBack()
 	elseif view and #view.team.Front + #view.team.Back > 0 then
-		lastResult = ""
-		battleAction:FireServer("start", selectedStage)
+		require(script.Parent:WaitForChild("StoryScene")).start(view, selectedStage, function(index: number)
+			lastResult = ""
+			battleAction:FireServer("start", index)
+		end)
 	else
 		editing = "team"
 		open("units")
@@ -2567,6 +2569,12 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		elseif not require(script.Parent:WaitForChild("Results")).show(message, text, 1.2) then
 			return -- the next fight already started (the Duo partner was faster)
 		end
+		if message.mode == "campaign" and message.firstClear and view then
+			while busy do
+				task.wait() -- a summon may be on screen
+			end
+			require(script.Parent:WaitForChild("StoryScene")).play(message.fight, "after", view.team)
+		end
 		inBattle = false
 		if not panelOpen() then
 			current = if boss then "boss" elseif duo then "duo" elseif tower then "tower" else "campaign"
@@ -2629,8 +2637,10 @@ do
 		elseif key == "fight" then
 			if inBattle then goBack()
 			elseif view and #view.team.Front + #view.team.Back > 0 then
-				lastResult = ""
-				battleAction:FireServer("start", selectedStage)
+				require(script.Parent:WaitForChild("StoryScene")).start(view, selectedStage, function(index: number)
+					lastResult = ""
+					battleAction:FireServer("start", index)
+				end)
 			else
 				editing = "team"
 				open("units")
