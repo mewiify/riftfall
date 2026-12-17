@@ -27,6 +27,7 @@ updated: 2026-12-15
 - **Duo Tower (in the game):** two players climb together with five heroes each, at real hero levels, against 6 to 8 enemies a floor. 4-week leaderboard, with a mystery capsule for ranks 1 to 50. ([[D-133 Duo Tower Rules]], [[D-134 Duo Season Capsules]]) Each season restarts from floor 1. ([[D-137 Duo Season Climb]])
 - **Expeditions (in the game, not tested yet):** timed missions that pay more when your heroes match what they ask for. ([[D-140 Expeditions]])
 - **Winter Tower (event, being built):** an endless tower that pays bells for a winter banner. ([[D-138 Winter Tower Event]])
+- **Weekly Challenge (being built):** one fight a week with two Tower rules, ranked by fewest rounds. ([[D-145 Weekly Challenge]])
 
 - **Campaign:** five chapters, 50 stages, ending at 5-10 for the playtest. Chapter 2 adds Mender, Shieldbearer, Spitter and Lurker. Chapters 3 to 5 mix the same enemies. They passed a Studio check at PC and phone size and have been on main since 2026-12-16. ([[D-105 Chapter 2 and New Enemies]], [[D-121 Chapters 3 to 5]])
 - **Campaign story:** built in PR 44, not merged yet (2026-12-17). Stage, place and boss names, scenes before and after stages, a bell mark at chapter ends, and the 5-10 ending. ([[D-121 Chapters 3 to 5]])

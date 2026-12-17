@@ -152,6 +152,7 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-142 | 2026-12-17 | One Codex button with four tabs, 25 gems per new combo, 16 combo names, and backstories at 1, 3 and 5 stars. | [[D-142 Codex and Backstories]] |
 | D-143 | 2026-12-17 | Friends and guilds: gifts, 20-member guilds, chat, gold bonus up to 10%, and a guild coin shop. | [[D-143 Friends and Guilds]] |
 | D-144 | 2026-12-17 | Cozy music in menus and bold music in battles. Settings save to the account. | [[D-144 Sound Style and Settings]] |
+| D-145 | 2026-12-17 | Weekly challenge: one fight a week with two Tower rules, ranked by fewest rounds, with a top-50 board. | [[D-145 Weekly Challenge]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |
