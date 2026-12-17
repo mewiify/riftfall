@@ -1,11 +1,11 @@
 ---
 type: art-catalog
 status: draft
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 # Models and Textures
 
-Shared inventory for Riftfall. [[Models and Textures#Pyre|Pyre]] · [[Models and Textures#Tracker|Tracker]] · [[Models and Textures#Warden|Warden]] · [[Models and Textures#Stoker|Stoker]] · [[Models and Textures#Guard|Guard]] · [[Models and Textures#Herbalist|Herbalist]] · [[Models and Textures#Brawler|Brawler]] · [[Models and Textures#Skater|Skater]] · [[Models and Textures#Sniper|Sniper]] · [[Models and Textures#Alchemist|Alchemist]] · [[Models and Textures#Frost Knight|Frost Knight]] · [[Models and Textures#Acrobat|Acrobat]] · [[Models and Textures#Beekeeper|Beekeeper]] · [[Models and Textures#Drummer|Drummer]] · [[Models and Textures#Storm Caller|Storm Caller]] · [[Models and Textures#Interface|Interface]] See [[Art Direction]] for the project's visual style.
+Shared inventory for Riftfall. [[Models and Textures#Pyre|Pyre]] · [[Models and Textures#Tracker|Tracker]] · [[Models and Textures#Warden|Warden]] · [[Models and Textures#Stoker|Stoker]] · [[Models and Textures#Guard|Guard]] · [[Models and Textures#Herbalist|Herbalist]] · [[Models and Textures#Brawler|Brawler]] · [[Models and Textures#Skater|Skater]] · [[Models and Textures#Sniper|Sniper]] · [[Models and Textures#Alchemist|Alchemist]] · [[Models and Textures#Frost Knight|Frost Knight]] · [[Models and Textures#Acrobat|Acrobat]] · [[Models and Textures#Beekeeper|Beekeeper]] · [[Models and Textures#Drummer|Drummer]] · [[Models and Textures#Storm Caller|Storm Caller]] · [[Models and Textures#Riftwalker|Riftwalker]] · [[Models and Textures#Interface|Interface]] See [[Art Direction]] for the project's visual style.
 
 ## Pyre
 
@@ -835,6 +835,16 @@ Main Riftfall place 133210415075813 only. Tested with temporary client data and 
 [Battle](Assets/StormCaller/v1/StormBattle.jpg) · [Showcase](Assets/StormCaller/v1/StormHero.jpg) · [Roster](Assets/StormCaller/v1/StormRoster.jpg) · [Index](Assets/StormCaller/v1/StormLocked.jpg) · [Single summon](Assets/StormCaller/v1/StormSummonFinal.jpg) · [Ten summons](Assets/StormCaller/v1/StormTen.jpg)
 
 The live code is in Riftfall Game/src/client under StormCallerArt, BattleUI.client.luau, HubUI.client.luau, PyreShowcase.luau, HubView and SummonResults. HubView and SummonResults now use CardRegions for visible interface elements to avoid exhausting image memory. The three cards use the shared art/UnitPortraits/Compose.cjs builder and the Hub and Summon pages. See [[D-125 Hero Card Standard]].
+
+## Riftwalker
+
+### Riftwalker v1 · Draft awaiting approval · 2026-12-17
+
+The Mythic swordsman can fight in either row. His idle faces right, with a high dark ponytail, a horned silver circlet set with amethyst, one silver pauldron and a wine sash. A narrow violet edge lights the katana. The large rift in the reference is reserved for action art so the idle silhouette stays clear. Checked beside Guard at equal height and at 126 pixels.
+
+[Transparent design](Assets/Riftwalker/Concepts/Riftwalker-v1.png) · [Original reference](Assets/Riftwalker/Concepts/Reference-v1.png) · [Guard comparison](Assets/Riftwalker/Concepts/Guard-comparison-v1.png) · [Art prompt](Assets/Riftwalker/Concepts/Prompt-v1.txt)
+
+The existing kit in Riftfall Game/src/shared/Combat/HeroData.luau includes Rift Power, Unravel, Rift Tear and Void Step. Design review only. Wait for Earl to approve this version before producing the rig, poses, effects, animations, cards or Studio integration. See [[Unit Art Workflow]] and [[D-125 Hero Card Standard]].
 
 ## Grunt
 
