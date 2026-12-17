@@ -46,6 +46,9 @@ local STEPS: { [string]: Step } = {
 local gui = make("ScreenGui", { Name = "TutorialGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 10, ClipToDeviceSafeArea = false, Enabled = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
 local root = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 root.Parent = gui
+-- The speakers, the bubble and Skip line up with the battle screen, which never stretches.
+local stage = UIKit.stage(gui)
+stage.ZIndex = 2
 
 -- Four covers around the lit spot. They darken the rest of the screen and stop taps on it.
 local covers: { TextButton } = {}
@@ -75,14 +78,14 @@ local function chibi(hero: string, x: number, flip: boolean): Chibi
 		BackgroundTransparency = 1,
 		ZIndex = 3,
 	})
-	frame.Parent = root
+	frame.Parent = stage
 	return { hero = hero, x = x, flip = flip, frame = frame, copies = {}, face = nil, actor = nil, regions = nil, shown = false }
 end
 -- The art faces right, so Guard is flipped to face the middle of the screen.
 local guard = chibi("Guard", 0.85, true)
 local pyre = chibi("Pyre", 0.16, false)
 local bubble = make("Frame", { Size = UDim2.fromScale(0.3, 0.13), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 4 }, { UIKit.corner(0.2), UIKit.outline(3) })
-bubble.Parent = root
+bubble.Parent = stage
 local speaker = UIKit.label({ Size = UDim2.fromScale(0.24, 0.34), Text = "", BackgroundTransparency = 0, BackgroundColor3 = COLORS.purple, MaxText = 20, ZIndex = 6 })
 UIKit.corner(0.4).Parent = speaker
 speaker.Parent = bubble
@@ -91,7 +94,7 @@ line.Parent = bubble
 local hint = UIKit.label({ Position = UDim2.fromScale(0.04, 0.72), Size = UDim2.fromScale(0.92, 0.22), Text = "Tap to go on", TextColor3 = COLORS.purple, Outline = false, MaxText = 18, ZIndex = 5 })
 hint.Parent = bubble
 local skip = UIKit.button({ Position = UDim2.fromScale(0.5475, 0.905), Size = UDim2.fromScale(0.085, 0.07), Text = "Skip", ZIndex = 4 })
-skip.Parent = root
+skip.Parent = stage
 
 local step: Step? = nil
 local stepName = ""
@@ -232,7 +235,8 @@ RunService.PreRender:Connect(function()
 		x1, y1 = at.X + target.AbsoluteSize.X + pad, at.Y + target.AbsoluteSize.Y + pad
 	elseif now.open then
 		-- The battlefield and the fight's controls work.
-		x0, y0, x1, y1 = 0, h * 0.1, w * 0.69, h
+		local left = stage.AbsolutePosition.X - root.AbsolutePosition.X
+		x0, y0, x1, y1 = left, h * 0.1, left + stage.AbsoluteSize.X * 0.69, h
 	end
 	x0, y0, x1, y1 = math.round(x0), math.round(y0), math.round(x1), math.round(y1)
 	local over = math.round(w * 0.2) -- reaches past the notch on phones

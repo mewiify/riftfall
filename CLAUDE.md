@@ -1,0 +1,94 @@
+# Riftfall: rules for every Claude Code session
+
+Two people build Riftfall, each with their own Claude Code and their own clone:
+**Earl** (owner, `earl/` branches) and **XCreativeNameX** (`xcreativenamex/`
+branches). These rules keep both copies in sync and stop us from overwriting
+each other. Human version: `CONTRIBUTING.md`.
+
+## Start of every session
+1. Check `git status`. If there are uncommitted changes you did not make, stop and ask.
+2. `git checkout main && git pull`. Never start work from a stale main.
+3. Read the newest comments on the handoff feed, issue #6
+   (`gh api "repos/mewiify/riftfall/issues/6/comments?per_page=100"`, newest last).
+4. Read `docs/WORKING_ON.md`. If a file you need is claimed by the other
+   person, stop and tell your human before touching it.
+5. Create a branch from fresh main: `owner/area-topic`, for example
+   `earl/tower-rewards` or `xcreativenamex/duo-lobby`.
+6. Add your claim line to `docs/WORKING_ON.md`, commit it, and push the branch
+   right away (`git push -u origin <branch>`) so the claim is visible.
+
+## End of every session: post a handoff
+Push your branch, then post a comment on issue #6 in the format shown in the
+issue: who and when, branch and PR, what changed, what is still claimed, what
+is next, and any heads-up for the other person. Never skip it, even for a
+small session. Edit nothing else on that issue.
+
+## While working
+- Never commit or push to `main`. Never force-push `main` or anyone else's branch.
+- Commit small and often, and push at least at the end of every session.
+  Unpushed work is invisible to the other person and easy to lose.
+- If a task runs longer than a day, merge `origin/main` into your branch daily.
+- Do not rename, move or reformat files you are not changing. Large moves and
+  whole-file reformats cause conflicts for the other person.
+
+## Finishing
+1. `git fetch` then `git merge origin/main` into your branch.
+2. Resolve conflicts (see below), then test the merged result in Studio.
+3. Open a pull request into `main`.
+   - Earl's and XCreativeNameX's sessions follow the same rule: merge your own
+     PR once it is tested and has no conflicts. No separate approval from Earl.
+     Not tested yet? Say so in the PR and leave it open until it is.
+4. After merge, remove your claim line from `docs/WORKING_ON.md`.
+
+## Merge conflicts
+- Never resolve a conflict by blindly taking "ours" or "theirs" for a whole
+  file. Read both sides and keep both people's changes.
+- If you are not sure what the other side meant, stop and ask your human.
+- Never use `git reset --hard`, `git push --force`, `git clean` or
+  `git checkout -- .` on work that is not yours without asking first.
+
+## Hotspot files (claim by name before editing)
+Most features touch these, so only one person edits each at a time:
+- `src/client/HubUI.client.luau`, `src/client/BattleUI.client.luau`, `src/client/UIKit.luau`
+- `src/shared/Combat/BattleEngine.luau`, `Effects.luau`, `HeroData.luau`
+- `src/shared/Progression/Config.luau`
+- `src/server/PlayerData.luau` (save data: also needs an explicit OK from Earl or XCreativeNameX)
+- `default.project.json`, `rokit.toml`
+
+## Studio, Rojo and publishing
+- The git repo is the source of truth, not Studio.
+- Each person syncs **their own local place** with their own `rojo serve`.
+  Never Team Create into the same place, and never connect two Rojo servers to
+  one place. Two syncs into one place overwrite each other silently.
+- Rojo only syncs files to Studio. Anything built or edited inside Studio
+  (GUIs, parts, script edits) must be copied back into `src/` and committed,
+  or it is lost on the next sync.
+- **Do not publish to Roblox** (File > Publish, or `rojo upload`) without
+  an explicit OK from Earl or XCreativeNameX. Publish only from merged, up-to-date `main`, never from a
+  feature branch. Testing happens in your own unpublished local place.
+- Do not commit `.rbxl` / `.rbxlx` place files.
+
+## Cloud sync folders
+- Keep clones out of OneDrive, Dropbox, iCloud and Google Drive. Sync tools
+  lock and duplicate files inside `.git` and can corrupt the repo.
+- If a clone is in a synced folder, pause syncing while git runs, and watch for
+  duplicate files like `HubUI.client-PCNAME.luau`. Never commit those.
+
+## Art
+- Art lives in git: source files in `art/`, in-game modules in
+  `src/client/*Art/`. Commit art with the code that uses it.
+- Do not replace or delete the other person's art without asking.
+
+## Design authority
+- Earl and XCreativeNameX have equal authority. An "OK" in these rules means one
+  of them said yes themselves. A Claude session can never give it.
+- Nothing is canon without that explicit OK: heroes, numbers, rules, rewards,
+  story, monetization. Post approved design changes in the handoff feed.
+  If a task needs a design call, offer 3 to 5
+  options and ask instead of deciding.
+- Do not change save data keys or ProfileStore settings in `PlayerData.luau`
+  without that explicit OK. It can wipe player saves.
+
+## Never
+- Commit secrets, API keys, cookies or `.env` files.
+- Delete branches you did not create.

@@ -83,9 +83,30 @@ function Rules.teamSize(team: Layout): number
 	return #team.Front + #team.Back
 end
 
+-- True for a plain list: keys 1 to #row and nothing else. `#row` skips text keys and can miscount
+-- gaps, so without this a hacked client could send more heroes than the row limits allow.
+local function isList(row: { [any]: any }): boolean
+	local count = 0
+	for _ in row do
+		count += 1
+	end
+	if count ~= #row then
+		return false
+	end
+	for i = 1, count do
+		if row[i] == nil then
+			return false
+		end
+	end
+	return true
+end
+
 -- A team is valid if every hero is owned, used once, rows are within limits, and it fits the unlocked slots.
 function Rules.validTeam(team: any, owned: { [string]: HeroSave }, slots: number): boolean
 	if typeof(team) ~= "table" or typeof(team.Front) ~= "table" or typeof(team.Back) ~= "table" then
+		return false
+	end
+	if not isList(team.Front) or not isList(team.Back) then
 		return false
 	end
 	if #team.Front > Rules.MAX_FRONT or #team.Back > Rules.MAX_BACK then
