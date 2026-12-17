@@ -289,6 +289,18 @@ function StoryScene.play(index: number, when: string, team: Story.Layout)
 	end
 end
 
+-- Starts the fight on a campaign stage. The story plays first if this is the stage
+-- the player has reached and not beaten yet. `view` is the hub data from the server.
+function StoryScene.start(view: any, index: number, fight: (number) -> ())
+	if not view or playing or #view.team.Front + #view.team.Back == 0 then
+		return
+	end
+	if index == view.stage and not view.campaignDone then
+		StoryScene.play(index, "before", view.team)
+	end
+	fight(index)
+end
+
 function StoryScene.playing(): boolean
 	return playing
 end

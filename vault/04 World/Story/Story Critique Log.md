@@ -203,3 +203,5 @@ Earl asked for a full audit that learns from popular stories. Full audit: [[Stor
 **2026-12-17 06:57Z:** Earl approved the Grey Men (card). Marked in the bible and bios.
 
 **2026-12-17 07:00Z:** Earl approved everything else in the story (bible, all 28 bios, chapters 1-5 scripts, audit, names). Sniper is a man; Alchemist is a woman. All files updated and marked approved.
+
+**2026-12-17 07:55Z:** Per the Codex thread (Earl's card): backstory entries unlock at 1, 3 and 5 stars; Guard's "...Again." line at 5 stars. The Codex is one button with Combos, Enemies, Laws and Archive tabs.

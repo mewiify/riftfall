@@ -20,6 +20,7 @@ updated: 2026-12-15
 - **PvP is live:** both players online, taking turns in real time. ([[D-048 Live PvP]])
 
 - **10-second turn timer**, auto chooses when it runs out. **All PvP uses equalized stats.** ([[D-049 PvP Timer and Equalized Stats]])
+- **PvP end rule:** damage rises 25% each round from round 15. At round 30 the higher total health percentage wins, and ties are draws. ([[D-136 PvP End Rule]])
 
 - **Tower (in the game):** endless floors, full heal between floors, heroes can be reused, a rule every 5th floor and a boss every 10th. 18 rules in all, and two at once on boss floors from 60. ([[D-102 Tower]], [[D-112 Tower Floor Rules]])
 - **Boss Challenge (in the game):** one very hard boss, its own team, 0.1% chance of a Timekeeper shard per win, no daily limit, auto replay. It stays a goal for fully maxed teams. ([[D-107 Boss Challenge and Timekeeper Shards]], [[D-118 Boss Challenge Stays Hard]])
