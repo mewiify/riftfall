@@ -155,6 +155,13 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-145 | 2026-12-17 | Weekly challenge: one fight a week with two Tower rules, ranked by fewest rounds, with a top-50 board. | [[D-145 Weekly Challenge]] |
 | D-146 | 2026-12-17 | Heroes keep the DPS, Tank, Support and Healer tags as suggestions only. They give no bonuses or limits. Refines D-021. | [[D-146 Suggested Hero Roles]] |
 | D-147 | 2026-12-17 | Earl approved the smoother Riftwalker v2 design. | [[D-147 Riftwalker v2]] |
+| D-148 | 2026-12-17 | Campaign replays stay unlimited, with no daily cap. | [[D-148 Unlimited Campaign Replays]] |
+| D-149 | 2026-12-17 | Players do not get Pyre back after the tutorial. The game tells them she is a Legendary they can summon. | [[D-149 Pyre After the Tutorial]] |
+| D-150 | 2026-12-17 | The game keeps the name Riftfall. | [[D-150 Keep the Name Riftfall]] |
+| D-151 | 2026-12-17 | A Christmas banner pull costs 100 bells. | [[D-151 Christmas Banner Price]] |
+| D-152 | 2026-12-17 | Snowglobe Keeper has a 0.5% chance per Christmas banner pull. Still no pity. | [[D-152 Snowglobe Keeper Odds]] |
+| D-153 | 2026-12-17 | The Winter Tower softly requires almost-maxed heroes. | [[D-153 Winter Tower Difficulty]] |
+| D-154 | 2026-12-17 | Hero evolution at 5 stars for every rarity: pick one of two paths, swap for free, allowed in PvP. Costs Rift Cores and spare duplicates. | [[D-154 Hero Evolution]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |

@@ -27,7 +27,7 @@ tags: [decision, onboarding]
 8. The player taps Protect.
 9. The player taps Detonate to turn all the Burn into one hit.
 10. The player picks the next move and the fight ends in a win.
-11. Pyre leaves, and Guard points at Summon 10. The starting gems cover it.
+11. Pyre leaves, and Guard points at Summon 10. The starting gems cover it. (Approved later: the game should also say Pyre is a Legendary you can summon. [[D-149 Pyre After the Tutorial]])
 
 - Only the lit control works during a lesson. The hero bar and Attack button move left to make room for Guard.
 - It plays once for brand new players. Skip ends it for good. Leaving the game half way starts it over.

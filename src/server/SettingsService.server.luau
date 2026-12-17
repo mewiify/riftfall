@@ -1,5 +1,5 @@
 --!strict
--- Saves each player's settings (volumes, mute) in their profile, so they follow the player
+-- Saves each player's settings (volumes, mute, Auto, battle speed) in their profile, so they follow the player
 -- to any device. The client's Settings module loads them on join and sends changes back.
 
 local Players = game:GetService("Players")
@@ -16,6 +16,12 @@ local CHECKS: { [string]: (any) -> any } = {
 	end,
 	muted = function(v)
 		return if typeof(v) == "boolean" then v else nil
+	end,
+	auto = function(v)
+		return if typeof(v) == "boolean" then v else nil
+	end,
+	speed = function(v) -- 3 only does something for Rift Pass owners; BattleService checks that
+		return if v == 1 or v == 2 or v == 3 then v else nil
 	end,
 }
 

@@ -10,7 +10,9 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
-local HeroData = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Combat"):WaitForChild("HeroData"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local HeroData = require(Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
+local Config = require(Shared:WaitForChild("Progression"):WaitForChild("Config"))
 local COLORS = UIKit.COLORS
 local make = UIKit.make
 
@@ -23,7 +25,14 @@ local gameGui = playerGui:WaitForChild("RiftfallGui") :: ScreenGui
 -- look = the control to light up. tap = the player taps anywhere to go on.
 -- Otherwise only the lit control works until it is used. open = the player fights freely.
 -- who = the speaker, Guard unless it says Pyre. face = Guard's expression.
-type Step = { text: string, look: string?, tap: boolean?, open: boolean?, move: string?, low: boolean?, who: string?, face: string? }
+-- next = the step a tap leads to, for steps after the fight (the server is not involved in those).
+type Step = { text: string, look: string?, tap: boolean?, open: boolean?, move: string?, low: boolean?, who: string?, face: string?, next: string? }
+local pyreOdds = 0
+for _, odds in Config.RarityOdds do
+	if odds.rarity == HeroData.Pyre.rarity then
+		pyreOdds = odds.chance
+	end
+end
 local STEPS: { [string]: Step } = {
 	hello = { text = "Hey, I'm Guard! Let me show you how to fight.", tap = true, move = "Protect" },
 	turns = { text = "This bar shows whose turn is next. The fastest go first.", look = "TurnOrder", tap = true },
@@ -40,7 +49,9 @@ local STEPS: { [string]: Step } = {
 	protect = { text = "I'm getting hurt. Tap my ability, Protect, to Shield whoever is weakest.", look = "Protect" },
 	finish = { text = "The Shield takes part of each hit. Let's finish this!", open = true },
 	pick = { text = "Your pick! Tap Attack or a ready ability.", open = true },
-	summon = { text = "Nice work! Pyre has to go now, but you can find heroes like her. Tap Summon 10.", look = "SummonTen", low = true, face = "Smile", move = "Protect" },
+	-- Pyre is not given back for free; players are told they can summon her (D-149).
+	legend = { text = string.format("Nice work! Pyre has to go now. She's a %s hero, and you can summon her! %s odds: %s%% per summon.", HeroData.Pyre.rarity, HeroData.Pyre.rarity, tostring(pyreOdds)), tap = true, low = true, face = "Smile", move = "Protect", next = "summon" },
+	summon = { text = "You have enough gems for your first 10 heroes. Tap Summon 10.", look = "SummonTen", low = true, face = "Smile" },
 }
 
 local gui = make("ScreenGui", { Name = "TutorialGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 10, ClipToDeviceSafeArea = false, Enabled = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
@@ -259,6 +270,10 @@ end)
 local function goOn()
 	-- A tap right as the words change was meant for something else, so it does not skip them.
 	if step and step.tap and os.clock() - shownAt > 0.6 then
+		if step.next then
+			show(step.next)
+			return
+		end
 		battleAction:FireServer("guideNext", stepName)
 	end
 end
@@ -273,7 +288,7 @@ bubble.InputBegan:Connect(function(input)
 end)
 
 skip.Activated:Connect(function()
-	if stepName ~= "summon" then
+	if stepName ~= "summon" and stepName ~= "legend" then
 		battleAction:FireServer("endBattle")
 	end
 	close()
@@ -299,7 +314,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			return
 		end
 		(button :: TextButton).Activated:Once(close)
-		show("summon")
+		show("legend")
 	end
 end)
 

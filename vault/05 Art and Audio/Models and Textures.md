@@ -451,6 +451,26 @@ A young furnace worker. Spiky charcoal hair with ember tips, red bandana and nec
 
 ## Guard
 
+### Guard v4 · Gatehouse uniform and shield study for review
+
+[Character sheet and keyframes](Assets/Guard/Concepts/Guard-Gatehouse-v4.png) · [Art prompts](Assets/Guard/Concepts/Guard-Gatehouse-v4-prompts.txt)
+
+Guard carries a brass gate key and wears a patched linen tabard over a quilted jacket. His tall shield has a riveted steel plate over wooden slats. In idle the shield clears his hair, with the grip visible at his left glove. The upper row shows quiet pride, concentration and surprise. The lower row shows a forward shield bash, the plate seam flashing during Damage Reduction and a high lift that casts Protect. The playable v1 rig and earlier studies remain unchanged.
+
+### Guard v3 · Gatehouse style study for review
+
+[Character sheet and keyframes](Assets/Guard/Concepts/Guard-Gatehouse-v3.png) · [Art prompts](Assets/Guard/Concepts/Guard-Gatehouse-v3-prompts.txt)
+
+A matte, inked study of the gatehouse soldier with a flat helmet, short crest and kite shield reaching from his boots to his helmet. The upper row shows quiet pride, concentration and surprise. The action row shows a shield bash, a glowing plate seam during Damage Reduction and the empty Protect bubble. This is an illustration for review. The playable v1 rig and prior sheets remain unchanged.
+
+### Guard v2 · Gatehouse design for review · 2026-12-17
+
+[Character sheet and keyframes](Assets/Guard/Concepts/Guard-Gatehouse-v2.png) · [Art prompts](Assets/Guard/Concepts/Guard-Gatehouse-v2-prompts.txt)
+
+The short crest and tall kite shield frame Guard’s face. His free hand stays clear of the tabard in idle. The lower row shows the forward bash, the gold flash at the shield seam on impact and the high shield lift that casts Protect. This sheet uses the softer ink and shading of Earl’s new style reference. It leaves the playable Guard intact.
+
+### Guard v1 · Playable design
+
 **Earl approved v1 on 2026-12-15.** Common frontline defender. The playable rig has a taller crown and rounder face following Earl’s feedback. The idle keeps both feet and the torso steady. The shield follows the hand through the bash, brace and recoil. Protect shows a crest over the ally selected by the combat engine.
 
 ![[05 Art and Audio/Assets/Guard/Guard-Motion.webp|580]]
@@ -479,6 +499,12 @@ Live files are in `Riftfall Game/src/client`. The dated vault snapshot includes 
 Verified 2,048 interpolated samples, atlas decoding and two isolated Studio client battles. Both ended in 25 turns. All six Protect targets and four attack targets matched the combat events. Server requests were disabled. The already-running play session still had its previous scripts when checked.
 
 ## Herbalist
+
+### Herbalist v2 · Meadow design for review · 2026-12-17
+
+[Character sheet and keyframes](Assets/Herbalist/Concepts/Herbalist-Meadow-v2.png) · [Art prompts](Assets/Herbalist/Concepts/Herbalist-Meadow-v2-prompts.txt)
+
+The short chestnut bob sits inside a broad fan of leaves and pink blossoms from a wicker backpack. The left pose shows the seed resting on her palm. Read the action row from left to right for the underhand toss, rooting sprout and full healing bloom. The three expressions are shy, focused and startled. This is a visual reference for review. The playable v1 files remain in place.
 
 ### Herbalist v1 · Approved and playable · 2026-12-15
 

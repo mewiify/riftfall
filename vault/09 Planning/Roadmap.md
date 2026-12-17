@@ -22,6 +22,9 @@ Each stage closes only when Earl signs off. Stages are not time-boxed; quality o
 | 8 | Technical plan | How it would be built on Roblox, data, security, performance | Approved [[Technical Overview]] | ✅ Done |
 | 9 | Prototype scope | Smallest playable slice that tests the fun | Earl's explicit go-ahead to start building | ✅ Done |
 
+## Added after planning
+- **Hero evolution**, an endgame feature for the full launch phase. Approved 2026-12-17, not built. It waits on Gabr's passive rework. ([[D-154 Hero Evolution]])
+
 ## Stage 1 topic order
 1. ✅ [[Core Fun]]
 2. ✅ [[Target Audience]] and session length

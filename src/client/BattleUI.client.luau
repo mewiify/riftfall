@@ -1195,6 +1195,7 @@ local function toggleSpeed()
 	speed = if speed >= top then 1 else speed + 1
 	showSpeed()
 	battleAction:FireServer("setSpeed", speed)
+	require(script.Parent:WaitForChild("Settings")).set("speed", speed)
 end
 speedButton.Activated:Connect(toggleSpeed)
 
@@ -1211,6 +1212,7 @@ local function toggleAuto()
 	autoOn = not autoOn
 	showAuto()
 	battleAction:FireServer("setAuto", autoOn)
+	require(script.Parent:WaitForChild("Settings")).set("auto", autoOn)
 end
 autoButton.Activated:Connect(toggleAuto)
 
@@ -1225,6 +1227,45 @@ do
 	controls.Parent = gui
 	showSpeed()
 	showAuto()
+end
+
+-- Auto and speed come back the way the player left them, once their saved settings arrive.
+do
+	local Settings = require(script.Parent:WaitForChild("Settings"))
+	local function applySpeed()
+		local top = if player:GetAttribute("RiftPass") == true then 3 else 2
+		local saved = math.min(Settings.get("speed"), top)
+		if saved ~= speed then
+			speed = saved
+			showSpeed()
+			battleAction:FireServer("setSpeed", speed)
+		end
+	end
+	local function applyAuto()
+		if Settings.get("auto") ~= autoOn then
+			autoOn = Settings.get("auto")
+			showAuto()
+			battleAction:FireServer("setAuto", autoOn)
+		end
+	end
+	Settings.changed:Connect(function(key)
+		if key == "speed" then
+			applySpeed()
+		elseif key == "auto" then
+			applyAuto()
+		end
+	end)
+	player:GetAttributeChangedSignal("RiftPass"):Connect(function()
+		if Settings.get("speed") == 3 then -- the pass can load after the settings
+			applySpeed()
+		end
+	end)
+	if Settings.get("speed") ~= Settings.DEFAULTS.speed then
+		applySpeed()
+	end
+	if Settings.get("auto") ~= Settings.DEFAULTS.auto then
+		applyAuto()
+	end
 end
 
 -- Surrender asks for a second tap, so a stray tap never throws a fight away.

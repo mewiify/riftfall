@@ -82,6 +82,17 @@ end
 
 local handlers: { [string]: (Player, PlayerData.Data, any) -> (boolean, any) } = {}
 
+-- New heroes step into empty slots of the campaign party (Earl, 2026-12-17).
+local function joinParty(data: PlayerData.Data, results: { any })
+	local new = {}
+	for _, r in results do
+		if r.new then
+			table.insert(new, r.id)
+		end
+	end
+	Rules.joinTeam(data.team, data.heroes, new, Config.teamSlots(Rules.playerLevel(data.xp)))
+end
+
 handlers.get = function()
 	return true, nil
 end
@@ -110,6 +121,7 @@ handlers.summon = function(_player, data, count)
 	if count == 10 then
 		data.firstTenDone = true
 	end
+	joinParty(data, results)
 	return true, results
 end
 
@@ -135,6 +147,7 @@ handlers.winterSummon = function(_player, data, count)
 			table.insert(results, { id = heroId, rarity = rarity, new = isNew })
 		end
 	end
+	joinParty(data, results)
 	return true, results
 end
 
@@ -224,11 +237,11 @@ handlers.claimOffline = function(player, data)
 	end
 	local gold = math.floor(pay.gold * (1 + SocialServer.goldBonus(player)))
 	data.gold += gold
-	data.xp += pay.xp
+	local joined = Rules.addXp(data, pay.xp)
 	data.afk.bonus -= pay.bonusUsed
 	data.lastOfflineClaim = os.time()
 	DailyRewards.record(player, "collect")
-	return true, { gold = gold, xp = pay.xp, minutes = pay.minutes }
+	return true, { gold = gold, xp = pay.xp, minutes = pay.minutes, joined = joined }
 end
 
 -- Expeditions: send up to 3 heroes on one of today's missions. They can still fight while away.
@@ -288,7 +301,7 @@ if RunService:IsStudio() then
 		data.xp = math.max(data.xp, Config.PlayerXpPerLevel * (Config.SlotUnlocks[5] - 1))
 		data.towerBest = math.max(0, arg.floor // 1 - 1)
 		data.duoBest = math.max(0, (arg.duoFloor or arg.floor) // 1 - 1)
-		data.duoSeason = { season = DuoTower.season(os.time()), best = data.duoBest }
+		data.duoSeason.season, data.duoSeason.best = DuoTower.season(os.time()), data.duoBest
 		return true, nil
 	end
 	-- Brings every expedition home now: HubRequest:InvokeServer("debugExpeditions")

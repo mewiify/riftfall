@@ -6,6 +6,7 @@ local Afk = require(Shared.Progression.Afk)
 local BattleEngine = require(Shared.Combat.BattleEngine)
 local BattleStats = require(Shared.Combat.BattleStats)
 local Campaign = require(Shared.Progression.Campaign)
+local CodeRules = require(Shared.Progression.CodeRules)
 local Config = require(Shared.Progression.Config)
 local DuoTower = require(Shared.Progression.DuoTower)
 local Effects = require(Shared.Combat.Effects)
@@ -115,6 +116,42 @@ for id, effects in {
 	end
 end
 
+-- New heroes join empty party slots, and nobody already there is moved
+do
+	local owned = {}
+	for _, id in { "Guard", "Herbalist", "Stoker", "Warden", "Pyre", "Tracker" } do
+		Rules.grantHero(owned, id)
+	end
+	local function start()
+		return { Front = { "Guard" }, Back = { "Herbalist", "Stoker" } }
+	end
+	local full = start()
+	assert(#Rules.joinTeam(full, owned, { "Pyre" }, 3) == 0 and Rules.teamSize(full) == 3, "a full party stays as it is")
+	local open = start()
+	Rules.joinTeam(open, owned, { "Guard", "Warden", "Pyre", "Tracker" }, 5)
+	assert(Rules.teamSize(open) == 5 and Rules.validTeam(open, owned, 5), "open slots are filled with a legal party")
+	assert(open.Front[1] == "Guard" and open.Back[1] == "Herbalist" and open.Back[2] == "Stoker")
+	local empty = { Front = {}, Back = {} }
+	Rules.joinTeam(empty, owned, { "Herbalist", "Stoker", "Pyre", "Tracker" }, 5)
+	assert(Rules.teamSize(empty) == 4 and Rules.validTeam(empty, owned, 5))
+
+	-- A slot that opens through XP is filled by the strongest hero not in the party
+	local level = Config.PlayerXpPerLevel
+	owned.Tracker.level = 40
+	local data = { xp = 2 * level - 10, team = start(), heroes = owned }
+	assert(Rules.addXp(data, 5) == nil and Rules.teamSize(data.team) == 3 and data.xp == 2 * level - 5, "no new slot, nobody joins")
+	local joined = Rules.addXp(data, 5) :: { string }
+	assert(#joined == 1 and joined[1] == "Tracker" and Rules.joinedText(joined) == "Tracker joined your party!")
+	assert(Rules.teamSize(data.team) == 4 and data.team.Front[1] == "Guard" and data.team.Back[1] == "Herbalist")
+	assert(Rules.addXp(data, 5) == nil and Rules.joinedText(nil) == "", "only the opened slot is filled, once")
+	data.team = { Front = { "Guard" }, Back = {} } -- the player keeps slots empty on purpose
+	assert(#(Rules.addXp(data, 2 * level) :: { string }) == 1 and Rules.teamSize(data.team) == 2, "one new slot, one hero")
+	local jump = { xp = 0, team = start(), heroes = owned }
+	assert(#(Rules.addXp(jump, 10 * level) :: { string }) == 2 and Rules.validTeam(jump.team, owned, 5), "two slots at once")
+	local few = { xp = 0, team = start(), heroes = { Guard = owned.Guard, Herbalist = owned.Herbalist, Stoker = owned.Stoker } }
+	assert(Rules.addXp(few, 10 * level) == nil and Rules.teamSize(few.team) == 3, "nobody left to join")
+end
+
 -- Fight stats: Guard shields himself or a friend, Herbalist heals
 local battle = BattleEngine.new({ Front = { "Guard" }, Back = { "Herbalist", "Lamplighter" } }, Campaign[1].enemies)
 local stats = BattleStats.new(battle)
@@ -139,5 +176,22 @@ assert(healed > healedSelf and blocked > 0, "healing and blocking must show up i
 -- A whole fight on auto
 local result, turns = BattleEngine.simulateAuto({ Front = { "Guard", "Warden" }, Back = { "Herbalist", "Stoker", "Pyre" } }, Campaign[1].enemies)
 assert(result == "win" and turns > 0, "five heroes must beat stage 1")
+
+-- Codes: each works once, until its last day
+do
+	local codes = { GIFT = { gems = 5 }, DATED = { gold = 2, expires = "2026-12-31" }, TYPO = { gold = 2, expires = "soon" }, ODD = { gold = -5, gems = 0 / 0 } } :: any
+	local day = os.time({ year = 2026, month = 12, day = 31, hour = 12 })
+	local function check(text: any, used: { string }, now: number?)
+		return CodeRules.check(codes, used, CodeRules.clean(text), now or day)
+	end
+	local pay = check(" gi ft ", {})
+	assert(pay and pay.gems == 5 and pay.gold == 0 and pay.cores == 0, "case and spaces don't matter")
+	assert(not check("GIFT", { "GIFT" }), "a code works once")
+	assert(not check("NOPE", {}) and not check("", {}) and not check(5, {}) and not check(string.rep("A", 500), {}))
+	assert(check("DATED", {}) and not check("DATED", {}, day + 2 * 86400), "a code ends after its last day")
+	assert(not check("TYPO", {}), "a wrong date closes the code")
+	local odd = check("ODD", {})
+	assert(odd and odd.gold == 0 and odd.gems == 0, "strange amounts pay nothing")
+end
 
 print("All rule tests passed")
