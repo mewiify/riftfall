@@ -12,6 +12,7 @@ local Rules = require(Shared.Progression.Rules)
 local Tower = require(Shared.Progression.Tower)
 local Campaign = require(Shared.Progression.Campaign)
 local Expeditions = require(Shared.Progression.Expeditions)
+local WinterTower = require(Shared.Progression.WinterTower)
 local HeroData = require(Shared.Combat.HeroData)
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
@@ -23,7 +24,8 @@ local rng = Random.new()
 
 local heroesByRarity: { [string]: { string } } = {}
 for id, def in HeroData do
-	if not Config.ShardHeroes[id] then
+	-- Shard heroes and event heroes (separate event collection, D-054) never come from normal summons.
+	if not Config.ShardHeroes[id] and not (def :: any).event then
 		heroesByRarity[def.rarity] = heroesByRarity[def.rarity] or {}
 		table.insert(heroesByRarity[def.rarity], id)
 	end
@@ -114,6 +116,37 @@ handlers.summon = function(_player, data, count)
 	return true, results
 end
 
+-- Winter banner: Christmas bells only, no pity (Earl, 2026-12-17). Each pull has a small chance at an
+-- event hero; otherwise it is a normal summon (which still counts toward normal pity).
+handlers.winterSummon = function(_player, data, count)
+	local cost = WinterTower.pullCost(count)
+	if not cost then
+		return false, "Bad summon"
+	end
+	if data.winter.bells < cost then
+		return false, "Not enough Christmas bells"
+	end
+	data.winter.bells -= cost
+	local results = {}
+	for _ = 1, count do
+		local eventId = WinterTower.roll(rng)
+		if eventId then
+			local owned = data.heroes[eventId]
+			local isNew = owned == nil
+			if owned then
+				owned.dupes += 1
+			else
+				data.heroes[eventId] = { level = 1, stars = 1, dupes = 0, goldSpent = 0, coresSpent = 0 }
+			end
+			table.insert(results, { id = eventId, rarity = HeroData[eventId].rarity, new = isNew, event = true })
+		else
+			local heroId, rarity, isNew = summonOne(data, nil)
+			table.insert(results, { id = heroId, rarity = rarity, new = isNew })
+		end
+	end
+	return true, results
+end
+
 handlers.levelUp = function(_player, data, heroId)
 	local hero = typeof(heroId) == "string" and data.heroes[heroId]
 	if not hero then
@@ -178,7 +211,7 @@ handlers.setTeam = function(_player, data, team)
 	return true, nil
 end
 
-for action, key in { setTowerTeam = "towerTeam", setBossTeam = "bossTeam", setDuoTeam = "duoTeam" } do
+for action, key in { setTowerTeam = "towerTeam", setBossTeam = "bossTeam", setDuoTeam = "duoTeam", setWinterTeam = "winterTeam", setWeeklyTeam = "weeklyTeam" } do
 	handlers[action] = function(_player, data, team)
 		local slots = Config.teamSlots(Rules.playerLevel(data.xp))
 		if not Rules.validTeam(team, data.heroes, slots) then
