@@ -11,7 +11,7 @@ Fight → earn rewards → get and upgrade heroes → discover synergies → reb
 
 ## ✅ Approved ([[D-016 Core Loop and Check-ins]])
 - **Campaign pushing** is the main pull. Quick check-ins are a few attempts; deep sessions are rebuilding the team to beat a wall.
-- **Offline rewards** as a light quick layer (capped).
+- **AFK rewards** as a light quick layer. They build for up to 12 hours in menus or offline and pause during battles. ([[D-128 AFK Rewards]])
 - **Daily tasks** exist but are never required.
 - **No energy system.**
 

@@ -135,6 +135,7 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-125 | 2026-12-16 | Beekeeper and Acrobat set the card standard for every existing and future hero. | [[D-125 Hero Card Standard]] |
 | D-126 | 2026-12-16 | Earl approved the hand-painted Drummer v2 for the back row. | [[D-126 Drummer v2]] |
 | D-127 | 2026-12-16 | Earl approved Storm Caller v1 for the Epic back row. | [[D-127 Storm Caller v1]] |
+| D-128 | 2026-12-17 | AFK rewards build for up to 12 hours, pause during battles, and pay new players 5x gold for their first 12 saved hours. Replaces the 8-hour offline rewards. | [[D-128 AFK Rewards]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |

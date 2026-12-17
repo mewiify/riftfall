@@ -1,6 +1,6 @@
 ---
 type: planning
-updated: 2026-12-15
+updated: 2026-12-17
 ---
 # Open Questions
 
@@ -30,6 +30,7 @@ Earl said these while commenting on the draft [[Game Blueprint]]. They are not d
 - [x] How are heroes produced? → [[D-042 2D Cut-out Animation]]
 
 ## Stage 6: Monetization
+- [ ] What replaces the 12-hour offline limit in the convenience pass? It is free for everyone since [[D-128 AFK Rewards]].
 - [ ] Will summons be purchasable with Robux? If so, Roblox requires published odds and regional restrictions (see [[Roblox Platform Notes]]).
 - [ ] If summons are sold for Robux, duplicate star-ups become paid power in PvE (PvP is equalized). How do we keep pillar 2? (Stage 6)
 - [ ] Disconnect rule for live PvP and duo (Claude proposes auto takes over). Asked twice, parked.

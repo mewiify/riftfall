@@ -29,6 +29,8 @@ Source: https://create.roblox.com/docs/production/monetization/paid-random-items
 ## ✅ Approved ([[D-056 Monetization]])
 Gems for Robux, cosmetics, convenience passes, season pass, and cosmetic bundles (skins, effect colors).
 
+**Open:** the 12-hour AFK limit is now free ([[D-128 AFK Rewards]]), so the drafted convenience pass needs a different perk.
+
 ## ✅ Guardrails ([[D-057 Monetization Guardrails]])
 1. The free game is never made worse to sell a convenience.
 2. Every season pass has a worthwhile free track.

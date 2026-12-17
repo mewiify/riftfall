@@ -677,7 +677,7 @@ The season track adds about 800 more gems per season on its free side. Use that 
 - **Match rewards** are small and reliable. A loss in PvP or Duo pays half, so nobody stalls or quits.
 - **Daily rewards** come from playing, not from a login streak. There is no streak to lose.
 - **First-week rewards** unlock on seven separate days, not seven in a row. Day 7 lets the player choose one of three Epic heroes.
-- **Offline rewards** stay capped at 8 hours and give gold, XP and half-speed summons.
+- **Offline rewards** stay capped at 8 hours and give gold, XP and half-speed summons. **Changed by D-128:** gold and XP now build for up to 12 hours.
 - **Returning players** get a one-time summary, a team suggestion and a small gold gift after 14 days away.
 
 ### Shop and monetization
@@ -689,7 +689,7 @@ The shop has three pages: cosmetics, passes and gems. It never interrupts a loss
 | Gem packs | Gems for summons and cosmetics | Not sold to players whose region restricts paid random items |
 | Hero cosmetics | Outfits, effect colors, victory poses | Must keep the silhouette and effect readable |
 | Season pass | More cosmetics and some gems | Free track keeps the season's hero and most gems |
-| Convenience pass | 3x speed, auto-next for campaign stages, 12-hour offline cap, extra saved teams. This one pass also replaces a separate VIP pass. | Auto and 2x speed stay free |
+| Convenience pass | 3x speed, auto-next for campaign stages, ~~12-hour offline cap~~ (now free, D-128; needs a new perk), extra saved teams. This one pass also replaces a separate VIP pass. | Auto and 2x speed stay free |
 | Premium heroes | Early access and separate variants | Never stronger, and tracked in their own collection |
 | Starter bundle | One outfit, gold and gems, bought once | Shown after day one, never as a pop-up |
 

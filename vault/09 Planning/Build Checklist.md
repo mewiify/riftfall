@@ -44,7 +44,7 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [x] **Hero levels to 30 with refunds** (3 pts): Gold and Cores raise heroes, reset returns 80% `hero-levels`
 - [x] **Stars from duplicates** (2 pts): Each star adds 15% stats `stars-basic`
 - [x] **Basic summons and pity** (5 pts): Single and ten pulls with pity per rarity `summon-basic`
-- [x] **Offline gold and XP** (2 pts): Pays up to 8 hours `offline-basic`
+- [x] **Offline gold and XP** (2 pts): Pays up to 12 hours (D-128) `offline-basic`
 - [x] **Player saving code** (5 pts): Progress loads and saves with ProfileStore `saving-code`
 - [x] **Chapter 1 stages** (5 pts): 10 stages are playable `chapter1`
 - [x] **Chapter 2 stages** (5 pts): 10 stages are playable `chapter2`
