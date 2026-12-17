@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude, Riftwalker art) | earl/riftwalker-art | Riftwalker art in game | new: src/client/RiftwalkerArt/, art/HeroSheets/Riftwalker/; small hooks: HeroArt.luau (1 line), BattleUI.client.luau (playAnimations, buildPortraits, end of battle), HubUI.client.luau (previews, skill strip), PyreShowcase.luau | 2026-12-17 |
