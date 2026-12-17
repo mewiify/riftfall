@@ -415,7 +415,7 @@ Where each clue lives. Items marked ⚙ need art or UI work and must go through 
 - **Acrostics.** Chapter 3 stage names spell WRENISHERE; chapter 4 spell TOBINLIVES. Suggested chapter 4 names: **T**ick Hall, **O**il Stairs, **B**elt Nine, **I**dle Yard, **N**ursery, **L**ast Shift, **I**nventory, **V**ault of Jars, **E**ngine Floor, **S**pring Room.
 - **The Alchemist's letter.** Her third bio entry is the reply she sent Morrow, in full.
 - **Morrow's slips.** Morrow sometimes says "we" when talking about the old days, and corrects himself.
-- **Guard's "again".** A rare voice line, unlocked only at Guard's highest Mastery: "Stand behind me. ...Again."
+- **Guard's "again".** A rare voice line, unlocked only when Guard reaches 5 stars: "Stand behind me. ...Again."
 
 ### The Bell Code ⚙ (a puzzle for the whole community)
 At the end of every chapter, the Workshop's bell rings in two notes, high and low. Each chapter's pattern is a short piece of Morse code. One chapter alone is meaningless. Lined up across all five chapters, they spell **RING FOUR**: the clue to arc 2, where four o'clock must finally ring.
@@ -430,7 +430,7 @@ At the end of every chapter, the Workshop's bell rings in two notes, high and lo
 
 Every hero was pulled through the Rift at their **hinge moment**, the most important second of their life, and never got to finish it. Going home means going back to that exact second. That gives every hero the same simple want ("go home") with a different, personal weight.
 
-Each hero's three backstory entries (unlocked at Mastery 2, 5 and 8 in the blueprint draft) follow one shape:
+Each hero's three backstory entries (unlocked at 1, 3 and 5 stars; Earl's choice, 2026-12-17) follow one shape:
 1. **Who I was**: their world, in plain words.
 2. **What I was doing**: the hinge moment.
 3. **What I know**: their thread into the big mystery.

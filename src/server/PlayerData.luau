@@ -15,6 +15,7 @@ local Tower = require(Progression:WaitForChild("Tower"))
 local DuoTower = require(Progression:WaitForChild("DuoTower"))
 local Afk = require(Progression:WaitForChild("Afk"))
 local BossChallenge = require(Progression:WaitForChild("BossChallenge"))
+local Expeditions = require(Progression:WaitForChild("Expeditions"))
 local HeroData = require(ReplicatedStorage.Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
 
 local function starterHeroes()
@@ -50,6 +51,9 @@ local TEMPLATE = {
 	lastOfflineClaim = 0, -- os.time() the AFK timer counts from; 0 means "set on first load"
 	afk = { stage = 0, clear = 0, bonus = 0 }, -- Afk.Save
 	settings = { music = 0.6, effects = 0.8, muted = false }, -- SettingsService (Earl OK'd this save entry 2026-12-17)
+	-- Expeditions.Save: day = the board's day, sent = board missions already sent that day,
+	-- away = missions out now or done but not collected.
+	expeditions = { day = 0, sent = {} :: { number }, away = {} :: { any } },
 }
 
 local store = ProfileStore.New("RiftfallPlayers_v1", TEMPLATE)
@@ -113,6 +117,16 @@ function PlayerData.afkPay(player: Player, data: Data): Afk.Pay
 	return Afk.pay(data.afk, PlayerData.highestCleared(data), os.time() - data.lastOfflineClaim)
 end
 
+-- Today's expedition board. A new day clears the list of missions already sent.
+function PlayerData.expeditionBoard(player: Player, data: Data): { Expeditions.Mission }
+	local day = Expeditions.today(os.time())
+	if data.expeditions.day ~= day then
+		data.expeditions.day = day
+		data.expeditions.sent = {}
+	end
+	return Expeditions.board(player.UserId, day, PlayerData.highestCleared(data), data.heroes)
+end
+
 -- What the client sees: everything it needs to draw the hub screens.
 function PlayerData.view(player: Player): { [string]: any }?
 	local data = PlayerData.get(player)
@@ -169,6 +183,13 @@ function PlayerData.view(player: Player): { [string]: any }?
 		pity = data.pity,
 		firstTenDone = data.firstTenDone,
 		offline = { gold = afk.gold, xp = afk.xp, minutes = afk.minutes },
+		expeditionsOpen = Expeditions.unlocked(data.stage, data.campaignDone),
+		expeditions = {
+			board = PlayerData.expeditionBoard(player, data),
+			sent = data.expeditions.sent,
+			away = data.expeditions.away,
+			nextDay = (data.expeditions.day + 1) * Expeditions.DAY_SECONDS,
+		},
 	}
 end
 

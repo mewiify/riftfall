@@ -23,7 +23,7 @@ On main since 2026-12-17 (commit 3a1bcfb). Server side only. Saving across real 
 
 ## Consequences
 - Updates the "light, capped" offline layer in [[D-016 Core Loop and Check-ins]]. It should still stay secondary to playing.
-- The draft convenience pass sold a 12-hour limit, which is now free. The pass needs a different perk. See [[Open Questions]].
+- The draft convenience pass sold a 12-hour limit, which is now free. The pass has no AFK perk instead ([[D-135 Launch Shop]]).
 - The blueprint's 8-hour figures for offline gold and XP are out of date. Automatic summoning's 8 hours is a separate draft and is not changed by this.
 
 Code: `Afk.luau`, `Config.luau`, `PlayerData.luau`, `HubService.server.luau`, `BattleService.server.luau`.
