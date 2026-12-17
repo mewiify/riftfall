@@ -28,7 +28,7 @@ SmartAuto.WEIGHTS = {
 	control = 0.5, -- enemy turns stopped (frozen or trapped), weighted by their share of attack
 	tempo = 0.16, -- extra turns gained for our side
 	cooldowns = 0.01, -- ally ability turns given back (Rewind and similar)
-	combo = 0.03, -- combo and Combo Codex events set off by the move
+	combo = 0.03, -- combo events (bonus-damage combos) set off by the move
 	cost = 0.004, -- per turn of cooldown the move uses, subtracted (saves big abilities for later)
 }
 
@@ -161,7 +161,8 @@ function SmartAuto.measure(before: any, after: any, side: string, events: { any 
 	end
 	f.tempo = math.max(0, ours(after) - ours(before))
 	for _, e in events do
-		if e.type == "combo" or e.type == "codex" then
+		-- Only "combo": Codex events are sent for side P only, and counting them would make Echo Duels unfair.
+		if e.type == "combo" then
 			f.combo += 1
 		end
 	end
