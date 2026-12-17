@@ -1,13 +1,13 @@
 ---
 type: story
-status: draft
+status: approved
 pass: 5
 updated: 2026-12-17
-tags: [story, campaign, script, draft]
+tags: [story, campaign, script]
 ---
-# Chapter 2 Script: The Spill (draft)
+# Chapter 2 Script: The Spill
 
-> **Not canon.** Built on [[Story Bible]] pass 4. Fights, enemies and rewards belong to the Campaign thread; this note is only the words. Same rules as [[Chapter 1 Script]]: about 3 seconds a line, kid-readable aloud, skippable, and every stage plays at least one line whoever is on the team. **[Deep]** marks hidden details.
+> ✅ **Approved by Earl, 2026-12-17.** Builds on [[Story Bible]]. Looks, kits, fights, rewards and how lines are shown still belong to the Characters, Campaign and Core gameplay threads.
 
 **Chapter goal a child can say:** "Clear the monsters out of the frozen village and find out how to wake the people up."
 **New enemies, one at a time** (Campaign thread's order): Mender, Shieldbearer, Spitter, Lurker.
@@ -171,7 +171,9 @@ tags: [story, campaign, script, draft]
 
 *Everyone turns to Morrow. Morrow is looking at the ground.*
 
-**Morrow:** It was only one moment. He had hundreds.
+**Morrow:** ...We should keep moving.
+**Guard:** Morrow.
+**Morrow:** I said we should keep moving.
 
 ---
 
@@ -197,3 +199,24 @@ tags: [story, campaign, script, draft]
 **[Deep]** It's the tune Morrow made for Tobin's music box. The Caretaker was built around a moment of Morrow himself, tucking his son into bed.
 
 *End of chapter 2. The Frozen Harbor appears on the map.*
+
+---
+
+## Read-aloud test (critique)
+
+| Question | After chapter 2? |
+|---|---|
+| Who's the bad guy? | Still Morrow, but now he's sad as well as naughty. A child can say: "He's hiding something." |
+| What do the heroes want? | Two things now, both simple: go home, and wake the frozen people (Guard says it at 2-2). |
+| What just happened? | "The monsters were made from people's moments, and the big one played a song that made Morrow sad." |
+
+**What worked**
+- Every new enemy gets a one-line, kid-readable intro that also teaches what it does (heals, shields, spits, sneaks).
+- The joke lines (cherry pits, "Puddlebottom", "much better made") keep a sad chapter light.
+- 2-9 is the strongest scene so far: one picture (empty hands) explains Leftovers without a single long word.
+
+**What was weak, and what changed**
+1. **Morrow's first answer at 2-9 was "It was only one moment. He had hundreds."** That made him cold and confirmed too much too early. *Changed:* he dodges ("We should keep moving"). The players see the guilt without hearing a confession, which saves that for chapter 5.
+2. **Secret 1 is now nearly confirmed by chapter 2.** That's acceptable at the surface (monsters are made of people's moments), as long as the Rift-feeding half stays hidden until chapter 5. Keep "Recycling" as Morrow's only answer about where the specks go.
+3. **The Caretaker's music box raises a rules question:** why is a moment of *Morrow's own* inside a Mess creature? Answer, now in the Laws: the moments Morrow paid with didn't vanish. Some of them became Leftovers too, which means part of the Mess is made of Morrow. Added to the bible as a note on Law 2.
+4. **Rare-hero lines (Tracker, Falconer) only play for players who own them.** Fallbacks exist, so nobody misses the plot; owners get a bonus. That's the intended reward for collecting.
