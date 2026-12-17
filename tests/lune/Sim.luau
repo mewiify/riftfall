@@ -78,7 +78,27 @@ local function upgrade(p)
 		end
 	end
 	local slots = Config.teamSlots(Rules.playerLevel(p.xp))
-	p.team = Rules.autoFill(p.heroes, slots)
+	if not p.casual then
+		p.team = Rules.autoFill(p.heroes, slots)
+	else
+		local ids = {}
+		for id in p.heroes do
+			table.insert(ids, id)
+		end
+		if #ids * 10 + slots ~= p.picked then -- picks again only with new heroes or a new slot
+			p.picked = #ids * 10 + slots
+			table.sort(ids)
+			p.team = { Front = {}, Back = {} }
+			while slots > 0 and #ids > 0 do
+				local id = table.remove(ids, p.casual:NextInteger(1, #ids))
+				local row = HeroData[id].row
+				if #p.team[row] < (if row == "Front" then Rules.MAX_FRONT else Rules.MAX_BACK) then
+					table.insert(p.team[row], id)
+					slots -= 1
+				end
+			end
+		end
+	end
 	while not p.noLevels do
 		local low
 		local list = {}
@@ -99,6 +119,9 @@ local function upgrade(p)
 			if not low or p.heroes[id].level < p.heroes[low].level then
 				low = id
 			end
+		end
+		if p.casual then
+			low = list[p.casual:NextInteger(1, #list)]
 		end
 		local gold, cores = Rules.levelCost(p.heroes[low])
 		if not gold or p.gold < gold or p.cores < cores then
@@ -187,6 +210,7 @@ opts:
   replayGems    gems for winning an already cleared stage (default: the game's own)
   firstGold     gold paid once on the first clear of a stage, e.g. { ["10"] = 2000 }
   focus         gold only into the N strongest attackers (default: whole team); noLevels = never levels up
+  casual        true = a random team of owned heroes in their own rows, gold on random team heroes
   freeTenAfter  a free ten-pull after first clearing this stage number, e.g. 5
   freeTenRarity guarantee on that free pull, e.g. "Epic" (optional)
   stages        overrides per stage number, e.g. { ["9"] = { scale = 1.9 } }; fields scale, hpScale, enemies, rewards
@@ -197,7 +221,7 @@ function Sim.career(opts, seed)
 	local p = {
 		rng = Random.new(seed), ties = Random.new(seed + 1e6), heroes = {}, gems = Config.StartingGems, gold = Config.StartingGold, xp = 0, cores = 0,
 		pity = { Epic = 0, Legendary = 0, Mythic = 0 }, pulls = 0, firstTen = false,
-		noLevels = opts.noLevels, focus = opts.focus,
+		noLevels = opts.noLevels, focus = opts.focus, casual = opts.casual and Random.new(seed + 2e6),
 	} :: any
 	for _, id in Config.StarterHeroes do
 		p.heroes[id] = Rules.newHero()
