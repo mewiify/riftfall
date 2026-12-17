@@ -14,7 +14,7 @@ Earl said these while commenting on the draft [[Game Blueprint]]. They are not d
 - [ ] **Gear and traits:** Earl wants both eventually.
 
 ## Phase 0
-- [ ] Switch hero art to uploaded images before the public beta? The current method stays for the private test (D-117). See [[Phase 0 Audit]].
+- [x] Switch hero art to uploaded images. Approved 2026-12-17, see [[D-129 Uploaded Hero Art]].
 
 ## Stage 1: Vision
 - [ ] Final name: "Riftfall" is taken by another Roblox game. Decide before release.
