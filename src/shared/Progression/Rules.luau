@@ -314,4 +314,34 @@ function Rules.autoFill(owned: { [string]: HeroSave }, slots: number): Layout
 	return arrange(best)
 end
 
+-- Puts heroes the player just got into the team's empty slots, strongest first. Nobody is moved or
+-- replaced. Returns the ids that joined.
+function Rules.joinTeam(team: Layout, owned: { [string]: HeroSave }, ids: { string }, slots: number): { string }
+	local list = table.clone(ids)
+	table.sort(list, function(a, b)
+		local pa, pb = Rules.power(a, owned[a]), Rules.power(b, owned[b])
+		if pa ~= pb then
+			return pa > pb
+		end
+		return a < b
+	end)
+	local joined = {}
+	for _, id in list do
+		if Rules.teamSize(team) >= slots then
+			break
+		end
+		if not table.find(team.Front, id) and not table.find(team.Back, id) then
+			-- The suggested row while it has room, otherwise the other one. An empty front row comes first.
+			local front = HeroData[id].class == "Tank" or HeroData[id].row == "Front" or #team.Front == 0
+			if (front and #team.Front < Rules.MAX_FRONT) or #team.Back >= Rules.MAX_BACK then
+				table.insert(team.Front, id)
+			else
+				table.insert(team.Back, id)
+			end
+			table.insert(joined, id)
+		end
+	end
+	return joined
+end
+
 return Rules

@@ -58,7 +58,9 @@ local TEMPLATE = {
 	firstTenDone = false,
 	lastOfflineClaim = 0, -- os.time() the AFK timer counts from; 0 means "set on first load"
 	afk = { stage = 0, clear = 0, bonus = 0 }, -- Afk.Save
-	settings = { music = 0.5, effects = 0.6, muted = false }, -- SettingsService (Earl OK'd this save entry 2026-12-17)
+	-- SettingsService (Earl OK'd this save entry 2026-12-17; auto and speed OK'd later the same day)
+	settings = { music = 0.5, effects = 0.6, muted = false, auto = false, speed = 1 },
+	codes = {} :: { string }, -- codes already redeemed, so each works once (Earl OK'd this save entry 2026-12-17)
 	-- Expeditions.Save: day = the board's day, sent = board missions already sent that day,
 	-- away = missions out now or done but not collected.
 	expeditions = { day = 0, sent = {} :: { number }, away = {} :: { any } },

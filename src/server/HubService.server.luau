@@ -82,6 +82,17 @@ end
 
 local handlers: { [string]: (Player, PlayerData.Data, any) -> (boolean, any) } = {}
 
+-- New heroes step into empty slots of the campaign party (Earl, 2026-12-17).
+local function joinParty(data: PlayerData.Data, results: { any })
+	local new = {}
+	for _, r in results do
+		if r.new then
+			table.insert(new, r.id)
+		end
+	end
+	Rules.joinTeam(data.team, data.heroes, new, Config.teamSlots(Rules.playerLevel(data.xp)))
+end
+
 handlers.get = function()
 	return true, nil
 end
@@ -110,6 +121,7 @@ handlers.summon = function(_player, data, count)
 	if count == 10 then
 		data.firstTenDone = true
 	end
+	joinParty(data, results)
 	return true, results
 end
 
@@ -135,6 +147,7 @@ handlers.winterSummon = function(_player, data, count)
 			table.insert(results, { id = heroId, rarity = rarity, new = isNew })
 		end
 	end
+	joinParty(data, results)
 	return true, results
 end
 

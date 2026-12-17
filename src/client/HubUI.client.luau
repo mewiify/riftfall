@@ -2653,6 +2653,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 end)
 
 do
+	local saves = 0
 	local function dispatch(key: string, arg: any?): any
 		if key == "fallback" then
 			styled = nil
@@ -2693,7 +2694,26 @@ do
 				open("units")
 			end
 		elseif key == "save" then
+			saves += 1
+			-- A background refresh may be running; wait for it instead of failing.
+			local started = os.clock()
+			while busy and os.clock() - started < 3 do
+				task.wait()
+			end
 			return request(SET_TEAM[editing], arg)
+		elseif key == "saveLate" then -- a party that could not be saved before leaving the page
+			local mine = saves
+			task.spawn(function()
+				for _ = 1, 10 do
+					task.wait(1)
+					if saves ~= mine then
+						return -- a newer party was saved meanwhile
+					end
+					if not busy and request(SET_TEAM[arg.which], arg.team) then
+						return
+					end
+				end
+			end)
 		elseif key == "levelUp" or key == "starUp" or key == "reset" or key == "claimOffline" then
 			return request(key, arg)
 		else

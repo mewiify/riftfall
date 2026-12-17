@@ -1,5 +1,5 @@
 --!strict
--- The player's own settings: volumes, mute, text size.
+-- The player's own settings: volumes, mute, and the last Auto and battle speed they chose.
 -- Any client script can read them with Settings.get and listen with Settings.changed.
 -- They are saved to the player's account (SettingsService.server.luau), so they follow the player
 -- to any device. Until the saved values arrive, the defaults below are used.
@@ -15,6 +15,8 @@ Settings.DEFAULTS = {
 	music = 0.5, -- 0 to 1 (Sound.luau turns this into a much quieter volume)
 	effects = 0.6, -- 0 to 1
 	muted = IS_STUDIO,
+	auto = false, -- BattleUI
+	speed = 1, -- BattleUI
 }
 
 local values: { [string]: any } = table.clone(Settings.DEFAULTS)
@@ -35,9 +37,10 @@ function Settings.set(key: string, value: any)
 	changedEvent:Fire(key, value)
 end
 
+-- The Reset button in the Settings window: sound only. Auto and speed have their own buttons.
 function Settings.reset()
-	for key, value in Settings.DEFAULTS do
-		Settings.set(key, value)
+	for _, key in { "music", "effects", "muted" } do
+		Settings.set(key, Settings.DEFAULTS[key])
 	end
 end
 
