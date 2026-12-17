@@ -57,6 +57,8 @@ local TeamBuilder=require(script.Parent:WaitForChild("TeamBuilder"))
 local rewards=require(script.Parent.SummonResults)
 local preview=require(script.Parent.PyreShowcase)
 local Keywords=require(script.Parent.Keywords)
+local Results=require(script.Parent.Results)
+local Config=require(Shared.Progression.Config)
 local Backstory=require(script.Parent:WaitForChild("Backstory"))
 local pos=UDim2.fromOffset
 local white,gold,mint,mist,ink=Color3.fromHex("FFF8E9"),Color3.fromHex("FFDE93"),Color3.fromHex("92FFF1"),Color3.fromHex("CEDDF4"),Color3.fromHex("101933")
@@ -486,8 +488,8 @@ function View.new(player,dispatch,battleGui,legacy)
  end
  battleGui:GetAttributeChangedSignal("BattleSpeed"):Connect(refreshControls)
  battleGui:GetAttributeChangedSignal("BattleAuto"):Connect(refreshControls)
- local function modal(title,body,confirm,fn,explained)
-  dialog={title,body,confirm,fn,nil,explained} -- the fifth one adds the Auto and Speed buttons
+ local function modal(title,body,confirm,fn,explained,paint)
+  dialog={title,body,confirm,fn,nil,explained,paint} -- the fifth one adds the Auto and Speed buttons, paint draws its own content
   draw()
  end
  local function askLeave(fn)
@@ -857,7 +859,8 @@ function View.new(player,dispatch,battleGui,legacy)
   label(l,"YOUR PARTY",44,48,332,31,white,true)
   lineup(l,state.team,119,false)
   action(l,"EditParty","Edit party","EditTeam",42,664,246,78,function() nav("units") end)
-  local msg=label(l,if result=="" then "Select a hero to view their skills." else result,310,657,510,81,white,true)
+  local msg=label(l,if result=="" then "Select a hero to view their skills." else result,310,657,if Results.last then 290 else 510,81,white,true)
+  if Results.last then action(l,"LastBattle","Last battle","Info",606,664,222,78,Results.reopen) end
   msg.TextScaled=false msg.TextSize=23 msg.TextWrapped=true msg.Font=Enum.Font.GothamMedium msg.RichText=true
   picture(r,"Stage_panel",34,18,668,738,1)
   label(r,"CHAPTER "..st.name:match("^%d+").."   /   "..(Story.place(Fields.chapter(stage)) or "Campaign"),115,60,505,28,gold)
@@ -871,7 +874,7 @@ function View.new(player,dispatch,battleGui,legacy)
   local first=stage==state.stage and not state.campaignDone
   local items={{"Gold",num(pay.gold)},{"XP",pay.xp.." XP"}}
   if pay.cores>0 then table.insert(items,{"Cores",pay.cores}) end
-  if first then table.insert(items,{"Gems",pay.gems}) end
+  table.insert(items,{"Gems",if first then pay.gems else Config.ReplayGems})
   local w=math.min(185,559/#items)
   for i,item in items do chip(r,item[1],item[2],94+(i-1)*w,487,w-10) end
   if first then label(r,"First clear",94+(#items-1)*w,557,w-8,23,gold) end
@@ -1056,8 +1059,9 @@ function View.new(player,dispatch,battleGui,legacy)
   local function dismiss() dialog=nil draw() end
   local mask=fill(hit(screen,"Dismiss",0,0,width,height,dismiss,30),ink,.18)
   if item.chapter then chapters(mask,item,dismiss,art) return end
-  local h=if item[5] or item[6] then 570 else 458
+  local h=if item[5] or item[6] or item[7] then 570 else 458
   local p=frame(mask,"Dialog",(width-776)/2,(height-h)/2,776,h)
+  curve(fill(frame(p,"Back",6,6,764,h-12,0),ink),14) -- the art is only a border
   picture(p,"Stage_panel",0,0,776,h,1)
   label(p,item[1],57,46,662,46,gold,false,true)
   local body=label(p,item[2],60,110,656,if item[6] then 296 else 184)
@@ -1065,6 +1069,7 @@ function View.new(player,dispatch,battleGui,legacy)
   body.TextWrapped=true
   local limit=Instance.new("UITextSizeConstraint")
   limit.MaxTextSize=32 limit.Parent=body
+  if item[7] then item[7](p) end
   if item[5] then controls(p,109,310,271,99) end
   action(p,"Cancel",if item[3] and not item[5] then "Cancel" else "Close",nil,if item[3] then 80 else 245,h-120,286,79,dismiss)
   if item[3] then action(p,"Accept",item[3],nil,410,h-120,286,79,function() dialog=nil draw() item[4]() end,"Gold") end
