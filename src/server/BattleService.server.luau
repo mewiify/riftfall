@@ -29,6 +29,7 @@ battleAction.Parent = remotes
 remotes.Parent = ReplicatedStorage
 
 local PlayerData = require(script.Parent.PlayerData)
+local Codex = require(script.Parent.Codex)
 local Rejoin = require(script.Parent.Rejoin)
 local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus, Duo invite tags
 local DuoBoard = require(script.Parent.DuoBoard)
@@ -72,6 +73,7 @@ local sessions: { [Player]: Session } = {}
 
 local function send(session: Session, message: { [string]: any })
 	if not session.closed then
+		message.codex = Codex.record(session.player, message.events) -- new Codex combos, shown as a toast
 		battleEvent:FireClient(session.player, message)
 	end
 end

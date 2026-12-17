@@ -67,6 +67,7 @@ local TEMPLATE = {
 	-- Weekly rule challenge: paid = the last finished week whose reward was handed out.
 	weekly = { paid = 0 },
 	weeklyTeam = { Front = {} :: { string }, Back = {} :: { string } },
+	combos = {} :: { [string]: boolean }, -- Codex combos found, by name (Earl OK'd this save entry 2026-12-17)
 }
 
 local store = ProfileStore.New("RiftfallPlayers_v1", TEMPLATE)
@@ -241,6 +242,7 @@ function PlayerData.view(player: Player): { [string]: any }?
 			away = data.expeditions.away,
 			nextDay = (data.expeditions.day + 1) * Expeditions.DAY_SECONDS,
 		},
+		combos = data.combos,
 	}
 end
 
