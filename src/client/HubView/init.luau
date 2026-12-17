@@ -338,14 +338,11 @@ local function jewel(p,x,y,size,c)
  local d=fill(frame(p,"Diamond",x-size/2,y-size/2,size,size,4),c)
  d.Rotation=45
 end
-local function flourish(p,x,y,w,c)
- fill(frame(p,"Fillet",x,y,w-16,2,2),c,.45)
- jewel(p,x+w-6,y+1,8,c)
-end
+local drawTitle = require(script:WaitForChild("MoonfallTitle"))
 local function deckButton(p,id,txt,key,x,y,w,h,fn,active)
  local b=hit(p,id,x,y,w,h,fn)
  surface(b,"Plate",0,0,w,h,if active then "287D85" else "344969",if active then "124652" else "101A32",if active then mint else hex("DFCA99"),16)
- local size=math.min(h*.72,w*.31)
+ local size=if txt=="" then math.min(h*.82,w*.8) else math.min(h*.72,w*.31)
  icon(b,key,if txt=="" then (w-size)/2 else 14,(h-size)/2,size)
  if txt~="" then label(b,txt,size+20,(h-34)/2,w-size-32,34,if active then mint else white) end
  pressable(b)
@@ -580,57 +577,59 @@ function View.new(player,dispatch,battleGui,legacy)
   local title=if folio then "Base card" elseif detail then "Hero details" elseif mode=="units" then "Party settings" elseif mode=="campaign" then "Campaign" elseif mode=="modes" then "Modes" elseif mode=="summon" then "Summon" else "Event"
   local x=if portrait then 0 else 240
   local panelW=if portrait then 880 else 1600
-  local left=if portrait then 106 else math.max(506,offset+153)
-  local right=if portrait then 344 else 1515
-  local brand=surface(screen,"Banner",left,16,right-left,105,"34315D","171936",hex("BDA7DE"),25,3)
-  local middle=(right-left)/2
-  chunky(brand,"Riftfall",middle-114,18,228,66)
-  if not portrait then
-   flourish(brand,middle-307,52,158,gold)
-   local wing=frame(brand,"Wing",middle+149,49,158,8,3)
-   wing.Rotation=180
-   flourish(wing,0,4,158,gold)
-  end
   local sx=if portrait then 4 else offset
-  local settings=deckButton(screen,"Settings","","Settings",sx,23,if portrait then 91 else 124,88,function()
+  local toolWidth=if portrait then 76 else 124
+  local step=toolWidth+(if portrait then 8 else 22)
+  local left=if portrait then sx+step*3 else math.max(506,sx+step*3)
+  local right=if portrait then 873 else 1515
+  local titleH=if portrait then 72 else 120
+  local brand=surface(screen,"Banner",left,if portrait then 4 else 8,right-left,titleH,"34315D","171936",hex("F8D692"),16,3)
+  drawTitle(brand,right-left,titleH)
+  local toolY=if portrait then 4 else 23
+  local toolH=if portrait then 72 else 88
+  deckButton(screen,"Settings","","Settings",sx,toolY,toolWidth,toolH,function()
    dialog={"Settings","Change the battle speed or let your heroes act automatically. Music and sound volume are under Sound.","Sound",function()
     local open=script.Parent:FindFirstChild("OpenSettings") -- SettingsUI.client.luau
     if open then open:Fire() end
    end,true}
    draw()
   end)
-  local sw=if portrait then 63 else 72
-  local gear=settings:FindFirstChildWhichIsA("ImageLabel")
-  if gear then gear.Size=pos(sw,sw) gear.Position=pos((settings.Size.X.Offset-sw)/2,(88-sw)/2) end
+  deckButton(screen,"GoShop","","Shop",sx+step,toolY,toolWidth,toolH,function()
+   local shop=player.PlayerGui:FindFirstChild("RiftfallShop")
+   local open=shop and shop:FindFirstChild("OpenFromHub")
+   if open and open:IsA("BindableEvent") then open:Fire() end
+  end)
+  deckButton(screen,"GoSocial","","Social",sx+2*step,toolY,toolWidth,toolH,function() launch("social") end)
   local cw=if portrait then 170 else 171
-  local walletX=width-3*cw-(if portrait then 7 else 23)
+  local walletX=if portrait then 4 else width-3*cw-23
   for i,key in {"Gold","Gems","Cores"} do
-   chip(screen,key,num(state[string.lower(key)]),walletX+(i-1)*cw,10,cw-6)
+   chip(screen,key,num(state[string.lower(key)]),walletX+(i-1)*cw,if portrait then 83 else 10,cw-6)
   end
-  local xp=surface(screen,"Experience",walletX,79,3*cw-6,44,"252442","11142F",hex("736E9E"),15,3)
+  local xpW=if portrait then 354 else 3*cw-6
+  local xp=surface(screen,"Experience",if portrait then 519 else walletX,if portrait then 91 else 79,xpW,44,"252442","11142F",hex("736E9E"),15,3)
   local amount=math.clamp(state.xpInLevel/math.max(1,state.xpPerLevel),0,1)
-  local progress=fill(frame(xp,"Progress",4,4,math.floor((3*cw-14)*amount),36),hex("389FC4"))
+  local progress=fill(frame(xp,"Progress",4,4,math.floor((xpW-8)*amount),36),hex("389FC4"))
   curve(progress,11)
   icon(xp,"XP",4,0,44)
-  chunky(xp,"Level "..state.level.."    "..num(state.xpInLevel).." / "..num(state.xpPerLevel).." XP",48,6,3*cw-68,30)
+  chunky(xp,"Level "..state.level.."    "..num(state.xpInLevel).." / "..num(state.xpPerLevel).." XP",48,6,xpW-62,30)
   local navs={
-   {"modes","Modes"},{"social","Social"},{"units","Units"},
+   {"modes","Modes"},{"units","Units"},
    {"events","Events"},{"campaign","Campaign"},{"summon","Summon"},{"claim","Rewards"}
   }
   if portrait then
-   UIKit.ribbon(screen,"MobileRibbon",pos(2,1799),pos(876,136),7,true,2)
+   UIKit.ribbon(screen,"MobileRibbon",pos(2,1799),pos(876,136),#navs,true,2)
   else
-   UIKit.ribbon(screen,"LeftRibbon",pos(31,183),pos(170,672),3,false,2)
+   UIKit.ribbon(screen,"LeftRibbon",pos(31,183),pos(170,448),2,false,2)
    UIKit.ribbon(screen,"RightRibbon",pos(1879,183),pos(170,744),4,false,2)
   end
   for i,pair in navs do
    local key,id=pair[1],pair[2]
    local active=key==mode or (key=="modes" and (mode=="tower" or mode=="boss" or mode=="duo" or mode=="expeditions")) or (key=="events" and (mode=="winter" or mode=="banner" or mode=="weekly"))
-   local west=i<4
-   local w=if portrait then 876/7 else 170
+   local west=i<=2
+   local w=if portrait then 876/#navs else 170
    local h=if portrait then 136 elseif west then 224 else 186
    local nx=if portrait then 2+(i-1)*w elseif west then 31 else 1879
-   local ny=if portrait then 1799 else 183+(if west then i-1 else i-4)*h
+   local ny=if portrait then 1799 else 183+(if west then i-1 else i-3)*h
    local b=hit(screen,"Go"..id,nx,ny,w,h,function() launch(key) end)
    local padX,padY=if portrait then 6 else 5,if portrait then 6 else 11
    local face=fill(frame(b,"Selection",padX,padY,w-2*padX,h-2*padY,1),Color3.new(1,1,1))

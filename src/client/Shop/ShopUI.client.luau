@@ -1,6 +1,6 @@
 --!strict
 -- The shop window: Rift Pass, cosmetics, gems and the free first-season track.
--- It has its own screen layer and its own Shop button, so it doesn't change the hub screens.
+-- The hub header and standalone battle shortcut share the same shop window.
 -- Every purchase is checked by the server (ShopService). Robux items show Roblox's own prompt;
 -- items not set up on Roblox yet can be test-bought in Studio only.
 
@@ -56,14 +56,14 @@ end
 
 -- Window --------------------------------------------------------------------------------
 
--- The launcher sits below the left navigation and above the developer tools.
+-- This shortcut is only needed when the hub header is hidden.
 local openButton = button({
-	Position = UDim2.fromScale(0.015, 0.735), Size = UDim2.fromScale(0.096, 0.083),
+	Position = UDim2.fromScale(0.01, 0.674), Size = UDim2.fromScale(0.1, 0.095),
 	Text = "Shop", Icon = "Shop", IconSide = "Left", BackgroundColor3 = COLORS.panel,
 })
 openButton.Name = "OpenShop"
 openButton.Parent = area
-UIKit.dock(openButton, area, false)
+openButton.Visible = false
 UIKit.trim(openButton, COLORS.active, 0.24)
 
 local shade = make("TextButton", {
@@ -79,10 +79,15 @@ local window = make("Frame", {
 window.Parent = area
 UIKit.panel(window)
 UIKit.heading(window,"Shop","Shop",0.128)
+local hub: ScreenGui? = nil
+local guided = true
+local function updateLauncher()
+	openButton.Visible = not guided and not window.Visible and not (hub and hub.Enabled)
+end
 window:GetPropertyChangedSignal("Visible"):Connect(function()
 	gui.DisplayOrder = if window.Visible then 20 else 13
 	shade.Visible = window.Visible
-	openButton.Visible = not window.Visible and not (playerGui:FindFirstChild("RiftfallGui") and (playerGui :: any).RiftfallGui:GetAttribute("Tutorial") == true)
+	updateLauncher()
 end)
 shade.Activated:Connect(function() window.Visible = false end)
 
@@ -388,10 +393,22 @@ for name, tab in tabs do
 		draw()
 	end)
 end
-openButton.Activated:Connect(function()
-	window.Visible = not window.Visible
-	if window.Visible then
-		request("get")
+local function openShop()
+	if guided or window.Visible then return end
+	window.Visible = true
+	request("get")
+end
+openButton.Activated:Connect(openShop)
+local shortcut = Instance.new("BindableEvent")
+shortcut.Name = "OpenFromHub"
+shortcut.Event:Connect(openShop)
+shortcut.Parent = gui
+task.spawn(function()
+	local viewGui = playerGui:WaitForChild("RiftfallHubView", 30)
+	if viewGui and viewGui:IsA("ScreenGui") then
+		hub = viewGui
+		viewGui:GetPropertyChangedSignal("Enabled"):Connect(updateLauncher)
+		updateLauncher()
 	end
 end)
 closeButton.Activated:Connect(function()
@@ -405,8 +422,8 @@ task.spawn(function()
 		return
 	end
 	local function follow()
-		local guided = battleGui:GetAttribute("Tutorial") == true
-		openButton.Visible = not guided
+		guided = battleGui:GetAttribute("Tutorial") == true
+		updateLauncher()
 		if guided then
 			window.Visible = false
 		end
