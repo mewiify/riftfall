@@ -19,12 +19,14 @@ local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 local dailyRequest = remotes:WaitForChild("DailyRequest") :: RemoteFunction
 local dailyUpdate = remotes:WaitForChild("DailyUpdate") :: RemoteEvent
 local hubRequest = remotes:WaitForChild("HubRequest") :: RemoteFunction
+local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
 
 local state: any = nil -- the server's Dailies.view
 local offline: any = nil -- the hub view's offline rewards
 local tab = "daily"
 local busy = false
 local poppedToday = false
+local fighting = false -- a battle of any mode is running; the calendar never pops up over one
 
 local gui = make("ScreenGui", {
 	Name = "RewardsGui",
@@ -365,18 +367,36 @@ end
 control.Parent = gui
 gui.Parent = playerGui
 
--- Keeps the red dot fresh, and opens the calendar once a day, never during the guided first battle.
+-- Keeps the red dot fresh, and opens the calendar once a day, only when no battle of any mode is
+-- running and never during the guided first battle.
 local battleGui = playerGui:WaitForChild("RiftfallGui")
+local function maybePopUp()
+	if not state then
+		return
+	end
+	if not state.calReady then
+		poppedToday = false -- claimed: the next new day may pop up again
+	elseif state.tutorialDone and not fighting and battleGui:GetAttribute("Tutorial") ~= true and not poppedToday then
+		poppedToday = true
+		open("calendar")
+	end
+end
+battleEvent.OnClientEvent:Connect(function(message: any)
+	if typeof(message) ~= "table" then
+		return
+	end
+	if message.type == "start" then
+		fighting = true
+	elseif message.type == "end" then
+		fighting = false
+		task.delay(3, maybePopUp) -- after the result has shown
+	end
+end)
 task.spawn(function()
 	while true do
 		local res = ask("get")
 		if res and state then
-			if not state.calReady then
-				poppedToday = false -- claimed: the next new day may pop up again
-			elseif state.tutorialDone and battleGui:GetAttribute("Tutorial") ~= true and not poppedToday then
-				poppedToday = true
-				open("calendar")
-			end
+			maybePopUp()
 			redraw()
 		end
 		task.wait(60)
