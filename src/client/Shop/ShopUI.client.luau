@@ -345,7 +345,7 @@ local function drawTrack(v: { [string]: any })
 	title(head, string.format("%s  ·  tier %d of %d", track.name, v.trackTier, track.tiers),
 		if v.trackTier >= track.tiers then "Track complete" else string.format("%d / %d XP to the next tier. Earn XP in any mode.", inTier, track.pointsPerTier))
 	local claimable = v.trackTier > v.trackClaimed
-	price(if claimable then "Claim" else "Claimed", COLORS.green, claimable, function()
+	price(if claimable then "Claim" elseif v.trackClaimed > 0 then "Claimed" else "Keep playing", COLORS.green, claimable, function()
 		request("claimTrack")
 	end).Parent = head
 	local tiers = strip("Tiers", 1, v.trackClaimed + 1)
@@ -389,6 +389,8 @@ function draw()
 	end
 	if not body:FindFirstChildOfClass("UIListLayout") then
 		make("UIListLayout", { Padding = UDim.new(0, UIKit.px(8)), SortOrder = Enum.SortOrder.LayoutOrder }).Parent = body
+		-- Room for the rows' outlines, which the scrolling list would otherwise cut off at the edges.
+		make("UIPadding", { PaddingTop = UDim.new(0, UIKit.px(6)), PaddingLeft = UDim.new(0, UIKit.px(6)), PaddingBottom = UDim.new(0, UIKit.px(6)) }).Parent = body
 	end
 	local v = view
 	if not v then
@@ -427,7 +429,7 @@ end)
 local function blocked(): boolean
 	local battleGui = playerGui:FindFirstChild("RiftfallGui")
 	local results = playerGui:FindFirstChild("RiftfallResults")
-	return (battleGui ~= nil and battleGui:GetAttribute("Tutorial") == true)
+	return (battleGui ~= nil and (battleGui:GetAttribute("Tutorial") == true or battleGui:GetAttribute("Center") == "card"))
 		or (results ~= nil and results:IsA("ScreenGui") and results.Enabled)
 end
 local function follow()
@@ -444,8 +446,8 @@ local function follow()
 	end
 	local at = target.AbsolutePosition - layer.AbsolutePosition
 	local size = target.AbsoluteSize
-	local h = math.max(36, math.floor(size.Y * 0.42))
-	local w = math.max(90, math.floor(size.X))
+	local h = math.max(28, math.floor(size.Y * 0.42))
+	local w = math.floor(size.X) -- never wider than the Units column, so it covers nothing beside it
 	local gap = 6
 	local below = at.Y + size.Y + gap + h <= layer.AbsoluteSize.Y
 	local x, y = at.X, if below then at.Y + size.Y + gap else at.Y - gap - h
@@ -456,7 +458,16 @@ local function follow()
 		local d0 = devTab.AbsolutePosition - layer.AbsolutePosition
 		local d1 = d0 + devTab.AbsoluteSize
 		if x < d1.X + gap and x + w > d0.X and y < d1.Y + gap and y + h > d0.Y - gap then
-			x = d1.X + gap
+			-- Stay inside the Units column so nothing to the right (like Edit party) gets covered:
+			-- narrow the button, or drop it below the tab when it would get too narrow.
+			local right = at.X + size.X
+			local left = d1.X + gap
+			if right - left >= math.max(60, size.X * 0.6) then
+				w = right - left
+				x = left
+			elseif below then
+				y = d1.Y + gap
+			end
 		end
 	end
 	openButton.Size = UDim2.fromOffset(w, h)
