@@ -344,10 +344,12 @@ local function point(b,w,h,side) -- side = where the arrow stands: "left", "righ
  glow.BackgroundTransparency=1
  curve(glow,14)
  stroke(glow,hex("F8D692"),3)
- local x,y=if side=="left" then -68 elseif side=="right" then w+12 else w/2-28,if side=="top" then -66 else h/2-28
- local a=picture(b,if side=="right" then "Arrow" else "Next",x,y,56,56,6)
- a.Name="GuideArrow"
- if side=="top" then a.Rotation=90 end
+ local x,y=if side=="left" then -76 elseif side=="right" then w+12 else w/2-32,if side=="top" then -74 else h/2-32
+ local a=fill(frame(b,"GuideArrow",x,y,64,64,8),ink)
+ curve(a,32)
+ stroke(a,hex("F8D692"),3)
+ local tip=picture(a,if side=="right" then "Arrow" else "Next",9,9,46,46,9)
+ if side=="top" then tip.Rotation=90 end
  if GuiService.ReducedMotionEnabled then return end
  local to=a.Position+(if side=="left" then pos(-16,0) elseif side=="right" then pos(16,0) else pos(0,-16))
  TweenService:Create(a,TweenInfo.new(.55,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Position=to}):Play()

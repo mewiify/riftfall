@@ -8,6 +8,7 @@
 -- Write codes in capitals. Codes and their rewards need an OK from Earl, Gabr or Spencer; none is decided yet.
 
 local ConfigService = game:GetService("ConfigService")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local CodeRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("CodeRules"))
@@ -42,6 +43,10 @@ end)
 function Codes.all(): { [string]: CodeRules.Code }
 	local all = table.clone(CODES)
 	local live = if snapshot then snapshot:GetValue("codes") else nil
+	if typeof(live) == "string" then -- saved as text instead of JSON
+		local ok, decoded = pcall(HttpService.JSONDecode, HttpService, live)
+		live = if ok then decoded else nil
+	end
 	if typeof(live) == "table" then
 		for name, entry in live do
 			local code = CodeRules.clean(name)
