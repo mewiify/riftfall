@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude, battle layout thread) | `earl/slot-autofill` | Strongest unused hero fills a newly opened party slot | `Rules.luau` (end of file, not the strength table), `BattleService.server.luau`, `HubService.server.luau`, `BattleUI.client.luau` (victory text), `tests/rules.luau` | 2026-12-17 |
