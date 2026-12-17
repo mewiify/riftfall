@@ -11,7 +11,7 @@ tags: [decision, social, modes, scope]
 ## ✅ Decision (Earl, 2026-12-14)
 1. **Guilds and the duo tower are in the launch version.**
 2. **In the duo tower, each player brings a full team of 5** (10 heroes on the players' side). It is meant to be one of the more complex modes.
-3. **The duo tower leaderboard uses equalized stats**, like PvP.
+3. ~~The duo tower leaderboard uses equalized stats, like PvP.~~ Replaced by [[D-133 Duo Tower Rules]].
 
 Claude had suggested launching them with the PvP update and using a shared 5-hero team.
 

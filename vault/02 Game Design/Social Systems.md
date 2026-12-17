@@ -12,5 +12,5 @@ updated: 2026-12-14
 - Friends features and guilds.
 - A competitive tower mode playable as a duo.
 
-- **Guilds and the duo tower are in the launch version.** Each duo player brings a full team of 5; the leaderboard uses equalized stats. ([[D-051 Guilds and Duo Tower Details]])
+- **Guilds and the duo tower are in the launch version.** Each duo player brings a full team of 5; heroes use their real levels. ([[D-051 Guilds and Duo Tower Details]], changed by [[D-133 Duo Tower Rules]])
 - **Trading** is planned for a later update. ([[D-055 Trading Later]])

@@ -138,6 +138,10 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-128 | 2026-12-17 | AFK rewards build for up to 12 hours, pause during battles, and pay new players 5x gold for their first 12 saved hours. Replaces the 8-hour offline rewards. | [[D-128 AFK Rewards]] |
 | D-129 | 2026-12-17 | Hero art loads from images uploaded to the Roblox group, instead of pictures packed in scripts. | [[D-129 Uploaded Hero Art]] |
 | D-130 | 2026-12-17 | What is behind the Rift is Tomorrow: a version of the villain from a timeline where he won, now a world-eating machine. The rest of the Story Bible is still draft. | [[D-130 What Is Behind the Rift]] |
+| D-131 | 2026-12-17 | The Grey Men are canon: Tomorrow's servants in grey coats, who steal or arrange big moments in other worlds. | [[D-131 The Grey Men]] |
+| D-132 | 2026-12-17 | The launch story is approved: Story Bible, 28 hero bios, chapter 1 to 5 scripts, names and the three-arc plan. Sniper is a man and Alchemist is a woman. | [[D-132 Launch Story]] |
+| D-133 | 2026-12-17 | Duo Tower rules: 10-second picks, its own 6 to 8 enemy floors, real hero levels, a 4-week leaderboard, same hero allowed on both teams. Replaces the equalized leaderboard in D-051. | [[D-133 Duo Tower Rules]] |
+| D-134 | 2026-12-17 | Duo Tower ranks 1 to 50 get a mystery capsule that opens into an exclusive unit in update 1. Each player is listed once, with their best score. Earl kept real hero levels for this race, knowing paying players get an edge. | [[D-134 Duo Season Capsules]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |

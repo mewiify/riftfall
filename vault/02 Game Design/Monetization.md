@@ -10,7 +10,7 @@ updated: 2026-12-14
 
 ## Already approved
 - Premium heroes: separate premium collection, early access, paid variants; never stronger ([[D-004 Paid Heroes]]).
-- All PvP and the duo tower leaderboard use equalized stats ([[D-049 PvP Timer and Equalized Stats]], [[D-051 Guilds and Duo Tower Details]]).
+- All PvP uses equalized stats ([[D-049 PvP Timer and Equalized Stats]]). Duo Tower uses real hero levels ([[D-133 Duo Tower Rules]]).
 
 ## Roblox rules (checked 2026-12-14)
 Source: https://create.roblox.com/docs/production/monetization/paid-random-items
@@ -34,3 +34,7 @@ Gems for Robux, cosmetics, convenience passes, season pass, and cosmetic bundles
 ## ✅ Guardrails ([[D-057 Monetization Guardrails]])
 1. The free game is never made worse to sell a convenience.
 2. Every season pass has a worthwhile free track.
+
+## Duo Tower capsules ([[D-134 Duo Season Capsules]])
+- Earned by placing 1st to 50th in a Duo Tower season, not sold. They open into an exclusive unit in update 1.
+- Open: if capsules are ever sold for Robux with a random result, the Roblox rules above apply.
