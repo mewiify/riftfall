@@ -233,6 +233,20 @@ local function arrow(p,name,x,y,right,cb)
  local b=hit(p,name,x,y,79,85,cb)
  picture(b,if right then "Next" else "Arrow",15,18,48,48,2)
 end
+-- Shows a new player where to go next: a gold frame around the button and an arrow moving beside it.
+local function point(b,w,h,side) -- side = where the arrow stands: "left", "right" or "top"
+ local glow=frame(b,"Guide",0,0,w,h,5)
+ glow.BackgroundTransparency=1
+ curve(glow,14)
+ stroke(glow,hex("F8D692"),3)
+ local x,y=if side=="left" then -68 elseif side=="right" then w+12 else w/2-28,if side=="top" then -66 else h/2-28
+ local a=picture(b,if side=="right" then "Arrow" else "Next",x,y,56,56,6)
+ a.Name="GuideArrow"
+ if side=="top" then a.Rotation=90 end
+ if GuiService.ReducedMotionEnabled then return end
+ local to=a.Position+(if side=="left" then pos(-16,0) elseif side=="right" then pos(16,0) else pos(0,-16))
+ TweenService:Create(a,TweenInfo.new(.55,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Position=to}):Play()
+end
 local function section(p,title,x,y,w)
  label(p,title,x,y,w*.45,31,white,true,true)
  fill(frame(p,"Rule",x+w*.45,y+16,w*.55,2),mist,.73)
@@ -382,6 +396,20 @@ function View.new(player,dispatch,battleGui,legacy)
  local state,mode,which,stage,result,battle
  local draft,dirty,owned,detail,fromList,folio,filter,all,scroll,dialog
  local width,height,portrait,offset
+ local unitsSeen=false
+ -- Where a new player should go next, worked out from their progress (Earl, 2026-12-17): Campaign after the
+ -- first summon, then Units after clearing 1-3, until they open it or have leveled a hero.
+ local function nextStop()
+  if battle then return nil end
+  if state.stage==1 and not state.campaignDone then
+   return if state.firstTenDone or #state.heroes>#Config.StarterHeroes then "campaign" else nil
+  end
+  if state.stage<4 or state.stage>10 or unitsSeen then return nil end
+  for _,h in state.heroes do
+   if h.level>1 then return nil end
+  end
+  return "units"
+ end
  local draw
  local failed=false
  local still=false          -- set if motion ever errors: the hub then switches screens instantly
@@ -512,7 +540,13 @@ function View.new(player,dispatch,battleGui,legacy)
    modal("Save your party?","Your changes to the formation have not been saved.","Save",function()
     local res=dispatch("save",draft)
     if res and res.ok then dirty=false fn()
-    else modal("Unable to save",res and res.message or "Try again in a moment.","Leave anyway",function() dirty=false fn() end) end
+    else modal("Unable to save",res and res.message or "Try again in a moment.","Leave anyway",function()
+     -- The server never answered, so keep trying after leaving: the changes are not lost.
+     local late=if res then nil else {team=draft,which=which}
+     dirty=false
+     fn()
+     if late then dispatch("saveLate",late) end
+    end) end
    end)
   else fn() end
  end
@@ -658,6 +692,8 @@ function View.new(player,dispatch,battleGui,legacy)
    UIKit.ribbon(screen,"LeftRibbon",pos(31,183),pos(170,448),2,false,2)
    UIKit.ribbon(screen,"RightRibbon",pos(1879,183),pos(170,744),4,false,2)
   end
+  if mode=="units" and state.stage>=4 then unitsSeen=true end
+  local goal=nextStop()
   for i,pair in navs do
    local key,id=pair[1],pair[2]
    local active=key==mode or (key=="modes" and (mode=="tower" or mode=="boss" or mode=="duo" or mode=="expeditions")) or (key=="events" and (mode=="winter" or mode=="banner" or mode=="weekly"))
@@ -697,6 +733,7 @@ function View.new(player,dispatch,battleGui,legacy)
     curve(dot,12) stroke(dot,ink,2)
    end
    pressable(b)
+   if key==goal and key~=mode then point(b,w,h,if portrait then "top" elseif west then "right" else "left") end
   end
   if portrait then controls(screen,429,1951,211,84)
   else controls(screen,1576,1072,233,102) end
@@ -913,7 +950,8 @@ function View.new(player,dispatch,battleGui,legacy)
   for i,item in items do chip(r,item[1],item[2],94+(i-1)*w,487,w-10) end
   if first then label(r,"First clear",94+(#items-1)*w,557,w-8,23,gold) end
   if first and pay.firstGold then label(r,"First clear",94,557,w-8,23,gold) end
-  action(r,"Fight",if battle then "Back to battle" elseif #rowList(state.team)==0 then "Add heroes" else "Fight!","Attack",177,615,380,94,function() dispatch("fight") end,"Gold")
+  local go=action(r,"Fight",if battle then "Back to battle" elseif #rowList(state.team)==0 then "Add heroes" else "Fight!","Attack",177,615,380,94,function() dispatch("fight") end,"Gold")
+  if stage==1 and nextStop()=="campaign" then point(go,380,94,"left") end
   if stage==#Campaign and state.campaignDone then label(r,"More chapters coming soon",94,713,545,27,gold) end
  end
  -- The Units page lives in TeamBuilder: the practice fight on the left, heroes and their cards on the right.

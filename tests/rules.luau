@@ -115,6 +115,26 @@ for id, effects in {
 	end
 end
 
+-- New heroes join empty party slots, and nobody already there is moved
+do
+	local owned = {}
+	for _, id in { "Guard", "Herbalist", "Stoker", "Warden", "Pyre", "Tracker" } do
+		Rules.grantHero(owned, id)
+	end
+	local function start()
+		return { Front = { "Guard" }, Back = { "Herbalist", "Stoker" } }
+	end
+	local full = start()
+	assert(#Rules.joinTeam(full, owned, { "Pyre" }, 3) == 0 and Rules.teamSize(full) == 3, "a full party stays as it is")
+	local open = start()
+	Rules.joinTeam(open, owned, { "Guard", "Warden", "Pyre", "Tracker" }, 5)
+	assert(Rules.teamSize(open) == 5 and Rules.validTeam(open, owned, 5), "open slots are filled with a legal party")
+	assert(open.Front[1] == "Guard" and open.Back[1] == "Herbalist" and open.Back[2] == "Stoker")
+	local empty = { Front = {}, Back = {} }
+	Rules.joinTeam(empty, owned, { "Herbalist", "Stoker", "Pyre", "Tracker" }, 5)
+	assert(Rules.teamSize(empty) == 4 and Rules.validTeam(empty, owned, 5))
+end
+
 -- Fight stats: Guard shields himself or a friend, Herbalist heals
 local battle = BattleEngine.new({ Front = { "Guard" }, Back = { "Herbalist", "Lamplighter" } }, Campaign[1].enemies)
 local stats = BattleStats.new(battle)
