@@ -70,12 +70,13 @@ local function follow()
 	end
 	local target, layer = rewardsButton()
 	if not target or not layer then
-		-- No styled hub (for example during a fight): sit under the old Rewards button.
+		-- No styled hub (for example during a fight): sit under the right ribbon (ends at 0.698),
+		-- above the Surrender button (starts at 0.795).
 		if openButton.Parent ~= stage then
 			openButton.Parent = stage
 		end
-		openButton.Position = UDim2.fromScale(0.89, 0.71)
-		openButton.Size = UDim2.fromScale(0.1, 0.11)
+		openButton.Position = UDim2.fromScale(0.89, 0.708)
+		openButton.Size = UDim2.fromScale(0.1, 0.075)
 		openButton.ZIndex = 1
 		openButton.Visible = true
 		return

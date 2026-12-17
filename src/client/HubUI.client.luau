@@ -374,7 +374,7 @@ if game:GetService("RunService"):IsStudio() then
 		if hasArt(id) then
 			local preview = button({
 				Name = "Preview"..id, Text = if id=="FrostKnight" then "Frost Knight" elseif id=="StormCaller" then "Storm Caller" else id, ZIndex = 6, MaxText = 17,
-				Position = UDim2.fromScale(.46+((i-1)%8)*.065,.8+math.floor((i-1)/8)*.08), Size = UDim2.fromScale(.062,.073),
+				Position = UDim2.fromScale(.46+((i-1)%6)*.065,.8+math.floor((i-1)/6)*.0515), Size = UDim2.fromScale(.062,.047),
 				BackgroundColor3 = colors[i],
 			})
 			preview.Parent = campaignPanel
