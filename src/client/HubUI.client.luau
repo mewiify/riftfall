@@ -2095,6 +2095,16 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			end
 		end
 		redraw()
+		-- Rift Pass auto-next (switched on in the shop's Pass page): go straight on to the next campaign stage.
+		if res and view and message.result == "win" and message.firstClear and not (boss or duo or tower)
+			and player:GetAttribute("RiftPass") == true and player:GetAttribute("AutoNext") == true
+			and not view.campaignDone and current == "campaign" then
+			task.wait(1.2)
+			if not inBattle and current == "campaign" and player:GetAttribute("AutoNext") == true then
+				lastResult = ""
+				battleAction:FireServer("start", selectedStage)
+			end
+		end
 	end
 end)
 

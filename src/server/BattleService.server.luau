@@ -748,7 +748,8 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 			end
 		end
 	elseif action == "setSpeed" then
-		if value == 1 or value == 2 then
+		-- 3x is a Rift Pass perk (ShopService sets the attribute). Not in Duo, where the partner shares the speed.
+		if value == 1 or value == 2 or (value == 3 and player:GetAttribute("RiftPass") == true and not session.inDuo) then
 			session.speed = value
 		end
 	elseif action == "setAuto" then

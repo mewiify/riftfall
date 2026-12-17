@@ -1193,10 +1193,12 @@ end)
 local function showSpeed()
 	gui:SetAttribute("BattleSpeed", speed)
 	speedButton.Text = string.format("Speed: %dx", speed)
-	speedButton.BackgroundColor3 = if speed == 2 then Color3.fromRGB(60, 100, 150) else COLORS.panelLight
+	speedButton.BackgroundColor3 = if speed == 3 then Color3.fromRGB(150, 110, 40) elseif speed == 2 then Color3.fromRGB(60, 100, 150) else COLORS.panelLight
 end
 local function toggleSpeed()
-	speed = if speed == 1 then 2 else 1
+	-- Rift Pass owners also get 3x (set by ShopService). The server checks it too.
+	local top = if player:GetAttribute("RiftPass") == true then 3 else 2
+	speed = if speed >= top then 1 else speed + 1
 	showSpeed()
 	battleAction:FireServer("setSpeed", speed)
 end

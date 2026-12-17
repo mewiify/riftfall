@@ -205,6 +205,9 @@ local function title(parent: Instance, text: string, sub: string?)
 	end
 end
 
+-- Perks that are sold in the list but not working yet.
+local SOON = { ["Extra saved teams"] = true, ["VIP name badge"] = true, ["Gold card frame"] = true }
+
 local function drawPass(v: { [string]: any })
 	local pass = Shop.Pass
 	local head = row(1, 90)
@@ -214,7 +217,16 @@ local function drawPass(v: { [string]: any })
 	end).Parent = head
 	for i, perk in pass.perks do
 		local r = row(1 + i, 52)
-		title(r, "•  " .. perk)
+		title(r, "•  " .. perk .. (if SOON[perk] then "  (coming soon)" else ""))
+	end
+	if v.pass then
+		local r = row(20, 70)
+		local on = player:GetAttribute("AutoNext") == true
+		title(r, "Auto-next", "After a new campaign win, start the next stage by itself.")
+		price(if on then "ON" else "OFF", if on then COLORS.green else COLORS.panelLight, true, function()
+			player:SetAttribute("AutoNext", not on)
+			draw()
+		end).Parent = r
 	end
 end
 
