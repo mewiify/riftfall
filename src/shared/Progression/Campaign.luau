@@ -17,12 +17,13 @@ local Campaign: { Stage } = {
 	{ name = "1-3", enemies = { Front = { "Grunt", "Brute" }, Back = { "Slinger" } }, scale = 0.85, hpScale = 1.15, rewards = { gold = 140, gems = 350, xp = 80, cores = 0 } },
 	{ name = "1-4", enemies = { Front = { "Brute", "Grunt" }, Back = { "Slinger", "Slinger" } }, scale = 1.15, rewards = { gold = 160, gems = 350, xp = 90, cores = 0 } },
 	{ name = "1-5", enemies = { Front = { "Brute", "Brute" }, Back = { "Slinger" } }, scale = 1.3, rewards = { gold = 180, gems = 350, xp = 100, cores = 0 } },
-	{ name = "1-6", enemies = { Front = { "Brute", "Grunt" }, Back = { "Slinger", "Slinger", "Grunt" } }, scale = 1.5, rewards = { gold = 200, gems = 350, xp = 110, cores = 0 } },
-	{ name = "1-7", enemies = { Front = { "Brute", "Brute" }, Back = { "Slinger", "Slinger" } }, scale = 1.7, rewards = { gold = 230, gems = 350, xp = 120, cores = 0 } },
-	-- 1-8 to 1-10 were a wall. firstGold on 1-10 makes up for the gold players no longer farm (Gabr, 2026-12-17).
-	{ name = "1-8", enemies = { Front = { "Brute", "Brute" }, Back = { "Slinger", "Slinger", "Grunt" } }, scale = 1.8, rewards = { gold = 260, gems = 350, xp = 130, cores = 1 } },
-	{ name = "1-9", enemies = { Front = { "Brute", "Brute" }, Back = { "Slinger", "Slinger", "Slinger" } }, scale = 1.85, rewards = { gold = 300, gems = 350, xp = 140, cores = 1 } },
-	{ name = "1-10 Mini-boss", enemies = { Front = { "Boss" }, Back = { "Slinger", "Slinger" } }, scale = 1.2, rewards = { gold = 500, gems = 350, xp = 200, cores = 2, firstGold = 2000 } },
+	{ name = "1-6", enemies = { Front = { "Brute", "Grunt" }, Back = { "Slinger", "Slinger", "Grunt" } }, scale = 1.4, rewards = { gold = 200, gems = 350, xp = 110, cores = 0 } },
+	{ name = "1-7", enemies = { Front = { "Brute", "Brute" }, Back = { "Slinger", "Slinger" } }, scale = 1.5, rewards = { gold = 230, gems = 350, xp = 120, cores = 0 } },
+	-- Chapter 1 is the tutorial: a casual team on Auto gets through, never leveling up hurts (Gabr, 2026-12-17).
+	-- firstGold on 1-10 makes up for the gold players no longer farm.
+	{ name = "1-8", enemies = { Front = { "Brute", "Brute" }, Back = { "Slinger", "Slinger", "Grunt" } }, scale = 1.5, rewards = { gold = 260, gems = 350, xp = 130, cores = 1 } },
+	{ name = "1-9", enemies = { Front = { "Brute", "Brute" }, Back = { "Slinger", "Slinger", "Slinger" } }, scale = 1.55, rewards = { gold = 300, gems = 350, xp = 140, cores = 1 } },
+	{ name = "1-10 Mini-boss", enemies = { Front = { "Boss" }, Back = { "Slinger", "Slinger" } }, scale = 1, rewards = { gold = 500, gems = 350, xp = 200, cores = 2, firstGold = 4000 } },
 
 	-- Chapter 2 introduces Mender, Shieldbearer, Spitter and Lurker one at a time.
 	{ name = "2-1", enemies = { Front = { "Brute", "Grunt" }, Back = { "Slinger", "Mender" } }, scale = 2.9, rewards = { gold = 340, gems = 350, xp = 160, cores = 1 } },
