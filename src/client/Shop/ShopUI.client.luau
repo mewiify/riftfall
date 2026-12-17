@@ -221,6 +221,46 @@ local function title(parent: Instance, text: string, sub: string?)
 	end
 end
 
+-- A row of cards that scrolls sideways. It keeps its place when the page is drawn again.
+local CARD_WIDTH, CARD_GAP = 170, 10
+local slid: { [string]: number } = {}
+local function strip(name: string, order: number, startAt: number): ScrollingFrame
+	local step = UIKit.px(CARD_WIDTH + CARD_GAP)
+	local s = make("ScrollingFrame", {
+		Name = name,
+		Size = UDim2.new(1, -10, 0, UIKit.px(250)),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 8,
+		ScrollingDirection = Enum.ScrollingDirection.X,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.X,
+		LayoutOrder = order,
+		ZIndex = 7,
+	}, {
+		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, UIKit.px(CARD_GAP)), SortOrder = Enum.SortOrder.LayoutOrder }),
+		make("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) }),
+	})
+	s.Parent = body
+	task.defer(function() -- the canvas has its width only after the cards are in
+		s.CanvasPosition = Vector2.new(slid[name] or math.max(0, startAt - 2) * step, 0)
+		s:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+			slid[name] = s.CanvasPosition.X
+		end)
+	end)
+	return s
+end
+local function card(parent: Instance, order: number, color: Color3): Frame
+	local f = make("Frame", {
+		Size = UDim2.new(0, UIKit.px(CARD_WIDTH), 1, -20),
+		BackgroundColor3 = color,
+		LayoutOrder = order,
+		ZIndex = 7,
+	}, { corner(0.08), UIKit.outline(2.5) })
+	f.Parent = parent
+	return f
+end
+
 -- Perks that are sold in the list but not working yet.
 local SOON = { ["Extra saved teams"] = true }
 
@@ -231,9 +271,13 @@ local function drawPass(v: { [string]: any })
 	price(if v.pass then "Owned" else string.format("%d Robux", pass.robux), COLORS.green, not v.pass, function()
 		buyWithRobux(pass.id, pass.gamePassId, true)
 	end).Parent = head
+	local perks = strip("Perks", 2, 1)
 	for i, perk in pass.perks do
-		local r = row(1 + i, 52)
-		title(r, "•  " .. perk .. (if SOON[perk] then "  (coming soon)" else ""))
+		local c = card(perks, i, COLORS.inset)
+		label({ Position = UDim2.fromScale(0.08, 0.08), Size = UDim2.fromScale(0.84, 0.66), Text = perk, MaxText = 22, ZIndex = 8 }).Parent = c
+		if SOON[perk] then
+			label({ Position = UDim2.fromScale(0.08, 0.78), Size = UDim2.fromScale(0.84, 0.14), Text = "Coming soon", TextColor3 = COLORS.muted, MaxText = 16, ZIndex = 8, Outline = false }).Parent = c
+		end
 	end
 	if v.pass then
 		local r = row(20, 70)
@@ -291,7 +335,7 @@ local function rewardText(tier: number): string
 		local c = Shop.cosmetic(r.cosmetic)
 		table.insert(parts, if c then c.name else r.cosmetic)
 	end
-	return table.concat(parts, ", ")
+	return table.concat(parts, "\n")
 end
 
 local function drawTrack(v: { [string]: any })
@@ -304,12 +348,16 @@ local function drawTrack(v: { [string]: any })
 	price(if claimable then "Claim" else "Claimed", COLORS.green, claimable, function()
 		request("claimTrack")
 	end).Parent = head
+	local tiers = strip("Tiers", 1, v.trackClaimed + 1)
 	for tier = 1, track.tiers do
-		local r = row(tier, 48)
 		local done = tier <= v.trackClaimed
 		local reached = tier <= v.trackTier
-		r.BackgroundColor3 = if done then COLORS.panelLight elseif reached then Color3.fromRGB(70, 110, 60) else COLORS.inset
-		title(r, string.format("Tier %d   %s%s", tier, rewardText(tier), if done then "   ✓" else ""))
+		local c = card(tiers, tier, if done then COLORS.panelLight elseif reached then Color3.fromRGB(70, 110, 60) else COLORS.inset)
+		label({ Position = UDim2.fromScale(0.08, 0.05), Size = UDim2.fromScale(0.84, 0.17), Text = "Tier " .. tier, TextColor3 = if reached then COLORS.active else COLORS.muted, MaxText = 22, ZIndex = 8 }).Parent = c
+		label({ Position = UDim2.fromScale(0.08, 0.25), Size = UDim2.fromScale(0.84, 0.52), Text = rewardText(tier), MaxText = 20, ZIndex = 8 }).Parent = c
+		if reached then
+			label({ Position = UDim2.fromScale(0.08, 0.8), Size = UDim2.fromScale(0.84, 0.15), Text = if done then "✓ Claimed" else "Ready", TextColor3 = if done then COLORS.hp else COLORS.active, MaxText = 18, ZIndex = 8 }).Parent = c
+		end
 	end
 end
 

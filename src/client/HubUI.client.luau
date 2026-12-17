@@ -1253,7 +1253,7 @@ local function drawUnits()
 	end
 
 	levelButton.Text = if h.levelGold
-		then string.format("Level up\n%d %s%s", h.levelGold, NAMES.gold, if h.levelCores > 0 then string.format(" + %d core", h.levelCores) else "")
+		then string.format("Level %d → %d\n%d %s%s", h.level, h.level + 1, h.levelGold, NAMES.gold, if h.levelCores > 0 then string.format(" + %d core", h.levelCores) else "")
 		else "Max level"
 	starButton.Text = if h.starCost then string.format("Star up\n%d/%d dupes", h.dupes, h.starCost) else "Max stars"
 	resetButton.Text = if h.level > 1 then string.format("Reset\nget %d %s", h.refundGold, NAMES.gold) else "Reset"

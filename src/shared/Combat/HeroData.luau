@@ -239,9 +239,9 @@ local HeroData: { [string]: UnitDef } = {
 		{ id = "FreshBread", name = "Fresh Bread", cooldown = 3, value = 0.12, text = "Heal the whole team for {v}% of their max health and give them Regen." },
 	}),
 	Bellringer = hero("Bellringer", "Rare", "Back", 1050, 125, 101, { 215, 175, 95 }, {
-		id = "CleanseOnTurn", text = "At the start of my turn, clear every bad effect from one ally.",
+		id = "CleanseOnTurn", text = "At the start of my turn, clear every debuff from one ally.",
 	}, {
-		{ id = "GreatBell", name = "Great Bell", cooldown = 3, value = 0.8, text = "Clear every bad effect from the team and hit every enemy for {v}% of my attack." },
+		{ id = "GreatBell", name = "Great Bell", cooldown = 3, value = 0.8, text = "Clear every debuff from the team and hit every enemy for {v}% of my attack." },
 	}),
 	Lancer = hero("Lancer", "Rare", "Front", 1250, 110, 96, { 140, 150, 215 }, {
 		id = "Pierce",
@@ -254,10 +254,10 @@ local HeroData: { [string]: UnitDef } = {
 
 	-- Epic --------------------------------------------------------------------
 	StormCaller = hero("StormCaller", "Epic", "Back", 900, 110, 106, { 130, 120, 245 }, {
-		id = "ChainLightning", value = 0.35, text = "After I attack, lightning hits every other enemy that has a bad effect for {v}% of my attack.",
+		id = "ChainLightning", value = 0.35, text = "After I attack, lightning hits every other enemy that has a debuff for {v}% of my attack.",
 	}, {
 		{ id = "StaticField", name = "Static Field", cooldown = 4, value = 0.3, text = "Hit every enemy for {v}% of my attack and Mark them." },
-		{ id = "Thunderclap", name = "Thunderclap", cooldown = 3, value = 0.4, text = "Hit every enemy for {v}% of my attack. Enemies with a bad effect take double." },
+		{ id = "Thunderclap", name = "Thunderclap", cooldown = 3, value = 0.4, text = "Hit every enemy for {v}% of my attack. Enemies with a debuff take double." },
 	}, "Storm Caller"),
 	Duelist = hero("Duelist", "Epic", "Front", 1250, 105, 109, { 190, 60, 90 }, {
 		id = "StrikeBack", value = 0.5, text = "When an enemy hits me, I strike back for {v}% of my attack.",
@@ -266,10 +266,10 @@ local HeroData: { [string]: UnitDef } = {
 		{ id = "Flurry", name = "Flurry", cooldown = 3, value = 0.55, text = "Hit an enemy 3 times for {v}% of my attack each." },
 	}),
 	Puppeteer = hero("Puppeteer", "Epic", "Back", 950, 125, 99, { 170, 110, 130 }, {
-		id = "CopyEffects", text = "My attacks copy the target's bad effects to another enemy.",
+		id = "CopyEffects", text = "My attacks copy the target's debuffs to another enemy.",
 	}, {
 		{ id = "PullStrings", name = "Pull Strings", cooldown = 3, value = 1.3, text = "Make the enemy with the highest attack hit one of its own allies for {v}% of its attack." },
-		{ id = "Tangle", name = "Tangle", cooldown = 4, text = "Copy the bad effects of the enemy with the most onto every other enemy." },
+		{ id = "Tangle", name = "Tangle", cooldown = 4, text = "Copy the debuffs of the enemy with the most onto every other enemy." },
 	}),
 	Sniper = hero("Sniper", "Epic", "Back", 850, 115, 103, { 120, 140, 110 }, {
 		id = "HuntWeakest", text = "I always target the enemy with the least health. Once per round, I act again after defeating a Marked enemy.",
@@ -306,7 +306,7 @@ local HeroData: { [string]: UnitDef } = {
 
 	-- Mythic ------------------------------------------------------------------
 	Riftwalker = hero("Riftwalker", "Mythic", "Either", 1050, 110, 105, { 180, 70, 235 }, {
-		id = "RiftPower", value = 0.08, text = "I deal {v}% more damage for every bad effect across the whole enemy team.",
+		id = "RiftPower", value = 0.08, text = "I deal {v}% more damage for every debuff across the whole enemy team.",
 	}, {
 		{ id = "Unravel", name = "Unravel", cooldown = 4, value = 0.8, text = "Hit an enemy for {v}% of my attack, then Burn, Poison and Chill it." },
 		{ id = "RiftTear", name = "Rift Tear", cooldown = 3, value = 0.45, text = "Hit every enemy for {v}% of my attack." },

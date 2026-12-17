@@ -6,12 +6,15 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+-- Testing in Studio always starts muted. Mute is not loaded or saved there, so it never reaches a real account.
+local IS_STUDIO = game:GetService("RunService"):IsStudio()
+
 local Settings = {}
 
 Settings.DEFAULTS = {
 	music = 0.5, -- 0 to 1 (Sound.luau turns this into a much quieter volume)
 	effects = 0.6, -- 0 to 1
-	muted = false,
+	muted = IS_STUDIO,
 }
 
 local values: { [string]: any } = table.clone(Settings.DEFAULTS)
@@ -49,7 +52,11 @@ local function save()
 	task.delay(1, function()
 		pending = false
 		local r = remote :: RemoteFunction
-		local ok, result = pcall(r.InvokeServer, r, "set", table.clone(values))
+		local sent = table.clone(values)
+		if IS_STUDIO then
+			sent.muted = nil
+		end
+		local ok, result = pcall(r.InvokeServer, r, "set", sent)
 		if ok and result == false then
 			save() -- too soon after the last save: try again shortly
 		end
@@ -70,7 +77,7 @@ task.spawn(function()
 		local ok, saved = pcall((remote :: RemoteFunction).InvokeServer, remote, "get")
 		if ok and typeof(saved) == "table" then
 			for key, default in Settings.DEFAULTS do
-				if typeof(saved[key]) == typeof(default) then
+				if typeof(saved[key]) == typeof(default) and not (IS_STUDIO and key == "muted") then
 					Settings.set(key, saved[key])
 				end
 			end

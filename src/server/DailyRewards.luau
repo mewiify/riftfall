@@ -46,7 +46,7 @@ end
 
 function DailyRewards.view(player: Player, data: any): { [string]: any }
 	local view = Dailies.view(DailyRewards.save(player, data), os.time())
-	view.tutorialDone = data.tutorialDone
+	view.tutorialDone = not PlayerData.needsTutorial(data) -- saves older than the tutorial count as done
 	return view
 end
 
