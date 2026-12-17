@@ -2,6 +2,11 @@
 local UI = require(script.Parent.UIKit)
 local Pyre = require(script.Parent.PyreArt)
 local Guard = require(script.Parent:WaitForChild("GuardArt"))
+local StormCaller = require(script.Parent:WaitForChild("StormCallerArt"))
+local Drummer = require(script.Parent:WaitForChild("DrummerArt"))
+local Beekeeper = require(script.Parent:WaitForChild("BeekeeperArt"))
+local Acrobat = require(script.Parent:WaitForChild("AcrobatArt"))
+local FrostKnight = require(script.Parent:WaitForChild("FrostKnightArt"))
 local Alchemist = require(script.Parent:WaitForChild("AlchemistArt"))
 local Sniper = require(script.Parent:WaitForChild("SniperArt"))
 local Skater = require(script.Parent:WaitForChild("SkaterArt"))
@@ -34,6 +39,11 @@ local function btn(parent,x,y,w,h,str,c)
 end
 return function(root,hero)
 	local sniper = hero.id == "Sniper"
+	local storm = hero.id == "StormCaller"
+	local drummer = hero.id == "Drummer"
+	local keeper = hero.id == "Beekeeper"
+	local acrobat = hero.id == "Acrobat"
+	local frost = hero.id == "FrostKnight"
 	local alchemist = hero.id == "Alchemist"
 	local scout = hero.id == "Tracker"
 	local guard = hero.id == "Guard"
@@ -42,7 +52,7 @@ return function(root,hero)
 	local herb = hero.id == "Herbalist"
 	local furnace = hero.id == "Stoker"
 	local guardian = hero.id == "Warden"
-	local Art = if alchemist then Alchemist elseif sniper then Sniper elseif skater then Skater elseif brawler then Brawler elseif herb then Herbalist elseif guard then Guard elseif furnace then Stoker elseif guardian then Warden elseif scout then Tracker else Pyre
+	local Art = if storm then StormCaller elseif drummer then Drummer elseif keeper then Beekeeper elseif acrobat then Acrobat elseif frost then FrostKnight elseif alchemist then Alchemist elseif sniper then Sniper elseif skater then Skater elseif brawler then Brawler elseif herb then Herbalist elseif guard then Guard elseif furnace then Stoker elseif guardian then Warden elseif scout then Tracker else Pyre
 	local pane = add(root,UI.make("Frame",{
 		Name="PyreShowcase",Size=UDim2.fromScale(1,1),BackgroundColor3=UI.COLORS.bg,ZIndex=60,Active=true,
 	}))
@@ -59,7 +69,7 @@ return function(root,hero)
 	local resize = root:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 	pane.Destroying:Once(function() resize:Disconnect() end)
 	local stage = add(left,UI.make("Frame",{Size=UDim2.fromScale(1,.84),BackgroundTransparency=1}))
-	local actor = Art.actor(stage,1.08)
+	local actor = Art.actor(stage,if frost then .9 else 1.08)
 	if not actor then
 		label(stage,.08,.18,.84,.6,"Art unavailable. Check Studio Output for the image error.",21,ivory)
 	end
@@ -87,11 +97,15 @@ return function(root,hero)
 	end
 	btn(left,.065,.835,.41,.125,if scout then "Poison sweep" else "Attack",berry).Activated:Connect(function() play("Attack") end)
 	btn(left,.525,.835,.41,.125,"Take hit",UI.COLORS.panelLight).Activated:Connect(function() play("Hit") end)
-	label(right,0,0,.99,.06,if alchemist then "RIFTFALL     /     LEGENDARY     /     BACK ROW" elseif sniper then "RIFTFALL     /     EPIC     /     BACK ROW" elseif skater then "RIFTFALL     /     COMMON     /     BACK ROW" elseif brawler then "RIFTFALL     /     COMMON     /     FRONTLINE" elseif herb then "RIFTFALL     /     COMMON     /     SUPPORT" elseif guard then "RIFTFALL     /     COMMON     /     FRONTLINE" elseif furnace then "RIFTFALL     /     COMMON     /     BACK ROW" elseif guardian then "RIFTFALL     /     EPIC     /     GUARDIAN" elseif scout then "RIFTFALL     /     RARE     /     BACK ROW" else "RIFTFALL     /     LEGENDARY     /     FIRE MAGE",15,gold)
-	local title = label(right,0,.065,.43,.145,hero.name,54,ivory)
+	label(right,0,0,.99,.06,if storm then "RIFTFALL     /     EPIC     /     BACK ROW" elseif drummer then "RIFTFALL     /     COMMON     /     BACK ROW" elseif keeper then "RIFTFALL     /     RARE     /     BACK ROW" elseif acrobat then "RIFTFALL     /     RARE     /     FRONTLINE" elseif frost then "RIFTFALL     /     LEGENDARY     /     EITHER ROW" elseif alchemist then "RIFTFALL     /     LEGENDARY     /     BACK ROW" elseif sniper then "RIFTFALL     /     EPIC     /     BACK ROW" elseif skater then "RIFTFALL     /     COMMON     /     BACK ROW" elseif brawler then "RIFTFALL     /     COMMON     /     FRONTLINE" elseif herb then "RIFTFALL     /     COMMON     /     SUPPORT" elseif guard then "RIFTFALL     /     COMMON     /     FRONTLINE" elseif furnace then "RIFTFALL     /     COMMON     /     BACK ROW" elseif guardian then "RIFTFALL     /     EPIC     /     GUARDIAN" elseif scout then "RIFTFALL     /     RARE     /     BACK ROW" else "RIFTFALL     /     LEGENDARY     /     FIRE MAGE",15,gold)
+	local title = label(right,0,.065,.43,.145,hero.name,if storm then 41 else 54,ivory)
 	title.Font = Enum.Font.Antique
 	label(right,.42,.075,.57,.1,string.format("%d HP    %d ATK    %d SPD",hero.hp,hero.atk,hero.spd),18,light)
-	local passive = label(right,0,.205,1,.09,Keywords.mark(hero.passive.text),18,ivory)
+	if storm or drummer or keeper or frost or acrobat then
+		local box = add(right,UI.make("Frame",{BackgroundTransparency=1,Position=UDim2.fromScale(.01,.195),Size=UDim2.fromScale(.1,.11)}))
+		Art.icon(box,3)
+	end
+	local passive = label(right,if storm or drummer or keeper or frost or acrobat then .125 else 0,.205,if storm or drummer or keeper or frost or acrobat then .87 else 1,.09,Keywords.mark(hero.passive.text),18,ivory)
 	passive.RichText = true
 	Keywords.attach(passive)
 	for i,ability in hero.abilities do
@@ -108,9 +122,17 @@ return function(root,hero)
 		desc.RichText = true
 		Keywords.attach(desc)
 		desc.Font = Enum.Font.Gotham
-		row.Activated:Connect(function() play(if alchemist or sniper or guardian or guard or Art == Pyre then ability.id else "Ability") end)
+		row.Activated:Connect(function() play(if storm or keeper or acrobat or frost or alchemist or sniper or guardian or guard or Art == Pyre then ability.id else "Ability") end)
 	end
-	if guard then
+	if drummer then
+		local row = btn(right,0,.34,1,.16,"",plum)
+		row.Name="Rally"
+		local box = add(row,UI.make("Frame",{BackgroundTransparency=1,Position=UDim2.fromScale(.016,.06),Size=UDim2.fromScale(.14,.88)}))
+		Drummer.icon(box,3)
+		label(row,.19,.08,.77,.4,"Rally",19,gold)
+		label(row,.19,.48,.8,.44,"Opening passive   /   Front row",16,ivory)
+		row.Activated:Connect(function() play("Rally") end)
+	elseif guard then
 		local row = btn(right,0,.49,1,.14,"",plum)
 		row.Name = "ShieldBash"
 		local box = add(row,UI.make("Frame",{BackgroundTransparency=1,Position=UDim2.fromScale(.016,.06),Size=UDim2.fromScale(.14,.88)}))

@@ -1,17 +1,19 @@
 -- Riftfall | approved campaign, party, hero and event compositions.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Encoding = game:GetService("EncodingService")
-local AssetService = game:GetService("AssetService")
 
+local StormCaller = require(script.Parent:WaitForChild("StormCallerArt"))
+local Drummer = require(script.Parent:WaitForChild("DrummerArt"))
+local Beekeeper = require(script.Parent:WaitForChild("BeekeeperArt"))
+local Acrobat = require(script.Parent:WaitForChild("AcrobatArt"))
+local FrostKnight = require(script.Parent:WaitForChild("FrostKnightArt"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Config = require(Shared.Progression.Config)
 local Heroes = require(Shared.Combat.HeroData)
 local index = require(script:WaitForChild("SheetIndex"))
-local images, sources = {}, {}
 
 
-local function sheet(name)
-	if sources[name] then return sources[name] end
+local function pixels(name)
 	local spec = index.Sheets[name]
 	local segments = {}
 	for i = 1, spec[3] do
@@ -21,12 +23,10 @@ local function sheet(name)
 	local data = Encoding:DecompressBuffer(compressed, Enum.CompressionAlgorithm.Zstd)
 	local size = Vector2.new(spec[1], spec[2])
 	assert(buffer.len(data) == size.X * size.Y * 4, "Invalid hub image size")
-	local image = assert(AssetService:CreateEditableImage({Size=size}), "Hub picture memory unavailable")
-	image:WritePixelsBuffer(Vector2.zero, size, data)
-	images[name] = image
-	sources[name] = Content.fromObject(image)
-	return sources[name]
+	return data, spec[1], size
 end
+
+local region = require(script.Parent:WaitForChild("CardRegions"))(pixels)
 
 local function make(class, parent, name, z, props)
 	local o = Instance.new(class)
@@ -38,11 +38,13 @@ end
 
 local function picture(p,id,x,y,w,h,z)
 	local r = assert(index.Rects[id], id)
-	return make("ImageLabel",p,id,z,{
+	local content, release = region(r[1], id, r)
+	local label = make("ImageLabel",p,id,z,{
 		Position=UDim2.fromOffset(x,y), Size=UDim2.fromOffset(w,h),
-		ImageContent=sheet(r[1]), ImageRectOffset=Vector2.new(r[2],r[3]),
-		ImageRectSize=Vector2.new(r[4],r[5]), ScaleType=Enum.ScaleType.Stretch
+		ImageContent=content, ScaleType=Enum.ScaleType.Stretch
 	})
+	label.Destroying:Once(release)
+	return label
 end
 
 local Rules=require(Shared.Progression.Rules)
@@ -74,6 +76,42 @@ local function label(p,s,x,y,w,h,c,left,title)
  return l
 end
 local function icon(p,key,x,y,s)
+ if (key=="ChainLightning" or key=="StaticField" or key=="Thunderclap") and StormCaller.ready then
+  local o=StormCaller.icon(p,if key=="ChainLightning" then 3 elseif key=="StaticField" then 1 else 2)
+  o.Position=pos(x+s/2,y+s/2)
+  o.Size=pos(s,s)
+  o.ZIndex=4
+  return o
+ end
+ if key=="RallyFrontAtStart" and Drummer.ready then
+  local o=Drummer.icon(p,3)
+  o.Position=pos(x+s/2,y+s/2)
+  o.Size=pos(s,s)
+  o.ZIndex=4
+  return o
+ end
+ if (key=="Swarm" or key=="SpreadPoison") and Beekeeper.ready then
+  local o=Beekeeper.icon(p,if key=="Swarm" then 1 else 3)
+  o.Position=pos(x+s/2,y+s/2)
+  o.Size=pos(s,s)
+  o.ZIndex=4
+  return o
+ end
+ if key=="RibbonDance" and Acrobat.ready then
+  local o=Acrobat.icon(p,1)
+  o.Position=pos(x+s/2,y+s/2)
+  o.Size=pos(s,s)
+  o.ZIndex=4
+  return o
+ end
+ local which=({GlacierCut=1,IceArmor=2,FrostStance=3})[key]
+ if which and FrostKnight.ready then
+  local o=FrostKnight.icon(p,which)
+  o.Position=pos(x+s/2,y+s/2)
+  o.Size=pos(s,s)
+  o.ZIndex=4
+  return o
+ end
  local o=UIKit.icon(if UIKit.hasIcon(key) then key else "Passive",{Position=pos(x,y),Size=pos(s,s),ZIndex=4})
  o.Parent=p
  return o
@@ -99,9 +137,14 @@ local function action(p,name,title,ico,x,y,w,h,cb,style)
  local margin=if ico then w*.1+s else w*.08
  label(b,title,margin,(h-t)*.45,w*.93-margin,t,if style=="Gold" or style=="Aqua" then ink else white)
  if cb then
+  -- Keep both button states available while the control is mounted.
+  local resting=plate.ImageContent
+  local id=style.."_Pressed"
+  local r=index.Rects[id]
+  local pressed,release=region(r[1],id,r)
+  plate.Destroying:Once(release)
   local function skin(key)
-   local r=index.Rects[style..key]
-   plate.ImageRectOffset=Vector2.new(r[2],r[3])
+   plate.ImageContent=if key=="_Pressed" then pressed else resting
   end
   b.MouseButton1Down:Connect(function() skin("_Pressed") end)
   b.MouseButton1Up:Connect(function() skin("_Rest") end)
@@ -137,8 +180,8 @@ local function badge(p,d,x,y,sz)
  rewards.picture(p,"Seal"..d.rarity,x,y,sz,sz,3)
  icon(p,if d.abilities[1] then UIKit.abilityKey(d.abilities[1].id) else d.passive.id,x+sz*.14,y+sz*.14,sz*.72)
 end
-local function art(p,id,w,h,hero)
- local k=if hero and id=="Pyre" then "PyreHero" else "Card"..id
+local function art(p,id,w,h)
+ local k="Card"..id
  if index.Rects[k] then picture(p,k,0,0,w,h,1) else
   picture(p,"Blank"..Heroes[id].rarity,0,0,w,h,1)
   icon(p,Heroes[id].passive.id,w*.15,h*.23,w*.7)
@@ -688,7 +731,11 @@ function View.new(player,dispatch,battleGui,legacy)
     icon(list,"Lock",x+46,y+42,52)
    else
     local b=hit(list,"Tile"..id,x+4,y,129,139,function() selectHero(id,ids) end)
-    if index.Rects["Tile"..id] then picture(b,"Tile"..id,0,0,129,139,1)
+    local tile = index.Rects["Tile"..id]
+    if tile then
+     picture(b,"Tile"..id,0,0,129,139,1)
+     local name=label(b,Heroes[id].name,9,102,111,21,white)
+     name.TextStrokeTransparency=.5
     else
      local d=Heroes[id]
      picture(b,"Token"..d.rarity,0,0,129,139,1)
@@ -721,9 +768,9 @@ function View.new(player,dispatch,battleGui,legacy)
    arrow(l,"PreviousHero",40,305,false,function() step(-1) end)
    arrow(l,"NextHero",743,305,true,function() step(1) end)
   end
-  local w=if id=="Pyre" then 407 else 340
+  local w=340
   local card=frame(l,"Portrait",(860-w)/2,6,w,643)
-  art(card,id,w,643,true)
+  art(card,id,w,643)
   picture(card,"Front_flag",24,1,64,81,3)
   label(card,"Lv.\n"..(h and h.level or 1),29,9,54,54,ink)
   icon(card,d.rarity,w-86,14,72)
