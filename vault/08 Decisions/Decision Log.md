@@ -143,6 +143,7 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-133 | 2026-12-17 | Duo Tower rules: 10-second picks, its own 6 to 8 enemy floors, real hero levels, a 4-week leaderboard, same hero allowed on both teams. Replaces the equalized leaderboard in D-051. | [[D-133 Duo Tower Rules]] |
 | D-134 | 2026-12-17 | Duo Tower ranks 1 to 50 get a mystery capsule that opens into an exclusive unit in update 1. Each player is listed once, with their best score. Earl kept real hero levels for this race, knowing paying players get an edge. | [[D-134 Duo Season Capsules]] |
 | D-135 | 2026-12-17 | Launch shop: one-time convenience pass (3x speed, auto-next, extra saved teams, VIP badge, gold frame, no AFK perk), only a free first-season track, and Astra outfits plus frames, name colors and effect colors. No recolors. | [[D-135 Launch Shop]] |
+| D-136 | 2026-12-17 | PvP fights end in sudden death: damage rises 25% each round from round 15, higher total health % wins at round 30, and ties or double wipes are draws. PvP only. | [[D-136 PvP End Rule]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |

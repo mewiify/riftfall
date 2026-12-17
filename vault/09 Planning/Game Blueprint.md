@@ -235,7 +235,7 @@ Fights have no random damage, no critical-hit chance and no dodge. Uncertainty c
 
 ### Winning, losing and pacing
 
-A side wins when every enemy falls. After 60 rounds the attacker loses, as a safety limit. Normal fights should end in 4 to 8 rounds, hard fights in 8 to 15, and major bosses in 12 to 20.
+A side wins when every enemy falls. After 60 rounds the attacker loses, as a safety limit. PvP uses sudden death from round 15 and ends at round 30 (D-136). Normal fights should end in 4 to 8 rounds, hard fights in 8 to 15, and major bosses in 12 to 20.
 
 Losing costs nothing. The results screen names the biggest cause in one sentence, such as "Your front row fell in round 3" or "Mender healed 4,200 health". It then suggests one owned hero that answers it, without filling the team automatically.
 
