@@ -1,7 +1,7 @@
 --!strict
 -- Roblox image IDs for the hero and enemy picture sheets, owned by the Cryptic Art Studios group.
 -- The source PNGs are in art/HeroSheets. An uploaded image can't be replaced: upload the new sheet
--- and change its ID here. Roblox only loads the sheets that are on screen.
+-- and change its ID here.
 
 local IDS: { [string]: { [string]: number } } = {
 	Acrobat = { Parts = 113902544825678 },

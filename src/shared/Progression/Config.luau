@@ -69,9 +69,12 @@ function Config.teamSlots(playerLevel: number): number
 	return slots
 end
 
--- Offline rewards (D-016: light). Per minute, scaled by the best stage cleared.
-Config.OfflineGoldPerMinute = 4
-Config.OfflineXpPerMinute = 1
-Config.OfflineCapMinutes = 8 * 60
+-- AFK rewards (see Afk.luau). The timer runs in menus and offline, and pauses during battles.
+Config.AfkCapSeconds = 12 * 3600
+Config.AfkClearFactor = 1.5 -- one AFK win takes this many times the player's own clear time
+Config.AfkPay = 0.03 -- share of the stage's gold and XP that one AFK win gives
+Config.AfkWelcomeSeconds = 12 * 3600 -- a new player's first AFK time pays more gold,
+Config.AfkWelcomeBonus = 5 -- this many times as much, so day two gets them through chapter 2
+Config.AfkDefaultClear = 100 -- seconds, until the player has a clear time of their own
 
 return Config

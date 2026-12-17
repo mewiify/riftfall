@@ -199,15 +199,16 @@ handlers.autoFill = function(_player, data)
 	return true, nil
 end
 
-handlers.claimOffline = function(_player, data)
-	local gold, xp, minutes = Rules.offline(os.time() - data.lastOfflineClaim, data.stage)
-	if minutes < 1 then
+handlers.claimOffline = function(player, data)
+	local pay = PlayerData.afkPay(player, data)
+	if pay.minutes < 1 then
 		return false, "Nothing to collect yet"
 	end
-	data.gold += gold
-	data.xp += xp
+	data.gold += pay.gold
+	data.xp += pay.xp
+	data.afk.bonus -= pay.bonusUsed
 	data.lastOfflineClaim = os.time()
-	return true, { gold = gold, xp = xp, minutes = minutes }
+	return true, { gold = pay.gold, xp = pay.xp, minutes = pay.minutes }
 end
 
 -- Studio only: opens the Tower at any floor with every hero at one level, to test floor rules.

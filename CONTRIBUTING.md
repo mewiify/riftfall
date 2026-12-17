@@ -1,15 +1,16 @@
 # Working on Riftfall together
 
-Two people, two Claude Codes, two clones, one repo. Claude Code reads
+Three people, three Claude Codes, three clones, one repo. Claude Code reads
 `CLAUDE.md` (the full rule list) automatically. This page is the human version.
 
 - **Earl** owns the repo. Branches: `earl/...`
-- **XCreativeNameX** is a collaborator with the same say as Earl on design, save data and publishing. Branches: `xcreativenamex/...`
+- **Gabr** (XCreativeNameX on GitHub, gabr_OSI on Roblox) is a collaborator with the same say as Earl on merging, design, save data and publishing. Branches: `xcreativenamex/...`
+- **Spencer** (spencersheire7-maker on GitHub) is a collaborator with the same say as Earl on merging, design, save data and publishing. Branches: `spencer/...`
 
-## One-time setup (XCreativeNameX)
+## One-time setup (Gabr and Spencer)
 1. Accept the GitHub invite to `mewiify/riftfall` from your email.
 2. Clone **outside OneDrive or any cloud-synced folder**, for example `C:\dev\riftfall`:
-   `git clone https://github.com/mewiify/riftfall.git`
+   `git clone --single-branch --filter=blob:none https://github.com/mewiify/riftfall.git` (the full download is very large)
 3. In the clone run `rokit install` (gets Rojo). Install the Rojo plugin in Studio.
 4. Make your own local Studio place for testing. Do not use Earl's place or Team Create.
 5. Set your name: `git config user.name "Your Name"`.
@@ -26,7 +27,7 @@ Two people, two Claude Codes, two clones, one repo. Claude Code reads
 8. Before you stop, post a handoff comment on issue #6 (format is in the issue).
 
 ## The rules that matter most
-- **No pushes to main.** Everything goes through a PR. Either of you can merge your own once it is tested.
+- **No pushes to main.** Everything goes through a PR. Anyone can merge their own once it is tested.
 - **Pull before you start, push before you stop.**
 - **Handoff feed:** read issue #6 at the start, post to it at the end.
 - **See activity live:** on the repo page click Watch, then All Activity, so
@@ -35,8 +36,8 @@ Two people, two Claude Codes, two clones, one repo. Claude Code reads
   `Effects`, `HeroData`, `Config`, `PlayerData`, `default.project.json`).
 - **One Rojo sync per Studio place.** Each person has their own place. No Team Create.
 - **Studio edits go back into `src/`** and get committed, or they are lost.
-- **No publishing to Roblox without an OK from Earl or XCreativeNameX**, and only from merged `main`.
+- **No publishing to Roblox without an OK from Earl, Gabr or Spencer**, and only from merged `main`.
 - **Conflicts: keep both sides.** Ask if unsure. No force-pushes.
 - **Stay out of OneDrive** for clones.
 - **Art goes in git.**
-- **Nothing is canon until Earl or XCreativeNameX approves it.** A Claude cannot approve it.
+- **Nothing is canon until Earl, Gabr or Spencer approves it.** A Claude cannot approve it.

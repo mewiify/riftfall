@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BattleEngine = require(Shared:WaitForChild("Combat"):WaitForChild("BattleEngine"))
 local BattleStats = require(Shared:WaitForChild("Combat"):WaitForChild("BattleStats"))
 local Progression = Shared:WaitForChild("Progression")
+local Afk = require(Progression:WaitForChild("Afk"))
 local Campaign = require(Progression:WaitForChild("Campaign"))
 local Config = require(Progression:WaitForChild("Config"))
 local Tower = require(Progression:WaitForChild("Tower"))
@@ -17,6 +18,7 @@ local Tutorial = require(Progression:WaitForChild("Tutorial"))
 local PlayerData = require(script.Parent.PlayerData)
 local Rejoin = require(script.Parent.Rejoin)
 
+local BATTLE_START_DELAY = 0.8
 local TURN_START_DELAY = 0.45
 local ACTION_DELAY = 0.9
 local REPLAY_DELAY = 1.5 -- pause between two boss fights on auto replay
@@ -121,8 +123,11 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		rules = ruleIds,
 	})
 	local stats = BattleStats.new(battle)
+	-- Seconds this fight takes at normal speed, without the time a player spends choosing.
+	local length = BATTLE_START_DELAY
 
 	session.running = true
+	PlayerData.setFighting(session.player, true)
 	session.quit = false
 	-- There is room for one rule in full. Two rules show their names.
 	local info = if floor and #floor.rules == 1 then floor.rules[1].text else table.concat(ruleNames, " + ")
@@ -143,13 +148,14 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		state = battle:snapshot(),
 		auto = session.auto,
 	})
-	task.wait(0.8)
+	task.wait(BATTLE_START_DELAY)
 
 	local final: string? = nil
 	while not session.closed do
 		local events, canAct = battle:startTurn()
 		stats:record(events)
 		send(session, { type = "turn", events = events, state = battle:snapshot() })
+		length += TURN_START_DELAY
 		task.wait(TURN_START_DELAY / session.speed)
 
 		if canAct and not session.quit then
@@ -168,6 +174,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				local actionEvents = battle:resolveAction(choice)
 				stats:record(actionEvents)
 				send(session, { type = "action", events = actionEvents, state = battle:snapshot() })
+				length += ACTION_DELAY
 				task.wait(ACTION_DELAY / session.speed)
 			end
 		end
@@ -203,6 +210,9 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 						current.campaignDone = true
 					end
 				end
+				if not tower then
+					Afk.record(current.afk, PlayerData.highestCleared(current), index, length)
+				end
 			end
 			final = result
 			if boss then
@@ -228,6 +238,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		end
 	end
 	session.running = false
+	PlayerData.setFighting(session.player, false)
 	return final
 end
 
@@ -261,6 +272,7 @@ local function runTutorial(session: Session)
 		enemyHpScale = Tutorial.ENEMY_HP_SCALE,
 	})
 	session.running = true
+	PlayerData.setFighting(session.player, true)
 	session.quit = false
 	send(session, { type = "start", mode = "tutorial", name = Tutorial.NAME, info = "", state = battle:snapshot() })
 	task.wait(0.8)
@@ -355,6 +367,7 @@ local function runTutorial(session: Session)
 	end
 	send(session, { type = "end", mode = "tutorial", result = if session.quit then "quit" else "win" })
 	session.running = false
+	PlayerData.setFighting(session.player, false)
 end
 
 battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: any)
