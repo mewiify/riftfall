@@ -21,3 +21,17 @@ for n = 1, 60 do
 	end
 end
 print("Winter Tower checks passed")
+
+-- Weekly rule challenge
+local C = require(Shared.Progression.WeeklyChallenge)
+assert(C.weekOf(C.EPOCH) == 1 and C.weekOf(C.EPOCH + 7 * 86400) == 2)
+for w = 1, 52 do
+	local week = C.week(w)
+	assert(#week.rules == 2 and week.rules[1].id ~= week.rules[2].id, "two different rules every week")
+end
+assert(C.score(10) > C.score(11) and C.unscore(C.score(23)) == 23, "fewer rounds rank higher")
+local gems, frame = C.reward(1, 100)
+assert(gems == 400 and frame ~= nil)
+gems, frame = C.reward(80, 100)
+assert(gems == 100 and frame == nil, "every winner gets the clear gems")
+print("Weekly challenge checks passed")
