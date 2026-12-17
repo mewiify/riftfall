@@ -55,7 +55,7 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 
 ## Phase 0: Secure the base
 
-- [ ] **Back up the uncommitted art and interface work** (1 pt): Earl approves it, then git shows no uncommitted files in the game repo `backup`
+- [x] **Back up the uncommitted art and interface work** (1 pt): Earl approves it, then git shows no uncommitted files in the game repo `backup`
 - [ ] **Publish a private test build** (2 pts): A private Roblox place runs the current game `private-test`
 - [ ] **Pass ten save and rejoin tests** (3 pts): Ten rejoins and a server move keep all progress, recorded in the vault `save-test`
 - [ ] **Test on an older phone** (3 pts): Memory, loading and text size measured on a real phone, recorded in the vault `phone-test`
