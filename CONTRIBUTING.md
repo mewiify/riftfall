@@ -1,15 +1,16 @@
 # Working on Riftfall together
 
-Two people, two Claude Codes, two clones, one repo. Claude Code reads
+Three people, three Claude Codes, three clones, one repo. Claude Code reads
 `CLAUDE.md` (the full rule list) automatically. This page is the human version.
 
 - **Earl** owns the repo. Branches: `earl/...`
 - **Gabr** (XCreativeNameX on GitHub, gabr_OSI on Roblox) is a collaborator with the same say as Earl on design, save data and publishing. Branches: `xcreativenamex/...`
+- **Spencer** (spencersheire7-maker on GitHub) is a collaborator. Earl or Gabr approves his PRs. Branches: `spencer/...`
 
-## One-time setup (Gabr)
+## One-time setup (Gabr and Spencer)
 1. Accept the GitHub invite to `mewiify/riftfall` from your email.
 2. Clone **outside OneDrive or any cloud-synced folder**, for example `C:\dev\riftfall`:
-   `git clone https://github.com/mewiify/riftfall.git`
+   `git clone --single-branch --filter=blob:none https://github.com/mewiify/riftfall.git` (the full download is very large)
 3. In the clone run `rokit install` (gets Rojo). Install the Rojo plugin in Studio.
 4. Make your own local Studio place for testing. Do not use Earl's place or Team Create.
 5. Set your name: `git config user.name "Your Name"`.
@@ -22,11 +23,11 @@ Two people, two Claude Codes, two clones, one repo. Claude Code reads
 4. Add your claim line, commit, `git push -u origin yourname/area-topic`.
 5. Work, commit often, push before you stop.
 6. Done? `git fetch`, `git merge origin/main`, fix conflicts, test in Studio.
-7. Open a PR into `main`. Once it is tested and has no conflicts, merge it yourself. Remove your claim line.
+7. Open a PR into `main`. Once it is tested and has no conflicts, Earl and Gabr merge their own. Spencer waits for an OK from Earl or Gabr. Remove your claim line.
 8. Before you stop, post a handoff comment on issue #6 (format is in the issue).
 
 ## The rules that matter most
-- **No pushes to main.** Everything goes through a PR. Either of you can merge your own once it is tested.
+- **No pushes to main.** Everything goes through a PR. Earl and Gabr can merge their own once tested. Spencer's need an OK from Earl or Gabr.
 - **Pull before you start, push before you stop.**
 - **Handoff feed:** read issue #6 at the start, post to it at the end.
 - **See activity live:** on the repo page click Watch, then All Activity, so
