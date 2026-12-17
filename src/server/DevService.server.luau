@@ -66,7 +66,7 @@ end
 local function ownerOf(team: any): Player?
 	for _, player in Players:GetPlayers() do
 		local data = PlayerData.get(player)
-		if data and (team == data.team or team == data.towerTeam or team == data.bossTeam) then
+		if data and (team == data.team or team == data.towerTeam or team == data.bossTeam or team == data.duoTeam) then
 			return player
 		end
 	end
@@ -144,7 +144,7 @@ local function fixTeams(data: PlayerData.Data)
 	if not Rules.validTeam(data.team, data.heroes, slots) then
 		data.team = Rules.autoFill(data.heroes, slots)
 	end
-	for _, key in { "towerTeam", "bossTeam" } do
+	for _, key in { "towerTeam", "bossTeam", "duoTeam" } do
 		if not Rules.validTeam((data :: any)[key], data.heroes, slots) then
 			(data :: any)[key] = { Front = {}, Back = {} } -- empty means "same as the campaign team"
 		end
@@ -377,6 +377,8 @@ actions.resetSave = function(player, data)
 	data.team = { Front = { "Guard" }, Back = { "Herbalist", "Stoker" } }
 	data.towerTeam = { Front = {}, Back = {} }
 	data.bossTeam = { Front = {}, Back = {} }
+	data.duoTeam = { Front = {}, Back = {} }
+	data.duoBest = 0
 	data.stage, data.campaignDone, data.tutorialDone = 1, false, false
 	data.towerBest, data.bossWins = 0, 0
 	data.pity = { Epic = 0, Legendary = 0, Mythic = 0 }
