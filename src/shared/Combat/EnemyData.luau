@@ -110,7 +110,7 @@ local EnemyData: { [string]: HeroData.UnitDef } = {
 		rowBuffText = "",
 		passive = { id = "ShieldEvery3", text = "Every 3rd turn, I Shield myself." },
 		abilities = {
-			{ id = "Smash", name = "Smash", cooldown = 3, text = "Heavy hit on every front-row hero." },
+			{ id = "Smash", name = "Smash", cooldown = 3, value = 4, text = "Hit every front-row hero for 400% of my attack." },
 		},
 		color = Color3.fromRGB(150, 40, 70),
 	},

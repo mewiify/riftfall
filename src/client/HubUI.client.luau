@@ -522,8 +522,8 @@ local function modeCard(slot: number, name: string, about: string, color: Color3
 	return card, status
 end
 local towerCard, towerStatus = modeCard(1, "Tower", "Climb as high as you can. Every floor gets harder.", COLORS.blue, "Tower")
-local bossCard, bossStatus = modeCard(2, "Boss Challenge", "A very hard boss that can drop Timekeeper shards.", COLORS.red, "BossChallenge")
-local duoCard, duoStatus = modeCard(3, "Duo Tower", "Climb with a friend, ten heroes together.", COLORS.cooling, "DuoTower")
+local bossCard, bossStatus = modeCard(3, "Boss Challenge", "A very hard boss that can drop Timekeeper shards.", COLORS.red, "BossChallenge")
+local duoCard, duoStatus = modeCard(2, "Duo Tower", "Climb with a friend, ten heroes together.", COLORS.cooling, "DuoTower")
 Exp.card, Exp.status = modeCard(4, "Expeditions", "Send heroes on timed missions for rewards.", COLORS.green, "Rewards")
 Exp.lockText = string.format("Clear stage %s", Campaign[Expeditions.UNLOCK_STAGE].name)
 local towerLockText = string.format("Clear stage %s", Campaign[Tower.UNLOCK_STAGE].name)
@@ -1085,6 +1085,14 @@ local function drawUnits()
 		return
 	end
 	local index = current == "index"
+	if index and not heroView(selectedIndex :: string) then
+		for _, id in indexHeroes do
+			if heroView(id) then
+				selectedIndex = id
+				break
+			end
+		end
+	end
 	local shown = if index then selectedIndex else selectedHero
 	local team = view[editing]
 	local count = #team.Front + #team.Back
@@ -1101,7 +1109,7 @@ local function drawUnits()
 		string.gsub(unitList(team), "\n", "   ")
 	)
 	if index then
-		teamText.Text = string.format("<b>Index</b>  You own %d of %d heroes\nTap a hero to see its card.", #view.heroes, #indexHeroes)
+		teamText.Text = string.format("<b>Index</b>  You own %d of %d heroes\nTap a hero you own to see its card.", #view.heroes, #indexHeroes)
 	end
 
 	clear(heroList)
@@ -1111,10 +1119,15 @@ local function drawUnits()
 			local footer = if owned then "Owned" else '<font color="' .. hex(COLORS.muted) .. '">Not owned</font>'
 			local tile = unitCard(id, footer, { LayoutOrder = i, ZIndex = 7, Selected = id == shown })
 			tile.Parent = heroList
-			tile.Activated:Connect(function()
-				selectedIndex = id
-				drawUnits()
-			end)
+			if owned then
+				tile.Activated:Connect(function()
+					selectedIndex = id
+					drawUnits()
+				end)
+			else
+				tile.AutoButtonColor = false
+				make("Frame", { Name = "Unknown", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.08, ZIndex = 12 }, { corner(0.1) }).Parent = tile
+			end
 		end
 	end
 	for i, h in if index then {} else view.heroes do
@@ -1193,7 +1206,7 @@ local function drawUnits()
 		return
 	end
 	local def = HeroData[h.id]
-	rarityTag.Text = def.rarity
+	rarityTag.Text = def.rarity .. "  " .. def.class
 	local oldBadge = heroBar:FindFirstChild("RarityBadge")
 	if oldBadge then oldBadge:Destroy() end
 	UIKit.icon(def.rarity, {Name="RarityBadge",Position=UDim2.fromScale(0.005,0.04),Size=UDim2.fromScale(0.085,0.92),ZIndex=8}).Parent = heroBar
@@ -1206,6 +1219,7 @@ local function drawUnits()
 	statLabels[2].Text = string.format("%d ATK", math.floor(def.atk * h.mult))
 	statLabels[3].Text = string.format("%d SPD", def.spd)
 	local lines = {
+		"<b>Attack:</b> Hit an enemy for 100% of my attack.",
 		"<b>Passive:</b> " .. Keywords.mark(def.passive.text),
 	}
 	for _, a in def.abilities do
@@ -1692,9 +1706,6 @@ local function placeSelected(row: string?)
 			return
 		end
 		table.insert(team[row], selectedHero)
-	elseif #team.Front + #team.Back == 0 then
-		showToast("Your team needs at least one hero")
-		return
 	end
 	request(SET_TEAM[editing], team)
 end
@@ -1831,6 +1842,9 @@ end)
 bossFight.Activated:Connect(function()
 	if inBattle then
 		goBack()
+	elseif view and #view.bossTeam.Front + #view.bossTeam.Back == 0 then
+		editing = "bossTeam"
+		open("units")
 	else
 		bossResult = ""
 		battleAction:FireServer("startBoss")
@@ -1860,6 +1874,9 @@ fightButton.Activated:Connect(function()
 	elseif view and #view.team.Front + #view.team.Back > 0 then
 		lastResult = ""
 		battleAction:FireServer("start", selectedStage)
+	else
+		editing = "team"
+		open("units")
 	end
 end)
 autoFillButton.Activated:Connect(function()
@@ -1999,6 +2016,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		end
 		redraw()
 	elseif message.type == "start" then
+		require(script.Parent:WaitForChild("Results")).close()
 		inBattle = true
 		local preview = gui:FindFirstChild("PyreShowcase")
 		if preview then preview:Destroy() end
@@ -2075,8 +2093,10 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		end
 		if panelOpen() then
 			showToast(text) -- the player is in a tab, so tell them there
-		else
-			task.wait(if message.result == "quit" then 0.4 else 1.6)
+		elseif message.result == "quit" then
+			task.wait(0.4)
+		elseif not require(script.Parent:WaitForChild("Results")).show(message, text, 1.2) then
+			return -- the next fight already started (the Duo partner was faster)
 		end
 		inBattle = false
 		if not panelOpen() then
@@ -2142,6 +2162,9 @@ do
 			elseif view and #view.team.Front + #view.team.Back > 0 then
 				lastResult = ""
 				battleAction:FireServer("start", selectedStage)
+			else
+				editing = "team"
+				open("units")
 			end
 		elseif key == "save" then
 			return request(SET_TEAM[editing], arg)
