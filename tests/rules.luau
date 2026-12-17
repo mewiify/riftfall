@@ -6,6 +6,7 @@ local Afk = require(Shared.Progression.Afk)
 local BattleEngine = require(Shared.Combat.BattleEngine)
 local BattleStats = require(Shared.Combat.BattleStats)
 local Campaign = require(Shared.Progression.Campaign)
+local CodeRules = require(Shared.Progression.CodeRules)
 local Config = require(Shared.Progression.Config)
 local DuoTower = require(Shared.Progression.DuoTower)
 local Effects = require(Shared.Combat.Effects)
@@ -159,5 +160,22 @@ assert(healed > healedSelf and blocked > 0, "healing and blocking must show up i
 -- A whole fight on auto
 local result, turns = BattleEngine.simulateAuto({ Front = { "Guard", "Warden" }, Back = { "Herbalist", "Stoker", "Pyre" } }, Campaign[1].enemies)
 assert(result == "win" and turns > 0, "five heroes must beat stage 1")
+
+-- Codes: each works once, until its last day
+do
+	local codes = { GIFT = { gems = 5 }, DATED = { gold = 2, expires = "2026-12-31" }, TYPO = { gold = 2, expires = "soon" }, ODD = { gold = -5, gems = 0 / 0 } } :: any
+	local day = os.time({ year = 2026, month = 12, day = 31, hour = 12 })
+	local function check(text: any, used: { string }, now: number?)
+		return CodeRules.check(codes, used, CodeRules.clean(text), now or day)
+	end
+	local pay = check(" gi ft ", {})
+	assert(pay and pay.gems == 5 and pay.gold == 0 and pay.cores == 0, "case and spaces don't matter")
+	assert(not check("GIFT", { "GIFT" }), "a code works once")
+	assert(not check("NOPE", {}) and not check("", {}) and not check(5, {}) and not check(string.rep("A", 500), {}))
+	assert(check("DATED", {}) and not check("DATED", {}, day + 2 * 86400), "a code ends after its last day")
+	assert(not check("TYPO", {}), "a wrong date closes the code")
+	local odd = check("ODD", {})
+	assert(odd and odd.gold == 0 and odd.gems == 0, "strange amounts pay nothing")
+end
 
 print("All rule tests passed")

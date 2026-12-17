@@ -10,6 +10,8 @@ local LOG: { Entry } = {
 		title = "A smoother start",
 		lines = {
 			"New heroes join your party right away when it has an empty slot.",
+			"Auto and battle speed stay the way you left them.",
+			"Enter codes under News.",
 			"An arrow shows new players where to go after their first summon.",
 			"Damage numbers stay on screen longer.",
 			"Read a hero's story from their page in Units.",
