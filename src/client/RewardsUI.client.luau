@@ -347,7 +347,7 @@ calendarTab.Activated:Connect(function()
 end)
 claimAll.Activated:Connect(function()
 	-- Offline rewards first: collecting them can finish the "Collect offline rewards" task.
-	local parts = {}
+	local parts, joined = {}, ""
 	if offline and offline.minutes >= 1 and not busy then
 		busy = true
 		local ok, res = pcall(function()
@@ -360,6 +360,7 @@ claimAll.Activated:Connect(function()
 			end
 			if res.ok and res.result then
 				table.insert(parts, rewardText({ gold = res.result.gold }))
+				joined = Rules.joinedText(res.result.joined)
 			end
 		end
 	end
@@ -368,7 +369,7 @@ claimAll.Activated:Connect(function()
 		table.insert(parts, rewardText(res.result))
 	end
 	if #parts > 0 then
-		say("Collected " .. table.concat(parts, " and "))
+		say("Collected " .. table.concat(parts, " and ") .. (if joined ~= "" then "  " .. joined else ""))
 		refreshHub()
 	end
 	redraw()
