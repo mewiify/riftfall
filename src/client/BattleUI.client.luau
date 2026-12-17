@@ -23,23 +23,24 @@ local battleAction = remotes:WaitForChild("BattleAction") :: RemoteEvent
 
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Fields = require(script.Parent:WaitForChild("Battlefields"))
-local Art = require(script.Parent:WaitForChild("PyreArt"))
-local Guard = require(script.Parent:WaitForChild("GuardArt"))
-local Grunt = require(script.Parent:WaitForChild("GruntArt"))
-local StormCaller = require(script.Parent:WaitForChild("StormCallerArt"))
-local Drummer = require(script.Parent:WaitForChild("DrummerArt"))
-local Beekeeper = require(script.Parent:WaitForChild("BeekeeperArt"))
-local Acrobat = require(script.Parent:WaitForChild("AcrobatArt"))
-local FrostKnight = require(script.Parent:WaitForChild("FrostKnightArt"))
-local Alchemist = require(script.Parent:WaitForChild("AlchemistArt"))
-local Sniper = require(script.Parent:WaitForChild("SniperArt"))
-local Skater = require(script.Parent:WaitForChild("SkaterArt"))
-local Brawler = require(script.Parent:WaitForChild("BrawlerArt"))
-local Herbalist = require(script.Parent:WaitForChild("HerbalistArt"))
-local Stoker = require(script.Parent:WaitForChild("StokerArt"))
-local Warden = require(script.Parent:WaitForChild("WardenArt"))
-local Tracker = require(script.Parent:WaitForChild("TrackerArt"))
-local visuals: {[string]: any} = {Pyre = Art, Tracker = Tracker, Warden = Warden, Stoker = Stoker, Guard = Guard, Herbalist = Herbalist, Brawler = Brawler, Skater = Skater, Sniper = Sniper, StormCaller = StormCaller, Drummer = Drummer, Beekeeper = Beekeeper, Acrobat = Acrobat, FrostKnight = FrostKnight, Alchemist = Alchemist, Grunt = Grunt}
+local HeroArt = require(script.Parent:WaitForChild("HeroArt"))
+local visuals = table.clone(HeroArt)
+visuals.Grunt = require(script.Parent:WaitForChild("GruntArt")) -- enemy art is only used in battle
+-- Heroes whose moves need special handling below.
+local Pyre = HeroArt.Pyre
+local Guard = HeroArt.Guard
+local StormCaller = HeroArt.StormCaller
+local Drummer = HeroArt.Drummer
+local Beekeeper = HeroArt.Beekeeper
+local Acrobat = HeroArt.Acrobat
+local FrostKnight = HeroArt.FrostKnight
+local Alchemist = HeroArt.Alchemist
+local Sniper = HeroArt.Sniper
+local Skater = HeroArt.Skater
+local Brawler = HeroArt.Brawler
+local Herbalist = HeroArt.Herbalist
+local Stoker = HeroArt.Stoker
+local Warden = HeroArt.Warden
 local function hasArt(id: string): boolean
 	return visuals[id] ~= nil and visuals[id].ready
 end
@@ -1025,7 +1026,7 @@ local function playAnimations(events: { any }): number
 				move = event.name or "Attack"
 				source = event.source
 				local big = move == "Volley"
-				if card.art == Art then
+				if card.art == Pyre then
 					card.actor.play(move, speed)
 				elseif card.art == Guard then
 					card.actor.play(move, speed)
@@ -1090,9 +1091,11 @@ local function playAnimations(events: { any }): number
 			local target = cards[event.target]
 			local isChain = source and cards[source].art == StormCaller and move == "Attack" and primary and event.target ~= primary
 			if target and target.actor then
-				if source and event.source == source and (cards[source].art == Art or cards[source].art == Tracker or cards[source].art == Stoker or cards[source].art == Herbalist or cards[source].art == Brawler or cards[source].art == Skater or cards[source].art == Sniper or cards[source].art == Alchemist or cards[source].art == StormCaller or cards[source].art == Drummer or cards[source].art == Beekeeper or cards[source].art == Acrobat or cards[source].art == FrostKnight or cards[source].art == Grunt or ((cards[source].art == Guard or cards[source].art == Warden) and move == "Attack")) then
+				local art = if source and event.source == source then cards[source].art else nil
+				-- Guard and Warden only have a cue for their normal attack.
+				if art and (art.impact or move == "Attack") then
 					-- Match the reaction to the actual impact, even at double speed.
-					local cue = if cards[source].art == Art or cards[source].art == Tracker or cards[source].art == Stoker or cards[source].art == Herbalist or cards[source].art == Brawler or cards[source].art == Skater or cards[source].art == Sniper or cards[source].art == Alchemist or cards[source].art == StormCaller or cards[source].art == Drummer or cards[source].art == Beekeeper or cards[source].art == Acrobat or cards[source].art == FrostKnight or cards[source].art == Grunt then cards[source].art.impact(if isChain then "ChainLightning" else move) else cards[source].art.attackCue
+					local cue = if art.impact then art.impact(if isChain then "ChainLightning" else move) else art.attackCue
 					local hitSpeed = speed
 					task.delay(cue/hitSpeed,function()
 						if cards[event.target] == target and target.body.Parent then target.actor.play("Hit",hitSpeed) end

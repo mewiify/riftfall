@@ -77,7 +77,8 @@ local newBattle = BattleEngine.new
 BattleEngine.new = function(team: any, enemies: any, opts: any): any
 	local battle = newBattle(team, enemies, opts)
 	local player = ownerOf(team)
-	if not player or not allowed(player) then
+	-- Starting a fight must never wait, so this reads the answer allowed() saved when the panel loaded.
+	if not player or not (RunService:IsStudio() or permission[player]) then
 		return battle
 	end
 	local cheat = cheatsOf(player)
@@ -123,19 +124,9 @@ local function whole(value: any, min: number, max: number): number?
 	return math.clamp(math.round(value), min, max)
 end
 
-local function newHero(): Rules.HeroSave
-	return { level = 1, stars = 1, dupes = 0, goldSpent = 0, coresSpent = 0 }
-end
-
 -- Gives one copy of a hero, the way a summon does.
 local function grant(data: PlayerData.Data, id: string): { [string]: any }
-	local owned = data.heroes[id]
-	if owned then
-		owned.dupes += 1
-	else
-		data.heroes[id] = newHero()
-	end
-	return { id = id, rarity = HeroData[id].rarity, new = owned == nil }
+	return { id = id, rarity = HeroData[id].rarity, new = Rules.grantHero(data.heroes, id) }
 end
 
 -- Keeps the saved teams legal after heroes or team slots were taken away.
@@ -239,7 +230,7 @@ end
 actions.giveAll = function(_player, data)
 	for id in HeroData do
 		if not data.heroes[id] then
-			data.heroes[id] = newHero()
+			data.heroes[id] = Rules.newHero()
 		end
 	end
 	return true, nil
@@ -372,7 +363,7 @@ actions.resetSave = function(player, data)
 	data.cores, data.xp, data.shards = 0, 0, 0
 	data.heroes = {} :: any
 	for _, id in Config.StarterHeroes do
-		data.heroes[id] = newHero()
+		data.heroes[id] = Rules.newHero()
 	end
 	data.team = { Front = { "Guard" }, Back = { "Herbalist", "Stoker" } }
 	data.towerTeam = { Front = {}, Back = {} }

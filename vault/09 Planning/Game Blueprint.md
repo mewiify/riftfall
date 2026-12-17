@@ -235,7 +235,7 @@ Fights have no random damage, no critical-hit chance and no dodge. Uncertainty c
 
 ### Winning, losing and pacing
 
-A side wins when every enemy falls. After 60 rounds the attacker loses, as a safety limit. Normal fights should end in 4 to 8 rounds, hard fights in 8 to 15, and major bosses in 12 to 20.
+A side wins when every enemy falls. After 60 rounds the attacker loses, as a safety limit. PvP uses sudden death from round 15 and ends at round 30 (D-136). Normal fights should end in 4 to 8 rounds, hard fights in 8 to 15, and major bosses in 12 to 20.
 
 Losing costs nothing. The results screen names the biggest cause in one sentence, such as "Your front row fell in round 3" or "Mender healed 4,200 health". It then suggests one owned hero that answers it, without filling the team automatically.
 
@@ -593,7 +593,7 @@ Mastery never adds stats. It gives favorite heroes a long life and lets a Common
 
 **Weekly goals (new).** Five goals last all week and pay 300 gems if finished. They can be completed in two or three sessions. This protects players who cannot log in every day.
 
-**Season track (approved, not built).** Each season lasts 8 weeks. Playing any mode earns track progress. The track can be finished with about four 25-minute sessions a week, and progress never depends on spending.
+**Season track (launch has a free track only; the paid track comes later, D-135).** Each season lasts 8 weeks. Playing any mode earns track progress. The track can be finished with about four 25-minute sessions a week, and progress never depends on spending.
 
 ### Long-term goals
 
@@ -688,8 +688,8 @@ The shop has three pages: cosmetics, passes and gems. It never interrupts a loss
 | --- | --- | --- |
 | Gem packs | Gems for summons and cosmetics | Not sold to players whose region restricts paid random items |
 | Hero cosmetics | Outfits, effect colors, victory poses | Must keep the silhouette and effect readable |
-| Season pass | More cosmetics and some gems | Free track keeps the season's hero and most gems |
-| Convenience pass | 3x speed, auto-next for campaign stages, ~~12-hour offline cap~~ (now free, D-128; needs a new perk), extra saved teams. This one pass also replaces a separate VIP pass. | Auto and 2x speed stay free |
+| Season pass (after launch, D-135) | More cosmetics and some gems | Free track keeps the season's hero and most gems |
+| Convenience pass | 3x speed, auto-next for campaign stages, ~~12-hour offline cap~~ (now free, D-128), extra saved teams, VIP badge and gold card frame (D-135). Bought once. This one pass also replaces a separate VIP pass. | Auto and 2x speed stay free |
 | Premium heroes | Early access and separate variants | Never stronger, and tracked in their own collection |
 | Starter bundle | One outfit, gold and gems, bought once | Shown after day one, never as a pop-up |
 
