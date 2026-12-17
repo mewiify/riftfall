@@ -125,7 +125,9 @@ def post():
     snap = json.loads(os.environ["ROADMAP_SNAPSHOT"])
     bot = Discord(token)
     gid = bot.guild_id()
-    text = [c for c in (bot.call("GET", f"/guilds/{gid}/channels") or []) if c["type"] in (0, 5)]
+    allch = bot.call("GET", f"/guilds/{gid}/channels") or []
+    print(f"Server {gid} has {len(allch)} channels the bot can see.")
+    text = [c for c in allch if c["type"] in (0, 5)]
     ch = next((c for n in CHANNEL_NAMES for c in text if c["name"] == n), None) \
         or next((c for n in CHANNEL_NAMES for c in text if n in c["name"]), None)
     if ch is None:
