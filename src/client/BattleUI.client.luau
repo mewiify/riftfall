@@ -2,7 +2,7 @@
 -- Combat-test battle screen, laid out from Earl's sketch (D-059, D-060):
 --   stage name + info on top, settings top-left, Modes/Units/Social on the left,
 --   Events on the right, battlefield in the middle, heroes + ability dots along the bottom.
--- Pyre, Tracker, Warden, Stoker, Herbalist, Brawler, Skater, Sniper, Alchemist, Grunt and Guard use sprite art. Other units retain their prototype shapes. The server decides everything (D-069);
+-- Pyre, Tracker, Warden, Stoker, Herbalist, Brawler, Skater, Sniper, Alchemist, Frost Knight, Grunt and Guard use sprite art. Other units retain their prototype shapes. The server decides everything (D-069);
 -- this script only draws the fight and sends choices.
 
 local Players = game:GetService("Players")
@@ -26,6 +26,11 @@ local Fields = require(script.Parent:WaitForChild("Battlefields"))
 local Art = require(script.Parent:WaitForChild("PyreArt"))
 local Guard = require(script.Parent:WaitForChild("GuardArt"))
 local Grunt = require(script.Parent:WaitForChild("GruntArt"))
+local StormCaller = require(script.Parent:WaitForChild("StormCallerArt"))
+local Drummer = require(script.Parent:WaitForChild("DrummerArt"))
+local Beekeeper = require(script.Parent:WaitForChild("BeekeeperArt"))
+local Acrobat = require(script.Parent:WaitForChild("AcrobatArt"))
+local FrostKnight = require(script.Parent:WaitForChild("FrostKnightArt"))
 local Alchemist = require(script.Parent:WaitForChild("AlchemistArt"))
 local Sniper = require(script.Parent:WaitForChild("SniperArt"))
 local Skater = require(script.Parent:WaitForChild("SkaterArt"))
@@ -34,7 +39,7 @@ local Herbalist = require(script.Parent:WaitForChild("HerbalistArt"))
 local Stoker = require(script.Parent:WaitForChild("StokerArt"))
 local Warden = require(script.Parent:WaitForChild("WardenArt"))
 local Tracker = require(script.Parent:WaitForChild("TrackerArt"))
-local visuals: {[string]: any} = {Pyre = Art, Tracker = Tracker, Warden = Warden, Stoker = Stoker, Guard = Guard, Herbalist = Herbalist, Brawler = Brawler, Skater = Skater, Sniper = Sniper, Alchemist = Alchemist, Grunt = Grunt}
+local visuals: {[string]: any} = {Pyre = Art, Tracker = Tracker, Warden = Warden, Stoker = Stoker, Guard = Guard, Herbalist = Herbalist, Brawler = Brawler, Skater = Skater, Sniper = Sniper, StormCaller = StormCaller, Drummer = Drummer, Beekeeper = Beekeeper, Acrobat = Acrobat, FrostKnight = FrostKnight, Alchemist = Alchemist, Grunt = Grunt}
 local function hasArt(id: string): boolean
 	return visuals[id] ~= nil and visuals[id].ready
 end
@@ -156,16 +161,19 @@ eventsButton.Name = "NavEvents"
 eventsButton.Parent = root
 
 -- Short notices. They take over the log line's spot while they show, so nothing is covered.
--- The hub sends its notices here through the "Toast" attribute.
+-- The hub sends its notices here through the "Toast" attribute. They get their own screen layer,
+-- because the hub (display order 12) covers this one.
+local noticeGui = make("ScreenGui", { Name = "RiftfallNotices", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 13 })
 local toast = label({
 	Position = UDim2.fromScale(0.13, 0.73),
 	Size = UDim2.fromScale(0.74, 0.05),
 	Text = "",
 	TextColor3 = COLORS.ready,
 	MaxText = 18,
-	ZIndex = 20,
+	BackgroundColor3 = COLORS.panel,
 })
-toast.Parent = root
+corner(0.3).Parent = toast
+toast.Parent = UIKit.stage(noticeGui)
 local toastId = 0
 local function showToast(text: string)
 	toast.Text = text
@@ -202,17 +210,19 @@ local logLabel = label({
 })
 logLabel.Parent = root
 -- In a battle, messages sit in the open ground between the two front lines, clear of every
--- unit's name, HP bar and effects. Menus have no units there, so notices get the full width.
+-- unit's name, HP bar and effects. In menus, notices sit on a dark plate under the page.
 logLabel.Position = UDim2.fromScale(0.405, 0.665)
 logLabel.Size = UDim2.fromScale(0.19, 0.12)
 local function placeToast()
 	local inBattle = gui:GetAttribute("Center") == "battle"
-	toast.Position = if inBattle then logLabel.Position else UDim2.fromScale(0.13, 0.73)
-	toast.Size = if inBattle then logLabel.Size else UDim2.fromScale(0.74, 0.05)
+	toast.Position = if inBattle then logLabel.Position else UDim2.fromScale(0.16, 0.885)
+	toast.Size = if inBattle then logLabel.Size else UDim2.fromScale(0.55, 0.055)
+	toast.BackgroundTransparency = if inBattle or toast.Text == "" then 1 else 0.1
 end
 gui:GetAttributeChangedSignal("Center"):Connect(placeToast)
 placeToast()
 toast:GetPropertyChangedSignal("Text"):Connect(function()
+	placeToast()
 	logLabel.Visible = toast.Text == "" and gui:GetAttribute("Tutorial") ~= true
 end)
 gui:GetAttributeChangedSignal("Toast"):Connect(function()
@@ -320,6 +330,9 @@ local awaitingUnit: string? = nil
 local readyList: { number } = {}
 local autoOn = false
 local fighting = false
+local you: number? = nil -- Duo Tower: which of the two teams is ours (1 or 2); nil in other modes
+local partnerName = ""
+local timerToken = 0 -- the Duo turn countdown only updates the turn it was started for
 
 -- What the middle of the screen shows: "battle", "card" (a hero card) or "panel" (a hub tab).
 -- The hub script reads and sets the same attribute.
@@ -443,7 +456,27 @@ local SMALL_LIFT = 0.048
 local function isSmallScreen(): boolean
 	return root.AbsoluteSize.Y < SMALL_SCREEN
 end
+-- Duo Tower puts 10 heroes against up to 8 enemies in three rows, so everyone is drawn smaller and
+-- each row spreads down the whole field. x = middle of the row on the player side.
+local compact = false
+local COMPACT_SCALE = 0.72
+local COMPACT_ROWS = { Front = 0.41, Mid = 0.315, Back = 0.235 }
+local COMPACT_TOP, COMPACT_BOTTOM = 0.42, 0.93 -- feet of the first and last unit in a row
+local COMPACT_SLANT = 0.02 -- each lower unit steps back a little
 local function cardPosition(side: string, row: string, slot: number, rowCount: number): UDim2
+	if compact then
+		local width, height = CARD_WIDTH * COMPACT_SCALE, CARD_HEIGHT * COMPACT_SCALE
+		local gap = (COMPACT_BOTTOM - COMPACT_TOP) / math.max(1, rowCount)
+		local feet = COMPACT_TOP + gap * (slot - 0.5)
+		local x = (COMPACT_ROWS[row] or COMPACT_ROWS.Back) - (slot - 1) * COMPACT_SLANT
+		if side ~= "P" then
+			x = 1 - x
+		end
+		if isSmallScreen() then
+			feet -= SMALL_LIFT
+		end
+		return UDim2.fromScale(x - width / 2, feet - height * FEET)
+	end
 	local spot = if row == "Front" then ROWS.Front else ROWS.Back
 	local x = spot.x - (slot - 1) * ROW_STEP
 	local feet = spot.top + (slot - 1) * math.min(spot.pitch, spot.spread / math.max(1, rowCount - 1))
@@ -494,10 +527,15 @@ local function buildCards(state: { [string]: any })
 	end
 	cards = {}
 	local rowCounts: { [string]: number } = {}
+	compact = false
 	for _, u in state.units do
 		local key = u.side .. u.row
 		rowCounts[key] = (rowCounts[key] or 0) + 1
+		if u.row == "Mid" or rowCounts[key] > 3 then
+			compact = true
+		end
 	end
+	local cardScale = if compact then COMPACT_SCALE else 1
 	for _, u in state.units do
 		local def = defFor(u.defId)
 		local position = cardPosition(u.side, u.row, u.slot, rowCounts[u.side .. u.row])
@@ -506,7 +544,7 @@ local function buildCards(state: { [string]: any })
 			Text = "",
 			AutoButtonColor = false,
 			BackgroundTransparency = 1,
-			Size = UDim2.fromScale(CARD_WIDTH, CARD_HEIGHT),
+			Size = UDim2.fromScale(CARD_WIDTH * cardScale, CARD_HEIGHT * cardScale),
 			Position = position,
 			ZIndex = math.floor(position.Y.Scale * 8) + 1, -- lower units stand in front
 		})
@@ -564,6 +602,9 @@ local function buildCards(state: { [string]: any })
 			info:Destroy()
 		end)
 		local nameLabel = label({ Size = UDim2.fromScale(1, 0.14), Position = UDim2.fromScale(0, 0.6), Text = u.name, MaxText = 18 })
+		if you and u.side == "P" and u.owner ~= you then
+			nameLabel.TextColor3 = COLORS.muted -- the partner's heroes: shown, but not ours to control
+		end
 		nameLabel.Parent = info
 		local hpBack = make("Frame", {
 			Size = UDim2.fromScale(0.9, 0.075),
@@ -672,7 +713,8 @@ local function buildPortraits(state: { [string]: any })
 	portraits = {}
 	local order = 0
 	for _, u in state.units do
-		if u.side ~= "P" then
+		-- In Duo Tower the bar shows only our own 5 heroes (D-063).
+		if u.side ~= "P" or (you and u.owner ~= you) then
 			continue
 		end
 		order += 1
@@ -728,7 +770,11 @@ local function buildPortraits(state: { [string]: any })
 			make("UIAspectRatioConstraint", { AspectRatio = 1 }).Parent = dot
 			dot.Parent = dotsRow
 			local skillKey = UIKit.abilityKey(ability.id)
-			if UIKit.hasIcon(skillKey) then
+			if u.defId == "StormCaller" and StormCaller.ready then
+				local glyph = StormCaller.icon(dot,i,.9)
+				glyph.Name = "SpellIcon"
+				glyph.ZIndex = 4
+			elseif UIKit.hasIcon(skillKey) then
 				UIKit.icon(skillKey, {Name = "SpellIcon", Position = UDim2.fromScale(0.05, 0.035),
 					Size = UDim2.fromScale(0.9, 0.9), ZIndex = 4}).Parent = dot
 			elseif hasArt(u.defId) then
@@ -959,8 +1005,21 @@ local function playAnimations(events: { any }): number
 	local impact = 0
 	local move = ""
 	local source: string? = nil
+	local rallied = {}
+	local primary: string? = nil
 	for _,event in events do
-		if event.type == "attack" or event.type == "ability" then
+		if event.type == "rallyGain" then
+			-- One flourish per performer and one note for each actual recipient.
+			local playerCard, ally = cards[event.source], cards[event.target]
+			if playerCard and playerCard.art == Drummer and playerCard.actor and ally then
+				local opening = if events[1] and events[1].unit == event.source then "Pickup" else "Rally"
+				if not rallied[event.source] then
+					playerCard.actor.play(opening,speed,true)
+					rallied[event.source] = true
+				end
+				Drummer.cast(battlefield,playerCard.body,ally.body,opening,speed)
+			end
+		elseif event.type == "attack" or event.type == "ability" then
 			local card = cards[event.source]
 			if card and card.actor then
 				move = event.name or "Attack"
@@ -970,6 +1029,21 @@ local function playAnimations(events: { any }): number
 					card.actor.play(move, speed)
 				elseif card.art == Guard then
 					card.actor.play(move, speed)
+				elseif card.art == StormCaller then
+					primary = event.target
+					move = if move == "Static Field" then "StaticField" else move
+					card.actor.play(move,speed,true)
+				elseif card.art == Drummer or card.art == Beekeeper then
+					card.actor.play(move,speed,true)
+				elseif card.art == Acrobat then
+					move = if move == "Ribbon Dance" then "RibbonDance" else move
+					card.actor.play(move,speed)
+				elseif card.art == FrostKnight then
+					move = if move == "Glacier Cut" then "GlacierCut" elseif move == "Ice Armor" then "IceArmor" else move
+					card.actor.play(move,speed)
+					if move == "IceArmor" then
+						impact = FrostKnight.cast(battlefield,card.body,card.body,move,speed)
+					end
 				elseif card.art == Alchemist then
 					move = if move == "Toxic Cloud" then "ToxicCloud" else move
 					card.actor.play(move, speed)
@@ -1014,10 +1088,11 @@ local function playAnimations(events: { any }): number
 			end
 		elseif event.type == "damage" and event.amount > 0 then
 			local target = cards[event.target]
+			local isChain = source and cards[source].art == StormCaller and move == "Attack" and primary and event.target ~= primary
 			if target and target.actor then
-				if source and event.source == source and (cards[source].art == Art or cards[source].art == Tracker or cards[source].art == Stoker or cards[source].art == Herbalist or cards[source].art == Brawler or cards[source].art == Skater or cards[source].art == Sniper or cards[source].art == Alchemist or cards[source].art == Grunt or ((cards[source].art == Guard or cards[source].art == Warden) and move == "Attack")) then
+				if source and event.source == source and (cards[source].art == Art or cards[source].art == Tracker or cards[source].art == Stoker or cards[source].art == Herbalist or cards[source].art == Brawler or cards[source].art == Skater or cards[source].art == Sniper or cards[source].art == Alchemist or cards[source].art == StormCaller or cards[source].art == Drummer or cards[source].art == Beekeeper or cards[source].art == Acrobat or cards[source].art == FrostKnight or cards[source].art == Grunt or ((cards[source].art == Guard or cards[source].art == Warden) and move == "Attack")) then
 					-- Match the reaction to the actual impact, even at double speed.
-					local cue = if cards[source].art == Art or cards[source].art == Tracker or cards[source].art == Stoker or cards[source].art == Herbalist or cards[source].art == Brawler or cards[source].art == Skater or cards[source].art == Sniper or cards[source].art == Alchemist or cards[source].art == Grunt then cards[source].art.impact(move) else cards[source].art.attackCue
+					local cue = if cards[source].art == Art or cards[source].art == Tracker or cards[source].art == Stoker or cards[source].art == Herbalist or cards[source].art == Brawler or cards[source].art == Skater or cards[source].art == Sniper or cards[source].art == Alchemist or cards[source].art == StormCaller or cards[source].art == Drummer or cards[source].art == Beekeeper or cards[source].art == Acrobat or cards[source].art == FrostKnight or cards[source].art == Grunt then cards[source].art.impact(if isChain then "ChainLightning" else move) else cards[source].art.attackCue
 					local hitSpeed = speed
 					task.delay(cue/hitSpeed,function()
 						if cards[event.target] == target and target.body.Parent then target.actor.play("Hit",hitSpeed) end
@@ -1037,7 +1112,12 @@ local function playAnimations(events: { any }): number
 			elseif (move == "Protect" and event.type == "shieldGain")
 				or (move == "Flare" and event.type == "burnApplied")
 				or (move ~= "Flare" and event.type == "damage") then
-				impact = cards[source].art.cast(battlefield, cards[source].body, cards[event.target].body, move, speed)
+				if cards[source].art == Acrobat then cards[source].actor.target(cards[event.target].body) end
+				if cards[source].art == StormCaller and move == "Attack" and primary and cards[primary] and primary ~= event.target then
+					impact = math.max(impact,StormCaller.cast(battlefield,cards[primary].body,cards[event.target].body,"ChainLightning",speed))
+				else
+					impact = cards[source].art.cast(battlefield, cards[source].body, cards[event.target].body, move, speed)
+				end
 			end
 		end
 	end
@@ -1233,6 +1313,24 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	if message.type == "guide" then
 		return -- Tutorial.client.luau draws these
 	end
+	if string.sub(message.type, 1, 3) == "duo" then
+		return -- the hub's Duo Tower screen handles these
+	end
+	if message.type == "partnerTurn" then -- Duo Tower: the partner is picking a move
+		timerToken += 1
+		local token = timerToken
+		local who = nameOf(message.unit)
+		task.spawn(function()
+			for left = message.seconds or 10, 1, -1 do
+				if timerToken ~= token or not fighting then
+					return
+				end
+				logLabel.Text = string.format("%s is choosing for %s...  %d", partnerName, who, left)
+				task.wait(1)
+			end
+		end)
+		return
+	end
 	revision += 1
 	local currentRevision = revision
 	local kind = message.type
@@ -1244,6 +1342,8 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		end
 		stageName.Text = message.name
 		fightNote = message.info or ""
+		you = if message.mode == "duo" then message.you else nil
+		partnerName = message.partner or ""
 		resetEndButton()
 		endButton.Visible = message.mode ~= "tutorial"
 		logLabel.Text = ""
@@ -1272,6 +1372,10 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			TweenService:Create(card.frame, TweenInfo.new(0.6, Enum.EasingStyle.Quad), { Position = to }):Play()
 		end
 	elseif kind == "turn" or kind == "action" then
+		-- In Duo Tower the timer may have picked for us, or the partner chose early: the prompt and countdown are over.
+		timerToken += 1
+		awaitingUnit = nil
+		attackButton.Visible = false
 		for _, u in message.state.units do
 			unitById[u.id] = u
 		end
@@ -1287,10 +1391,24 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		readyList = message.ready
 		attackButton.Visible = true
 		logLabel.Text = string.format("%s's turn: tap a ready ability, or Attack.", nameOf(message.unit))
+		timerToken += 1
+		if message.seconds then -- Duo Tower: auto picks when the time runs out
+			local token, unit = timerToken, message.unit
+			task.spawn(function()
+				for left = message.seconds, 1, -1 do
+					if timerToken ~= token or awaitingUnit ~= unit then
+						return
+					end
+					logLabel.Text = string.format("%s's turn: tap a ready ability, or Attack.  %d", nameOf(unit), left)
+					task.wait(1)
+				end
+			end)
+		end
 		if snapshot then
 			render(snapshot)
 		end
 	elseif kind == "end" then
+		timerToken += 1
 		awaitingUnit = nil
 		attackButton.Visible = false
 		resetEndButton()
@@ -1305,4 +1423,5 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 end)
 
 gui.Parent = player:WaitForChild("PlayerGui")
+noticeGui.Parent = gui.Parent
 battleAction:FireServer("hello")

@@ -176,7 +176,7 @@ handlers.setTeam = function(_player, data, team)
 	return true, nil
 end
 
-for action, key in { setTowerTeam = "towerTeam", setBossTeam = "bossTeam" } do
+for action, key in { setTowerTeam = "towerTeam", setBossTeam = "bossTeam", setDuoTeam = "duoTeam" } do
 	handlers[action] = function(_player, data, team)
 		local slots = Config.teamSlots(Rules.playerLevel(data.xp))
 		if not Rules.validTeam(team, data.heroes, slots) then
@@ -213,6 +213,7 @@ end
 
 -- Studio only: opens the Tower at any floor with every hero at one level, to test floor rules.
 -- From the client command bar: HubRequest:InvokeServer("debugTower", { floor = 60, level = 25, stars = 3 })
+-- It also sets the Duo Tower floor (duoFloor, or the same floor).
 if RunService:IsStudio() then
 	handlers.debugTower = function(_player, data, arg)
 		if typeof(arg) ~= "table" or typeof(arg.floor) ~= "number" or typeof(arg.level) ~= "number" then
@@ -225,6 +226,7 @@ if RunService:IsStudio() then
 		data.stage = math.max(data.stage, Tower.UNLOCK_STAGE + 1)
 		data.xp = math.max(data.xp, Config.PlayerXpPerLevel * (Config.SlotUnlocks[5] - 1))
 		data.towerBest = math.max(0, arg.floor // 1 - 1)
+		data.duoBest = math.max(0, (arg.duoFloor or arg.floor) // 1 - 1)
 		return true, nil
 	end
 end

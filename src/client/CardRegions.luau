@@ -1,0 +1,45 @@
+-- Keep full resolution, but only allocate the visible card regions on the image heap.
+local function makeRegionCache(decode)
+	local pages, items = {}, {}
+	local function acquire(name, id, rect)
+		local entry = items[id]
+		if not entry then
+			local page = pages[name]
+			if not page then
+				local data, stride = decode(name)
+				page = {pixels=data, stride=stride}
+				pages[name] = page
+				task.delay(1, function()
+					if pages[name] == page then pages[name] = nil end
+				end)
+			end
+			entry = items[id]
+			if not entry then
+				local w,h = rect[4],rect[5]
+				local size = Vector2.new(w,h)
+				local rgba = buffer.create(w*h*4)
+				for row=0,h-1 do
+					buffer.copy(rgba,row*w*4,page.pixels,((rect[3]+row)*page.stride+rect[2])*4,w*4)
+				end
+				local image = assert(game:GetService("AssetService"):CreateEditableImage({Size=size}),"Card memory unavailable")
+				image:WritePixelsBuffer(Vector2.zero,size,rgba)
+				entry = {image=image,source=Content.fromObject(image),count=0}
+				items[id] = entry
+			end
+		end
+		entry.count += 1
+		return entry.source, function()
+			entry.count -= 1
+			if entry.count == 0 then
+				task.defer(function()
+					if items[id] == entry and entry.count == 0 then
+						items[id] = nil
+						entry.image:Destroy()
+					end
+				end)
+			end
+		end
+	end
+	return acquire
+end
+return makeRegionCache
