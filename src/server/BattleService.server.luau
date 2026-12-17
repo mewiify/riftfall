@@ -19,6 +19,7 @@ local Tutorial = require(Progression:WaitForChild("Tutorial"))
 local PlayerData = require(script.Parent.PlayerData)
 local Rejoin = require(script.Parent.Rejoin)
 local DuoBoard = require(script.Parent.DuoBoard)
+local DailyRewards = require(script.Parent.DailyRewards)
 
 local BATTLE_START_DELAY = 0.8
 local TURN_START_DELAY = 0.45
@@ -222,6 +223,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				end
 			end
 			final = result
+			DailyRewards.battleEnded(session.player, mode, result, stats:summary())
 			if boss then
 				if result ~= "win" then
 					session.replay = false -- the same team would only lose again
@@ -569,6 +571,7 @@ local function runDuo(host: Session, guest: Session)
 			rewards, firstClear = payDuo(data, index, floor)
 			DuoBoard.submit(s.player, players[3 - table.find(players, s) :: number].player.Name, index, battle.round)
 		end
+		DailyRewards.battleEnded(s.player, "duo", result or "quit", nil)
 		send(s, {
 			type = "end",
 			result = result or "quit",
