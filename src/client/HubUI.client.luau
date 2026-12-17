@@ -2057,6 +2057,15 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		current = if won then "summon" else "campaign" -- Guard points at the first 10-summon
 		setCenter("panel")
 		redraw()
+	elseif message.type == "end" and message.mode == "echo" then
+		-- Echo Duels: EchoDuelsUI.client.luau shows the result; just go back to the hub.
+		task.wait(1.6)
+		inBattle = false
+		if not panelOpen() then
+			current = "campaign"
+			setCenter("panel")
+		end
+		redraw()
 	elseif message.type == "end" then
 		local r = message.rewards
 		local tower = message.mode == "tower"
