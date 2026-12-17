@@ -20,12 +20,13 @@ A limited-time **Winter Tower** where players collect Christmas bells and spend 
 Earl told the Events thread to connect it to the game: "hook up now and do it".
 
 ## Placeholder numbers (Claude's)
-Floors get 6% stronger each time. Floor 1 pays 5 bells, plus 1 more each floor. A pull costs 50 bells, with a 5% chance of the Mythic. A fully maxed team gets stuck around floor 32.
+Floors get 6% stronger each time. Floor 1 pays 5 bells, plus 1 more each floor. A pull has a 5% chance of the Mythic. The price is now approved at 100 bells ([[D-151 Christmas Banner Price]]). A fully maxed team gets stuck around floor 32.
 
 The weekly challenge built alongside it is a separate decision: [[D-145 Weekly Challenge]].
 
 ## Still open
 - With no pity, a player can do a lot of runs and still miss the hero.
+- How long Snowglobe Keeper should take to get, which sets the odds. See [[D-151 Christmas Banner Price]].
 - When the event runs, and whether it returns each year.
 - The final name. "Winterbell" was suggested.
 
