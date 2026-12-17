@@ -7,9 +7,9 @@ REST API from GitHub Actions, so nothing has to stay running anywhere. (That
 also means the bot shows as offline in the member list. That's normal.)
 
 The bot never creates channels. It finds the server's existing channels by
-name (list in `CHANNELS` at the top of the script). A kind with no match
-goes to the dev-log channel; if nothing matches, the run fails and its log
-lists the server's channel names.
+name (list in `CHANNELS` at the top of the script). A kind with no match is
+skipped; if nothing matches, the run fails and its log lists the server's
+channel names.
 
 | Channel | What gets posted |
 |---|---|
@@ -17,12 +17,14 @@ lists the server's channel names.
 | #campaign | Merges touching `Progression/Campaign`, `client/Battlefields/` |
 | #economy | Merges touching `Progression/Config`, `client/SummonResults/` |
 | #progression | Merges touching the rest of `src/shared/Progression/`, `PlayerData` |
-| #dev-chat | Other merges into `main`; PR opened, ready, reopened, merged, closed; reviews |
+| #bot-updates | Other merges into `main`; PR opened, ready, reopened, merged, closed; reviews |
 | #priorities | New comments on the handoff issue (#6) |
 
 A commit that touches several areas posts in each. The routing lives in
 `AREAS` and `CHANNELS` at the top of `.github/scripts/discord_bot.py`.
-Nothing posts in STAFF channels.
+Nothing posts in STAFF channels, #dev-chat or #milestones (Earl's rule).
+If #bot-updates is missing, the bot creates it under DEVELOPMENT when it has
+Manage Channels; otherwise make the channel by hand.
 
 Messages never ping `@everyone`, `@here`, roles or users.
 
