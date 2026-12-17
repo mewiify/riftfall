@@ -37,7 +37,6 @@ jobs:
       - name: Build and send Discord message
         env:
           EVENT_NAME: ${{ github.event_name }}
-          EVENT_PATH: ${{ github.event_path }}
           REPO: ${{ github.repository }}
           SERVER: ${{ github.server_url }}
           HOOK_DEVLOG: ${{ secrets.DISCORD_WEBHOOK_DEVLOG }}
@@ -45,7 +44,7 @@ jobs:
           HOOK_HANDOFFS: ${{ secrets.DISCORD_WEBHOOK_HANDOFFS }}
         run: |
           set -euo pipefail
-          ev="$EVENT_PATH"
+          ev="$GITHUB_EVENT_PATH"
 
           # Riftfall colours
           EMBER=15105570   # orange: main updated
