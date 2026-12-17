@@ -1,7 +1,8 @@
 -- Client-side Pyre textures shared by the battle and collection screens.
+-- Her body is drawn from small pieces that follow the bones in Rig. Effects holds the fire.
+-- Both were made in Godot: ChatGPT/riftfall/art/heroes/pyre. Motion now only supplies the face icon.
 local Art = {}
 local run = game:GetService("RunService")
-local tween = game:GetService("TweenService")
 local images = require(script.Parent:WaitForChild("ArtImages"))
 local ok, parts, icons = pcall(function()
 	return images.content("Pyre", "Parts"), images.content("Pyre", "Icons")
@@ -69,15 +70,45 @@ function Art.icon(parent, number, scale)
 	return view
 end
 
-local motion = require(script:WaitForChild("Motion"))
-local seconds = { Idle = 2.4, Attack = 0.72, Flare = 0.96, Detonate = 0.88, Hit = 0.48 }
+local Rig = require(script:WaitForChild("Rig"))
+local bodyReady, body = pcall(function()
+	return { [0] = images.content("Pyre", "Parts"), images.content("Pyre", "Body1"), images.content("Pyre", "Body2") }
+end)
+if not bodyReady then warn("Pyre body sheets unavailable. ", body) end
 
-local function interpolate(a, b, t)
-	return a + (b - a) * t
+-- Playback rates. Every hit lands inside the battle's 0.9 second action window.
+local RATE = { Idle = 1, Attack = 1.2, Flare = 1.35, Detonate = 1.3, Hit = 1.2 }
+-- Godot clip seconds at which each move connects.
+local CONTACT = { Attack = 0.645, Flare = 0.94, Detonate = 0.95 }
+-- The artboard is 1440 px. The figure stands at this height and size inside it, as before.
+local GROUND, FIGURE = 1306, 0.833
+
+local boneIndex = {}
+for i, bone in Rig.bones do
+	boneIndex[bone[1]] = i
+end
+local BONES = #Rig.bones
+local HIPS, PALM = boneIndex.Hips, boneIndex.Palm
+
+-- Straight lines between keys. Keys are stored as time, value, time, value...
+local function sample(keys, t, offset, stride)
+	local count = #keys / stride
+	if t <= keys[1] then return keys[1 + offset] end
+	local low, high = 1, count
+	if t >= keys[(count - 1) * stride + 1] then return keys[(count - 1) * stride + 1 + offset] end
+	while high - low > 1 do
+		local mid = (low + high) // 2
+		if keys[(mid - 1) * stride + 1] <= t then low = mid else high = mid end
+	end
+	local i, j = (low - 1) * stride + 1, (high - 1) * stride + 1
+	local a = (t - keys[i]) / (keys[j] - keys[i])
+	return keys[i + offset] + (keys[j + offset] - keys[i + offset]) * a
 end
 
+local actors = setmetatable({}, { __mode = "k" }) -- parent frame -> actor, for aiming effects
+
 function Art.actor(parent, scale)
-	if not ok then return nil end
+	if not ok or not bodyReady then return nil end
 	local stage = Instance.new("Frame")
 	stage.Name = "Pyre"
 	stage.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -88,74 +119,130 @@ function Art.actor(parent, scale)
 	stage.Parent = parent
 
 	local views = {}
-	for layerIndex, pose in motion.Idle[1] do
-		local view = image(stage, parts, 1, UDim2.new(), UDim2.new())
-		view.Name = pose[1]
-		view.ZIndex = layerIndex
+	local face
+	for i, piece in Rig.pieces do
+		local view = image(stage, body[piece[2]], 1, UDim2.new(), UDim2.new())
+		view.Name = piece[1]
+		view.ZIndex = i
 		view.ScaleType = Enum.ScaleType.Stretch
-		views[layerIndex] = view
+		view.ImageRectOffset = Vector2.new(piece[3], piece[4])
+		view.ImageRectSize = Vector2.new(piece[5], piece[6])
+		views[i] = view
+		if piece[1] == "Head" then face = view end
 	end
 
 	local clip, elapsed, rate = "Idle", 0, 1
-	local previous, blendTime = {}, 0
-	local function draw()
-		local frames = motion[clip]
-		local frame = elapsed / seconds[clip] * #frames
-		local index = math.floor(frame)
-		local current = frames[index + 1]
-		local following = frames[index + 2] or motion.Idle[1]
-		local alpha = frame - index
-		local weight = if blendTime > 0 then math.clamp(elapsed/blendTime,0,1) else 1
-		weight = weight*weight*(3-2*weight)
-		if weight >= 1 then blendTime = 0 end
-		for i, view in views do
-			local pose = current[i]
-			view.Visible = pose ~= nil
-			if not pose then continue end
-			local nextPose = following[i] or pose
-			-- Expressions only switch the atlas rectangle. Keep following the moving head.
-			local rect = motion.regions[pose[1]]
-			view.ImageRectOffset = Vector2.new(rect[1], rect[2])
-			view.ImageRectSize = Vector2.new(rect[3], rect[4])
-			local x = interpolate(pose[2], nextPose[2], alpha)
-			local y = interpolate(pose[3], nextPose[3], alpha)
-			local width = interpolate(pose[4], nextPose[4], alpha)
-			local height = interpolate(pose[5], nextPose[5], alpha)
-			local angle = interpolate(pose[6], nextPose[6], alpha)
-			local from = previous[i]
-			if weight < 1 and from then
-				x = interpolate(from[1],x,weight)
-				y = interpolate(from[2],y,weight)
-				angle = interpolate(from[3],angle,weight)
-				width = interpolate(from[4],width,weight)
-				height = interpolate(from[5],height,weight)
+	local turn = table.create(BONES, 0) -- local rotation of each bone, degrees
+	local hipX, hipY, palm = 0, 0, 1
+	local from, fromX, fromY, fromPalm, fade = nil, 0, 0, 1, 0
+	local shown = ""
+	-- World transform of each bone, already relative to its resting joint.
+	local xx, xy, px, py = table.create(BONES, 1), table.create(BONES, 0), table.create(BONES, 0), table.create(BONES, 0)
+
+	local function pose()
+		local data = Rig.clips[clip]
+		local t = elapsed * 60
+		for i = 1, BONES do
+			local keys = data.bones[i]
+			turn[i] = if keys then sample(keys, t, 1, 2) else 0
+		end
+		hipX, hipY = sample(data.hips, t, 1, 3), sample(data.hips, t, 2, 3)
+		palm = sample(data.palm, t, 1, 2)
+		-- Ease out of the previous pose, so a new move never snaps.
+		if from then
+			local w = math.clamp(elapsed / fade, 0, 1)
+			w = w * w * (3 - 2 * w)
+			if w >= 1 then
+				from = nil
+			else
+				for i = 1, BONES do
+					turn[i] = from[i] + ((turn[i] - from[i] + 180) % 360 - 180) * w
+				end
+				hipX, hipY, palm = fromX + (hipX - fromX) * w, fromY + (hipY - fromY) * w, fromPalm + (palm - fromPalm) * w
 			end
-			view.Position = UDim2.fromScale(x / 1440, y / 1440)
-			view.Size = UDim2.fromScale(width / 1440, height / 1440)
-			view.Rotation = angle
+		end
+		local keys = data.face
+		local name = keys[2]
+		for i = 1, #keys, 2 do
+			if keys[i] <= t + 0.01 then name = keys[i + 1] end
+		end
+		if name ~= shown then
+			shown = name
+			local rect = Rig.faces[name]
+			face.ImageRectOffset = Vector2.new(rect[1], rect[2])
+			face.ImageRectSize = Vector2.new(rect[3], rect[4])
 		end
 	end
-	local actor = {}
-	function actor.play(name, speed)
-		-- Ease from the current breathing pose without resetting the neck on frame one.
-		blendTime = if name == "Attack" or name == "Flare" or name == "Detonate" then .095 else .045
-		for i, view in views do
-			previous[i] = {view.Position.X.Scale*1440, view.Position.Y.Scale*1440, view.Rotation, view.Size.X.Scale*1440, view.Size.Y.Scale*1440}
+
+	local function draw()
+		pose()
+		for i, bone in Rig.bones do
+			local a = math.rad(turn[i])
+			local c, s = math.cos(a), math.sin(a)
+			if i == PALM then c, s = c * palm, s * palm end
+			local parentBone, x, y = bone[2], bone[3], bone[4]
+			local wx, wy
+			if parentBone == 0 then
+				wx, wy = x + hipX, y + hipY
+			else
+				local pc, ps = xx[parentBone], xy[parentBone]
+				wx, wy = pc * x - ps * y + px[parentBone], ps * x + pc * y + py[parentBone]
+				c, s = pc * c - ps * s, ps * c + pc * s
+			end
+			xx[i], xy[i] = c, s
+			px[i], py[i] = wx - (c * x - s * y), wy - (s * x + c * y)
 		end
+		for i, piece in Rig.pieces do
+			local c, s, x, y = 0, 0, 0, 0
+			for k = 13, #piece, 2 do
+				local b, w = piece[k], piece[k + 1]
+				c += xx[b] * w
+				s += xy[b] * w
+				x += px[b] * w
+				y += py[b] * w
+			end
+			local size = math.sqrt(c * c + s * s)
+			local ax, ay = piece[7] + piece[9], piece[8] + piece[10]
+			local cx, cy = c * ax - s * ay + x, s * ax + c * ay + y
+			local view = views[i]
+			view.Position = UDim2.fromScale(0.5 + cx * FIGURE / 1440, (GROUND + cy * FIGURE) / 1440)
+			view.Size = UDim2.fromScale(piece[11] * size * FIGURE / 1440, piece[12] * size * FIGURE / 1440)
+			view.Rotation = math.deg(math.atan2(s, c))
+		end
+	end
+
+	local actor = { stage = stage }
+	-- Where a point on the artboard is now, on screen. Effects use it to follow her hand and staff.
+	function actor.point(boneName, x, y)
+		local b = boneIndex[boneName]
+		local side = stage.AbsoluteSize.X
+		local wx, wy = xx[b] * x - xy[b] * y + px[b], xy[b] * x + xx[b] * y + py[b]
+		return stage.AbsolutePosition + Vector2.new(side * (0.5 + wx * FIGURE / 1440), side * (GROUND + wy * FIGURE) / 1440)
+	end
+	function actor.play(name, speed)
 		if name == "Ability" then name = "Flare" end
-		clip = if seconds[name] then name else "Idle"
-		rate, elapsed = speed or 1, 0
+		if not Rig.clips[name] then name = "Idle" end
+		from, fromX, fromY, fromPalm = table.clone(turn), hipX, hipY, palm
+		fade = if name == "Hit" then 0.05 elseif name == "Idle" then 0.3 else 0.13
+		clip = name
+		rate, elapsed = (speed or 1) * RATE[name], 0
 		draw()
 	end
 	draw()
+	actors[parent] = actor
 	local connection = run.PreRender:Connect(function(dt)
 		if not parent.Visible or (parent.Parent and parent.Parent:IsA("GuiObject") and not parent.Parent.Visible) then
 			return
 		end
 		elapsed += dt * rate
-		if elapsed >= seconds[clip] then
-			elapsed %= seconds[clip]
-			clip, rate = "Idle", 1
+		local length = Rig.clips[clip].length
+		if elapsed >= length then
+			if clip == "Idle" then
+				elapsed %= length
+			else
+				actor.play("Idle", 1)
+				return
+			end
 		end
 		draw()
 	end)
@@ -163,60 +250,18 @@ function Art.actor(parent, scale)
 	return actor
 end
 
-
--- One-based sheet cues are 8 for fireball, 9 for Flare and 10 for Detonate.
-local release = {Attack=seconds.Attack*7/16, Flare=seconds.Flare*8/16, Detonate=seconds.Detonate*9/16}
-local flight = .18
+-- Seconds from the start of a move to its hit, at normal battle speed.
 function Art.impact(move)
-	return (release[move] or release.Attack) + (if move=="Flare" or move=="Detonate" then 0 else flight)
+	local known = if CONTACT[move] then move else "Attack"
+	return CONTACT[known] / RATE[known]
 end
 
-function Art.cast(field,src,dest,move,speed)
+local Effects = require(script:WaitForChild("Effects"))
+Effects.setup(images, RATE, GROUND, FIGURE)
+
+function Art.cast(field, src, dest, move, speed)
 	if not ok or not src or not dest then return 0 end
-	local symbol = if move=="Flare" then 1 elseif move=="Detonate" then 2 else 3
-	local function center(o)
-		return o.AbsolutePosition + o.AbsoluteSize*.5 - field.AbsolutePosition
-	end
-	task.delay((release[move] or release.Attack)/speed,function()
-		if not src.Parent or not dest.Parent or not field.Parent then return end
-		local target = center(dest)
-		local d = math.clamp(dest.AbsoluteSize.Y,26,110)
-		local v = Art.icon(field,symbol)
-		v.ZIndex = 14
-		local function expand(size,life)
-			if not v.Parent then return end
-			v.Position = UDim2.fromOffset(target.X,target.Y)
-			v.Size = UDim2.fromOffset(size*.5,size*.5)
-			tween:Create(v,TweenInfo.new(.11/speed,Enum.EasingStyle.Quad),{
-				Size=UDim2.fromOffset(size,size),Rotation=if symbol==2 then 26 else 0,
-			}):Play()
-			task.delay(.12/speed,function()
-				if not v.Parent then return end
-				tween:Create(v,TweenInfo.new((life-.12)/speed),{
-					ImageTransparency=1,Size=UDim2.fromOffset(size*1.24,size*1.24),
-					Position=UDim2.fromOffset(target.X,target.Y-(if symbol==1 then size*.45 else 0)),
-				}):Play()
-			end)
-		end
-		if symbol==3 then
-			local hand = src:FindFirstChild("Palm",true)
-			local start = if hand and hand:IsA("ImageLabel") then center(hand) else center(src)
-			v.Position=UDim2.fromOffset(start.X,start.Y)
-			v.Size=UDim2.fromOffset(d*.78,d*.78)
-			v.Rotation=math.deg(math.atan2(target.Y-start.Y,target.X-start.X))
-			local path=tween:Create(v,TweenInfo.new(flight/speed,Enum.EasingStyle.Linear),{Position=UDim2.fromOffset(target.X,target.Y)})
-			path.Completed:Once(function()
-				if not v.Parent then return end
-				v.ImageRectOffset=Vector2.zero
-				v.Rotation=0
-				expand(d*.88,.24)
-			end)
-			path:Play()
-		else
-			expand(d*(if symbol==1 then 1.15 else 1.45),.4)
-		end
-		game:GetService("Debris"):AddItem(v,.5/speed)
-	end)
-	return Art.impact(move)/speed
+	Effects.cast(field, src, dest, if CONTACT[move] then move else "Attack", speed, actors[src])
+	return Art.impact(move) / speed
 end
 return Art
