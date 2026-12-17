@@ -1,6 +1,6 @@
 --!strict
--- The practice fight on the Units page: the party stands as it would in battle and hits a training
--- dummy, so players can see which effects and combos their heroes set up for each other.
+-- The practice fight on the Units page: the party stands as it would in battle and hits two
+-- training dummies (front and back row), so players can see which effects and combos their heroes set up for each other.
 -- It runs the real battle rules on this player's screen only. Nothing is sent to the server, so it
 -- cannot earn rewards or change a save.
 
@@ -23,22 +23,23 @@ local label = UIKit.label
 
 type Layout = { Front: { string }, Back: { string } }
 
--- The dummy ------------------------------------------------------------------------------
+-- The dummies ------------------------------------------------------------------------------
 
 local DUMMY_ID = "TrainingDummy"
-local DUMMY_HEALTH = 14 -- times the party's total attack, so a fight lasts a few rounds
-local DUMMY_ATTACK = 0.04 -- share of the party's average health, so Shields and healing have a use
-local DUMMY_NAME = "Training dummy"
+local DUMMY_HEALTH = { Front = 10, Back = 8 } -- times the party's total attack, so a fight lasts a few rounds
+local DUMMY_ATTACK = 0.025 -- share of the party's average health, so Shields and healing have a use
+local DUMMY_NAMES = { Front = "Front dummy", Back = "Back dummy" }
+local DOWN_ROUNDS = 1 -- the fight goes on this long after a dummy falls, so defeat effects can be seen
 local LOWEST_HEALTH = 0.25 -- nobody falls in practice: health stops here
 local NO_PASSIVE = { id = "None", text = "No passive." }
 
 local START_DELAY, TURN_DELAY, ACTION_DELAY, RESET_DELAY = 0.8, 0.45, 1.05, 1.8
 
 -- Same places as the battle screen (BattleUI), as shares of its battlefield. Only the party's side
--- and the dummy are shown, so the picture is cut off after the dummy.
+-- and the dummies are shown. The back dummy stands closer than a real back row, so units stay large.
 local FIELD_SHAPE = 2.35 -- width / height of the battlefield on a 16:9 screen
-local FIELD_WIDTH, FIELD_HEIGHT = 0.72, 1.14 -- the part of it that has to fit
-local FIELD_MIDDLE = 0.325
+local FIELD_WIDTH, FIELD_HEIGHT = 0.83, 1.14 -- the part of it that has to fit
+local FIELD_MIDDLE = 0.39
 local CARD_WIDTH, CARD_HEIGHT, FEET = 0.13, 0.27, 0.58
 local BODY_SCALE = 1.5
 local BODY_SIZE = UDim2.fromScale(0.7 * BODY_SCALE, 0.55 * BODY_SCALE)
@@ -49,7 +50,7 @@ local ROWS = {
 	Back = { x = 0.27, top = 0.4375, pitch = 0.286 },
 }
 local ROW_STEP = 0.108
-local DUMMY_SPOT = Vector2.new(0.595, 0.6875)
+local DUMMY_SPOTS = { Front = Vector2.new(0.595, 0.6875), Back = Vector2.new(0.725, 0.55) } :: { [string]: Vector2 }
 local SMALL_FIELD = 300 -- pixels: below this, names, HP bars and effects are drawn larger
 
 local function feetOf(row: string, slot: number, count: number): Vector2
@@ -110,13 +111,13 @@ end
 -- Hero animations ---------------------------------------------------------------------------
 
 -- The drawing a hero plays for a move. Most are named after the ability without its spaces.
-local function clipFor(card: any, event: any, events: { any }): (string, string)
+local function clipFor(card: any, event: any, events: { any }, target: any): (string, string)
 	local move = if event.type == "ability" then string.gsub(event.name, " ", "") else "Attack"
 	local id = card.unit.defId
 	if id == "Tracker" then
 		return move, if move == "Volley" then "Ability" else "Attack"
 	elseif id == "Skater" then
-		return if card.foeChilled then "Glide" else "Attack", if card.foeChilled then "Glide" else "Attack"
+		move = if target and target.unit.chill then "Glide" else "Attack"
 	elseif id == "Brawler" then
 		move = HeroArt.Brawler.variant(card.unit.hp, card.unit.maxHp)
 	elseif id == "Stoker" then
@@ -151,7 +152,7 @@ local function animate(cards: { [string]: any }, layer: Frame, events: { any }, 
 			source = if from and from.actor then from else nil
 			if source then
 				local clip
-				move, clip = clipFor(source, e, events)
+				move, clip = clipFor(source, e, events, to)
 				source.actor.play(clip, speed, true)
 				if move == "IceArmor" or (source.unit.defId == "Warden" and (move == "Taunt" or move == "Bulwark")) then
 					impact = source.art.cast(layer, source.body, source.body, move, speed)
@@ -286,7 +287,7 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 	end
 
 	local function buildCard(u: any, count: number)
-		local feet = if u.side == "E" then DUMMY_SPOT else feetOf(u.row, u.slot, count)
+		local feet = if u.side == "E" then DUMMY_SPOTS[u.row] else feetOf(u.row, u.slot, count)
 		local position = UDim2.fromScale(feet.X - CARD_WIDTH / 2, feet.Y - CARD_HEIGHT * FEET)
 		local size = UDim2.fromScale(CARD_WIDTH, CARD_HEIGHT)
 		local frame = make("TextButton", {
@@ -394,6 +395,10 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 				hp.Size = UDim2.fromScale(math.clamp(now.hp / now.maxHp, 0, 1), 1)
 				shield.Size = UDim2.fromScale(math.clamp(now.shield / now.maxHp, 0, 1), 0.5)
 				ring.Visible = current == now.id
+				if not now.alive and not card.down then -- a dummy tips over
+					card.down = true
+					TweenService:Create(body, TweenInfo.new(0.35, Enum.EasingStyle.Bounce), { Rotation = 75 }):Play()
+				end
 				local active = activeEffects(now)
 				for effect, view in effects do
 					view.box.Visible = active[effect] ~= nil
@@ -490,13 +495,13 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 	end
 
 	local function newBattle(team: Layout, mult: { [string]: number }): any
-		local battle = BattleEngine.new(team, { Front = { "Grunt" }, Back = {} }, { heroMult = mult })
-		-- The rules only know real enemies, so one of them is turned into the dummy.
-		local dummy: any = nil
+		local battle = BattleEngine.new(team, { Front = { "Grunt" }, Back = { "Grunt" } }, { heroMult = mult })
+		-- The rules only know real enemies, so two of them are turned into the dummies.
+		local dummies = {}
 		local attack, health, pace, heroes = 0, 0, 0, 0
 		for _, u in battle.units do
 			if u.side == "E" then
-				dummy = u
+				table.insert(dummies, u)
 			else
 				attack += u.atk
 				health += u.maxHp
@@ -504,25 +509,28 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 				heroes += 1
 			end
 		end
-		dummy.name = DUMMY_NAME
-		dummy.def = {
-			id = DUMMY_ID,
-			name = DUMMY_NAME,
-			rarity = "Enemy",
-			hp = 1,
-			atk = 1,
-			spd = 1,
-			row = "Front",
-			rowBuff = {},
-			rowBuffText = "",
-			passive = NO_PASSIVE,
-			abilities = {},
-			color = COLORS.panel,
-		}
-		dummy.maxHp = math.floor(attack * DUMMY_HEALTH)
-		dummy.hp = dummy.maxHp
-		dummy.atk = math.max(1, math.floor(health / heroes * DUMMY_ATTACK))
-		dummy.spd = pace / heroes -- acts mid-round, so "acted first" and "already acted" both come up
+		for _, dummy in dummies do
+			local name = DUMMY_NAMES[dummy.row]
+			dummy.name = name
+			dummy.def = {
+				id = DUMMY_ID,
+				name = name,
+				rarity = "Enemy",
+				hp = 1,
+				atk = 1,
+				spd = 1,
+				row = dummy.row,
+				rowBuff = {},
+				rowBuffText = "",
+				passive = NO_PASSIVE,
+				abilities = {},
+				color = COLORS.panel,
+			}
+			dummy.maxHp = math.floor(attack * DUMMY_HEALTH[dummy.row])
+			dummy.hp = dummy.maxHp
+			dummy.atk = math.max(1, math.floor(health / heroes * DUMMY_ATTACK))
+			dummy.spd = pace / heroes -- acts mid-round, so "acted first" and "already acted" both come up
+		end
 		return battle
 	end
 
@@ -562,6 +570,7 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 			if not rest(START_DELAY) then
 				return
 			end
+			local fell: number? = nil -- the round a dummy went down
 			while true do
 				local events, canAct = battle:startTurn()
 				play(events)
@@ -569,12 +578,6 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 					return
 				end
 				if canAct then
-					local current = cards[battle.current.id]
-					local chilled = false
-					for _, u in battle.units do
-						chilled = chilled or (u.side == "E" and u.chill > 0)
-					end
-					current.foeChilled = chilled
 					play(battle:resolveAction(nil))
 					if run ~= id or not rest(ACTION_DELAY / options.speed()) then
 						return
@@ -583,13 +586,14 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 				if battle:endTurn() then
 					break
 				end
-			end
-			for _, card in cards do
-				if card.unit.side == "E" then
-					TweenService:Create(card.body, TweenInfo.new(0.35, Enum.EasingStyle.Bounce), { Rotation = 75 }):Play()
+				if not fell and #battle:aliveOn("E") < 2 then
+					fell = battle.round
+				end
+				if fell and battle.round > fell + DOWN_ROUNDS then
+					break
 				end
 			end
-			note.Text = "Dummy down! Setting it up again..."
+			note.Text = "Dummy down! Setting up again..."
 			note.TextColor3 = COLORS.ready
 			if not rest(RESET_DELAY) then
 				return

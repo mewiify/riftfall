@@ -1,5 +1,5 @@
 --!strict
--- The Units page (team builder). Left: the party fights a training dummy (PracticeFight).
+-- The Units page (team builder). Left: the party fights two training dummies (PracticeFight).
 -- Right: every hero in a grid, and tapping one opens its unit card in the same place, so the
 -- fight stays in view while reading. The hub (HubView) owns the data and hands over its drawing
 -- helpers; this module only draws and calls back.
@@ -53,7 +53,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		local help = ui.hit(p, "Help", 757, 18, 84, 76, function()
 			c.modal(
 				"Your party",
-				"Your party practices on the dummy, so you can see how their effects work together. Tap any hero to read about them and choose a row. Save your party before leaving."
+				"Your party practices on the dummies, so you can see how their effects work together. Tap any hero to read about them and choose a row. Save your party before leaving."
 			)
 		end)
 		ui.picture(help, "Help", 12, 8, 58, 58, 1)
