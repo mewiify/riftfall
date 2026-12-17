@@ -13,9 +13,16 @@ lists the server's channel names.
 
 | Channel | What gets posted |
 |---|---|
-| #dev-chat | Every push or merge into `main`, one line per commit |
-| #dev-chat | PR opened, ready for review, reopened, merged, closed; reviews |
+| #combat | Merges touching `src/shared/Combat/`, `BattleService`, `BattleUI`, `Keywords` |
+| #campaign | Merges touching `Progression/Campaign`, `client/Battlefields/` |
+| #economy | Merges touching `Progression/Config`, `client/SummonResults/` |
+| #progression | Merges touching the rest of `src/shared/Progression/`, `PlayerData` |
+| #dev-chat | Other merges into `main`; PR opened, ready, reopened, merged, closed; reviews |
 | #priorities | New comments on the handoff issue (#6) |
+
+A commit that touches several areas posts in each. The routing lives in
+`AREAS` and `CHANNELS` at the top of `.github/scripts/discord_bot.py`.
+Nothing posts in STAFF channels.
 
 Messages never ping `@everyone`, `@here`, roles or users.
 
