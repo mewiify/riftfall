@@ -9,8 +9,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Settings = {}
 
 Settings.DEFAULTS = {
-	music = 0.6, -- 0 to 1
-	effects = 0.8, -- 0 to 1
+	music = 0.5, -- 0 to 1 (Sound.luau turns this into a much quieter volume)
+	effects = 0.6, -- 0 to 1
 	muted = false,
 }
 
