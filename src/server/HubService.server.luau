@@ -23,7 +23,8 @@ local rng = Random.new()
 
 local heroesByRarity: { [string]: { string } } = {}
 for id, def in HeroData do
-	if not Config.ShardHeroes[id] then
+	-- Shard heroes and event heroes (separate event collection, D-054) never come from normal summons.
+	if not Config.ShardHeroes[id] and not (def :: any).event then
 		heroesByRarity[def.rarity] = heroesByRarity[def.rarity] or {}
 		table.insert(heroesByRarity[def.rarity], id)
 	end
@@ -166,7 +167,7 @@ end
 for action, key in { setTeam = "team", setTowerTeam = "towerTeam", setBossTeam = "bossTeam", setDuoTeam = "duoTeam" } do
 	handlers[action] = function(_player, data, team)
 		local slots = Config.teamSlots(Rules.playerLevel(data.xp))
-		if not Rules.validTeam(team, data.heroes, slots) then
+		if not Rules.validTeam(team, data.heroes, slots, true) then
 			return false, "That team doesn't fit"
 		end
 		if key == "towerTeam" then
