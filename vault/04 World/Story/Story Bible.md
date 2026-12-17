@@ -1,13 +1,39 @@
 ---
 type: story
 status: draft
-pass: 3
+pass: 6
 updated: 2026-12-17
 tags: [story, lore, draft]
 ---
-# Riftfall Story Bible (draft, pass 3)
+# Riftfall Story Bible (draft, pass 6)
 
-> **Nothing here is canon.** Approved so far: anime-style original fantasy (D-040), no factions, layered optional lore (D-043), and the premise "The Mess" with its twist (D-044). Everything else in this note is Claude's proposal until Earl, Gabr or Spencer approves it. Each pass is critiqued in [[Story Critique Log]]. Full bios are in [[Hero Bios]] and campaign scripts in [[Chapter 1 Script]].
+> **Nothing here is canon.** Approved so far: anime-style original fantasy (D-040), no factions, layered optional lore (D-043), and the premise "The Mess" with its twist (D-044). Everything else in this note is Claude's proposal until Earl, Gabr or Spencer approves it. Each pass is critiqued in [[Story Critique Log]]. Pass 4 applies [[Story Audit]] (techniques learned from popular stories, plus an originality check). Full bios are in [[Hero Bios]] and campaign scripts in [[Chapter 1 Script]].
+
+## At a glance (one page)
+
+- **World:** Wending, a cozy world of clocks and bells where time is something you can hold. Its bells secretly keep time stitched shut. Four o'clock hasn't rung in years.
+- **Villain:** Ansel Morrow, a funny, rude, forgetful clockmaker. He built the Mess to seize the great clocks and turn time back to the day he lost his wife (the Grey Hour), a disaster he caused and then cut out of his own memory.
+- **Enemies:** the Mess, creatures built around Leftovers (small lost moments). Beating one sets its moment free, and the moment falls into the Rift.
+- **Heroes:** 28 people pulled from other worlds and times, each at the biggest moment of their life (their hinge moment). They want to go home and finish it.
+- **Twist (approved):** the freed moments feed the Rift, and behind it waits **Tomorrow**, a Morrow from a timeline where he won and became a world-eating machine of undone days.
+- **Hidden family:** the two Mythics are Morrow's son (Timekeeper, Tobin) and wife (Riftwalker, Wren).
+- **Launch ending:** Morrow remembers and confesses, Tomorrow says "Hello, yesterday," and Tobin freezes the moment: "Not yet."
+- **Planned ending:** Morrow keeps his worst memory instead of undoing it, rings four o'clock, and everyone goes home. *You can't undo a moment. You can only carry it forward.*
+
+## People at a glance
+
+| Who | Surface (what players see) | Truth (writers only) |
+|---|---|---|
+| **Ansel Morrow** | Rude, funny, forgetful inventor who brought the heroes | Caused the Grey Hour; cut the memory out; paid for his moments with memories of his wife |
+| **The Summoner** | You, the one who holds the Rift | Never answered |
+| **Guard** | The kind soldier who teaches you | First summoned in every rewind; counts them on the shield |
+| **Tobin / Timekeeper** | A quiet boy with a broken watch | Morrow's son; scattered through time; the 61st tick; rang the first bell |
+| **Wren / Riftwalker** | A stitched-together wanderer | Morrow's wife, taken by the first door |
+| **Tomorrow** | A huge, scary Morrow in the Rift ✅ | A Morrow who won and kept undoing time |
+| **The Grey Men** *(proposal)* | Strangers in grey coats in other worlds | Tomorrow's servants: lifted moments walking as people |
+| **The Bellkeepers** | Old monks in carvings | Sealed the First Tear 300 years ago with bells; Bellringer was one |
+| **The Mess** | Goofy scrap monsters | Built around Leftovers, some of them Morrow's own |
+| **The Held** | Frozen villagers | Alive, stuck between two ticks since Tobin smashed the watch |
 
 ---
 
@@ -65,6 +91,38 @@ That's the whole launch story at the surface. Five chapters, one sentence each:
 **Surface look:** cozy, warm, slightly messy, with cogs and clock faces everywhere, now splattered with goo, scrap and glowing cracks.
 **Deep detail:** all of Wending's clocks show the same wrong time. They stopped at **3:59** and restarted, but none of them have rung four o'clock since. See "The Grey Hour".
 
+### The Held Towns
+When Tobin smashed the master watch, the blast froze every town near the Workshop in the middle of a moment. The people are still there, standing like grey statues: a baker pulling bread from an oven, a girl halfway through a jump, a whole village at breakfast. They aren't hurt. They're **held**, stuck between two ticks of the clock.
+
+- **Surface (kids):** "The people got frozen like statues. Let's help them."
+- **Story:** the heroes want to go home, but now there is also someone to save. Morrow avoids looking at the statues.
+- **Deep:** the Held Towns can't be unfrozen by feeding the Rift. That needs something nobody knows how to do yet (see the Seventh Law).
+
+### The Laws of Moments
+Wending's magic has rules. Players can learn them, predict with them and argue about them. Each law appears somewhere in the game in plain words (bios, Codex, Morrow's notes).
+
+1. **A moment can be lifted out of time, but it never stops wanting to happen.** That's why each Mess creature repeats one action.
+2. **A moment for a moment.** Whoever lifts a moment pays with one of their own, and the moment chooses which. Morrow has lifted thousands. He has paid with almost every memory of his wife's face. The moments he paid with didn't simply vanish. Some became Leftovers too, so part of the Mess is made of Morrow himself (the chapter 2 boss is built around him tucking Tobin into bed).
+3. **A freed moment falls.** The Rift is the deepest place there is to fall. That's why victories feed it.
+4. **The Rift is drawn to change.** It pulls people out of their hinge moments, in any world and at any time. It doesn't care about *when*: Warden came from 20 years after Guard, and Bellringer from 300 years before Morrow.
+5. **Nothing happens by luck.** Same cause, same result. (This is why battles have no dice.)
+6. **A moment can be held, but holding costs the holder.** No one can hold a moment forever.
+7. **(Hidden. Nobody in the story knows it at launch.) A moment can be planted, and a planted moment grows back into time.** Herbalist will discover it in arc 2. It's the way to win without feeding the Rift.
+
+Lore hunters will notice that the game only ever lists six laws, while the Codex page has room for seven.
+
+### The First Tear (deep history)
+Morrow thinks he invented the Rift. He didn't.
+
+**Three hundred years ago**, a tear opened over Wending for the first time. The old books call it **the Unhour**: an hour when the sky went grey and things came through that shouldn't have. A small order of monks, the **Bellkeepers**, discovered that a great bell rung exactly on the hour **stitches time shut** around it. They cast the first great bell, rang it, and sealed the tear.
+
+Ever since, every town in Wending has a great clock and a Bell of the Hour. People think the bells tell the time. They don't. **They keep it.** Every ring is a stitch in the seal.
+
+- When Morrow's army seized the great clocks, he weakened the seal without knowing it.
+- Since the Grey Hour, **four o'clock has never rung**. Every afternoon, for one hour, there's a gap in the seal. That's where the Rift is weakest, and why it opened so easily for him.
+- **Bellringer** was pulled from the exact second he was about to ring the very first great bell, 300 years ago. Lore hunters will ask: if he was taken, *who rang the first bell?* (Writers only: Tobin did, while scattered through time. He has been protecting Wending since before he was born.)
+- **Who caused the Unhour?** Writers only: Tomorrow, reaching back for the first time. Every disaster in Wending's history is the same hand.
+
 ---
 
 ## 3. The cast at the center
@@ -86,6 +144,18 @@ But grief is only half of him. Long before he lost anything, Morrow wanted to be
 **Deep.** He is the cause of everything, and he doesn't remember it. He cut the memory of his worst mistake out of himself (see "The First Mistake"). He honestly believes something terrible was done *to* him. He is a liar who is also lied to, by himself.
 
 **What he wants:** to go back to the morning before the Grey Hour, and (though he'd never admit it) to finish the door.
+
+**Running joke that turns tragic.** Morrow forgets things: names, where he left his tea, which hero is which. It's funny for four chapters. Then the Laws of Moments explain it: every moment he lifted cost him one of his own. He can't remember his wife's face. That's why he doesn't recognize the Riftwalker.
+
+**His arc: one crack per chapter.**
+
+| Chapter | What the player sees | What's breaking inside |
+|---|---|---|
+| 1 | Rude, funny, greedy for wins | "Just a little more." |
+| 2 | Leaves without a joke when the music box plays | A Leftover he remembers making |
+| 3 | Admits the Rift takes more than heroes | Guilt he can't put a name to |
+| 4 | Shouts "I am trying to FIX it!" | The bedroom; the son he won't talk about |
+| 5 | Confesses, then faces Tomorrow | The memory he cut out comes home |
 **What he needs:** to remember, and to stop.
 
 ### The Mess (the enemies)
@@ -116,7 +186,7 @@ He hasn't aged since that day. He undoes an ally's defeat once per battle becaus
 **What he wants:** for his father to stop. **What he won't say:** he's running out of rewinds. The watch is nearly empty.
 
 ### Wren Morrow, the Riftwalker (Mythic, summon hero)
-**Surface.** A wanderer stitched together from patches of several worlds, with a coat of mismatched cloth and a face partly hidden. Doesn't remember their name. Very kind and very tired.
+**Surface.** A wanderer stitched together from patches of several worlds, with a coat of mismatched cloth and a face partly hidden. Very kind and very tired. Doesn't know their own name. They remember *too many* names, one from every world they were stitched from, and can't tell which one is theirs.
 
 **Story.** A traveler who has walked between more worlds than anyone and is looking for "the place I started".
 
@@ -149,8 +219,9 @@ See section 5. This is the biggest choice in the story and needs approval.
 
 This is the order things really happened. The player learns it out of order, in pieces, over the campaign, bios and Codex. No single place in the game ever tells it straight.
 
+0. **The Unhour (300 years earlier).** The first tear opens over Wending. The Bellkeepers seal it with the first great bell. Wending forgets why its bells matter.
 1. **The clockmaker.** Ansel Morrow is the most gifted clockmaker in Wending. He marries Wren, a mapmaker who dreams of other worlds. They have a son, Tobin. The shop sign reads **"Morrow & Son"**.
-2. **The discovery.** Morrow learns to lift moments out of time. He keeps them in jars on his shelves. They glow. He calls them Leftovers.
+2. **The discovery.** Morrow learns to lift moments out of time. He keeps them in jars on his shelves. They glow. He calls them Leftovers. He doesn't notice that each one costs him a small memory of his own.
 3. **The letters.** Wren wants to see other worlds. Together they try to fold a Leftover into a door. Their first success is tiny: a slot just big enough for a letter. They send letters into the dark. One letter is answered, in purple ink, by someone in another world (the Alchemist). Her reply says: *"Whatever you are doing, stop. Something on this side is listening."*
 4. **The Grey Hour.** Wren begs him to wait. Morrow ignores the warning, because a guild of clockmakers is coming to see his work that evening and he wants it finished first. He builds a bigger door. At **3:59** one afternoon he opens it. For one hour, the whole town turns grey and silent, as if the hour itself was eaten. When color comes back at **4:59**, Wren is gone and the town has lost an hour it can never remember. Every clock in Wending skips four o'clock forever after.
 5. **The cut.** Morrow cannot live with knowing he did it. So he does the one thing only he can do: he lifts the memory of opening the door out of his own head. That Leftover is the heaviest he ever made. He locks it in the deepest jar in the Workshop. Afterwards he truly believes the Grey Hour was a disaster that *happened to him*.
@@ -228,11 +299,12 @@ Delivery (approved in spirit by D-043, format from the blueprint draft): a few s
 
 ### Chapter 2: The Spill
 **Place.** Puddleby (working label), a village buried in failed inventions and goo.
-**Surface goal.** Rescue the village and stop the Mess from healing each other.
+**Surface goal.** Clear the Mess out of the frozen village, and find out how to wake its people.
 **Teaches.** Healers, Poison, enemies that reach the back row.
 
 **Beats.**
-- **2-1.** The villagers are gone. Not hurt, just *gone*, like they left in the middle of breakfast. Morrow: "They evacuated. Probably. People do that."
+- **2-1.** The village is full of people who aren't moving. Grey, still, like statues, frozen in the middle of breakfast. A girl is stuck halfway through a jump. Skater (or Guard): "Are they okay?" Morrow, not looking: "They're fine. They're just... paused. Keep walking."
+- **2-2.** A hero waves a hand in front of a frozen farmer. Nothing. Morrow: "Don't poke the townsfolk." The surface goal of the chapter becomes clear to a child: **help the frozen people.**
 - **2-3.** The first **Mender**. Herbalist notices it's bandaging a Brute's leg "like a dad does". The Codex unlocks the first **Leftover note** (see section 9).
 - **2-6.** The **Lurker** appears from the back. A hero calls out "Found you!" and the Lurker freezes, almost happy, before it fights.
 - **2-10 boss: The Caretaker** (blueprint label). A huge Mender that keeps healing its helpers. After the win, a little music-box tune plays from where it fell. Morrow hears it, goes quiet, and leaves without a joke for the first time.
@@ -340,6 +412,9 @@ Where each clue lives. Items marked ⚙ need art or UI work and must go through 
 - **Morrow's slips.** Morrow sometimes says "we" when talking about the old days, and corrects himself.
 - **Guard's "again".** A rare voice line, unlocked only at Guard's highest Mastery: "Stand behind me. ...Again."
 
+### The Bell Code ⚙ (a puzzle for the whole community)
+At the end of every chapter, the Workshop's bell rings in two notes, high and low. Each chapter's pattern is a short piece of Morse code. One chapter alone is meaningless. Lined up across all five chapters, they spell **RING FOUR**: the clue to arc 2, where four o'clock must finally ring.
+
 ### Behaviour ⚙
 - **Riftwalker + Timekeeper on the same team**: one unique line at battle start. Timekeeper: *"You came back."* Riftwalker: *"Do I know you?"* (Flavor only; no stat bonus, per D-021/D-025.)
 - **Morrow's idle reaction when the player's Rift meter fills** (if the meter is approved): a little gleeful rub of the hands, which becomes uncomfortable to watch after chapter 5.
@@ -401,11 +476,75 @@ All world names are working labels; looks stay with the Characters thread.
 5. **Three clues, three places.** Each secret is spread over three different kinds of clue: words, art, numbers or behavior.
 6. **Always skippable** (D-043). A player who skips everything still understands chapter 5's last scene.
 7. **Never contradict the rules.** If the game's rules change, the story bends to them, not the other way round.
-8. **Originality** (D-040). No names, looks or plot shapes lifted from existing works.
+8. **Originality** (D-040). No names, looks or plot shapes lifted from existing works. Learn techniques from other stories; never their content. See the originality check in [[Story Audit]].
+9. **At least one real laugh in every chapter scene**, especially in chapters 4 and 5.
+10. **Never show a rewind on screen**, and never let a hero relive a day. The Rewinds stay rumor and evidence.
 
 ---
 
-## 12. Needs approval (Earl, Gabr or Spencer)
+## 12. The long story: three arcs (writers only)
+
+Lore videos grow when it's clear the writers know the ending. This is the plan. Only arc 1 is in the launch game.
+
+### Arc 1: The Mess (launch, chapters 1-5)
+Clean up the Mess and find the frozen towns. Morrow cracks one chapter at a time, remembers what he did, and Tomorrow is revealed. Tobin **holds** the moment.
+**Kid version:** "The grumpy inventor was hiding a big scary future version of himself."
+
+### Arc 2: The Held Moment (chapters 6-10)
+All of Wending is frozen in Tobin's held moment. Only Rift-touched people (the heroes, Morrow, the Summoner) can move. The heroes:
+- Discover **the Seventh Law**: Herbalist plants her grandmother's seed, and a memory grows back into time. Planting Leftovers instead of feeding them to the Rift **wakes the Held Towns**.
+- Walk through cracks into the heroes' home worlds, where Tomorrow's grey is already spreading: the Ninefold Gate, Hask, the Underforge.
+- Gather Tobin's pieces. Riftwalker starts to remember being Wren.
+- Learn the First Tear from Bellringer, and crack the Bell Code: four o'clock must ring.
+- Arc ends: Tobin can't hold any longer. The moment breaks, the Rift opens, and the heroes go **through**.
+**Kid version:** "The heroes learned to plant lost moments like seeds, and the frozen people woke up."
+
+### Arc 3: Tomorrow (chapters 11-15)
+Inside the Rift is Tomorrow's world: a million copies of the morning before the Grey Hour, each one slightly wrong. Tomorrow offers Morrow exactly what he wanted: the morning, with Wren in it. Forever.
+
+**The ending.** Morrow says no. He takes the memory of the Grey Hour, the worst moment of his life, and **plants** it instead of throwing it away. He keeps it. Then he rings four o'clock.
+
+For the first time in years, every clock in Wending strikes four. Time moves forward. Tomorrow can't exist anymore, because this Morrow will never become him. At the very end, Tomorrow isn't a monster. He's a tired old man made of mornings who says, "I only wanted to go home," and fades.
+
+**What happens to everyone.** The Rift closes. Every hero goes back to their hinge moment, and this time they **finish it**:
+- Guard holds the Ninth Gate, and the last family gets through. Twenty years later, Warden's memorial stone has no name on it, because Guard came home.
+- Stoker turns the wheel, Pyre breaks the door, and they finally see each other's faces.
+- Herbalist plants the seed on a sunny hill.
+- Baker's bread comes out exactly three minutes later. Perfect.
+
+**The bittersweet part.** Wren is stitched from too many worlds to live in just one. She stays on the Lantern Roads between worlds, as a light for lost travelers, alongside the Lamplighter. Tobin stretches one last held moment so the family can be together: the longest minute in Wending. Then he lets go, and for the first time, he starts to grow up.
+**Kid version:** "The inventor learned you can't undo sad things, but you can carry them. Everyone went home."
+
+**The theme, answered:** you can't undo a moment. You can only carry it forward.
+
+---
+
+## 13. Payoff ledger
+
+Every clue is a promise. This table makes sure each one is paid off.
+
+| Setup (where the player sees it) | Payoff | Arc |
+|---|---|---|
+| Clocks stuck at 3:59; four o'clock never rings | Morrow rings four o'clock | 3 |
+| 60-turn battle limit (one hour) | The Grey Hour lasted exactly an hour | 1 (Codex) |
+| The 61st tick | Tobin lives between seconds | 2 |
+| Guard's tally marks | The number of rewinds; Guard finally breaks the loop at the Ninth Gate | 3 |
+| "M & S", "Morrow & Son" sign | Timekeeper is Tobin | 1 (hinted), 2 (confirmed) |
+| Painted-over portrait; Riftwalker's coat patch | Riftwalker is Wren | 2 |
+| Morrow forgets names | Law 2: he paid with his memories | 1 (joke), 2 (explained) |
+| Codex has room for seven laws, shows six | The Seventh Law: planting | 2 |
+| Herbalist's unplanted seed | First thing ever planted | 2, 3 |
+| Stoker and Pyre at the furnace door | They meet face to face | 3 (or an event) |
+| Warden's memorial stone | Has no name, because Guard came home | 3 |
+| Bellringer taken before ringing the first bell | Tobin rang it | 2 |
+| The Bell Code (RING FOUR) | The arc 2 goal | 2 |
+| "Hello, yesterday" | Tomorrow is a Morrow who won | 1 |
+| Held Towns | Woken by planting | 2 |
+| Who the Summoner is | **Never paid off, on purpose** | none |
+
+---
+
+## 14. Needs approval (Earl, Gabr or Spencer)
 
 Big choices first:
 1. ~~The thing behind the Rift~~ ✅ Tomorrow, approved 2026-12-17.
@@ -416,5 +555,7 @@ Big choices first:
 6. **Names**: Ansel Morrow, Wending, Tobin, Wren, the Grey Hour, Tomorrow.
 7. **The hinge moment rule** for every hero.
 8. **Chapter beats** (section 7), and the chapter places and boss labels from the blueprint.
+
+New in pass 4: the Held Towns, the Laws of Moments, the First Tear and Bellkeepers, the Bell Code, Morrow's forgetting, the three-arc plan and secret ending.
 
 Hand-offs after approval (through the coordinator): hero bios and art details → Characters; Leftover notes and Codex → Core gameplay; stage names, scenes and the end scene → Campaign; Clock Boss line → Boss challenges; Tidy Tower → Tower; Echo Duels → Planning / PvP.

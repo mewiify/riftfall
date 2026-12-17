@@ -1,7 +1,7 @@
 ---
 type: story
 status: draft
-pass: 3
+pass: 4
 updated: 2026-12-17
 tags: [story, campaign, script, draft]
 ---
@@ -24,7 +24,7 @@ tags: [story, campaign, script, draft]
 | 1-3 | Windmill Hill | **[Deep]** "M & S" carved on a post |
 | 1-4 | Goo Creek | Rows lesson |
 | 1-5 | The Deal | Morrow's offer |
-| 1-6 | Sheep Meadow | No sheep. Just one bell on the grass. |
+| 1-6 | Sheep Meadow | A frozen shepherd and his frozen sheep |
 | 1-7 | Cracked Road | |
 | 1-8 | Floating Field | Defeated Mess float upward |
 | 1-9 | Under the Tear | Right below the Rift |
@@ -83,6 +83,9 @@ tags: [story, campaign, script, draft]
 ### Before
 **Stoker** *(if on team, otherwise Guard):* Where are we?
 **Morrow:** Wending. The best world. Hills, clocks, tea.
+**Morrow:** And you are... Gary?
+**Guard:** Guard.
+**Morrow:** That's what I said.
 **Morrow:** Also monsters. Ignore the monsters. Or, no, don't ignore them. Hit them.
 
 ---
@@ -141,10 +144,13 @@ tags: [story, campaign, script, draft]
 ## 1-6: Sheep Meadow
 
 ### Before
-*An empty meadow. One small sheep bell lies in the grass.*
+*A meadow. A shepherd stands perfectly still in the middle of a whistle, grey as stone. His sheep are frozen too, one of them in mid-hop.*
 
-**Herbalist** *(if on team, otherwise Guard):* Where are all the sheep?
-**Morrow:** Somewhere else. Sheep wander. Don't make it weird.
+**Herbalist** *(if on team, otherwise Guard):* Is he... okay?
+**Morrow:** He's fine. He's paused.
+**Guard:** Paused?
+**Morrow:** Don't poke him. Keep walking.
+*Everyone walks on. Morrow doesn't look at the shepherd.*
 
 **[Deep]** Every clock in the background (there's one on a little shepherd's hut) shows 3:59.
 
@@ -212,6 +218,8 @@ tags: [story, campaign, script, draft]
 
 **Morrow:** *(quietly)* Good. Good.
 **Morrow:** Just a little more.
+
+*Far off, the Workshop bell rings: high, low, high. (**[Deep]** The first piece of the Bell Code.)*
 
 *End of chapter 1. The next chapter's place, the Spill, appears on the map.*
 
