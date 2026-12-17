@@ -116,7 +116,7 @@ local function card(root, result, position)
 	return {box=holder,scale=scale}
 end
 
-local function mount(gui,results,onRepeat)
+local function mount(gui,results,onRepeat,animate)
 	local count=#results
 	local price=if count==10 then Config.SummonTenCost else Config.SummonCost
 	local cover=button(gui,"Dismiss",0,0,0,0,1)
@@ -160,10 +160,12 @@ local function mount(gui,results,onRepeat)
 		for i,v in cards do
 			local cols=if count==1 then 1 elseif narrow then 5 else 10
 			local s=if count==1 then (if narrow then 1.92 else 1.14) else 1
+			if v.landing then v.landing:Cancel() v.landing=nil end
 			v.scale.Scale=s
 			local x=W/2 + ((i-1)%cols-(cols-1)/2)*148-67*s
 			local y=if count==1 then (if narrow then 305 else 218) elseif narrow then 289+math.floor((i-1)/cols)*495 else 254
-			v.box.Position=UDim2.fromOffset(x,y)
+			v.box.AnchorPoint=Vector2.new(.5,.5)
+			v.box.Position=UDim2.fromOffset(x+67*s,y+228*s)
 		end
 		again.Position=UDim2.fromOffset(W/2-160,H-140)
 		share.Position=UDim2.fromOffset(if narrow then 5 else 43,H-142)
@@ -173,6 +175,54 @@ local function mount(gui,results,onRepeat)
 	end
 	cover:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 	layout()
+	-- The centers match the closing columns of light. Reveal outward from
+	-- the middle without delaying the buttons or changing reward order.
+	if animate then
+		local tweenService=game:GetService("TweenService")
+		for i,v in cards do
+			local target=v.scale.Scale
+			local delayTime=math.abs(i-(count+1)*.5)*.027
+			local info=TweenInfo.new(.43,Enum.EasingStyle.Back,Enum.EasingDirection.Out,0,false,delayTime)
+			v.scale.Scale=target*.54
+			v.landing=tweenService:Create(v.scale,info,{Scale=target})
+			v.landing:Play()
+		end
+		-- The last card of light opens onto the valley, and the best pulls keep a small glint.
+		local gateArt=require(script.GateArt)
+		local ok,release=pcall(gateArt.retain,"GateGlow")
+		if ok then
+			gui.Destroying:Once(release)
+			local flash=make("Frame",gui,"Exposure",20,{Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.fromRGB(255,250,239),BackgroundTransparency=0})
+			local clear=tweenService:Create(flash,TweenInfo.new(.42,Enum.EasingStyle.Sine,Enum.EasingDirection.Out),{BackgroundTransparency=1})
+			clear.Completed:Once(function() flash:Destroy() end)
+			clear:Play()
+			for i,v in cards do
+				local r=results[i]
+				local tier=r.rarity or Heroes[r.id].rarity
+				local color=UIKit.RARITY_COLORS[tier]:Lerp(Color3.new(1,1,1),.7)
+				local light=gateArt.image("Column")
+				light.ImageColor3=color
+				light.ImageTransparency=.15
+				light.Position=UDim2.fromOffset(67,213)
+				light.Size=UDim2.fromOffset(150,470)
+				light.ZIndex=8
+				light.Parent=v.box
+				local delayTime=.06+math.abs(i-(count+1)*.5)*.04
+				local out=tweenService:Create(light,TweenInfo.new(.5,Enum.EasingStyle.Sine,Enum.EasingDirection.Out,0,false,delayTime),{ImageTransparency=1})
+				out.Completed:Once(function() light:Destroy() end)
+				out:Play()
+				if tier=="Epic" or tier=="Rare" or tier=="Common" then continue end
+				local glint=gateArt.image("Star")
+				glint.ImageColor3=color
+				glint.ImageTransparency=.1
+				glint.Position=UDim2.fromOffset(113,58)
+				glint.Size=UDim2.fromOffset(0,0)
+				glint.ZIndex=9
+				glint.Parent=v.box
+				tweenService:Create(glint,TweenInfo.new(.35,Enum.EasingStyle.Sine,Enum.EasingDirection.Out,-1,true,2.6+i%4*.3),{Size=UDim2.fromOffset(92,92)}):Play()
+			end
+		end
+	end
 	local busy=false
 	local shown=os.clock()
 	local function close()
@@ -261,7 +311,7 @@ local function mount(gui,results,onRepeat)
 	end)
 end
 
-function Rewards.show(results,onRepeat)
+local function show(results,onRepeat,options)
 	if type(results)~="table" or (#results~=1 and #results~=10) then return false end
 	local gui=Instance.new("ScreenGui")
 	gui.Name="SummonRewards"
@@ -269,16 +319,68 @@ function Rewards.show(results,onRepeat)
 	gui.ResetOnSpawn=false
 	gui.ScreenInsets=Enum.ScreenInsets.DeviceSafeInsets
 	gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
-	local ok,err=pcall(mount,gui,results,onRepeat)
-	if not ok then
-		gui:Destroy()
-		warn("Summon preview unavailable. Showing the standard result grid. "..tostring(err))
-		return false
-	end
 	if active then active:Destroy() end
 	active=gui
 	gui.Parent=Players.LocalPlayer.PlayerGui
-	return true
+	-- CardRegions retires the last result textures on a deferred callback.
+	-- Allow any previous flight to release its camera before the next draw.
+	task.wait()
+	if active~=gui or not gui.Parent then return true end
+	local presented=false
+	local function present(animate)
+		if presented then return end
+		presented=true
+		if active~=gui or not gui.Parent then return end
+		local ok,err=pcall(mount,gui,results,onRepeat,animate)
+		if not ok then
+			warn("Falling back to text results",err)
+			gui:ClearAllChildren()
+			local close=button(gui,"Continue",0,0,0,0,1)
+			close.Size=UDim2.fromScale(1,1)
+			close.BackgroundColor3=Color3.fromRGB(16,19,43)
+			close.BackgroundTransparency=0
+			for i,v in results do
+				local hero=Heroes[v.id]
+				local tier=v.rarity or (hero and hero.rarity) or "Common"
+				local name=if hero then hero.name else tostring(v.id)
+				local row=label(close,name.."  ·  "..tier..(if v.new then "  NEW" else ""),0,0,1,1,2)
+				row.TextColor3=UIKit.RARITY_COLORS[tier] or Color3.new(1,1,1)
+				row.Size=UDim2.fromScale(.9,.057)
+				row.Position=UDim2.fromScale(.05,.435+(i-(#results+1)/2)*.073)
+			end
+			local nextLabel=label(close,"Tap to continue",0,0,1,1,2)
+			nextLabel.Size=UDim2.fromScale(.8,.041)
+			nextLabel.Position=UDim2.fromScale(.1,.9)
+			close.Activated:Connect(function()
+				if active==gui then active=nil end
+				gui:Destroy()
+			end)
+		end
+	end
+	local ok,control=pcall(function() return require(script.RiftArrival)(gui,results,present,options) end)
+	if not ok then
+		warn("Rift Arrival unavailable, using Starfall",control)
+		local fallback,err=pcall(function()
+			local rarities={}
+			for i,r in results do rarities[i]=r.rarity or Heroes[r.id].rarity end
+			require(script.Starfall)(gui,rarities,present)
+		end)
+		if not fallback then warn(err) present() end
+	end
+	return true,control
+end
+function Rewards.show(results,onRepeat)
+	return (show(results,onRepeat))
+end
+if game:GetService("RunService"):IsStudio() then
+	function Rewards.preview(results,options)
+		local _,control=show(results,function()
+			-- The existing confirmation flow can also be exercised without a remote.
+			return {ok=true,result=results}
+		end,options or {})
+		Rewards.control=control
+		return control
+	end
 end
 Rewards.picture = picture
 return Rewards
