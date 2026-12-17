@@ -28,8 +28,8 @@ WinterTower.BELLS_PER_FLOOR = 1 -- extra bells for each floor above 1
 WinterTower.BOSS_BELLS_MULT = 2 -- boss floors pay double
 
 -- Christmas banner. Bells only; no pity (Earl, 2026-12-17).
-WinterTower.PULL_COST = 50
-WinterTower.TEN_PULL_COST = 500
+WinterTower.PULL_COST = 100
+WinterTower.TEN_PULL_COST = 1000
 WinterTower.EVENT_CHANCE = 5 -- percent per pull to get an event hero; otherwise a normal summon
 -- Exclusive event heroes (separate event collection). Filled in by the Characters thread once a
 -- winter hero is designed and added to HeroData; until then the banner only gives normal summons.
