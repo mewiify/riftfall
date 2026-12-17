@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 
 local PlayerData = require(script.Parent.PlayerData)
 local DailyRewards = require(script.Parent.DailyRewards)
+local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Progression.Config)
 local Rules = require(Shared.Progression.Rules)
@@ -193,12 +194,13 @@ handlers.claimOffline = function(player, data)
 	if pay.minutes < 1 then
 		return false, "Nothing to collect yet"
 	end
-	data.gold += pay.gold
+	local gold = math.floor(pay.gold * (1 + SocialServer.goldBonus(player)))
+	data.gold += gold
 	data.xp += pay.xp
 	data.afk.bonus -= pay.bonusUsed
 	data.lastOfflineClaim = os.time()
 	DailyRewards.record(player, "collect")
-	return true, { gold = pay.gold, xp = pay.xp, minutes = pay.minutes }
+	return true, { gold = gold, xp = pay.xp, minutes = pay.minutes }
 end
 
 -- Expeditions: send up to 3 heroes on one of today's missions. They can still fight while away.
