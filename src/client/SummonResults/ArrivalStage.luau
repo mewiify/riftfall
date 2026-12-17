@@ -151,12 +151,13 @@ local function hero(root,v)
 		rig.Size=px(height*(1+dip*.03)*L.k,height*(1-dip*.07)*L.k)
 		if actor then
 			local quiet=v.spec[7]
-			local length=if v.quick then .54 elseif v.full then .86 else .93
+			local idle=if actor.seconds then actor.seconds("Idle") else 2.4
+			local length=if actor.seconds then actor.seconds(v.spec[1]) elseif v.quick then .54 elseif v.full then .86 else .93
 			local phase=(a-.09)/length
 			if phase>=0 and phase<1 and not reduced then
 				actor.sample(v.spec[1],phase)
 			else
-				actor.sample("Idle",if reduced then 0 elseif phase>=1 then ((a-.09-length)/2.4+beat*.08)%1 else (math.min(a,0)/2.4)%1)
+				actor.sample("Idle",if reduced then 0 elseif phase>=1 then ((a-.09-length)/idle+beat*.08)%1 else (math.min(a,0)/idle)%1)
 			end
 			rig.Rotation=if beat>0 and actor.parts.Head then (if quiet=="bow" then 4 elseif quiet=="twirl" then -4 else 2)*beat else 0
 			local palm=actor.parts.Palm

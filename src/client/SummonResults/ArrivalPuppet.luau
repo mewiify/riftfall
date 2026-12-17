@@ -48,11 +48,20 @@ return function(rig,id)
 	local art=require(module)
 	local park=Instance.new("Frame",rig)
 	park.Visible=false
-	if not art.actor(park,1,true) then return nil end
+	local own=art.actor(park,1,true)
+	if not own then return nil end
 	local stage=park:FindFirstChildOfClass("Frame")
 	stage.Parent=rig
 	local constraint=stage:FindFirstChildOfClass("UIAspectRatioConstraint")
 	if constraint then constraint:Destroy() end
+	if own.sample then
+		-- Heroes on a bone rig pose themselves. The parked mount still holds their own clock.
+		local parts={}
+		for _,p in stage:GetChildren() do
+			if p:IsA("ImageLabel") then parts[p.Name]=p end
+		end
+		return {sample=own.sample,seconds=own.seconds,parts=parts}
+	end
 	local motion=require(module.Motion)
 	local layers,parts,drawings={},{},{}
 	for _,p in stage:GetChildren() do

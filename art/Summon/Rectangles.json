@@ -111,76 +111,6 @@
     148,
     56
   ],
-  "HeroGuard": [
-    "Pulls",
-    4,
-    3,
-    143,
-    487
-  ],
-  "HeroHerbalist": [
-    "Pulls",
-    150,
-    3,
-    143,
-    487
-  ],
-  "HeroStoker": [
-    "Pulls",
-    296,
-    3,
-    143,
-    487
-  ],
-  "HeroTracker": [
-    "Pulls",
-    442,
-    3,
-    143,
-    487
-  ],
-  "HeroWarden": [
-    "Pulls",
-    588,
-    3,
-    143,
-    487
-  ],
-  "HeroPyre": [
-    "Pulls",
-    734,
-    3,
-    143,
-    487
-  ],
-  "HeroSniper": [
-    "Pulls",
-    880,
-    3,
-    143,
-    487
-  ],
-  "HeroSkater": [
-    "Pulls",
-    4,
-    501,
-    143,
-    487
-  ],
-  "HeroAlchemist": [
-    "Pulls",
-    150,
-    501,
-    143,
-    487
-  ],
-  "HeroBrawler": [
-    "Pulls",
-    296,
-    501,
-    143,
-    487
-  ],
   "RayCommon": [
     "Pulls",
     452,
@@ -222,5 +152,110 @@
     506,
     570,
     160
+  ],
+  "RevealAcrobat": [
+    "Spotlight",
+    0,
+    0,
+    160,
+    505
+  ],
+  "RevealBeekeeper": [
+    "Spotlight",
+    160,
+    0,
+    160,
+    505
+  ],
+  "RevealGuard": [
+    "Spotlight",
+    320,
+    0,
+    160,
+    505
+  ],
+  "RevealTracker": [
+    "Spotlight",
+    480,
+    0,
+    160,
+    505
+  ],
+  "RevealHerbalist": [
+    "Spotlight",
+    640,
+    0,
+    160,
+    505
+  ],
+  "RevealStoker": [
+    "Spotlight",
+    800,
+    0,
+    160,
+    505
+  ],
+  "RevealSkater": [
+    "SpotlightP1_",
+    0,
+    0,
+    160,
+    505
+  ],
+  "RevealBrawler": [
+    "SpotlightP1_",
+    160,
+    0,
+    160,
+    505
+  ],
+  "RevealWarden": [
+    "SpotlightP1_",
+    320,
+    0,
+    160,
+    505
+  ],
+  "RevealSniper": [
+    "SpotlightP1_",
+    480,
+    0,
+    160,
+    505
+  ],
+  "RevealPyre": [
+    "SpotlightP1_",
+    640,
+    0,
+    160,
+    505
+  ],
+  "RevealAlchemist": [
+    "SpotlightP1_",
+    800,
+    0,
+    160,
+    505
+  ],
+  "RevealFrostKnight": [
+    "SpotlightP2_",
+    0,
+    0,
+    160,
+    505
+  ],
+  "RevealDrummer": [
+    "SpotlightP2_",
+    160,
+    0,
+    160,
+    505
+  ],
+  "RevealStormCaller": [
+    "SpotlightP2_",
+    320,
+    0,
+    160,
+    505
   ]
 }
