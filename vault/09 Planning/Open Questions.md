@@ -31,7 +31,8 @@ Earl said these while commenting on the draft [[Game Blueprint]]. They are not d
 
 ## Stage 6: Monetization
 - [ ] Update 1 exclusive unit from Duo Tower capsules: who is it, which collection, and can it be earned later? ([[D-134 Duo Season Capsules]])
-- [ ] What replaces the 12-hour offline limit in the convenience pass? It is free for everyone since [[D-128 AFK Rewards]].
+- [x] What replaces the 12-hour offline limit in the convenience pass? A VIP badge and a gold card frame. ([[D-135 Launch Shop]])
+- [ ] Shop prices, and the rewards and length of the free first-season track ([[D-135 Launch Shop]]).
 - [ ] Will summons be purchasable with Robux? If so, Roblox requires published odds and regional restrictions (see [[Roblox Platform Notes]]).
 - [ ] If summons are sold for Robux, duplicate star-ups become paid power in PvE (PvP is equalized). How do we keep pillar 2? (Stage 6)
 - [ ] Disconnect rule for live PvP and duo (Claude proposes auto takes over). Asked twice, parked.
