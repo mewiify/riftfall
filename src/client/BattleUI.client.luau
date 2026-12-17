@@ -185,11 +185,16 @@ local function showToast(text: string)
 		end
 	end)
 end
-for _, b in { settingsButton, navButtons[3] } do -- the hub handles Modes and Units
-	(b :: TextButton).Activated:Connect(function()
-		showToast("Not in this test yet")
-	end)
-end
+local socialButton = navButtons[3] :: TextButton -- the hub handles Modes and Units
+socialButton.Activated:Connect(function()
+	showToast("Not in this test yet")
+end)
+settingsButton.Activated:Connect(function() -- SettingsUI.client.luau draws the window
+	local open = script.Parent:FindFirstChild("OpenSettings") :: BindableEvent?
+	if open then
+		open:Fire()
+	end
+end)
 
 -- Center: battlefield
 local battlefield = make("Frame", {

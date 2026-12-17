@@ -7,3 +7,4 @@ that person first.
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
 | XCreativeNameX | `xcreativenamex/afk-rewards` | AFK rewards, server side only | `src/shared/Progression/Afk.luau` (new), `Config.luau`, `Rules.luau`, `src/server/PlayerData.luau`, `HubService.server.luau`, `BattleService.server.luau` | 2026-12-16 |
+| Earl (Claude, settings/audio thread) | `earl/audio-settings` | Settings window, music, sound effects | `src/client/Sound.luau`, `Settings.luau`, `SettingsUI.client.luau`, `AudioDirector.client.luau` (all new); settings button handler only in `BattleUI.client.luau` | 2026-12-17 |
