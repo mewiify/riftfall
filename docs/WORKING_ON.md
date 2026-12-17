@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude, battle layout thread) | `earl/party-drag-drop` | Drag and drop for the party on the Units page | `src/client/TeamBuilder/` | 2026-12-17 |
