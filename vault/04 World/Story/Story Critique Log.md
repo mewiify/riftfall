@@ -93,3 +93,42 @@ Offered to Earl with pass 2. Recommendation: **A**.
 5. **Herbalist now holds the arc 2 solution** (planting Leftovers). Strong, but it must not be spelled out too early.
 
 **Plan for pass 4:** fix 4 now; write bios for the 7 remaining Commons; chapter 2 script with the read-aloud test.
+
+---
+
+## Pass 4: the audit (2026-12-17)
+
+Earl asked for a full audit that learns from popular stories. Full audit: [[Story Audit]]. Applied to the bible:
+- **The Held Towns** (frozen villagers): the kid-level "someone to save", and the reason villages look empty.
+- **The Laws of Moments**: six known laws plus a hidden seventh (planting), with a price: a moment for a moment.
+- **The First Tear** and the Bellkeepers: 300 years of history. The bells keep time; four o'clock never rings, which leaves a gap in the seal.
+- **Morrow's arc table** (one crack per chapter) and his forgetting, which turns tragic.
+- **The Bell Code** (RING FOUR) for the community to crack.
+- **Three-arc plan, secret ending and payoff ledger.**
+- Originality check: no plot, name or scene is copied. Rewinds never shown on screen. Riftwalker remembers too many names, not none.
+- Chapter 1: a frozen shepherd at 1-6, Morrow forgetting Guard's name, and the first bell of the Bell Code.
+
+**Critique of pass 4:**
+1. **The bible is now long (about 8,600 words).** Great for writers, too much for Gabr or Spencer to skim. *Next:* a one-page summary at the top.
+2. **The Held Towns raise a question:** why doesn't Morrow free them? Answer to write: he can't without the Seventh Law, and part of him is afraid that waking them means facing them.
+3. **The ending is moving, but Tobin "starting to grow up" needs care.** Make sure Tobin is the one who chooses to let go.
+4. **The Bell Code depends on sound design**, which the game doesn't have yet. Keep a visual backup (bell marks on the chapter-end screen).
+5. **Arc 2 asks players to plant moments**, which may want a game mechanic. That's not the story's call: hand it to Planning only if Earl likes the arc.
+
+---
+
+## Pass 5 (2026-12-17)
+
+**New:** bios for Brewer, Skater, Drummer, Falconer, Mason and Brawler in [[Hero Bios]]; [[Chapter 2 Script]] with a read-aloud test and rewrite.
+
+**Highlights:** Brewer's dream diary holds pages from earlier rewinds. Skater saw Wren fall onto the harbor and gave her a lucky knot. Drummer hears the 61st tick ("someone small, tapping on the inside of a door"). Falconer's falcon belonged to a Bellkeeper 300 years ago and waits for four o'clock. Mason found the names Morrow carved under his own floor. Brawler was paid to lose by a man in a grey coat with a watch stopped at 3:59.
+
+**New proposal: the Grey Men.** Tomorrow's servants are lifted moments walking as people, who set up hinge moments in other worlds for the Rift to feed on. This gives arcs 2 and 3 an enemy with a human shape. It needs approval.
+
+**Critique of pass 5:**
+1. **Six Commons now carry secrets.** The web is rich, but Commons are the heroes everyone owns, so their bios will be read most. Make sure no Common confirms a big secret on its own (Brewer's diary is close to confirming the loops; keep it to "pages I've seen before").
+2. **The Grey Men are a strong addition but expand the cast.** Check that they don't make Tomorrow less personal. Their faces could all look slightly like Morrow's.
+3. **Chapter 2 nearly confirms Secret 1.** Accepted for the surface half only. See the script's critique.
+4. **The bible needs a short "people" list:** Morrow, Wren, Tobin, Guard, Tomorrow, the Grey Men, the Bellkeepers.
+
+**Plan for pass 6:** a people list in the bible; Rare hero bios (Acrobat, Beekeeper, Ice Fisher, Baker, Bellringer, Lancer); chapter 3 script with the WRENISHERE stage names.
