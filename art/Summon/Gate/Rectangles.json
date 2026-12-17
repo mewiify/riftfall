@@ -1,0 +1,170 @@
+{
+  "Outer": [
+    "GateOuter",
+    0,
+    0,
+    1024,
+    1024
+  ],
+  "Inner": [
+    "GateInner",
+    0,
+    0,
+    620,
+    620
+  ],
+  "Needle": [
+    "GateInner",
+    624,
+    0,
+    182,
+    470
+  ],
+  "NeedleLit": [
+    "GateInner",
+    810,
+    0,
+    120,
+    310
+  ],
+  "Rays": [
+    "GateInner",
+    624,
+    474,
+    400,
+    400
+  ],
+  "Swirl": [
+    "GateInner",
+    0,
+    624,
+    400,
+    400
+  ],
+  "TearGlow": [
+    "GateInner",
+    404,
+    624,
+    200,
+    400
+  ],
+  "OuterLit": [
+    "GateLit",
+    0,
+    0,
+    620,
+    620
+  ],
+  "EclLit": [
+    "GateLit",
+    624,
+    0,
+    400,
+    400
+  ],
+  "InnerLit": [
+    "GateLit",
+    624,
+    404,
+    400,
+    400
+  ],
+  "Shock": [
+    "GateLit",
+    0,
+    624,
+    400,
+    400
+  ],
+  "Tear": [
+    "GateLit",
+    404,
+    624,
+    200,
+    400
+  ],
+  "Ecl": [
+    "GateLines",
+    0,
+    0,
+    620,
+    620
+  ],
+  "Arc": [
+    "GateLines",
+    624,
+    0,
+    400,
+    400
+  ],
+  "Glow": [
+    "GateGlow",
+    0,
+    0,
+    252,
+    252
+  ],
+  "Star": [
+    "GateGlow",
+    256,
+    0,
+    252,
+    252
+  ],
+  "Streak": [
+    "GateGlow",
+    0,
+    256,
+    508,
+    30
+  ],
+  "Column": [
+    "GateGlow",
+    0,
+    290,
+    64,
+    220
+  ],
+  "Void": [
+    "GateGlow",
+    68,
+    290,
+    120,
+    120
+  ],
+  "Ember": [
+    "GateGlow",
+    192,
+    290,
+    48,
+    72
+  ],
+  "Dia": [
+    "GateGlow",
+    244,
+    290,
+    36,
+    36
+  ],
+  "Shard0": [
+    "GateGlow",
+    284,
+    290,
+    76,
+    140
+  ],
+  "Shard1": [
+    "GateGlow",
+    364,
+    290,
+    104,
+    104
+  ],
+  "Seal": [
+    "GateSeal",
+    0,
+    0,
+    640,
+    640
+  ]
+}

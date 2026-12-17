@@ -1,123 +1,114 @@
--- Small preallocated accents orbit OUTSIDE the face. The actual drawings,
--- including projectiles and expression swaps, come from the original clips.
+-- One signature element for each kind of hero, drawn behind and in front of them.
+-- Kinds come from ArrivalPlan.cast. The hero's own move still comes from their original clip.
 local P=require(script.Parent.ArrivalPlan)
 local e=P.ease
-local px=UDim2.fromOffset
 local sin,cos,pi=math.sin,math.cos,math.pi
-local ivory=Color3.fromRGB(255,237,184)
-return function(root,box,glow,circle)
-	local petals={}
-	for i=1,24 do
-		local petal=box(root,"Shard",if i%5==0 then 7 else 4)
-		local shape=Instance.new("UICorner",petal)
-		local light=glow(root,"Afterglow",4)
-		local stripe=box(petal,"Inlay",1)
-		stripe.Size=UDim2.fromScale(.76,.46)
-		stripe.BackgroundColor3=ivory
-		local grad=Instance.new("UIGradient",petal)
-		grad.Rotation=90
-		grad.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.62,0),NumberSequenceKeypoint.new(1,.1)})
-		petals[i]={petal,shape,light,stripe}
-	end
-	local disk=glow(root,"Landing",5)
-	local bolt=glow(root,"Beam",7)
-	local aura=glow(root,"Magic",5)
-	local sparks={}
-	for i=1,6 do
-		local p=box(root,"Release",7)
-		local rim=Instance.new("UICorner",p)
-		sparks[i]={p,rim}
-	end
-	local note=glow(root,"Echo",7)
-	return function(w,h,s,v,u,a,fold,reduced)
-		local spec=v and v.spec
-		local kind=if spec then spec[2] else "crest"
-		local tint=if spec then spec[3] elseif v then v.color else ivory
-		local hit=if reduced or not v then 0 else e(.02,.16,a)*(1-e(.38,.83,a))
-		local pulse=if kind=="rhythm" then .74+.26*cos(33*a) else 1
-		local beat=if reduced or not v then 0 else sin(pi*e(.62,1.43,u-v.title))
-		local lift=e(.09,.85,a)
-		local pre=if v and not reduced then e(v.start,v.hit-.08,u)*(1-e(0,.12,a)) else 0
-		local accent=if kind=="bees" or kind=="bolt" or kind=="scope" then pre else 0
-		local energy=math.max(hit,accent*.72)
-		local strength=if v then .5+.135*v.rank else 0
-		local scale=s*strength
-		aura.Visible=energy>0
-		aura.ImageColor3=tint
-		aura.ImageTransparency=1-energy*.83
-		aura.Position=px(w/2,h*.58)
-		aura.Size=px(scale*(1.2+lift),scale*.97)
-		disk.Visible=hit>0
-		disk.Position=px(w/2,h*.872)
-		disk.Size=px(scale*(.42+lift*1.23),scale*(.046+lift*.14))
-		disk.ImageColor3=tint
-		disk.ImageTransparency=1-hit*.84*pulse
-		bolt.Visible=kind=="scope" or kind=="trail" or kind=="shield"
-		bolt.Position=px(w*.5,h*(if kind=="scope" then .43 else .79))
-		bolt.Rotation=if kind=="scope" then -12 else 0
-		bolt.Size=px(w*1.5,s*(if kind=="shield" then .27 else .071))
-		bolt.ImageTransparency=1-energy*.87
-		bolt.ImageColor3=tint
-		note.Visible=beat>0
-		note.Position=px(w*.5+s*(.225+.035*beat),h*.396-.11*s*beat)
-		note.Size=px(.23*s*beat,.23*s*beat)
-		note.ImageTransparency=1-.77*beat
-		note.ImageColor3=tint
-		for i,q in sparks do
-			local p=q[1]
-			p.Visible=beat>.001 and spec~=nil
-			if not p.Visible then continue end
-			local sig=spec[7]
-			local liftBeat=e(.62,1.43,u-v.title)
-			local a=i*2.4+liftBeat*2
-			local fall=sig=="snow" or sig=="drop"
-			local side=if sig=="bee" or sig=="twirl" then cos(a) else .81+.18*sin(a)
-			local spread=if sig=="tap" or sig=="flex" or sig=="salute" then .13 else .062
-			local x=w/2+s*(side*.29+spread*cos(a))
-			local y=h*.39+s*(spread*sin(a)+(if fall then .13 else -.17)*liftBeat)
-			local r=s*(.003+.009*beat)
-			p.Size=px(r,r*(if sig=="static" or sig=="glint" then 3.3 else 1.5))
-			p.Position=px(x,y)
-			p.Rotation=math.deg(a)
-			q[2].CornerRadius=UDim.new(if fall or sig=="bubble" then .5 else .08,0)
-			p.BackgroundColor3=if i%2==0 then tint else ivory
-			p.BackgroundTransparency=1-beat
+local white=Color3.new(1,1,1)
+local amber,teal=Color3.fromRGB(255,206,120),Color3.fromRGB(96,210,190)
+local FAMILY={fire="fire",forge="fire",smoke="mist",poison="mist",shield="ward",frost="shards",stone="shards",
+	bolt="bolt",scope="streak",trail="streak",ribbon="ribbon",rhythm="ribbon",leaves="drift",bees="drift"}
+return function(draw,kind,tint,u,a,y,fold,front)
+	if a<=0 or fold>=1 then return end
+	local family=FAMILY[kind] or "crest"
+	local peak=e(.02,.14,a)*(1-e(.7,1.5,a))
+	local calm=e(.4,1.2,a)*(1-fold)*.55
+	local pale=tint:Lerp(white,.4)
+	local count=if front then 10 else 16
+	local function arcs(n,size,speed)
+		for i=0,n-1 do
+			local r=(size+170*i)*(.7+.4*e(0,.5,a))*1.25
+			draw("Arc",800,y,r,r,-a*(speed-i*.6)-i*2.1,peak*.95,if i==0 then pale else tint)
 		end
-		for i,set in petals do
-			local p,shape,light,stripe=table.unpack(set)
-			local fire=kind=="fire" or kind=="forge"
-			local mist=kind=="smoke" or kind=="poison"
-			local flat=kind=="trail" or kind=="stone"
-			local r=.32+.063*sin(i*73)+lift*(.11+.22*(i%5)/5)
-			local angle=i*2.4+.29*lift+.12*u
-			local x,y=cos(angle)*r,sin(angle)*r
-			if fire or mist or kind=="leaves" then
-				x=(if x<0 then -1 else 1)*(.22+.32*((i*.618)%1)+.05*sin(6*u+i))
-				y=.42-.33*((i*.39)%1)-lift*(.3+.56*(i%5)/5)
-			elseif flat then y=.35+.072*sin(i*4) x*=1.39 end
-			local thick=if kind=="bees" then .012 elseif kind=="bolt" then .004 else .009+.02*(i%4)/4
-			local length=if mist or kind=="bees" then thick*1.3 elseif fire then thick*3 else thick*(2+i%4)
-			if kind=="ribbon" or kind=="rhythm" then length=.111 end
-			local size=scale*(.67+.33*energy)*pulse
-			local pos=px(w/2+x*s,h*.465+y*s)
-			local angleDeg=if fire or mist then -18+26*sin(i+u*4) else math.deg(angle)+90
-			if kind=="ribbon" then angleDeg-=90 end
-			local color=if i%4==0 and not fire then ivory else tint
-			p.Visible=energy>0 and i<=9+math.floor(strength*12)
-			light.Visible=p.Visible
-			if not p.Visible then continue end
-			p.Position=pos
-			p.Rotation=angleDeg
-			shape.CornerRadius=UDim.new(if fire or mist or kind=="leaves" then .5 else .04,0)
-			p.Size=px(size*thick,size*length)
-			p.BackgroundTransparency=1-energy*(if mist then .42 else .95)
-			p.BackgroundColor3=color
-			stripe.BackgroundTransparency=1-energy*.9
-			light.Position=pos
-			light.Rotation=angleDeg
-			light.ImageColor3=color
-			light.Size=px(size*thick*(if mist then 12 else 5),size*length*2.6)
-			light.ImageTransparency=1-energy*.68
+	end
+	local function burst(spread,tall,alpha)
+		for i=0,count-1 do
+			local an=i*2.4
+			local r=300+190*((i*.618)%1)+spread*e(0,1,a)
+			local z=20+13*(i%3)
+			draw(if tall then "Shard0" else "Shard1",800+cos(an)*r*1.25,y+sin(an)*r*.85,z,z*(if tall then 1.83 else 1),
+				an+1.57+a*.4,(peak+calm*.6)*alpha,tint:Lerp(white,.25+.2*(i%2)))
 		end
+	end
+	if family=="fire" then
+		if not front then
+			for i=0,2 do
+				local r=(640+170*i)*(.7+.4*e(0,.5,a))*1.25
+				draw("Arc",800,y,r,r,-a*(3.2-i*.6)-i*2.1,peak*.95,if i==0 then amber else tint)
+			end
+		end
+		for i=0,count-1 do
+			local q=(i*.618+a*(.62+.2*(i%3))+(if front then .3 else 0))%1
+			local side=if i%2==1 then 1 else -1
+			local x=800+side*(if front then 330 else 210+250*((i*.39)%1))+side*70*q*(1+i%3)+18*sin(u*5+i)
+			local z=(if front then 26 else 40)*(1.2-q)*(.7+.5*((i*.7)%1))
+			draw("Ember",x,y+330-620*q,z,z*1.7,.22*sin(u*4+i),sin(q*pi)*(peak+calm),if i%3==0 then amber else tint)
+		end
+	elseif family=="mist" then
+		for i=0,(if front then 5 else 11) do
+			local q=(i*.37+a*.16)%1
+			local side=if i%2==1 then 1 else -1
+			local z=(260+260*q)*(if front then .7 else 1)
+			draw("Glow",800+side*(150+330*((i*.618)%1)+90*q)+20*sin(u*1.3+i),y+330-300*q-(i%3)*30,z*1.35,z*.9,0,
+				sin(q*pi)*(peak*.55+calm*.5)*(if front then .45 else 1),if i%4==3 then teal else tint:Lerp(white,.12*(i%3)))
+		end
+		if not front then
+			local r=1150*(.75+.25*e(0,.6,a))
+			draw("Swirl",800,y+40,r,r,-a*.7,.42*peak+.12*calm,tint)
+		end
+		for i=0,count-1 do
+			local q=(i*.618+a*.45)%1
+			local z=18+29*((i*.7)%1)
+			draw("Glow",800+(if i%2==1 then 1 else -1)*(190+340*((i*.41)%1)),y+320-560*q,z,z,0,sin(q*pi)*(peak+calm),pale)
+		end
+	elseif family=="ward" then
+		if not front then
+			local r=880*(.82+.18*e(0,.22,a))*(1+.03*sin(a*6)*peak)
+			draw("Seal",800,y,r,r,-.5*a,peak*.95,pale)
+			draw("Shock",800,y,r*1.1,r*1.1,0,peak*.9,pale)
+		end
+		burst(90,true,1)
+	elseif family=="shards" then
+		burst(190,kind=="frost",1)
+		if not front and kind=="frost" then draw("Glow",800,y+300,1300,420,0,.5*peak+.25*calm,tint) end
+	elseif family=="bolt" then
+		local flash=(if sin(a*61)>-.25 then 1 else .35)*e(0,.03,a)*(1-e(.35,.8,a))
+		if not front then
+			for _,b in {{430,.16,330},{1180,-.2,330},{805,0,420}} do
+				draw("TearGlow",b[1],y-30,b[3]*1.5,900,b[2],flash,tint)
+				draw("Tear",b[1],y-30,b[3],900,b[2],flash)
+			end
+		end
+		for i=0,count-1 do
+			local an=i*2.4
+			local r=260+300*e(0,.7,a)*(.5+(i*.618)%1)
+			draw("Streak",800+cos(an)*r*1.2,y+sin(an)*r*.9,90+50*(i%3),9,an,peak,pale)
+		end
+	elseif family=="streak" then
+		local slope=if kind=="scope" then -.2 else -.06
+		for i=0,(if front then 1 else 5) do
+			local travel=e(0,.55+.05*i,a)
+			local off=(i-2.5)*(if front then 210 else 92)
+			draw("Streak",800+(-520+1040*travel)*(if i%2==0 then 1 else -1),y+off+(if kind=="trail" then 150 else 0),1500*(1-.3*(i%3)),if i%3==0 then 26 else 12,slope,
+				peak*(if front then .5 else .95),if i%2==0 then tint else pale)
+		end
+	elseif family=="ribbon" then
+		if not front then arcs(3,600,if kind=="rhythm" then 1.4 else 3.4) end
+		if kind=="rhythm" and not front then
+			for i=0,2 do
+				local q=(a-.2*i)/.6
+				if q>0 and q<1 then draw("Shock",800,y,420+760*q,420+760*q,0,.7*(1-q),if i%2==0 then tint else pale) end
+			end
+		end
+	elseif family=="drift" then
+		for i=0,count-1 do
+			local q=(i*.618+a*(.28+.08*(i%3)))%1
+			local an=i*2.4+a*(if kind=="bees" then 2.2 else .8)
+			local r=250+230*q
+			local z=if kind=="bees" then 15 else 30
+			draw(if kind=="bees" then "Glow" else "Ember",800+cos(an)*r*1.2,y+sin(an)*r*.8+(if kind=="bees" then 14*sin(u*9+i) else 60*q),z,z*(if kind=="bees" then 1 else 1.6),an,sin(q*pi)*(peak+calm),if i%3==0 then pale else tint)
+		end
+		if not front then arcs(2,640,1.8) end
+	elseif not front then
+		arcs(2,640,2.4)
 	end
 end

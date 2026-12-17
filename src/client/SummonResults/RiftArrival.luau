@@ -33,10 +33,18 @@ return function(gui,results,present,options)
 		root.AutoButtonColor=false
 		root.Text=""
 		root.Size=UDim2.fromScale(1,1)
-		root.BackgroundTransparency=1
+		root.BackgroundColor3=Color3.fromRGB(4,5,20)
+		root.BorderSizePixel=0
 		root.Selectable=false
 		root.Parent=gui
 		own(function() root:Destroy() end)
+		-- Unpack one sheet per frame behind the dark cover, so the screen never freezes for long.
+		local art=require(script.Parent.GateArt)
+		for _,name in art.all do
+			own(art.retain(name))
+			task.wait()
+			if closed then return end
+		end
 		local skip=Instance.new("TextButton",root)
 		skip.Name="Skip"
 		skip.Text="Skip  ››"
@@ -48,7 +56,7 @@ return function(gui,results,present,options)
 		skip.BackgroundColor3=Color3.fromRGB(13,17,38)
 		skip.BackgroundTransparency=.19
 		skip.TextColor3=Color3.fromRGB(255,241,209)
-		skip.ZIndex=21
+		skip.ZIndex=100000
 		Instance.new("UICorner",skip).CornerRadius=UDim.new(0,10)
 		local stroke=Instance.new("UIStroke",skip)
 		stroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
@@ -56,10 +64,11 @@ return function(gui,results,present,options)
 		stroke.Transparency=.25
 		function ctl.skip() finish(false) end
 		connect(skip.Activated,ctl.skip)
-		local stage=require(script.Parent.ArrivalStage)(root,plan,own)
+		local layers=require(script.Parent.ArrivalLayers)(root)
+		local stage=require(script.Parent.ArrivalStage)(root,plan,layers)
 		if closed then return end
 		local sound=require(script.Parent.ArrivalAudio)(root,plan)
-		local gate=require(script.Parent.ArrivalGate)(gui,plan,own)
+		local gate=require(script.Parent.ArrivalGate)(gui,plan,own,layers)
 		local function draw(t,seek)
 			if closed then return end
 			if t>=plan.length then finish(false) return end
@@ -67,8 +76,9 @@ return function(gui,results,present,options)
 			local shot
 			for _,v in plan.shots do if t>=v.at then shot=v end end
 			local u=if shot then t-shot.at else 0
-			local dark,fill=gate(t,shot,u)
-			stage(t,shot,u,dark,fill)
+			layers.begin()
+			if shot then stage(t,shot,u) else gate(t) end
+			layers.finish()
 			sound(t,ctl.paused,seek)
 			ctl.time=t
 		end

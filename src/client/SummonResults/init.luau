@@ -187,6 +187,41 @@ local function mount(gui,results,onRepeat,animate)
 			v.landing=tweenService:Create(v.scale,info,{Scale=target})
 			v.landing:Play()
 		end
+		-- The last card of light opens onto the valley, and the best pulls keep a small glint.
+		local gateArt=require(script.GateArt)
+		local ok,release=pcall(gateArt.retain,"GateGlow")
+		if ok then
+			gui.Destroying:Once(release)
+			local flash=make("Frame",gui,"Exposure",20,{Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.fromRGB(255,250,239),BackgroundTransparency=0})
+			local clear=tweenService:Create(flash,TweenInfo.new(.42,Enum.EasingStyle.Sine,Enum.EasingDirection.Out),{BackgroundTransparency=1})
+			clear.Completed:Once(function() flash:Destroy() end)
+			clear:Play()
+			for i,v in cards do
+				local r=results[i]
+				local tier=r.rarity or Heroes[r.id].rarity
+				local color=UIKit.RARITY_COLORS[tier]:Lerp(Color3.new(1,1,1),.7)
+				local light=gateArt.image("Column")
+				light.ImageColor3=color
+				light.ImageTransparency=.15
+				light.Position=UDim2.fromOffset(67,213)
+				light.Size=UDim2.fromOffset(150,470)
+				light.ZIndex=8
+				light.Parent=v.box
+				local delayTime=.06+math.abs(i-(count+1)*.5)*.04
+				local out=tweenService:Create(light,TweenInfo.new(.5,Enum.EasingStyle.Sine,Enum.EasingDirection.Out,0,false,delayTime),{ImageTransparency=1})
+				out.Completed:Once(function() light:Destroy() end)
+				out:Play()
+				if tier=="Epic" or tier=="Rare" or tier=="Common" then continue end
+				local glint=gateArt.image("Star")
+				glint.ImageColor3=color
+				glint.ImageTransparency=.1
+				glint.Position=UDim2.fromOffset(113,58)
+				glint.Size=UDim2.fromOffset(0,0)
+				glint.ZIndex=9
+				glint.Parent=v.box
+				tweenService:Create(glint,TweenInfo.new(.35,Enum.EasingStyle.Sine,Enum.EasingDirection.Out,-1,true,2.6+i%4*.3),{Size=UDim2.fromOffset(92,92)}):Play()
+			end
+		end
 	end
 	local busy=false
 	local shown=os.clock()
