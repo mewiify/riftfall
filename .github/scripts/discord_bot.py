@@ -3,12 +3,15 @@
 Run by .github/workflows/discord-updates.yml on every repo change. It talks to
 Discord's REST API with a bot token, so nothing has to stay online.
 
-On each run it finds (or creates) a "Riftfall Updates" category with three
-channels in the server the bot was invited to, then posts one message:
+It never creates channels. It posts into the server's existing channels,
+matched by name (see CHANNELS below):
 
-  #dev-log        pushes / merges into main
-  #pull-requests  PR opened, ready, reopened, merged, closed; reviews
-  #handoffs       new comments on the handoff issue (#6)
+  dev-log        pushes / merges into main
+  pull-requests  PR opened, ready, reopened, merged, closed; reviews
+  handoffs       new comments on the handoff issue (#6)
+
+A kind with no matching channel falls back to the dev-log channel. If nothing
+matches at all, the run fails and prints the server's channel names.
 
 Env:
   DISCORD_BOT_TOKEN  (secret) bot token. Missing = skip quietly.
@@ -27,11 +30,12 @@ import urllib.request
 
 API = os.environ.get("DISCORD_API", "https://discord.com/api/v10")
 HANDOFF_ISSUE = int(os.environ.get("HANDOFF_ISSUE", "6"))
-CATEGORY = "Riftfall Updates"
+# Kind -> channel names to look for, best first. A channel matches if its name
+# equals one of these, or failing that, contains one. Edit to match the server.
 CHANNELS = {
-    "dev-log": "Every change merged into main.",
-    "pull-requests": "Pull requests and reviews.",
-    "handoffs": "Session handoffs from the GitHub handoff issue.",
+    "dev-log": ["dev-log", "devlog", "changelog", "updates", "github", "commits"],
+    "pull-requests": ["pull-requests", "pull-request", "prs", "code-review", "reviews"],
+    "handoffs": ["handoffs", "handoff"],
 }
 
 EMBER, RIFT, GREEN, GREY, RED, GOLD = 15105570, 10181046, 3066993, 9807270, 15158332, 15844367
@@ -80,21 +84,20 @@ class Discord:
         sys.exit("The bot is in several servers; set the DISCORD_GUILD_ID secret.")
 
     def channels(self, gid):
-        """Find or create the category and channels. Returns {name: id}."""
-        existing = self.call("GET", f"/guilds/{gid}/channels") or []
-        cat = next((c for c in existing if c["type"] == 4 and c["name"].lower() == CATEGORY.lower()), None)
-        if cat is None:
-            cat = self.call("POST", f"/guilds/{gid}/channels", {"name": CATEGORY, "type": 4})
+        """Match existing text channels by name. Returns {kind: id}. Never creates."""
+        text = [c for c in (self.call("GET", f"/guilds/{gid}/channels") or []) if c["type"] in (0, 5)]
         found = {}
-        for name, topic in CHANNELS.items():
-            # Prefer the one inside our category, else any text channel with that name.
-            matches = [c for c in existing if c["type"] == 0 and c["name"] == name]
-            ch = next((c for c in matches if c.get("parent_id") == cat["id"]), matches[0] if matches else None)
-            if ch is None:
-                ch = self.call("POST", f"/guilds/{gid}/channels",
-                               {"name": name, "type": 0, "parent_id": cat["id"], "topic": topic})
-            found[name] = ch["id"]
-        return found
+        for kind, names in CHANNELS.items():
+            ch = next((c for n in names for c in text if c["name"] == n), None) \
+                or next((c for n in names for c in text if n in c["name"]), None)
+            if ch:
+                found[kind] = ch["id"]
+        if not found:
+            sys.exit("No matching channel. Server channels: "
+                     + ", ".join("#" + c["name"] for c in text)
+                     + ". Edit CHANNELS in .github/scripts/discord_bot.py.")
+        fallback = found.get("dev-log") or next(iter(found.values()))
+        return {kind: found.get(kind, fallback) for kind in CHANNELS}
 
     def post(self, channel_id, embed):
         self.call("POST", f"/channels/{channel_id}/messages",

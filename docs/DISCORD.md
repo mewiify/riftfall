@@ -6,9 +6,10 @@ Code: `.github/scripts/discord_bot.py`, run by
 REST API from GitHub Actions, so nothing has to stay running anywhere. (That
 also means the bot shows as offline in the member list. That's normal.)
 
-On its first run the bot creates a **Riftfall Updates** category with these
-channels, and reuses them after that. If you rename or delete one, it makes
-a new one with the original name.
+The bot never creates channels. It finds the server's existing channels by
+name (list in `CHANNELS` at the top of the script). A kind with no match
+goes to the dev-log channel; if nothing matches, the run fails and its log
+lists the server's channel names.
 
 | Channel | What gets posted |
 |---|---|
@@ -27,9 +28,9 @@ Messages never ping `@everyone`, `@here`, roles or users.
    New repository secret**, name `DISCORD_BOT_TOKEN`, paste the token.
 4. **OAuth2** tab, copy the **Client ID**, then open this link with that ID
    and pick the Riftfall server:
-   `https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot&permissions=19472`
-   (permissions: View Channels, Manage Channels, Send Messages, Embed Links).
-5. Done. The next push, PR or handoff comment creates the channels and posts.
+   `https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot&permissions=19456`
+   (permissions: View Channels, Send Messages, Embed Links).
+5. Done. The next push, PR or handoff comment posts.
 
 If the bot is ever in more than one server, add a `DISCORD_GUILD_ID` secret
 with the Riftfall server's ID.
