@@ -75,7 +75,6 @@ local Tuning = {
 	RULE_LAST_STAND = 2, -- attack multiplier of the last enemy
 	RULE_BACK_SHIELD_RATIO = 0.5,
 	RULE_ROUND_LIMIT = 20, -- Short fuse
-	SMASH_MULT = 4,
 }
 BattleEngine.Tuning = Tuning
 
@@ -535,8 +534,11 @@ function BattleEngine.heal(self: Battle, target: Unit, amount: number, sourceId:
 end
 
 function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, sourceId: string, kind: string, events: { Event })
+	local ignored = 0 -- what Guard's passive took off this hit
 	if target.def.passive.id == "DamageReduction" then
+		local full = math.floor(amount)
 		amount = math.floor(amount * (1 - Tuning.GUARD_DAMAGE_REDUCTION))
+		ignored = full - amount
 	end
 	local absorbed = 0
 	local broke = false
@@ -557,6 +559,7 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 		source = sourceId,
 		amount = amount,
 		absorbed = absorbed,
+		ignored = ignored,
 		kind = kind,
 	})
 	if broke then
@@ -909,9 +912,7 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 
 
 	if id == "Volley" then
-		for _, foe in self:aliveOn(foeSide) do
-			self:hit(unit, foe, unit.atk * 0.5, true, events)
-		end
+		hitAll()
 	elseif id == "Protect" then
 		local target = weakest(self:aliveOn(unit.side))
 		if target then
@@ -938,7 +939,7 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 			local total = totalBurn(target)
 			target.burns = {}
 			table.insert(events, { type = "detonate", source = unit.id, target = target.id, total = total })
-			self:hit(unit, target, math.max(total, unit.atk * 0.5), true, events)
+			self:hit(unit, target, math.max(total, power), true, events)
 		end
 	elseif id == "RibbonDance" or id == "VoidStep" then
 		local target = leastHealth(self:aliveOn(foeSide))
@@ -1106,7 +1107,7 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 			foes = self:aliveOn(foeSide)
 		end
 		for _, foe in foes do
-			self:hit(unit, foe, unit.atk * Tuning.SMASH_MULT, true, events)
+			self:hit(unit, foe, power, true, events)
 		end
 	end
 end

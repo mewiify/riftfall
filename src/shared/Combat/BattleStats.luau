@@ -12,13 +12,15 @@ export type UnitStats = {
 	defId: string,
 	name: string,
 	side: string, -- "P" (player) or "E" (enemy)
+	owner: number, -- which player controls it in Duo Tower: 1 or 2
 	turns: number, -- turns started, including ones lost to being frozen
 	damage: number, -- health taken from the other side; overkill does not count
 	damageByKind: { [string]: number }, -- the same damage split into attack, ability, burn, poison and thorns
 	absorbed: number, -- damage the other side's Shields took from this unit
 	taken: number, -- own health lost, from any source
-	blocked: number, -- damage own Shields took
+	blocked: number, -- damage own Shields took, plus what Guard's passive took off
 	healing: number, -- health restored; healing past full does not count
+	healedSelf: number, -- the part of healing that went to the unit itself
 	shielding: number, -- Shield added beyond what the target already had
 	defeats: number, -- enemies defeated, including by Burn and Poison
 	rescues: number, -- allies saved from defeat
@@ -77,6 +79,7 @@ function BattleStats.addRows(self: BattleStats)
 				defId = u.def.id,
 				name = u.name,
 				side = u.side,
+				owner = u.owner,
 				turns = 0,
 				damage = 0,
 				damageByKind = {},
@@ -84,6 +87,7 @@ function BattleStats.addRows(self: BattleStats)
 				taken = 0,
 				blocked = 0,
 				healing = 0,
+				healedSelf = 0,
 				shielding = 0,
 				defeats = 0,
 				rescues = 0,
@@ -140,7 +144,7 @@ function BattleStats.record(self: BattleStats, events: { BattleEngine.Event })
 			hp[target.id] -= lost
 			shield[target.id] -= event.absorbed
 			target.taken += lost
-			target.blocked += event.absorbed
+			target.blocked += event.absorbed + event.ignored
 			if by then
 				by.damage += lost
 				by.damageByKind[event.kind] = (by.damageByKind[event.kind] or 0) + lost
@@ -162,6 +166,9 @@ function BattleStats.record(self: BattleStats, events: { BattleEngine.Event })
 			hp[target.id] += event.amount
 			if source then
 				source.healing += event.amount
+				if source == target then
+					source.healedSelf += event.amount
+				end
 			end
 		elseif kind == "shieldGain" and target then
 			-- The event carries the new total, not how much was added.
