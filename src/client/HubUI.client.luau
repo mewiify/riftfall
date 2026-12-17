@@ -32,6 +32,7 @@ local DuoTower = require(Shared.Progression:WaitForChild("DuoTower"))
 local BossChallenge = require(Shared.Progression:WaitForChild("BossChallenge"))
 local Expeditions = require(Shared.Progression:WaitForChild("Expeditions"))
 local Exp: { [string]: any } = {} -- the Expeditions tab's parts, kept in one table (this script is near Luau's 200-local limit)
+Exp.joinedText = require(Shared.Progression:WaitForChild("Rules")).joinedText
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
@@ -2292,7 +2293,7 @@ rewardsButton.Activated:Connect(function()
 	end
 	local res = request("claimOffline")
 	if res and res.ok and res.result then
-		showToast(string.format("Collected %d %s and %d XP (%d min away)", res.result.gold, NAMES.gold, res.result.xp, res.result.minutes))
+		showToast(string.format("Collected %d %s and %d XP (%d min away)", res.result.gold, NAMES.gold, res.result.xp, res.result.minutes) .. (if res.result.joined then "  " .. Exp.joinedText(res.result.joined) else ""))
 	end
 end)
 
@@ -2574,6 +2575,9 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 					text ..= "  No shard this time."
 				end
 			end
+			if r.joined then
+				text ..= "  " .. Exp.joinedText(r.joined)
+			end
 		elseif message.result == "quit" then
 			text = if duo then "The battle was ended. No rewards this time." else "You surrendered. No rewards this time."
 		else
@@ -2599,8 +2603,8 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			require(script.Parent:WaitForChild("Results")).last = { message = message, text = text }
 		end
 		if message.replay then
-			-- Another fight is about to start. Only a shard is worth a notice.
-			if r and r.shard then
+			-- Another fight is about to start. Only a shard or a new party member is worth a notice.
+			if r and (r.shard or r.joined) then
 				showToast(text)
 			end
 			while busy do

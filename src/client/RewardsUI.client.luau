@@ -9,6 +9,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Rules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("Rules"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local COLORS = UIKit.COLORS
 local make = UIKit.make
@@ -177,7 +178,7 @@ local function drawDaily()
 				offline = res.view.offline
 			end
 			if res.ok and res.result then
-				say(string.format("Collected %d gold and %d XP", res.result.gold, res.result.xp))
+				say(string.format("Collected %d gold and %d XP", res.result.gold, res.result.xp) .. (if res.result.joined then "  " .. Rules.joinedText(res.result.joined) else ""))
 				-- The daily task for collecting is counted on the server; fetch it.
 				ask("get")
 				refreshHub()
@@ -346,7 +347,7 @@ calendarTab.Activated:Connect(function()
 end)
 claimAll.Activated:Connect(function()
 	-- Offline rewards first: collecting them can finish the "Collect offline rewards" task.
-	local parts = {}
+	local parts, joined = {}, ""
 	if offline and offline.minutes >= 1 and not busy then
 		busy = true
 		local ok, res = pcall(function()
@@ -359,6 +360,7 @@ claimAll.Activated:Connect(function()
 			end
 			if res.ok and res.result then
 				table.insert(parts, rewardText({ gold = res.result.gold }))
+				joined = Rules.joinedText(res.result.joined)
 			end
 		end
 	end
@@ -367,7 +369,7 @@ claimAll.Activated:Connect(function()
 		table.insert(parts, rewardText(res.result))
 	end
 	if #parts > 0 then
-		say("Collected " .. table.concat(parts, " and "))
+		say("Collected " .. table.concat(parts, " and ") .. (if joined ~= "" then "  " .. joined else ""))
 		refreshHub()
 	end
 	redraw()

@@ -344,4 +344,31 @@ function Rules.joinTeam(team: Layout, owned: { [string]: HeroSave }, ids: { stri
 	return joined
 end
 
+-- Gives player XP. When that opens a team slot, the strongest hero who isn't in the campaign party
+-- steps into it (Earl, 2026-12-17). A slot the player left empty earlier stays empty.
+-- Returns the ids of the heroes who joined, or nil. Use this for every XP reward.
+function Rules.addXp(data: { xp: number, team: Layout, heroes: { [string]: HeroSave } }, amount: number): { string }?
+	local before = Config.teamSlots(Rules.playerLevel(data.xp))
+	data.xp += amount
+	local slots = Config.teamSlots(Rules.playerLevel(data.xp))
+	if slots <= before then
+		return nil
+	end
+	local ids = {}
+	for id in data.heroes do
+		table.insert(ids, id)
+	end
+	local joined = Rules.joinTeam(data.team, data.heroes, ids, math.min(slots, Rules.teamSize(data.team) + slots - before))
+	return if #joined > 0 then joined else nil
+end
+
+-- "Warden joined your party!", or "" when nobody did.
+function Rules.joinedText(joined: { string }?): string
+	local names = {}
+	for _, id in joined or {} do
+		table.insert(names, HeroData[id].name)
+	end
+	return if #names > 0 then table.concat(names, " and ") .. " joined your party!" else ""
+end
+
 return Rules
