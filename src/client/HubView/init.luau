@@ -929,7 +929,7 @@ function View.new(player,dispatch,battleGui,legacy)
   local limit=Instance.new("UITextSizeConstraint")
   limit.MaxTextSize=32 limit.Parent=body
   if item[5] then controls(p,109,310,271,99) end
-  action(p,"Cancel",if item[3] then "Cancel" else "Close",nil,if item[3] then 80 else 245,h-120,286,79,dismiss)
+  action(p,"Cancel",if item[3] and not item[5] then "Cancel" else "Close",nil,if item[3] then 80 else 245,h-120,286,79,dismiss)
   if item[3] then action(p,"Accept",item[3],nil,410,h-120,286,79,function() dialog=nil draw() item[4]() end,"Gold") end
  end
  local function paint()
