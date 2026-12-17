@@ -821,7 +821,7 @@ capsuleNote.Parent = boardFrame
 local friends: { [number]: boolean } = {} -- answers so far; asking Roblox takes a moment
 local DUO_ROW = 84 -- the hub is drawn at about a third of this on a phone, so rows must stay tappable
 local function duoNextFloor(): number
-	return duoState.floor or ((view :: any).duoBest + 1)
+	return duoState.floor or (((view :: any).duoSeasonBest or 0) + 1)
 end
 
 local drawDuo: () -> ()
@@ -853,7 +853,7 @@ function drawDuo()
 		return
 	end
 	local partner = duoState.partner
-	duoBest.Text = "Best: " .. view.duoBest
+	duoBest.Text = "Season: " .. (view.duoSeasonBest or 0)
 	displayResult(duoResultLabel, duoResult)
 	partnerLabel.Text = if partner then "Partner: " .. partner else "Invite a partner"
 	partnerLabel.TextColor3 = if partner then COLORS.ready else COLORS.text
@@ -940,7 +940,7 @@ function drawDuo()
 	drawEnemies(duoEnemyRow, f)
 	drawTeam(duoTeamRow, duoTeamTitle, "duoTeam")
 	clear(duoRewardRow)
-	local first = n == view.duoBest + 1
+	local first = n > view.duoBest -- gems and cores only past the all-time best
 	rewardChip(1, "Gold", compact(f.rewards.gold), duoRewardRow)
 	if first and f.rewards.gems > 0 then
 		rewardChip(2, "Gems", tostring(f.rewards.gems), duoRewardRow)
@@ -2058,6 +2058,15 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		inBattle = false
 		current = if won then "summon" else "campaign" -- Guard points at the first 10-summon
 		setCenter("panel")
+		redraw()
+	elseif message.type == "end" and message.mode == "echo" then
+		-- Echo Duels: EchoDuelsUI.client.luau shows the result; just go back to the hub.
+		task.wait(1.6)
+		inBattle = false
+		if not panelOpen() then
+			current = "campaign"
+			setCenter("panel")
+		end
 		redraw()
 	elseif message.type == "end" then
 		local r = message.rewards

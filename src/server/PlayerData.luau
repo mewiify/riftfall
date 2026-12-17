@@ -44,6 +44,9 @@ local TEMPLATE = {
 	-- Duo season mystery capsules (top 50 of a season), unopened until update 1 (Earl OK'd 2026-12-17).
 	-- checked = the last finished season already looked at; seasons = the seasons that earned one.
 	duoCapsules = { checked = 0, seasons = {} :: { number } },
+	-- Each Duo season everyone climbs from floor 1 again (Earl chose this and OK'd the entry, 2026-12-17). best = highest floor
+	-- cleared in that season; duoBest above stays the all-time best that gems and cores are paid on.
+	duoSeason = { season = 0, best = 0 },
 	bossWins = 0,
 	shards = 0, -- Timekeeper shards (BossChallenge)
 	pity = { Epic = 0, Legendary = 0, Mythic = 0 },
@@ -128,6 +131,17 @@ function PlayerData.expeditionBoard(player: Player, data: Data): { Expeditions.M
 end
 
 -- What the client sees: everything it needs to draw the hub screens.
+
+-- Highest Duo floor cleared this season. A new season starts everyone at floor 1 again.
+function PlayerData.duoSeasonBest(data: Data): number
+	local season = DuoTower.season(os.time())
+	if data.duoSeason.season ~= season then
+		data.duoSeason.season = season
+		data.duoSeason.best = 0
+	end
+	return data.duoSeason.best
+end
+
 function PlayerData.view(player: Player): { [string]: any }?
 	local data = PlayerData.get(player)
 	if not data then
@@ -177,6 +191,7 @@ function PlayerData.view(player: Player): { [string]: any }?
 		bossTeam = PlayerData.modeTeam(data, "bossTeam"),
 		duoOpen = DuoTower.unlocked(data.stage, data.campaignDone),
 		duoBest = data.duoBest,
+		duoSeasonBest = PlayerData.duoSeasonBest(data),
 		duoTeam = PlayerData.modeTeam(data, "duoTeam"),
 		duoCapsules = #data.duoCapsules.seasons,
 		shards = data.shards,
