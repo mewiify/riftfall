@@ -892,7 +892,7 @@ function View.new(player,dispatch,battleGui,legacy)
   enemies(r,rowList(st.enemies),94,249,548,st)
   section(r,"Rewards",94,425,545)
   local first=stage==state.stage and not state.campaignDone
-  local items={{"Gold",num(pay.gold)},{"XP",pay.xp.." XP"}}
+  local items={{"Gold",num(pay.gold+(if first then pay.firstGold or 0 else 0))},{"XP",pay.xp.." XP"}}
   if pay.cores>0 then table.insert(items,{"Cores",pay.cores}) end
   table.insert(items,{"Gems",if first then pay.gems else Config.ReplayGems})
   local w=math.min(185,559/#items)

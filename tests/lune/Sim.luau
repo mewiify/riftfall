@@ -232,7 +232,7 @@ function Sim.career(opts, seed)
 		end
 		local s = stageOf(opts, i)
 		pay(s.rewards, s.rewards.gems)
-		p.gold += (opts.firstGold or {})[tostring(i)] or 0
+		p.gold += (opts.firstGold or {})[tostring(i)] or s.rewards.firstGold or 0
 		local total, n = 0, 0
 		for _, row in { p.team.Front, p.team.Back } do
 			for _, id in row do
