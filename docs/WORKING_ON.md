@@ -6,4 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| | | | | |
+| Earl (Claude, phase 0 thread) | `earl/art-uploads` | Hero art as uploaded images | `src/client/*Art/init.luau` (heroes and Grunt), `src/client/ArtImages.luau`, `art/HeroSheets` | 2026-12-16 |

@@ -4,9 +4,12 @@ local assets = game:GetService("AssetService")
 local encoding = game:GetService("EncodingService")
 local run = game:GetService("RunService")
 local tween = game:GetService("TweenService")
+local uploads = require(script.Parent:WaitForChild("ArtImages"))
 local index = require(script:WaitForChild("Index"))
 local textures = {}
 local function decode(key, edge)
+	local uploaded = uploads.content("FrostKnight", key)
+	if uploaded then return uploaded end
 	local pieces = {}
 	for i = 1, index[key] do
 		pieces[i] = require(script:WaitForChild(key .. i))
