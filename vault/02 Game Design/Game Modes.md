@@ -23,6 +23,7 @@ updated: 2026-12-15
 
 - **Tower (in the game):** endless floors, full heal between floors, heroes can be reused, a rule every 5th floor and a boss every 10th. 18 rules in all, and two at once on boss floors from 60. ([[D-102 Tower]], [[D-112 Tower Floor Rules]])
 - **Boss Challenge (in the game):** one very hard boss, its own team, 0.1% chance of a Timekeeper shard per win, no daily limit, auto replay. It stays a goal for fully maxed teams. ([[D-107 Boss Challenge and Timekeeper Shards]], [[D-118 Boss Challenge Stays Hard]])
+- **Duo Tower (in the game):** two players climb together with five heroes each, at real hero levels, against 6 to 8 enemies a floor. 4-week leaderboard, with a mystery capsule for ranks 1 to 50. ([[D-133 Duo Tower Rules]], [[D-134 Duo Season Capsules]])
 
 - **Campaign:** five chapters, 50 stages, ending at 5-10 for the playtest. Chapter 2 adds Mender, Shieldbearer, Spitter and Lurker. Chapters 3 to 5 mix the same enemies. They passed a Studio check at PC and phone size and have been on main since 2026-12-16. ([[D-105 Chapter 2 and New Enemies]], [[D-121 Chapters 3 to 5]])
 
