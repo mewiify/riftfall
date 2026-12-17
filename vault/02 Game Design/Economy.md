@@ -20,3 +20,5 @@ updated: 2026-12-14
 - **Upgrade material:** only drops from harder content.
 - **Hero shards:** for special heroes.
 - Names are placeholders. More materials may come later, not now.
+- **Guild coins:** earned from guild activity, spent in the guild shop. ([[D-143 Friends and Guilds]])
+- **Christmas bells:** Winter Tower event only. ([[D-138 Winter Tower Event]])
