@@ -8,12 +8,20 @@ each other. Human version: `CONTRIBUTING.md`.
 ## Start of every session
 1. Check `git status`. If there are uncommitted changes you did not make, stop and ask.
 2. `git checkout main && git pull`. Never start work from a stale main.
-3. Read `docs/WORKING_ON.md`. If a file you need is claimed by the other
+3. Read the newest comments on the handoff feed, issue #6
+   (`gh api "repos/mewiify/riftfall/issues/6/comments?per_page=100"`, newest last).
+4. Read `docs/WORKING_ON.md`. If a file you need is claimed by the other
    person, stop and tell your human before touching it.
-4. Create a branch from fresh main: `owner/area-topic`, for example
+5. Create a branch from fresh main: `owner/area-topic`, for example
    `earl/tower-rewards` or `xcreativenamex/duo-lobby`.
-5. Add your claim line to `docs/WORKING_ON.md`, commit it, and push the branch
+6. Add your claim line to `docs/WORKING_ON.md`, commit it, and push the branch
    right away (`git push -u origin <branch>`) so the claim is visible.
+
+## End of every session: post a handoff
+Push your branch, then post a comment on issue #6 in the format shown in the
+issue: who and when, branch and PR, what changed, what is still claimed, what
+is next, and any heads-up for the other person. Never skip it, even for a
+small session. Edit nothing else on that issue.
 
 ## While working
 - Never commit or push to `main`. Never force-push `main` or anyone else's branch.

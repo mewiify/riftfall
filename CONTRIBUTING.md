@@ -17,16 +17,20 @@ Two people, two Claude Codes, two clones, one repo. Claude Code reads
 
 ## Every session
 1. `git checkout main`, then `git pull`.
-2. Check `docs/WORKING_ON.md` for claims.
+2. Read the newest comments on the [handoff feed (issue #6)](https://github.com/mewiify/riftfall/issues/6), then check `docs/WORKING_ON.md` for claims.
 3. `git checkout -b yourname/area-topic`.
 4. Add your claim line, commit, `git push -u origin yourname/area-topic`.
 5. Work, commit often, push before you stop.
 6. Done? `git fetch`, `git merge origin/main`, fix conflicts, test in Studio.
 7. Open a PR into `main`. Earl merges. Remove your claim line.
+8. Before you stop, post a handoff comment on issue #6 (format is in the issue).
 
 ## The rules that matter most
 - **No pushes to main.** Everything goes through a PR.
 - **Pull before you start, push before you stop.**
+- **Handoff feed:** read issue #6 at the start, post to it at the end.
+- **See activity live:** on the repo page click Watch, then All Activity, so
+  GitHub notifies you about every push, PR and handoff comment.
 - **Claim hotspot files first** (`HubUI`, `BattleUI`, `UIKit`, `BattleEngine`,
   `Effects`, `HeroData`, `Config`, `PlayerData`, `default.project.json`).
 - **One Rojo sync per Studio place.** Each person has their own place. No Team Create.
