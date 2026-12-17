@@ -20,6 +20,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local Rejoin = require(script.Parent.Rejoin)
 local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus, Duo invite tags
 local DuoBoard = require(script.Parent.DuoBoard)
+local DailyRewards = require(script.Parent.DailyRewards)
 local WeeklyBoard = require(script.Parent.WeeklyBoard)
 local WinterTower = require(Progression:WaitForChild("WinterTower"))
 local WeeklyChallenge = require(Progression:WaitForChild("WeeklyChallenge"))
@@ -258,6 +259,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				end
 			end
 			final = result
+			DailyRewards.battleEnded(session.player, mode, result, stats:summary())
 			if winter and result ~= "win" then
 				session.winterRun = nil -- the run is over; bells already earned are kept
 			end
@@ -616,6 +618,7 @@ local function runDuo(host: Session, guest: Session)
 			-- Saving can take seconds, and the partner must not wait for it to be paid.
 			task.spawn(DuoBoard.submit, s.player, players[3 - table.find(players, s) :: number].player.Name, index, battle.round)
 		end
+		DailyRewards.battleEnded(s.player, "duo", result or "quit", nil)
 		send(s, {
 			type = "end",
 			result = result or "quit",
