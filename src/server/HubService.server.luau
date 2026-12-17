@@ -11,6 +11,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Progression.Config)
 local Rules = require(Shared.Progression.Rules)
 local Tower = require(Shared.Progression.Tower)
+local Campaign = require(Shared.Progression.Campaign)
+local Expeditions = require(Shared.Progression.Expeditions)
 local HeroData = require(Shared.Combat.HeroData)
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
@@ -214,6 +216,44 @@ handlers.claimOffline = function(player, data)
 	return true, { gold = pay.gold, xp = pay.xp, minutes = pay.minutes }
 end
 
+-- Expeditions: send up to 3 heroes on one of today's missions. They can still fight while away.
+handlers.expeditionSend = function(player, data, arg)
+	if not Expeditions.unlocked(data.stage, data.campaignDone) then
+		return false, string.format("Clear stage %s to open Expeditions", Campaign[Expeditions.UNLOCK_STAGE].name)
+	end
+	local board = PlayerData.expeditionBoard(player, data)
+	local index = typeof(arg) == "table" and arg.mission or nil
+	local heroes = typeof(arg) == "table" and arg.heroes or nil
+	local problem = Expeditions.sendProblem(data.expeditions, board, index, heroes, data.heroes)
+	if problem then
+		return false, problem
+	end
+	local mission = board[index]
+	local picked = table.clone(heroes)
+	table.insert(data.expeditions.sent, index)
+	table.insert(data.expeditions.away, {
+		mission = mission,
+		heroes = picked,
+		ends = os.time() + mission.hours * 3600,
+		pay = Expeditions.pay(mission, picked, data.team),
+	})
+	return true, nil
+end
+
+handlers.expeditionCollect = function(_player, data, slot)
+	local away = typeof(slot) == "number" and data.expeditions.away[slot]
+	if not away then
+		return false, "Nothing to collect"
+	elseif os.time() < away.ends then
+		return false, "Still away"
+	end
+	table.remove(data.expeditions.away, slot)
+	data.gold += away.pay.gold
+	data.gems += away.pay.gems
+	data.cores += away.pay.cores
+	return true, away.pay
+end
+
 -- Studio only: opens the Tower at any floor with every hero at one level, to test floor rules.
 -- From the client command bar: HubRequest:InvokeServer("debugTower", { floor = 60, level = 25, stars = 3 })
 -- It also sets the Duo Tower floor (duoFloor, or the same floor).
@@ -230,6 +270,17 @@ if RunService:IsStudio() then
 		data.xp = math.max(data.xp, Config.PlayerXpPerLevel * (Config.SlotUnlocks[5] - 1))
 		data.towerBest = math.max(0, arg.floor // 1 - 1)
 		data.duoBest = math.max(0, (arg.duoFloor or arg.floor) // 1 - 1)
+		return true, nil
+	end
+	-- Brings every expedition home now: HubRequest:InvokeServer("debugExpeditions")
+	-- With { newDay = true } it also gives a fresh board.
+	handlers.debugExpeditions = function(_player, data, arg)
+		for _, away in data.expeditions.away do
+			away.ends = os.time()
+		end
+		if typeof(arg) == "table" and arg.newDay then
+			data.expeditions.sent = {}
+		end
 		return true, nil
 	end
 end

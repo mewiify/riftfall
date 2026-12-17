@@ -209,6 +209,7 @@ end
 
 -- The hub uses the same icons and battle state as the field.
 local Tower=require(Shared.Progression.Tower)
+local Expeditions=require(Shared.Progression.Expeditions)
 local Boss=require(Shared.Progression.BossChallenge)
 local hex=Color3.fromHex
 local function curve(o,r)
@@ -450,7 +451,7 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   for i,pair in navs do
    local key,id=pair[1],pair[2]
-   local active=key==mode or (key=="modes" and (mode=="tower" or mode=="boss" or mode=="duo"))
+   local active=key==mode or (key=="modes" and (mode=="tower" or mode=="boss" or mode=="duo" or mode=="expeditions"))
    local west=i<4
    local w=if portrait then 876/7 else 170
    local h=if portrait then 136 elseif west then 224 else 186
@@ -579,11 +580,13 @@ function View.new(player,dispatch,battleGui,legacy)
   local entries={
    {"Tower","Tower","Climb higher with each victory. Every floor gets harder.",state.towerOpen,"Clear stage "..Campaign[Tower.UNLOCK_STAGE].name,"tower","394D84","9FC7FF"},
    {"BossChallenge","Boss Challenge","Defeat the boss for a chance to earn Timekeeper shards.",state.bossOpen,"Clear stage "..Campaign[BossChallenge.UNLOCK_STAGE].name:gsub(" Boss",""),"boss","68384F","FFAB91"},
-   {"DuoTower","Duo Tower","Bring a friend and climb together with a team of ten heroes.",state.duoOpen,"Clear stage "..Campaign[Tower.UNLOCK_STAGE].name,"duo","483B74","D4B1FF"}
+   {"DuoTower","Duo Tower","Bring a friend and climb together with a team of ten heroes.",state.duoOpen,"Clear stage "..Campaign[Tower.UNLOCK_STAGE].name,"duo","483B74","D4B1FF"},
+   {"Rewards","Expeditions","Send heroes on timed missions. Match what each mission asks for to earn more.",state.expeditionsOpen,"Clear stage "..Campaign[Expeditions.UNLOCK_STAGE].name,"expeditions","2F5A3C","A8E6A0"}
   }
   for i,e in entries do
-   local w,h=if portrait then 852 else 520,if portrait then 479 else 742
-   local x,y=if portrait then 14 else 240+(i-1)*540,if portrait then 273+(i-1)*500 else 270
+   -- Four cards: a row of four on wide screens, a 2x2 grid on tall ones.
+   local w,h=if portrait then 418 else 395,if portrait then 760 else 742
+   local x,y=if portrait then 14+(i-1)%2*434 else 240+(i-1)*405,if portrait then 273+math.floor((i-1)/2)*790 else 270
    local function enter()
     if e[4] then nav(e[6])
     else modal(e[2],e[5].." in Campaign to unlock this mode.","Campaign",function() nav("campaign") end) end
@@ -591,15 +594,15 @@ function View.new(player,dispatch,battleGui,legacy)
    local b=hit(screen,"Mode"..e[1],x,y,w,h,enter)
    local rim=hex(e[8])
    surface(b,"Card",0,0,w,h,e[7],"141730",rim,29)
-   local a=if portrait then 312 else 0
-   local mid=a+(w-a)/2
-   local size=if portrait then 272 else 280
-   local artX=if portrait then 30 else mid-size/2
-   local artY=if portrait then 101 else 59
+   local a=0
+   local mid=w/2
+   local size=280
+   local artX=mid-size/2
+   local artY=59
    local seal=fill(frame(b,"Seal",artX-5,artY-5,size+10,size+10,2),ink,.67)
    curve(seal,170) stroke(seal,rim,1.5,.5)
    icon(b,e[1],artX,artY,size)
-   local ty=if portrait then 60 else 376
+   local ty=376
    label(b,e[2],a+20,ty,w-a-40,55,white,false,true)
    fill(frame(b,"Rule",mid-135,ty+82,270,2,2),rim,.5)
    jewel(b,mid,ty+83,13,rim)
@@ -608,7 +611,7 @@ function View.new(player,dispatch,battleGui,legacy)
    desc.Font=Enum.Font.GothamMedium
    local limit=Instance.new("UITextSizeConstraint")
    limit.MaxTextSize=30 limit.Parent=desc
-   local status=if e[4] then (if i==1 then "Best floor  "..state.towerBest elseif i==3 then "Best floor  "..state.duoBest else "Shards  "..state.shards.." / "..Boss.SHARDS_NEEDED) else e[5]
+   local status=if e[4] then (if e[6]=="tower" then "Best floor  "..state.towerBest elseif e[6]=="duo" then "Best floor  "..state.duoBest elseif e[6]=="expeditions" then "Away  "..#state.expeditions.away else "Shards  "..state.shards.." / "..Boss.SHARDS_NEEDED) else e[5]
    local bar=surface(b,"Status",a+34,h-125,w-a-68,88,if e[4] then "745227" else "24213F","10152D",if e[4] then gold else rim,19,4)
    icon(bar,if e[4] then "Attack" else "Lock",25,17,53)
    chunky(bar,status,87,25,w-a-183,36,gold)
