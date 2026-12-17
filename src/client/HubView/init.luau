@@ -390,6 +390,8 @@ function View.new(player,dispatch,battleGui,legacy)
    local r=dispatch("claimOffline")
    if r and r.ok and r.result then modal("Offline rewards",num(r.result.gold).." Gold   •   "..num(r.result.xp).." XP\n"..r.result.minutes.." minutes away")
    else modal("Offline rewards",r and r.message or "Try again in a moment.") end
+  elseif key=="social" and player.PlayerGui:FindFirstChild("OpenSocial") then
+   (player.PlayerGui:FindFirstChild("OpenSocial") :: BindableEvent):Fire() -- friends and guilds window (SocialUI)
   elseif key=="social" then
    local names={}
    for _,user in game:GetService("Players"):GetPlayers() do

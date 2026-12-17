@@ -1,0 +1,301 @@
+--!strict
+-- The server side of the shop (Shop.luau): gem packs, the Rift Pass, cosmetics and the free track.
+-- The client asks; the server checks everything. Robux purchases are paid out only through Roblox's
+-- receipt callback, never because a client says so.
+--
+-- Studio test mode: products that are not set up on Roblox yet (id 0) can be "bought" in Studio only,
+-- for free, so the whole flow can be tested without real Robux.
+
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local PolicyService = game:GetService("PolicyService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local PlayerData = require(script.Parent.Parent:WaitForChild("PlayerData"))
+local Shop = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("Shop"))
+
+local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
+local shopRequest = Instance.new("RemoteFunction")
+shopRequest.Name = "ShopRequest"
+shopRequest.Parent = remotes
+
+local MAX_RECEIPTS = 50
+
+-- Save entry -------------------------------------------------------------------------
+
+local function save(data: any): any
+	if typeof(data.shop) ~= "table" then
+		data.shop = Shop.newSave()
+	end
+	local s = data.shop
+	for key, value in Shop.newSave() do
+		if s[key] == nil then
+			s[key] = value
+		end
+	end
+	if s.trackStartXp < 0 then
+		s.trackStartXp = data.xp -- the track counts XP earned from the first shop visit on
+	end
+	return s
+end
+
+-- Who may buy what -------------------------------------------------------------------
+
+local restricted: { [Player]: boolean } = {}
+local function gemsRestricted(player: Player): boolean
+	if restricted[player] == nil then
+		local ok, info = pcall(function()
+			return PolicyService:GetPolicyInfoForPlayerAsync(player)
+		end)
+		-- If Roblox can't answer, play safe and hide gem packs.
+		restricted[player] = not ok or (info :: any).ArePaidRandomItemsRestricted == true
+	end
+	return restricted[player]
+end
+
+local realPass: { [Player]: boolean } = {}
+local function ownsRealPass(player: Player): boolean
+	if Shop.Pass.gamePassId == 0 then
+		return false
+	end
+	if not realPass[player] then
+		local ok, owns = pcall(function()
+			return MarketplaceService:UserOwnsGamePassAsync(player.UserId, Shop.Pass.gamePassId)
+		end)
+		realPass[player] = ok and owns == true
+	end
+	return realPass[player]
+end
+
+local function hasPass(player: Player, s: any): boolean
+	return s.pass == true or ownsRealPass(player)
+end
+
+-- One look per slot: one frame, one name color, one color per effect, one outfit per hero.
+local function slotOf(c: Shop.Cosmetic): string
+	return if c.kind == "effect" then "effect" .. (c.effect or "") elseif c.kind == "outfit" then "outfit" .. (c.hero or "") else c.kind
+end
+
+-- The battle screen and later the cards read these to draw the pass perks and equipped looks,
+-- for example Equipped_frame = "frameEmber" or Equipped_effectBurn = "burnBlue".
+local function publish(player: Player, s: any)
+	player:SetAttribute("RiftPass", hasPass(player, s))
+	for name in player:GetAttributes() do
+		if string.sub(name, 1, 9) == "Equipped_" and not s.equipped[string.sub(name, 10)] then
+			player:SetAttribute(name, nil)
+		end
+	end
+	for slot, id in s.equipped do
+		player:SetAttribute("Equipped_" .. slot, id)
+	end
+end
+
+local function owns(player: Player, s: any, id: string): boolean
+	if s.owned[id] then
+		return true
+	end
+	local c = Shop.cosmetic(id)
+	if c and c.source == "pass" then
+		return hasPass(player, s)
+	end
+	return false
+end
+
+-- What the client sees ---------------------------------------------------------------
+
+local function view(player: Player, data: any): { [string]: any }
+	local s = save(data)
+	local points = math.max(0, data.xp - s.trackStartXp)
+	local cosmetics = {}
+	for _, c in Shop.Cosmetics do
+		cosmetics[c.id] = { owned = owns(player, s, c.id), equipped = s.equipped[slotOf(c)] == c.id }
+	end
+	return {
+		gems = data.gems,
+		gemsRestricted = gemsRestricted(player),
+		pass = hasPass(player, s),
+		cosmetics = cosmetics,
+		trackPoints = points,
+		trackTier = Shop.tierFor(points),
+		trackClaimed = s.trackClaimed,
+		studio = RunService:IsStudio(),
+	}
+end
+
+-- Paying out -------------------------------------------------------------------------
+
+local function grantPack(data: any, pack: Shop.Pack)
+	data.gems += pack.gems
+end
+
+local function grantPass(player: Player, s: any)
+	s.pass = true
+	realPass[player] = true
+	publish(player, s)
+end
+
+-- Roblox calls this for every Developer Product purchase, possibly more than once.
+MarketplaceService.ProcessReceipt = function(receipt: any)
+	local player = Players:GetPlayerByUserId(receipt.PlayerId)
+	local data = player and PlayerData.get(player)
+	if not player or not data then
+		return Enum.ProductPurchaseDecision.NotProcessedYet -- Roblox tries again on their next visit
+	end
+	local s = save(data)
+	if table.find(s.receipts, receipt.PurchaseId) then
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+	local paid = false
+	for _, pack in Shop.Packs do
+		if pack.productId ~= 0 and pack.productId == receipt.ProductId then
+			grantPack(data, pack)
+			paid = true
+		end
+	end
+	for _, c in Shop.Cosmetics do
+		if c.productId and c.productId ~= 0 and c.productId == receipt.ProductId then
+			s.owned[c.id] = true
+			paid = true
+		end
+	end
+	if not paid then
+		warn("Shop: unknown product", receipt.ProductId)
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	table.insert(s.receipts, receipt.PurchaseId)
+	while #s.receipts > MAX_RECEIPTS do
+		table.remove(s.receipts, 1)
+	end
+	return Enum.ProductPurchaseDecision.PurchaseGranted
+end
+
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, passId: number, bought: boolean)
+	local data = PlayerData.get(player)
+	if bought and passId == Shop.Pass.gamePassId and passId ~= 0 and data then
+		grantPass(player, save(data))
+	end
+end)
+
+-- Requests ---------------------------------------------------------------------------
+
+local handlers: { [string]: (Player, any, any) -> (boolean, any) } = {}
+
+function handlers.get(_player, _data, _arg)
+	return true, nil
+end
+
+-- Pretend purchase of a Robux item that is not set up on Roblox yet. Studio only.
+function handlers.testBuy(player, data, arg)
+	if not RunService:IsStudio() then
+		return false, "Test purchases only work in Studio"
+	end
+	local s = save(data)
+	if arg == Shop.Pass.id then
+		grantPass(player, s)
+		return true, "Rift Pass unlocked (Studio test)"
+	end
+	local pack = typeof(arg) == "string" and Shop.pack(arg)
+	if pack then
+		if gemsRestricted(player) then
+			return false, "Gem packs aren't sold in your region"
+		end
+		grantPack(data, pack)
+		return true, string.format("+%d gems (Studio test)", pack.gems)
+	end
+	local c = typeof(arg) == "string" and Shop.cosmetic(arg)
+	if c and c.robux then
+		s.owned[c.id] = true
+		return true, c.name .. " unlocked (Studio test)"
+	end
+	return false, "Unknown item"
+end
+
+-- Cosmetics bought with gems.
+function handlers.buyCosmetic(player, data, arg)
+	local s = save(data)
+	local c = typeof(arg) == "string" and Shop.cosmetic(arg)
+	if not c or c.source ~= "shop" or not c.gems then
+		return false, "That isn't for sale"
+	end
+	if not c.ready then
+		return false, "Coming soon"
+	end
+	if owns(player, s, c.id) then
+		return false, "You already own it"
+	end
+	if data.gems < c.gems then
+		return false, "Not enough gems"
+	end
+	data.gems -= c.gems
+	s.owned[c.id] = true
+	return true, c.name .. " unlocked"
+end
+
+function handlers.equip(player, data, arg)
+	local s = save(data)
+	local c = typeof(arg) == "string" and Shop.cosmetic(arg)
+	if not c or not owns(player, s, c.id) then
+		return false, "You don't own that"
+	end
+	local slot = slotOf(c)
+	s.equipped[slot] = if s.equipped[slot] == c.id then nil else c.id -- tapping again takes it off
+	publish(player, s)
+	return true, nil
+end
+
+function handlers.claimTrack(_player, data, _arg)
+	local s = save(data)
+	local tier = Shop.tierFor(math.max(0, data.xp - s.trackStartXp))
+	if s.trackClaimed >= tier then
+		return false, "Nothing to claim yet"
+	end
+	local got = { gems = 0, gold = 0, cores = 0, cosmetics = {} }
+	for t = s.trackClaimed + 1, tier do
+		local r = Shop.trackReward(t)
+		got.gems += r.gems
+		got.gold += r.gold
+		got.cores += r.cores
+		if r.cosmetic then
+			s.owned[r.cosmetic] = true
+			table.insert(got.cosmetics, r.cosmetic)
+		end
+	end
+	data.gems += got.gems
+	data.gold += got.gold
+	data.cores += got.cores
+	s.trackClaimed = tier
+	return true, got
+end
+
+shopRequest.OnServerInvoke = function(player: Player, action: any, arg: any)
+	if typeof(action) ~= "string" or not handlers[action] then
+		return { ok = false, message = "Unknown request" }
+	end
+	local data = PlayerData.wait(player)
+	if not data then
+		return { ok = false, message = "Still loading" }
+	end
+	local ok, result = handlers[action](player, data, arg)
+	return {
+		ok = ok,
+		message = if typeof(result) == "string" then result else nil,
+		result = if ok then result else nil,
+		view = view(player, data),
+	}
+end
+
+local function onPlayer(player: Player)
+	local data = PlayerData.wait(player, 30)
+	if data then
+		publish(player, save(data))
+	end
+end
+Players.PlayerAdded:Connect(onPlayer)
+for _, player in Players:GetPlayers() do
+	task.spawn(onPlayer, player)
+end
+Players.PlayerRemoving:Connect(function(player)
+	restricted[player] = nil
+	realPass[player] = nil
+end)

@@ -18,6 +18,7 @@ local Rules = require(Progression:WaitForChild("Rules"))
 local Tutorial = require(Progression:WaitForChild("Tutorial"))
 local PlayerData = require(script.Parent.PlayerData)
 local Rejoin = require(script.Parent.Rejoin)
+local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus, Duo invite tags
 local DuoBoard = require(script.Parent.DuoBoard)
 local WeeklyBoard = require(script.Parent.WeeklyBoard)
 local WinterTower = require(Progression:WaitForChild("WinterTower"))
@@ -70,8 +71,10 @@ local function send(session: Session, message: { [string]: any })
 end
 
 -- Pays one boss win. Returns the rewards, with the shard roll.
-local function payBoss(data: PlayerData.Data): { [string]: any }
-	local pay = if data.bossWins == 0 then BossChallenge.FIRST_WIN else BossChallenge.REWARDS
+-- goldBonus = the guild gold bonus (0 to 0.10), which only raises the gold.
+local function payBoss(data: PlayerData.Data, goldBonus: number): { [string]: any }
+	local pay = table.clone(if data.bossWins == 0 then BossChallenge.FIRST_WIN else BossChallenge.REWARDS)
+	pay.gold = math.floor(pay.gold * (1 + goldBonus))
 	data.bossWins += 1
 	data.gold += pay.gold
 	data.xp += pay.xp
@@ -218,7 +221,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 			local current = PlayerData.get(session.player)
 			if result == "win" and current and boss then
 				firstClear = current.bossWins == 0
-				rewards = payBoss(current)
+				rewards = payBoss(current, SocialServer.goldBonus(session.player))
 			elseif result == "win" and current and winter then
 				-- Bells are saved right away, so a later loss keeps them. Every win pays, every run.
 				local run = session.winterRun
@@ -235,7 +238,8 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 			elseif result == "win" and current then
 				firstClear = if tower then index == current.towerBest + 1 else index == current.stage and not current.campaignDone
 				local r = stage.rewards
-				rewards = { gold = r.gold, xp = r.xp, cores = r.cores, gems = if firstClear then r.gems else 0 }
+				local gold = math.floor(r.gold * (1 + SocialServer.goldBonus(session.player)))
+				rewards = { gold = gold, xp = r.xp, cores = r.cores, gems = if firstClear then r.gems else 0 }
 				current.gold += rewards.gold
 				current.xp += rewards.xp
 				current.cores += rewards.cores
@@ -439,8 +443,18 @@ local function sendDuoState(session: Session)
 	for from in session.duoInvites do
 		table.insert(invites, { name = from.DisplayName, userId = from.UserId })
 	end
+	-- Friends and guildmates: tags for players in this server, Join buttons for other servers.
+	local tags = {}
+	for _, other in Players:GetPlayers() do
+		if other ~= session.player then
+			tags[tostring(other.UserId)] = SocialServer.tag(session.player, other.UserId)
+		end
+	end
+	local okContacts, contacts = pcall(SocialServer.contacts, session.player)
 	send(session, {
 		type = "duo",
+		tags = tags,
+		contacts = if okContacts then contacts else {},
 		partner = if partner then partner.DisplayName else nil,
 		partnerId = if partner then partner.UserId else nil,
 		host = session.duoHost,
@@ -469,11 +483,11 @@ end
 
 -- Pays one player for a won Duo floor. Every win pays gold; gems and cores only on that player's
 -- own first clear, like the solo Tower. Both players get the full amount.
-local function payDuo(data: PlayerData.Data, index: number, floor: DuoTower.Floor): ({ [string]: number }, boolean)
+local function payDuo(data: PlayerData.Data, index: number, floor: DuoTower.Floor, goldBonus: number): ({ [string]: number }, boolean)
 	local r = floor.rewards
 	local firstClear = index == data.duoBest + 1
 	local rewards = {
-		gold = r.gold,
+		gold = math.floor(r.gold * (1 + goldBonus)),
 		xp = r.xp,
 		cores = if firstClear then r.cores else 0,
 		gems = if firstClear then r.gems else 0,
@@ -598,7 +612,7 @@ local function runDuo(host: Session, guest: Session)
 		local rewards, firstClear = nil, false
 		local data = PlayerData.get(s.player)
 		if result == "win" and data then
-			rewards, firstClear = payDuo(data, index, floor)
+			rewards, firstClear = payDuo(data, index, floor, SocialServer.goldBonus(s.player))
 			-- Saving can take seconds, and the partner must not wait for it to be paid.
 			task.spawn(DuoBoard.submit, s.player, players[3 - table.find(players, s) :: number].player.Name, index, battle.round)
 		end
@@ -824,7 +838,8 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 			end
 		end
 	elseif action == "setSpeed" then
-		if value == 1 or value == 2 then
+		-- 3x is a Rift Pass perk (ShopService sets the attribute). Not in Duo, where the partner shares the speed.
+		if value == 1 or value == 2 or (value == 3 and player:GetAttribute("RiftPass") == true and not session.inDuo) then
 			session.speed = value
 		end
 	elseif action == "setAuto" then
