@@ -18,7 +18,10 @@ local Rules = require(Progression:WaitForChild("Rules"))
 local Tutorial = require(Progression:WaitForChild("Tutorial"))
 local PlayerData = require(script.Parent.PlayerData)
 local Rejoin = require(script.Parent.Rejoin)
+local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus, Duo invite tags
 local DuoBoard = require(script.Parent.DuoBoard)
+local EchoDuel = require(script.Parent.EchoDuel)
+local DailyRewards = require(script.Parent.DailyRewards)
 
 local BATTLE_START_DELAY = 0.8
 local TURN_START_DELAY = 0.45
@@ -55,6 +58,8 @@ type Session = {
 	duoHost: boolean, -- the one who sent the invite starts the fights
 	inDuo: boolean, -- the running fight is the pair's Duo fight, not a solo one
 	duoInvites: { [Player]: boolean }, -- invites this player has not answered yet
+	inEcho: boolean, -- the running fight is an Echo Duel (live PvP)
+	echoOpponent: Player?,
 }
 
 local sessions: { [Player]: Session } = {}
@@ -66,8 +71,10 @@ local function send(session: Session, message: { [string]: any })
 end
 
 -- Pays one boss win. Returns the rewards, with the shard roll.
-local function payBoss(data: PlayerData.Data): { [string]: any }
-	local pay = if data.bossWins == 0 then BossChallenge.FIRST_WIN else BossChallenge.REWARDS
+-- goldBonus = the guild gold bonus (0 to 0.10), which only raises the gold.
+local function payBoss(data: PlayerData.Data, goldBonus: number): { [string]: any }
+	local pay = table.clone(if data.bossWins == 0 then BossChallenge.FIRST_WIN else BossChallenge.REWARDS)
+	pay.gold = math.floor(pay.gold * (1 + goldBonus))
 	data.bossWins += 1
 	data.gold += pay.gold
 	data.xp += pay.xp
@@ -106,12 +113,15 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 	local floor = if tower then Tower.floor(index) else nil
 	local stage: any = if boss then { name = BossChallenge.NAME, enemies = BossChallenge.ENEMIES } else floor or Campaign[index]
 	local slots = Config.teamSlots(Rules.playerLevel(data.xp))
-	if not Rules.validTeam(data.team, data.heroes, slots) then
+	if not Rules.validTeam(data.team, data.heroes, slots, true) then
 		data.team = Rules.autoFill(data.heroes, slots)
 	end
 	local team = if boss then PlayerData.modeTeam(data, "bossTeam") elseif tower then PlayerData.modeTeam(data, "towerTeam") else data.team
 	if not Rules.validTeam(team, data.heroes, slots) then
 		team = data.team
+	end
+	if Rules.teamSize(team) == 0 then
+		return nil -- the hub opens the party editor instead
 	end
 	if floor and Tower.teamProblem(floor, team) then
 		return nil -- the Tower screen explains why
@@ -197,11 +207,12 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 			local current = PlayerData.get(session.player)
 			if result == "win" and current and boss then
 				firstClear = current.bossWins == 0
-				rewards = payBoss(current)
+				rewards = payBoss(current, SocialServer.goldBonus(session.player))
 			elseif result == "win" and current then
 				firstClear = if tower then index == current.towerBest + 1 else index == current.stage and not current.campaignDone
 				local r = stage.rewards
-				rewards = { gold = r.gold, xp = r.xp, cores = r.cores, gems = if firstClear then r.gems else 0 }
+				local gold = math.floor(r.gold * (1 + SocialServer.goldBonus(session.player)))
+				rewards = { gold = gold, xp = r.xp, cores = r.cores, gems = if firstClear then r.gems else 0 }
 				current.gold += rewards.gold
 				current.xp += rewards.xp
 				current.cores += rewards.cores
@@ -220,6 +231,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				end
 			end
 			final = result
+			DailyRewards.battleEnded(session.player, mode, result, stats:summary())
 			if boss then
 				if result ~= "win" then
 					session.replay = false -- the same team would only lose again
@@ -237,7 +249,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				firstClear = firstClear,
 				turns = battle.round,
 				hitLimit = result == "lose" and battle.round > battle.roundLimit,
-				stats = stats:summary(), -- no screen shows these yet
+				stats = stats:summary(),
 			})
 			break
 		end
@@ -400,13 +412,24 @@ local function sendDuoState(session: Session)
 	for from in session.duoInvites do
 		table.insert(invites, { name = from.DisplayName, userId = from.UserId })
 	end
+	-- Friends and guildmates: tags for players in this server, Join buttons for other servers.
+	local tags = {}
+	for _, other in Players:GetPlayers() do
+		if other ~= session.player then
+			tags[tostring(other.UserId)] = SocialServer.tag(session.player, other.UserId)
+		end
+	end
+	local okContacts, contacts = pcall(SocialServer.contacts, session.player)
 	send(session, {
 		type = "duo",
+		tags = tags,
+		contacts = if okContacts then contacts else {},
 		partner = if partner then partner.DisplayName else nil,
 		partnerId = if partner then partner.UserId else nil,
 		host = session.duoHost,
-		floor = if data and partnerData then DuoTower.nextFloor(data.duoBest, partnerData.duoBest) else nil,
+		floor = if data and partnerData then DuoTower.nextFloor(PlayerData.duoSeasonBest(data), PlayerData.duoSeasonBest(partnerData)) else nil,
 		best = if data then data.duoBest else 0,
+		seasonBest = if data then PlayerData.duoSeasonBest(data) else 0,
 		invites = invites,
 		turnSeconds = DuoTower.TURN_SECONDS,
 	})
@@ -428,13 +451,13 @@ local function unpair(session: Session, note: string?)
 	end
 end
 
--- Pays one player for a won Duo floor. Every win pays gold; gems and cores only on that player's
--- own first clear, like the solo Tower. Both players get the full amount.
-local function payDuo(data: PlayerData.Data, index: number, floor: DuoTower.Floor): ({ [string]: number }, boolean)
+-- Pays one player for a won Duo floor. Every win pays gold; gems and cores only on a floor past that
+-- player's all-time best, so re-climbing in a new season can't farm them. Both get the full amount.
+local function payDuo(data: PlayerData.Data, index: number, floor: DuoTower.Floor, goldBonus: number): ({ [string]: number }, boolean)
 	local r = floor.rewards
-	local firstClear = index == data.duoBest + 1
+	local firstClear = index > data.duoBest
 	local rewards = {
-		gold = r.gold,
+		gold = math.floor(r.gold * (1 + goldBonus)),
 		xp = r.xp,
 		cores = if firstClear then r.cores else 0,
 		gems = if firstClear then r.gems else 0,
@@ -446,6 +469,9 @@ local function payDuo(data: PlayerData.Data, index: number, floor: DuoTower.Floo
 	if firstClear then
 		data.duoBest = index
 	end
+	if index > PlayerData.duoSeasonBest(data) then
+		data.duoSeason.best = index
+	end
 	return rewards, firstClear
 end
 
@@ -455,7 +481,7 @@ local function runDuo(host: Session, guest: Session)
 		return
 	end
 	local hostTeam, guestTeam = duoTeam(hostData), duoTeam(guestData)
-	local index = DuoTower.nextFloor(hostData.duoBest, guestData.duoBest)
+	local index = DuoTower.nextFloor(PlayerData.duoSeasonBest(hostData), PlayerData.duoSeasonBest(guestData))
 	local floor = DuoTower.floor(index)
 	for _, pair in { { host, hostTeam }, { guest, guestTeam } } do
 		local problem = if pair[2] then DuoTower.teamProblem(floor, pair[2] :: Rules.Layout) else "Set up your Duo team first."
@@ -479,6 +505,7 @@ local function runDuo(host: Session, guest: Session)
 		enemyHpScale = floor.hpScale,
 		rules = ruleIds,
 	})
+	local stats = BattleStats.new(battle)
 	local players = { host, guest } -- index = the owner number of their heroes
 	local function both(message: { [string]: any })
 		for _, s in players do
@@ -511,6 +538,7 @@ local function runDuo(host: Session, guest: Session)
 	local result: string? = nil
 	while not (host.closed and guest.closed) do
 		local events, canAct = battle:startTurn()
+		stats:record(events)
 		both({ type = "turn", events = events, state = battle:snapshot() })
 		task.wait(TURN_START_DELAY / host.speed)
 
@@ -538,6 +566,7 @@ local function runDuo(host: Session, guest: Session)
 			end
 			if not (host.quit or guest.quit) then
 				local actionEvents = battle:resolveAction(choice)
+				stats:record(actionEvents)
 				both({ type = "action", events = actionEvents, state = battle:snapshot() })
 				task.wait(ACTION_DELAY / host.speed)
 			end
@@ -552,14 +581,15 @@ local function runDuo(host: Session, guest: Session)
 		end
 	end
 
-	for _, s in players do
+	for i, s in players do
 		local rewards, firstClear = nil, false
 		local data = PlayerData.get(s.player)
 		if result == "win" and data then
-			rewards, firstClear = payDuo(data, index, floor)
+			rewards, firstClear = payDuo(data, index, floor, SocialServer.goldBonus(s.player))
 			-- Saving can take seconds, and the partner must not wait for it to be paid.
 			task.spawn(DuoBoard.submit, s.player, players[3 - table.find(players, s) :: number].player.Name, index, battle.round)
 		end
+		DailyRewards.battleEnded(s.player, "duo", result or "quit", nil)
 		send(s, {
 			type = "end",
 			result = result or "quit",
@@ -569,6 +599,8 @@ local function runDuo(host: Session, guest: Session)
 			firstClear = firstClear,
 			turns = battle.round,
 			hitLimit = result == "lose" and battle.round > battle.roundLimit,
+			stats = stats:summary(),
+			you = i,
 		})
 		s.running = false
 		s.inDuo = false
@@ -586,6 +618,13 @@ local function runDuo(host: Session, guest: Session)
 		end
 	end
 end
+
+-- Echo Duels (live PvP, update 1, off by default): see EchoDuel.luau.
+local Echo = EchoDuel.new({
+	sessions = sessions :: any,
+	send = send :: any,
+	delays = { start = BATTLE_START_DELAY, turn = TURN_START_DELAY, action = ACTION_DELAY },
+})
 
 local function duoAction(session: Session, action: string, value: any): boolean
 	local player = session.player
@@ -661,6 +700,10 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 	end
 	if action:sub(1, 3) == "duo" or action == "startDuo" then
 		duoAction(session, action, value)
+		return
+	end
+	if action:sub(1, 4) == "echo" then
+		Echo.action(session, action)
 		return
 	end
 
@@ -748,7 +791,12 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 			end
 		end
 	elseif action == "setSpeed" then
-		if value == 1 or value == 2 then
+		-- 3x is a Rift Pass perk (ShopService sets the attribute). Not in Duo, where the partner shares the speed.
+		-- Echo Duels lock speed at 1x: both players watch the same fight.
+		if session.inEcho then
+			return
+		end
+		if value == 1 or value == 2 or (value == 3 and player:GetAttribute("RiftPass") == true and not session.inDuo) then
 			session.speed = value
 		end
 	elseif action == "setAuto" then
@@ -807,6 +855,8 @@ local function onPlayerAdded(player: Player)
 		duoHost = false,
 		inDuo = false,
 		duoInvites = {},
+		inEcho = false,
+		echoOpponent = nil,
 	}
 end
 
@@ -819,6 +869,7 @@ Players.PlayerRemoving:Connect(function(player)
 	local session = sessions[player]
 	if session then
 		session.closed = true
+		Echo.left(session)
 		-- A partner who leaves mid-fight is played by auto; the pair splits up when the fight ends.
 		if session.duoPartner and not session.inDuo then
 			unpair(session, player.DisplayName .. " left the game.")
@@ -837,3 +888,4 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 end)
 
+Echo.start()

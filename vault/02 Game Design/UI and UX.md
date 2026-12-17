@@ -30,5 +30,7 @@ updated: 2026-12-14
 
 - Hero card contents set; auto-fill is campaign only; tutorial gives 3 Common heroes you keep. ([[D-065 Hero Card, Auto-fill, Starter Heroes]])
 
-- Onboarding: guided first battles, guaranteed early summon, 7-day new-player rewards, gradual unlocks. ([[D-066 Onboarding]])
+- Onboarding: guided first battles, guaranteed early summon, gradual unlocks. ([[D-066 Onboarding]]) The 7-day rewards became a 28-day login calendar. ([[D-141 Daily Tasks and Login Calendar]])
 - Guard guides the first battle from the bottom right. ([[D-108 Guided First Battle]])
+- One Codex button with Combos, Enemies, Laws and Archive tabs. Backstories are on hero pages. ([[D-142 Codex and Backstories]])
+- Music is cozy in menus and bold in battles. ([[D-144 Sound Style and Settings]])

@@ -522,8 +522,8 @@ local function modeCard(slot: number, name: string, about: string, color: Color3
 	return card, status
 end
 local towerCard, towerStatus = modeCard(1, "Tower", "Climb as high as you can. Every floor gets harder.", COLORS.blue, "Tower")
-local bossCard, bossStatus = modeCard(2, "Boss Challenge", "A very hard boss that can drop Timekeeper shards.", COLORS.red, "BossChallenge")
-local duoCard, duoStatus = modeCard(3, "Duo Tower", "Climb with a friend, ten heroes together.", COLORS.cooling, "DuoTower")
+local bossCard, bossStatus = modeCard(3, "Boss Challenge", "A very hard boss that can drop Timekeeper shards.", COLORS.red, "BossChallenge")
+local duoCard, duoStatus = modeCard(2, "Duo Tower", "Climb with a friend, ten heroes together.", COLORS.cooling, "DuoTower")
 Exp.card, Exp.status = modeCard(4, "Expeditions", "Send heroes on timed missions for rewards.", COLORS.green, "Rewards")
 Exp.lockText = string.format("Clear stage %s", Campaign[Expeditions.UNLOCK_STAGE].name)
 local towerLockText = string.format("Clear stage %s", Campaign[Tower.UNLOCK_STAGE].name)
@@ -821,7 +821,7 @@ capsuleNote.Parent = boardFrame
 local friends: { [number]: boolean } = {} -- answers so far; asking Roblox takes a moment
 local DUO_ROW = 84 -- the hub is drawn at about a third of this on a phone, so rows must stay tappable
 local function duoNextFloor(): number
-	return duoState.floor or ((view :: any).duoBest + 1)
+	return duoState.floor or (((view :: any).duoSeasonBest or 0) + 1)
 end
 
 local drawDuo: () -> ()
@@ -853,7 +853,7 @@ function drawDuo()
 		return
 	end
 	local partner = duoState.partner
-	duoBest.Text = "Best: " .. view.duoBest
+	duoBest.Text = "Season: " .. (view.duoSeasonBest or 0)
 	displayResult(duoResultLabel, duoResult)
 	partnerLabel.Text = if partner then "Partner: " .. partner else "Invite a partner"
 	partnerLabel.TextColor3 = if partner then COLORS.ready else COLORS.text
@@ -883,12 +883,13 @@ function drawDuo()
 		end
 		order += 1
 		local isPartner = duoState.partnerId == other.UserId
-		local friend = isFriend(other.UserId)
+		-- Friends and guildmates (from SocialServer) come first, with a tag.
+		local tag = duoState.tags and duoState.tags[tostring(other.UserId)] or (if isFriend(other.UserId) then "Friend" else nil)
 		local b = button({
 			Size = UDim2.new(1, -14, 0, DUO_ROW),
-			Text = other.DisplayName .. (if isPartner then "  (partner)" elseif friend then "  (friend)" else ""),
+			Text = other.DisplayName .. (if isPartner then "  (partner)" elseif tag == "Friend" then "  (friend)" elseif tag == "Guild" then "  (guild)" else ""),
 			BackgroundColor3 = if isPartner then COLORS.green elseif partner then COLORS.cooling else COLORS.blue,
-			LayoutOrder = if friend then order - 100 else order, -- friends first
+			LayoutOrder = if tag then order - 100 else order,
 			ZIndex = 7,
 			MaxText = 28,
 		})
@@ -900,6 +901,24 @@ function drawDuo()
 				battleAction:FireServer("duoInvite", other.UserId)
 			end
 		end)
+	end
+	-- Friends and guildmates in other servers: pairing stays in one server (D-070), so offer a Join.
+	for _, contact in duoState.contacts or {} do
+		order += 1
+		local row = make("Frame", { Size = UDim2.new(1, -14, 0, DUO_ROW), BackgroundTransparency = 1, LayoutOrder = order, ZIndex = 7 })
+		row.Parent = playerList
+		label({ Size = UDim2.fromScale(0.72, 1), Text = contact.name .. (if contact.tag == "Guild" then "  (guild)" else "  (friend)") .. "  •  other server", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = COLORS.muted, MaxText = 28, ZIndex = 7 }).Parent = row
+		if contact.canJoin then
+			local join = button({ Position = UDim2.fromScale(0.75, 0), Size = UDim2.fromScale(0.25, 1), Text = "Join", BackgroundColor3 = COLORS.blue, ZIndex = 7, MaxText = 28 })
+			join.Parent = row
+			join.Activated:Connect(function()
+				local socialRequest = remotes:FindFirstChild("SocialRequest") :: RemoteFunction?
+				if socialRequest then
+					local ok, reply = pcall(socialRequest.InvokeServer, socialRequest, "join", contact.userId)
+					showToast(if ok and reply and reply.message then reply.message else "Couldn't join right now.")
+				end
+			end)
+		end
 	end
 	if order == 0 then
 		label({ Size = UDim2.new(1, -14, 0, DUO_ROW), Text = "Nobody else is in this server yet.", TextColor3 = COLORS.muted, ZIndex = 7, MaxText = 28 }).Parent = playerList
@@ -921,7 +940,7 @@ function drawDuo()
 	drawEnemies(duoEnemyRow, f)
 	drawTeam(duoTeamRow, duoTeamTitle, "duoTeam")
 	clear(duoRewardRow)
-	local first = n == view.duoBest + 1
+	local first = n > view.duoBest -- gems and cores only past the all-time best
 	rewardChip(1, "Gold", compact(f.rewards.gold), duoRewardRow)
 	if first and f.rewards.gems > 0 then
 		rewardChip(2, "Gems", tostring(f.rewards.gems), duoRewardRow)
@@ -1085,6 +1104,14 @@ local function drawUnits()
 		return
 	end
 	local index = current == "index"
+	if index and not heroView(selectedIndex :: string) then
+		for _, id in indexHeroes do
+			if heroView(id) then
+				selectedIndex = id
+				break
+			end
+		end
+	end
 	local shown = if index then selectedIndex else selectedHero
 	local team = view[editing]
 	local count = #team.Front + #team.Back
@@ -1101,7 +1128,7 @@ local function drawUnits()
 		string.gsub(unitList(team), "\n", "   ")
 	)
 	if index then
-		teamText.Text = string.format("<b>Index</b>  You own %d of %d heroes\nTap a hero to see its card.", #view.heroes, #indexHeroes)
+		teamText.Text = string.format("<b>Index</b>  You own %d of %d heroes\nTap a hero you own to see its card.", #view.heroes, #indexHeroes)
 	end
 
 	clear(heroList)
@@ -1111,10 +1138,15 @@ local function drawUnits()
 			local footer = if owned then "Owned" else '<font color="' .. hex(COLORS.muted) .. '">Not owned</font>'
 			local tile = unitCard(id, footer, { LayoutOrder = i, ZIndex = 7, Selected = id == shown })
 			tile.Parent = heroList
-			tile.Activated:Connect(function()
-				selectedIndex = id
-				drawUnits()
-			end)
+			if owned then
+				tile.Activated:Connect(function()
+					selectedIndex = id
+					drawUnits()
+				end)
+			else
+				tile.AutoButtonColor = false
+				make("Frame", { Name = "Unknown", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.08, ZIndex = 12 }, { corner(0.1) }).Parent = tile
+			end
 		end
 	end
 	for i, h in if index then {} else view.heroes do
@@ -1193,7 +1225,7 @@ local function drawUnits()
 		return
 	end
 	local def = HeroData[h.id]
-	rarityTag.Text = def.rarity
+	rarityTag.Text = def.rarity .. "  " .. def.class
 	local oldBadge = heroBar:FindFirstChild("RarityBadge")
 	if oldBadge then oldBadge:Destroy() end
 	UIKit.icon(def.rarity, {Name="RarityBadge",Position=UDim2.fromScale(0.005,0.04),Size=UDim2.fromScale(0.085,0.92),ZIndex=8}).Parent = heroBar
@@ -1206,6 +1238,7 @@ local function drawUnits()
 	statLabels[2].Text = string.format("%d ATK", math.floor(def.atk * h.mult))
 	statLabels[3].Text = string.format("%d SPD", def.spd)
 	local lines = {
+		"<b>Attack:</b> Hit an enemy for 100% of my attack.",
 		"<b>Passive:</b> " .. Keywords.mark(def.passive.text),
 	}
 	for _, a in def.abilities do
@@ -1692,9 +1725,6 @@ local function placeSelected(row: string?)
 			return
 		end
 		table.insert(team[row], selectedHero)
-	elseif #team.Front + #team.Back == 0 then
-		showToast("Your team needs at least one hero")
-		return
 	end
 	request(SET_TEAM[editing], team)
 end
@@ -1831,6 +1861,9 @@ end)
 bossFight.Activated:Connect(function()
 	if inBattle then
 		goBack()
+	elseif view and #view.bossTeam.Front + #view.bossTeam.Back == 0 then
+		editing = "bossTeam"
+		open("units")
 	else
 		bossResult = ""
 		battleAction:FireServer("startBoss")
@@ -1860,6 +1893,9 @@ fightButton.Activated:Connect(function()
 	elseif view and #view.team.Front + #view.team.Back > 0 then
 		lastResult = ""
 		battleAction:FireServer("start", selectedStage)
+	else
+		editing = "team"
+		open("units")
 	end
 end)
 autoFillButton.Activated:Connect(function()
@@ -1912,7 +1948,16 @@ do
 	summonOne.Activated:Connect(function() reveal(1) end)
 	summonTen.Activated:Connect(function() reveal(10) end)
 end
+-- The Rewards page (RewardsUI.client.luau) holds daily tasks, the login calendar and offline rewards.
 rewardsButton.Activated:Connect(function()
+	local rewardsGui = gui.Parent and gui.Parent:FindFirstChild("RewardsGui")
+	local openRewards = rewardsGui and rewardsGui:FindFirstChild("OpenRewards")
+	if openRewards and openRewards:IsA("BindableFunction") then
+		task.spawn(function()
+			openRewards:Invoke("daily")
+		end)
+		return
+	end
 	local res = request("claimOffline")
 	if res and res.ok and res.result then
 		showToast(string.format("Collected %d %s and %d XP (%d min away)", res.result.gold, NAMES.gold, res.result.xp, res.result.minutes))
@@ -1999,6 +2044,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		end
 		redraw()
 	elseif message.type == "start" then
+		require(script.Parent:WaitForChild("Results")).close()
 		inBattle = true
 		local preview = gui:FindFirstChild("PyreShowcase")
 		if preview then preview:Destroy() end
@@ -2010,6 +2056,15 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		inBattle = false
 		current = if won then "summon" else "campaign" -- Guard points at the first 10-summon
 		setCenter("panel")
+		redraw()
+	elseif message.type == "end" and message.mode == "echo" then
+		-- Echo Duels: EchoDuelsUI.client.luau shows the result; just go back to the hub.
+		task.wait(1.6)
+		inBattle = false
+		if not panelOpen() then
+			current = "campaign"
+			setCenter("panel")
+		end
 		redraw()
 	elseif message.type == "end" then
 		local r = message.rewards
@@ -2075,8 +2130,10 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		end
 		if panelOpen() then
 			showToast(text) -- the player is in a tab, so tell them there
-		else
-			task.wait(if message.result == "quit" then 0.4 else 1.6)
+		elseif message.result == "quit" then
+			task.wait(0.4)
+		elseif not require(script.Parent:WaitForChild("Results")).show(message, text, 1.2) then
+			return -- the next fight already started (the Duo partner was faster)
 		end
 		inBattle = false
 		if not panelOpen() then
@@ -2095,6 +2152,16 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			end
 		end
 		redraw()
+		-- Rift Pass auto-next (switched on in the shop's Pass page): go straight on to the next campaign stage.
+		if res and view and message.result == "win" and message.firstClear and not (boss or duo or tower)
+			and player:GetAttribute("RiftPass") == true and player:GetAttribute("AutoNext") == true
+			and not view.campaignDone and current == "campaign" then
+			task.wait(1.2)
+			if not inBattle and current == "campaign" and player:GetAttribute("AutoNext") == true then
+				lastResult = ""
+				battleAction:FireServer("start", selectedStage)
+			end
+		end
 	end
 end)
 
@@ -2132,6 +2199,9 @@ do
 			elseif view and #view.team.Front + #view.team.Back > 0 then
 				lastResult = ""
 				battleAction:FireServer("start", selectedStage)
+			else
+				editing = "team"
+				open("units")
 			end
 		elseif key == "save" then
 			return request(SET_TEAM[editing], arg)

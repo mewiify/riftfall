@@ -1,0 +1,136 @@
+--!strict
+-- Everything the shop sells, and the free first-season track.
+-- Earl approved (2026-12-17): A2 convenience pass, B4 free first-season track only (no paid track yet),
+-- C2+C3 hero outfits drawn by Astra plus card frames, name colors and effect colors.
+-- PLACEHOLDER: every price and reward number below waits for Earl's OK (shop thread, topics D to G).
+--
+-- Robux products: productId / gamePassId = 0 means "not set up on Roblox yet". Real products are
+-- only created with Earl's OK. Until then Studio can test every purchase with a pretend buy.
+
+local Shop = {}
+
+-- Gem packs, sold as Roblox Developer Products. Hidden for players whose region restricts paid random
+-- items (gems buy summons), as Roblox requires.
+export type Pack = { id: string, name: string, robux: number, gems: number, productId: number }
+Shop.Packs = {
+	{ id = "gems200", name = "Pouch of Gems", robux = 80, gems = 200, productId = 0 },
+	{ id = "gems1100", name = "Bag of Gems", robux = 400, gems = 1100, productId = 0 },
+	{ id = "gems2400", name = "Chest of Gems", robux = 800, gems = 2400, productId = 0 },
+	{ id = "gems5400", name = "Crate of Gems", robux = 1700, gems = 5400, productId = 0 },
+	{ id = "gems15000", name = "Vault of Gems", robux = 4500, gems = 15000, productId = 0 },
+} :: { Pack }
+
+-- The convenience pass (A2), a Roblox Game Pass bought once. Auto and 2x speed stay free (D-057).
+Shop.Pass = {
+	id = "riftPass",
+	name = "Rift Pass",
+	robux = 399,
+	gamePassId = 0,
+	perks = {
+		"3x battle speed",
+		"Auto-next: move straight on to the next campaign stage",
+		"Extra saved teams",
+		"VIP name badge",
+		"Gold card frame",
+	},
+	gives = { "frameGold", "nameVip" }, -- cosmetics that come with the pass
+}
+
+-- Cosmetics. kind: "frame" (hero card frame), "name" (name color), "effect" (effect color), "outfit" (hero skin).
+-- price: gems, or robux with a productId (outfits only). source: "shop", "pass" or "track" (earned, not sold).
+-- ready = false: the look is not drawn yet, so it can't be bought yet. Frames show on the battle hero card,
+-- name colors on your heroes' names in battle, effect colors on effect badges and numbers.
+export type Cosmetic = {
+	id: string,
+	kind: string,
+	name: string,
+	color: Color3,
+	source: string,
+	gems: number?,
+	robux: number?,
+	productId: number?,
+	hero: string?,
+	effect: string?,
+	ready: boolean,
+}
+Shop.Cosmetics = {
+	-- Card frames
+	{ id = "frameEmber", kind = "frame", name = "Ember Frame", color = Color3.fromRGB(238, 118, 36), source = "shop", gems = 300, ready = true },
+	{ id = "frameFrost", kind = "frame", name = "Frost Frame", color = Color3.fromRGB(120, 200, 255), source = "shop", gems = 300, ready = true },
+	{ id = "frameVerdant", kind = "frame", name = "Verdant Frame", color = Color3.fromRGB(96, 194, 40), source = "shop", gems = 300, ready = true },
+	{ id = "frameStarlit", kind = "frame", name = "Starlit Frame", color = Color3.fromRGB(180, 140, 255), source = "shop", gems = 600, ready = true },
+	{ id = "frameGold", kind = "frame", name = "Gold Frame", color = Color3.fromRGB(255, 200, 46), source = "pass", ready = true },
+	{ id = "framePathfinder", kind = "frame", name = "Pathfinder Frame", color = Color3.fromRGB(80, 220, 200), source = "track", ready = true },
+	-- Name colors
+	{ id = "nameSunset", kind = "name", name = "Sunset Name", color = Color3.fromRGB(255, 150, 110), source = "shop", gems = 200, ready = true },
+	{ id = "nameMint", kind = "name", name = "Mint Name", color = Color3.fromRGB(130, 240, 190), source = "shop", gems = 200, ready = true },
+	{ id = "nameViolet", kind = "name", name = "Violet Name", color = Color3.fromRGB(190, 130, 255), source = "shop", gems = 200, ready = true },
+	{ id = "nameVip", kind = "name", name = "VIP Badge", color = Color3.fromRGB(255, 214, 90), source = "pass", ready = true },
+	{ id = "nameRiftwalker", kind = "name", name = "Riftwalker Name", color = Color3.fromRGB(110, 200, 255), source = "track", ready = true },
+	-- Effect colors (the effect works the same, only its color changes)
+	{ id = "burnBlue", kind = "effect", name = "Blue Flame", effect = "Burn", color = Color3.fromRGB(70, 150, 255), source = "shop", gems = 500, ready = true },
+	{ id = "poisonViolet", kind = "effect", name = "Violet Poison", effect = "Poison", color = Color3.fromRGB(170, 80, 230), source = "shop", gems = 500, ready = true },
+	{ id = "shieldGold", kind = "effect", name = "Golden Shield", effect = "Shield", color = Color3.fromRGB(255, 205, 70), source = "track", ready = true },
+	-- Hero outfits by Astra (C2) are added here as each one is finished, for example:
+	-- { id = "outfitPyreX", kind = "outfit", hero = "Pyre", name = "...", robux = 0, productId = 0, source = "shop", ready = true },
+} :: { Cosmetic }
+
+-- The free first-season track (B4). Points come from the XP the player earns while it runs.
+Shop.Track = {
+	name = "First Season",
+	tiers = 30,
+	pointsPerTier = 400,
+	-- Rewards per tier. Unlisted tiers give 35 gems and 300 gold.
+	special = {
+		[5] = { gems = 100, cores = 0 },
+		[10] = { gems = 100, cores = 1, cosmetic = "framePathfinder" },
+		[15] = { gems = 100 },
+		[20] = { gems = 100, cores = 1, cosmetic = "nameRiftwalker" },
+		[25] = { gems = 100 },
+		[30] = { gems = 200, cores = 1, cosmetic = "shieldGold" },
+	} :: { [number]: { gems: number?, gold: number?, cores: number?, cosmetic: string? } },
+}
+
+export type Reward = { gems: number, gold: number, cores: number, cosmetic: string? }
+function Shop.trackReward(tier: number): Reward
+	local s = Shop.Track.special[tier]
+	if s then
+		return { gems = s.gems or 0, gold = s.gold or 500, cores = s.cores or 0, cosmetic = s.cosmetic }
+	end
+	return { gems = 35, gold = 300, cores = 0 }
+end
+
+-- Tiers reached with this many points.
+function Shop.tierFor(points: number): number
+	return math.clamp(points // Shop.Track.pointsPerTier, 0, Shop.Track.tiers)
+end
+
+local byId: { [string]: Cosmetic } = {}
+for _, c in Shop.Cosmetics do
+	byId[c.id] = c
+end
+function Shop.cosmetic(id: string): Cosmetic?
+	return byId[id]
+end
+
+local packById: { [string]: Pack } = {}
+for _, p in Shop.Packs do
+	packById[p.id] = p
+end
+function Shop.pack(id: string): Pack?
+	return packById[id]
+end
+
+-- The save entry (needs Earl's OK before it ships). Added to old saves when first needed.
+function Shop.newSave()
+	return {
+		owned = {} :: { [string]: boolean }, -- cosmetic ids
+		equipped = {} :: { [string]: string }, -- kind -> cosmetic id
+		pass = false, -- pretend pass from a Studio test (the real pass is checked with Roblox each visit)
+		trackStartXp = -1, -- the player's XP when the track started for them; -1 = not started
+		trackClaimed = 0, -- highest tier claimed
+		receipts = {} :: { string }, -- the last Robux receipts already paid out, so none pays twice
+	}
+end
+
+return Shop
