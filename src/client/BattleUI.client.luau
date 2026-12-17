@@ -997,6 +997,16 @@ local function describe(e: { [string]: any }): string?
 	return nil
 end
 
+-- Riftwalker steps out of a seam in the battlefield when he first appears.
+local function riftEntrance(ids: { [string]: boolean }?)
+	if not (Riftwalker and Riftwalker.perform) then return end
+	for id, card in cards do
+		if card.art == Riftwalker and card.actor and (ids == nil or ids[id]) then
+			Riftwalker.perform(battlefield, card.body, "BattleEnter", speed)
+		end
+	end
+end
+
 local function playAnimations(events: { any }): number
 	local impact = 0
 	local move = ""
@@ -1433,6 +1443,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		buildPortraits(message.state)
 		bottomBar.Visible = true
 		render(message.state)
+		riftEntrance()
 	elseif kind == "join" then -- a new teammate runs in from the left, and the others make room
 		local from = {}
 		for id, card in cards do
@@ -1449,6 +1460,11 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			card.frame.Position = from[id] or UDim2.fromScale(-0.3, to.Y.Scale)
 			TweenService:Create(card.frame, TweenInfo.new(0.6, Enum.EasingStyle.Quad), { Position = to }):Play()
 		end
+		local joined = {}
+		for id in cards do
+			if not from[id] then joined[id] = true end
+		end
+		riftEntrance(joined)
 	elseif kind == "turn" or kind == "action" then
 		-- In Duo Tower the timer may have picked for us, or the partner chose early: the prompt and countdown are over.
 		timerToken += 1
