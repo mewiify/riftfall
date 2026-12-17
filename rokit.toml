@@ -2,3 +2,5 @@
 # Check https://github.com/rojo-rbx/rojo/releases for the newest version before installing.
 [tools]
 rojo = "rojo-rbx/rojo@7.7.1"
+# Runs our rule and balance tests without Studio (tests/lune).
+lune = "lune-org/lune@0.11.2"

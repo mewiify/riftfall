@@ -145,4 +145,5 @@ for seed = 1, 40 do
 	Dailies.swap(x, 2, seed, open)
 	check("swap changes kind " .. seed, Dailies.byId[x.tasks[2].id].stat ~= before)
 end
-print(if fails == 0 then "new checks passed" else fails .. " failed")
+assert(fails == 0, fails .. " failed")
+print("new checks passed")

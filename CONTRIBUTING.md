@@ -11,7 +11,7 @@ Three people, three Claude Codes, three clones, one repo. Claude Code reads
 1. Accept the GitHub invite to `mewiify/riftfall` from your email.
 2. Clone **outside OneDrive or any cloud-synced folder**, for example `C:\dev\riftfall`:
    `git clone --single-branch --filter=blob:none https://github.com/mewiify/riftfall.git` (the full download is very large)
-3. In the clone run `rokit install` (gets Rojo). Install the Rojo plugin in Studio.
+3. In the clone run `rokit install` (gets Rojo and Lune). Install the Rojo plugin in Studio.
 4. Make your own local Studio place for testing. Do not use Earl's place or Team Create.
 5. Set your name: `git config user.name "Your Name"`.
 6. Open Claude Code in the clone. It picks up `CLAUDE.md` on its own.
@@ -22,9 +22,10 @@ Three people, three Claude Codes, three clones, one repo. Claude Code reads
 3. `git checkout -b yourname/area-topic`.
 4. Add your claim line, commit, `git push -u origin yourname/area-topic`.
 5. Work, commit often, push before you stop.
-6. Done? `git fetch`, `git merge origin/main`, fix conflicts, test in Studio.
-7. Open a PR into `main`. Once it is tested and has no conflicts, merge it yourself. Remove your claim line.
-8. Before you stop, post a handoff comment on issue #6 (format is in the issue).
+6. Changed fights, heroes, stages or rewards? `lune run tests/lune/rules` checks the rules in a second, without Studio. `lune run tests/lune/balance` plays hundreds of new players through the campaign.
+7. Done? `git fetch`, `git merge origin/main`, fix conflicts, test in Studio.
+8. Open a PR into `main`. Once it is tested and has no conflicts, merge it yourself. Remove your claim line.
+9. Before you stop, post a handoff comment on issue #6 (format is in the issue).
 
 ## The rules that matter most
 - **No pushes to main.** Everything goes through a PR. Anyone can merge their own once it is tested.
