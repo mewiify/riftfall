@@ -6,5 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| XCreativeNameX | `xcreativenamex/afk-rewards` | AFK rewards, server side only | `src/shared/Progression/Afk.luau` (new), `Config.luau`, `Rules.luau`, `src/server/PlayerData.luau`, `HubService.server.luau`, `BattleService.server.luau` | 2026-12-16 |
-| Earl (Claude, settings/audio thread) | `earl/audio-settings` | Settings window, music, sound effects | `src/client/Sound.luau`, `Settings.luau`, `SettingsUI.client.luau`, `AudioDirector.client.luau` (all new); `src/server/SettingsService.server.luau` (new); settings button handler only in `BattleUI.client.luau`; one TEMPLATE line (`settings`) in `PlayerData.luau`; hub gear handler in `src/client/HubView/init.luau`; volume routing in `SummonResults/Score.luau` and `ArrivalAudio.luau` | 2026-12-17 |
+| XCreativeNameX | `xcreativenamex/audit-fixes` | Bug fixes from the code audit | `src/server/*.luau` (not Packages), `src/client/HubUI.client.luau`, `BattleUI.client.luau`, `PyreShowcase.luau`, `HeroArt.luau` (new), `src/shared/Combat/Effects.luau`, `BattleEngine.luau`, `src/shared/Progression/Rules.luau`, `tests/` (new), `.github/workflows/discord-updates.yml` | 2026-12-17 |

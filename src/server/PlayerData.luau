@@ -21,7 +21,7 @@ local HeroData = require(ReplicatedStorage.Shared:WaitForChild("Combat"):WaitFor
 local function starterHeroes()
 	local heroes = {}
 	for _, id in Config.StarterHeroes do
-		heroes[id] = { level = 1, stars = 1, dupes = 0, goldSpent = 0, coresSpent = 0 }
+		heroes[id] = Rules.newHero()
 	end
 	return heroes
 end
