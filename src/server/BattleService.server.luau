@@ -384,7 +384,8 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		end
 		local index = math.floor(value)
 		local data = PlayerData.get(player)
-		if not data or index < 1 or index > math.min(data.stage, #Campaign) then
+		-- Written as "not (in range)" so that NaN, which fails every comparison, is refused too.
+		if not data or not (index >= 1 and index <= math.min(data.stage, #Campaign)) then
 			return
 		end
 		task.spawn(runBattle, session, "campaign", index)
