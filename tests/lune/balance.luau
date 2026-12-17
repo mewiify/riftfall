@@ -8,7 +8,7 @@ local serde = require("@lune/serde")
 local task = require("@lune/task")
 local Sim = require("./roblox")("tests/lune/Sim.luau")
 
-local WORKERS = 8
+local WORKERS = tonumber(process.env.WORKERS) or 8 -- CPU threads to use; set WORKERS for more
 local args = process.args
 
 if args[1] == "worker" then -- one core's share, see below
