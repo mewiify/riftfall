@@ -1579,6 +1579,26 @@ do
 	if ok then styled = screen else warn("Using standard hub panels", screen) end
 	battleGui:GetAttributeChangedSignal("Tutorial"):Connect(redraw)
 end
+-- The dev panel (DevUI.client.luau) asks for a normal summon or fresh data here.
+do
+	local control = Instance.new("BindableFunction")
+	control.Name = "DevControl"
+	control.OnInvoke = function(what: string, arg: any): any
+		while busy do
+			task.wait()
+		end
+		if what == "summon" then
+			return summonFromHub(arg)
+		end
+		request("get")
+		if what == "stage" then
+			selectNewestStage()
+		end
+		redraw()
+		return view
+	end
+	control.Parent = gui
+end
 gui.Parent = player:WaitForChild("PlayerGui")
 applyTopbar()
 
