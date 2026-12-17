@@ -443,7 +443,7 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   for i,pair in navs do
    local key,id=pair[1],pair[2]
-   local active=key==mode or (key=="modes" and (mode=="tower" or mode=="boss"))
+   local active=key==mode or (key=="modes" and (mode=="tower" or mode=="boss" or mode=="duo"))
    local west=i<4
    local w=if portrait then 876/7 else 170
    local h=if portrait then 136 elseif west then 224 else 186
@@ -571,14 +571,14 @@ function View.new(player,dispatch,battleGui,legacy)
   local entries={
    {"Tower","Tower","Climb higher with each victory. Every floor gets harder.",state.towerOpen,"Clear stage "..Campaign[Tower.UNLOCK_STAGE].name,"tower","394D84","9FC7FF"},
    {"BossChallenge","Boss Challenge","Defeat the boss for a chance to earn Timekeeper shards.",state.bossOpen,"Clear stage "..Campaign[BossChallenge.UNLOCK_STAGE].name:gsub(" Boss",""),"boss","68384F","FFAB91"},
-   {"DuoTower","Duo Tower","Bring a friend and climb together with a team of ten heroes.",false,"Coming later",nil,"483B74","D4B1FF"}
+   {"DuoTower","Duo Tower","Bring a friend and climb together with a team of ten heroes.",state.duoOpen,"Clear stage "..Campaign[Tower.UNLOCK_STAGE].name,"duo","483B74","D4B1FF"}
   }
   for i,e in entries do
    local w,h=if portrait then 852 else 520,if portrait then 479 else 742
    local x,y=if portrait then 14 else 240+(i-1)*540,if portrait then 273+(i-1)*500 else 270
    local function enter()
     if e[4] then nav(e[6])
-    else modal(e[2],if i==3 then "Duo Tower is still in development." else e[5].." in Campaign to unlock this mode.",if i~=3 then "Campaign" else nil,function() nav("campaign") end) end
+    else modal(e[2],e[5].." in Campaign to unlock this mode.","Campaign",function() nav("campaign") end) end
    end
    local b=hit(screen,"Mode"..e[1],x,y,w,h,enter)
    local rim=hex(e[8])
@@ -600,9 +600,9 @@ function View.new(player,dispatch,battleGui,legacy)
    desc.Font=Enum.Font.GothamMedium
    local limit=Instance.new("UITextSizeConstraint")
    limit.MaxTextSize=30 limit.Parent=desc
-   local status=if e[4] then (if i==1 then "Best floor  "..state.towerBest else "Shards  "..state.shards.." / "..Boss.SHARDS_NEEDED) else e[5]
+   local status=if e[4] then (if i==1 then "Best floor  "..state.towerBest elseif i==3 then "Best floor  "..state.duoBest else "Shards  "..state.shards.." / "..Boss.SHARDS_NEEDED) else e[5]
    local bar=surface(b,"Status",a+34,h-125,w-a-68,88,if e[4] then "745227" else "24213F","10152D",if e[4] then gold else rim,19,4)
-   icon(bar,if e[4] then "Attack" elseif i==3 then "Cooldown" else "Lock",25,17,53)
+   icon(bar,if e[4] then "Attack" else "Lock",25,17,53)
    chunky(bar,status,87,25,w-a-183,36,gold)
    pressable(b)
   end
@@ -678,8 +678,8 @@ function View.new(player,dispatch,battleGui,legacy)
   if stage==#Campaign and state.campaignDone then label(r,"More chapters coming soon",94,713,545,27,gold) end
  end
  local function party(l,r)
-  local pages={{"team","Campaign",true},{"towerTeam","Tower",state.towerOpen},{"bossTeam","Boss",state.bossOpen}}
-  local page=if which=="team" then 1 elseif which=="towerTeam" then 2 else 3
+  local pages={{"team","Campaign",true},{"towerTeam","Tower",state.towerOpen},{"bossTeam","Boss",state.bossOpen},{"duoTeam","Duo",state.duoOpen}}
+  local page=if which=="team" then 1 elseif which=="towerTeam" then 2 elseif which=="duoTeam" then 4 else 3
   label(l,string.upper(pages[page][2])..(if dirty then "   •   UNSAVED" else ""),43,8,580,24,gold,true)
   label(l,"Your party",42,43,490,51,white,true,true)
   lineup(l,draft,125,true)
@@ -690,7 +690,7 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   picture(l,"Coin_bar",38,673,193,69,2)
   arrow(l,"PreviousTeam",27,666,false,function() turn(-1) end)
-  label(l,page.." / 3",90,691,88,30)
+  label(l,page.." / "..#pages,90,691,88,30)
   arrow(l,"NextTeam",163,666,true,function() turn(1) end)
   local hp,atk=0,0
   local buffs={}

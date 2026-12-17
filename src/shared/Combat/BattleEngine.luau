@@ -26,7 +26,8 @@ export type Unit = {
 	def: UnitDef,
 	name: string,
 	side: string, -- "P" (player) or "E" (enemy)
-	row: string,
+	owner: number, -- which player controls it in Duo Tower: 1 or 2 (enemies and solo heroes: 1)
+	row: string, -- "Front", "Back", or "Mid" (only for Duo Tower enemies)
 	slot: number,
 	maxHp: number,
 	hp: number,
@@ -98,7 +99,12 @@ export type Battle = typeof(setmetatable(
 	BattleEngine
 ))
 
-local function makeUnit(def: UnitDef, side: string, row: string, slot: number, id: string): Unit
+-- Rows in targeting order: single-target attacks hit the nearest row first (D-012).
+-- "Mid" sits between the two and is only used by the larger Duo Tower enemy groups.
+local ROW_RANK = { Front = 1, Mid = 2, Back = 3 } :: { [string]: number }
+BattleEngine.ROWS = { "Front", "Mid", "Back" }
+
+local function makeUnit(def: UnitDef, side: string, row: string, slot: number, id: string, owner: number?): Unit
 	local maxHp = def.hp
 	local atk = def.atk
 	local buff = def.rowBuff[row]
@@ -119,6 +125,7 @@ local function makeUnit(def: UnitDef, side: string, row: string, slot: number, i
 		def = def,
 		name = def.name,
 		side = side,
+		owner = owner or 1,
 		row = row,
 		slot = slot,
 		maxHp = maxHp,
@@ -151,8 +158,12 @@ end
 -- opts.enemyHpScale replaces it for enemy health only;
 -- opts.rules holds the ids of the Tower floor rules (Progression/Tower).
 -- opts.tieFirst sets which side wins speed ties in the first round (default: random).
+-- opts.partnerTeam adds a second player's heroes to side P (Duo Tower), scaled by opts.partnerMult.
+-- Their slots carry on after the first team's, so every hero has its own place and turn order.
 export type Options = {
 	heroMult: { [string]: number }?,
+	partnerTeam: { Front: { string }, Back: { string } }?,
+	partnerMult: { [string]: number }?,
 	enemyScale: number?,
 	enemyHpScale: number?,
 	rules: { string }?,
@@ -161,7 +172,7 @@ export type Options = {
 
 function BattleEngine.new(
 	team: { Front: { string }, Back: { string } },
-	enemies: { Front: { string }, Back: { string } },
+	enemies: { Front: { string }, Back: { string }, Mid: { string }? },
 	opts: Options?
 ): Battle
 	local self = setmetatable({
@@ -182,14 +193,17 @@ function BattleEngine.new(
 		tieFirst = if opts and opts.tieFirst then opts.tieFirst elseif math.random(2) == 1 then "P" else "E",
 	}, BattleEngine)
 
-	local function add(layout, side, defs, multFor)
-		local n = 0
-		for _, row in { "Front", "Back" } do
-			for slot, defId in layout[row] do
+	local count: { [string]: number } = { P = 0, E = 0 }
+	local rowUsed: { [string]: number } = {} -- slots taken per side and row, for the Duo partner
+	local function add(layout, side, defs, multFor, owner)
+		for _, row in BattleEngine.ROWS do
+			local key = side .. row
+			for _, defId in (layout :: any)[row] or {} do
 				local def = defs[defId]
 				assert(def, "Unknown unit " .. tostring(defId))
-				n += 1
-				local unit = makeUnit(def, side, row, slot, side .. n)
+				count[side] += 1
+				rowUsed[key] = (rowUsed[key] or 0) + 1
+				local unit = makeUnit(def, side, row, rowUsed[key], side .. count[side], owner)
 				local mult, hpMult = multFor(defId)
 				if mult ~= 1 or hpMult ~= 1 then
 					unit.maxHp = math.floor(unit.maxHp * hpMult)
@@ -207,10 +221,17 @@ function BattleEngine.new(
 	add(team, "P", HeroData, function(id)
 		local mult = heroMult[id] or 1
 		return mult, mult
-	end)
+	end, 1)
+	if opts and opts.partnerTeam then
+		local partnerMult = opts.partnerMult or {}
+		add(opts.partnerTeam, "P", HeroData, function(id)
+			local mult = partnerMult[id] or 1
+			return mult, mult
+		end, 2)
+	end
 	add(enemies, "E", EnemyData, function()
 		return enemyScale, enemyHpScale
-	end)
+	end, 1)
 	if opts and opts.rules then
 		self:applyRules(opts.rules)
 	end
@@ -299,7 +320,7 @@ local function speedOrder(a: Unit, b: Unit, tieFirst: string): boolean
 		return a.side == tieFirst
 	end
 	if a.row ~= b.row then
-		return a.row == "Front"
+		return ROW_RANK[a.row] < ROW_RANK[b.row]
 	end
 	return a.slot < b.slot
 end
@@ -425,7 +446,10 @@ function BattleEngine.pickTarget(self: Battle, side: string, attacker: Unit?): U
 			best = u
 		else
 			local b = best :: Unit
-			if (u.row == firstRow and b.row ~= firstRow) or (u.row == b.row and u.slot < b.slot) then
+			-- Normally the nearest row first; Flipped aims at the back row, then the rest from the front.
+			local rankU = if u.row == firstRow then 0 else ROW_RANK[u.row]
+			local rankB = if b.row == firstRow then 0 else ROW_RANK[b.row]
+			if rankU < rankB or (rankU == rankB and u.slot < b.slot) then
 				best = u
 			end
 		end
@@ -1112,6 +1136,9 @@ end
 function BattleEngine.upcoming(self: Battle, count: number): { string }
 	local out = {}
 	for _, id in self.queue do
+		if #out >= count then
+			break -- Duo Tower rounds are longer than the strip
+		end
 		if self.byId[id].alive then
 			table.insert(out, id)
 		end
@@ -1321,6 +1348,7 @@ function BattleEngine.snapshot(self: Battle): { [string]: any }
 			defId = u.def.id,
 			name = u.name,
 			side = u.side,
+			owner = u.owner,
 			row = u.row,
 			slot = u.slot,
 			hp = u.hp,
