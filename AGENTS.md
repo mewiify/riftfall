@@ -7,3 +7,9 @@ Match the rounded, compact proportions, slightly oversized details, confident da
 For Roblox menu navigation, Earl selected Style C on December 15, 2026. Also inspect `art/Navigation/Approved.jpg` and the matching transparent icons in that folder. Use ivory-and-gold symbols on translucent navy panels with fine gold dividers and an outlined active item. This direction covers Modes, Social, Units, Events, Campaign, Summon, Rewards and Back. Keep the colorful chibi standard for hero portraits, skills, mode illustrations and resources.
 
 This applies to Riftfall UI artwork. Keep unrelated work separate and follow the user's current request.
+
+## Riftfall hero cards and Studio tests
+
+Use Beekeeper and Acrobat as the card standard for every existing and future hero at every rarity. Follow D-125 Hero Card Standard in Riftfall Vault. After approval, set a face close-up for the roster, an upper-body card for party and unit details, and a tall summon portrait. Keep eyes, rarity borders, names and badges clear. Use the shared builder in Riftfall Game/art/UnitPortraits/Compose.cjs and review all three views beside the references. Preserve Guard as the illustration quality standard.
+
+Run Roblox tests only in the main Riftfall place already open in Studio. Do not create or open another experience, place or local place copy for testing. Use Riftfall Game in Desktop/Auto Battler as the live Rojo source.
