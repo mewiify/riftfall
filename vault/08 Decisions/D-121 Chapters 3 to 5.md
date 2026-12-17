@@ -69,6 +69,18 @@ Strength multiplies an enemy's base health and attack. The Mess Boss starts far 
 ## Studio check (2026-12-15)
 Played with a maxed test team: 3-5, 4-8, 5-7 and 5-10 at PC size, and 3-8, 4-5, 5-5 and 5-10 at phone size (iPhone 17 Pro). All were won. The stage picker was checked at phone size, and the end note and its pop-up at both sizes.
 
+## Campaign story (2026-12-17)
+Earl chose "Full story now": stage names, boss names, lines before and after stages with the hero-or-Guard rule, a bell mark at chapter ends, and the 5-10 Tomorrow reveal.
+
+- Built in [PR 44](https://github.com/mewiify/riftfall/pull/44), not merged yet.
+- A scene plays the first time a player enters a stage and the first time they clear it. Every scene has Skip. Nothing plays in the tutorial, Tower or Boss Challenge.
+- Checked in Studio at PC and iPhone size before the last merge of main. The version merged with Expeditions still needs one Play test.
+- Not in the game: six spoken tutorial lines, and art for Morrow, the boy, The Memory and the goggle.
+- Seen scenes are not saved, so the opening of an unbeaten stage plays again after rejoining.
+- Some boss lines mention powers the fights do not have (Icebreaker, Assembly Line, First Mistake).
+
+Code: `src/shared/Progression/Story.luau` (lines) and `src/client/StoryScene.luau` (scene player).
+
 ## Worth knowing
 - The level cap is still 30, and typical teams reach 28 by the end. Harder stages after this need a higher cap. The [[Game Blueprint]] proposes 50, which is not approved.
 
