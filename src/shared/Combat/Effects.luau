@@ -20,37 +20,42 @@ Effects.RALLY_TICKS = 2 -- how many of the owner's turns a Rally lasts unless th
 Effects.MARK_BONUS = 0.25 -- Marked targets take this much extra damage from all attacks
 Effects.SHIELD_REDUCTION = 0.5 -- a Shield blocks this share of each hit until it breaks
 
--- Plain-language text shown in the UI (pillar 3: readable at a glance).
+local function percent(share: number): string
+	return string.format("%.0f%%", share * 100)
+end
+
+-- Plain-language text shown in the UI (pillar 3: readable at a glance). Built from the numbers above,
+-- so the two can never disagree.
 Effects.Info = {
 	Burn = {
 		name = "Burn",
 		color = Color3.fromRGB(255, 140, 40),
-		text = "Deals 50% of the applying unit's attack as damage every turn it is active.",
+		text = `Deals {percent(Effects.BURN_RATIO)} of the applying unit's attack as damage every turn it is active.`,
 	},
 	Poison = {
 		name = "Poison",
 		color = Color3.fromRGB(150, 215, 60),
-		text = "Deals 15% of the applying unit's attack as damage every turn for 3 turns. A Poisoned unit deals 10% less damage.",
+		text = `Deals {percent(Effects.POISON_RATIO)} of the applying unit's attack as damage every turn for {Effects.POISON_TICKS} turns. A Poisoned unit deals {percent(Effects.POISON_WEAKEN)} less damage.`,
 	},
 	Regen = {
 		name = "Regen",
 		color = Color3.fromRGB(90, 230, 150),
-		text = "Heals 5% of max health every turn for 2 turns.",
+		text = `Heals {percent(Effects.REGEN_RATIO)} of max health every turn for {Effects.REGEN_TICKS} turns.`,
 	},
 	Chill = {
 		name = "Chill",
 		color = Color3.fromRGB(140, 220, 255),
-		text = "40% less speed for 2 turns, so the unit acts later in the round.",
+		text = `{percent(Effects.CHILL_SLOW)} less speed for {Effects.CHILL_TICKS} turns, so the unit acts later in the round.`,
 	},
 	Rally = {
 		name = "Rally",
 		color = Color3.fromRGB(255, 205, 80),
-		text = "Deals 35% more damage for 2 turns, unless the text says otherwise.",
+		text = `Deals {percent(Effects.RALLY_BONUS)} more damage for {Effects.RALLY_TICKS} turns, unless the text says otherwise.`,
 	},
 	Shield = {
 		name = "Shield",
 		color = Color3.fromRGB(90, 170, 255),
-		text = "Blocks 50% of incoming damage until it breaks. A 20% Shield can soak up damage equal to 20% of its owner's max health.",
+		text = `Blocks {percent(Effects.SHIELD_REDUCTION)} of incoming damage until it breaks. A 20% Shield can soak up damage equal to 20% of its owner's max health.`,
 	},
 	Taunt = {
 		name = "Taunt",
