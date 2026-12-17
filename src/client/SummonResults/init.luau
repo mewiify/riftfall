@@ -2,18 +2,17 @@
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Encoding = game:GetService("EncodingService")
-local AssetService = game:GetService("AssetService")
 local CaptureService = game:GetService("CaptureService")
+local StormCaller = require(script.Parent:WaitForChild("StormCallerArt"))
+local Drummer = require(script.Parent:WaitForChild("DrummerArt"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Config = require(Shared.Progression.Config)
 local Heroes = require(Shared.Combat.HeroData)
 local index = require(script:WaitForChild("SheetIndex"))
-local images, sources = {}, {}
 local Rewards = {}
 local active
 
-local function sheet(name)
-	if sources[name] then return sources[name] end
+local function pixels(name)
 	local spec = index.Sheets[name]
 	local segments = {}
 	for i = 1, spec[3] do
@@ -23,12 +22,10 @@ local function sheet(name)
 	local data = Encoding:DecompressBuffer(compressed, Enum.CompressionAlgorithm.Zstd)
 	local size = Vector2.new(spec[1], spec[2])
 	assert(buffer.len(data) == size.X * size.Y * 4, "Invalid reward image size")
-	local image = assert(AssetService:CreateEditableImage({Size=size}), "Reward picture memory unavailable")
-	image:WritePixelsBuffer(Vector2.zero, size, data)
-	images[name] = image
-	sources[name] = Content.fromObject(image)
-	return sources[name]
+	return data, spec[1], size
 end
+
+local region = require(script.Parent:WaitForChild("CardRegions"))(pixels)
 
 local function make(class, parent, name, z, props)
 	local o = Instance.new(class)
@@ -40,11 +37,14 @@ end
 
 local function picture(p,id,x,y,w,h,z)
 	local r = assert(index.Rects[id], id)
-	return make("ImageLabel",p,id,z,{
+	-- Cache just the visible artwork. The valley, seals and buttons share one source page.
+	local content, release = region(r[1], id, r)
+	local label = make("ImageLabel",p,id,z,{
 		Position=UDim2.fromOffset(x,y), Size=UDim2.fromOffset(w,h),
-		ImageContent=sheet(r[1]), ImageRectOffset=Vector2.new(r[2],r[3]),
-		ImageRectSize=Vector2.new(r[4],r[5]), ScaleType=Enum.ScaleType.Stretch
+		ImageContent=content, ScaleType=Enum.ScaleType.Stretch
 	})
+	label.Destroying:Once(release)
+	return label
 end
 local function label(p,text,x,y,w,h,z)
 	return make("TextLabel",p,"Label",z,{
@@ -79,24 +79,35 @@ local function card(root, result, position)
 	scale.Parent = holder
 	local ray = picture(holder,"Ray"..tier,-18,-107,170,666,1)
 	ray.ImageTransparency = if tier == "Common" then 0.79 else 0.36
-	if index.Rects["Hero"..id] then
-		picture(holder,"Hero"..id,0,0,134,456,2)
-	else
-		-- Until a portrait is commissioned, show this hero's own passive and ability.
-		picture(holder,"Base"..tier,0,0,134,426,2)
-		label(holder,string.upper(tier),9,23,116,16,3)
-		local passive = def.passive.id
-		local skill = def.abilities[1] and UIKit.abilityKey(def.abilities[1].id)
+	local reveal = "Reveal"..id
+	local hasPortrait = index.Rects[reveal] ~= nil
+	picture(holder,if hasPortrait then reveal else "Base"..tier,0,0,134,426,2)
+	label(holder,string.upper(tier),9,23,116,16,3)
+	local passive = def.passive.id
+	local skill = def.abilities[1] and UIKit.abilityKey(def.abilities[1].id)
+	if not hasPortrait then
 		UIKit.icon(if UIKit.hasIcon(passive) then passive else "Passive",{
 			Position=UDim2.fromOffset(12,145),Size=UDim2.fromOffset(110,110),ZIndex=4
 		}).Parent=holder
-		local title = label(holder,def.name,5,347,124,25,4)
-		if #def.name>10 and def.name:find(" ") then
-			title.Text=def.name:gsub(" ","\n")
-			title.Position=UDim2.fromOffset(5,322)
-			title.Size=UDim2.fromOffset(124,52)
-		end
-		picture(holder,"Seal"..tier,37,389,60,60,4)
+	end
+	local title = label(holder,def.name,5,347,124,25,4)
+	if #def.name>10 and def.name:find(" ") then
+		title.Text=def.name:gsub(" ","\n")
+		title.Position=UDim2.fromOffset(5,322)
+		title.Size=UDim2.fromOffset(124,52)
+	end
+	picture(holder,"Seal"..tier,37,389,60,60,4)
+	if passive=="ChainLightning" and StormCaller.ready then
+		local mark=StormCaller.icon(holder,3)
+		mark.Position=UDim2.fromOffset(67,419)
+		mark.Size=UDim2.fromOffset(42,42)
+		mark.ZIndex=5
+	elseif passive=="RallyFrontAtStart" and Drummer.ready then
+		local mark=Drummer.icon(holder,3)
+		mark.Position=UDim2.fromOffset(67,419)
+		mark.Size=UDim2.fromOffset(42,42)
+		mark.ZIndex=5
+	else
 		UIKit.icon(if skill and UIKit.hasIcon(skill) then skill else def.row.."Row",{
 			Position=UDim2.fromOffset(46,398),Size=UDim2.fromOffset(42,42),ZIndex=5
 		}).Parent=holder
@@ -105,7 +116,7 @@ local function card(root, result, position)
 	return {box=holder,scale=scale}
 end
 
-local function mount(gui,results,onRepeat)
+local function mount(gui,results,onRepeat,animate)
 	local count=#results
 	local price=if count==10 then Config.SummonTenCost else Config.SummonCost
 	local cover=button(gui,"Dismiss",0,0,0,0,1)
@@ -149,10 +160,12 @@ local function mount(gui,results,onRepeat)
 		for i,v in cards do
 			local cols=if count==1 then 1 elseif narrow then 5 else 10
 			local s=if count==1 then (if narrow then 1.92 else 1.14) else 1
+			if v.landing then v.landing:Cancel() v.landing=nil end
 			v.scale.Scale=s
 			local x=W/2 + ((i-1)%cols-(cols-1)/2)*148-67*s
 			local y=if count==1 then (if narrow then 305 else 218) elseif narrow then 289+math.floor((i-1)/cols)*495 else 254
-			v.box.Position=UDim2.fromOffset(x,y)
+			v.box.AnchorPoint=Vector2.new(.5,.5)
+			v.box.Position=UDim2.fromOffset(x+67*s,y+228*s)
 		end
 		again.Position=UDim2.fromOffset(W/2-160,H-140)
 		share.Position=UDim2.fromOffset(if narrow then 5 else 43,H-142)
@@ -162,6 +175,19 @@ local function mount(gui,results,onRepeat)
 	end
 	cover:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 	layout()
+	-- The centers match the closing columns of light. Reveal outward from
+	-- the middle without delaying the buttons or changing reward order.
+	if animate then
+		local tweenService=game:GetService("TweenService")
+		for i,v in cards do
+			local target=v.scale.Scale
+			local delayTime=math.abs(i-(count+1)*.5)*.027
+			local info=TweenInfo.new(.43,Enum.EasingStyle.Back,Enum.EasingDirection.Out,0,false,delayTime)
+			v.scale.Scale=target*.54
+			v.landing=tweenService:Create(v.scale,info,{Scale=target})
+			v.landing:Play()
+		end
+	end
 	local busy=false
 	local shown=os.clock()
 	local function close()
@@ -258,15 +284,34 @@ function Rewards.show(results,onRepeat)
 	gui.ResetOnSpawn=false
 	gui.ScreenInsets=Enum.ScreenInsets.DeviceSafeInsets
 	gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
-	local ok,err=pcall(mount,gui,results,onRepeat)
-	if not ok then
-		gui:Destroy()
-		warn("Summon preview unavailable. Showing the standard result grid. "..tostring(err))
-		return false
-	end
 	if active then active:Destroy() end
 	active=gui
 	gui.Parent=Players.LocalPlayer.PlayerGui
+	-- CardRegions retires the last result textures on a deferred callback.
+	-- Allow any previous flight to release its camera before the next draw.
+	task.wait()
+	if active~=gui or not gui.Parent then return true end
+	local function present(animate)
+		if active~=gui or not gui.Parent then return end
+		local ok,err=pcall(mount,gui,results,onRepeat,animate)
+		if not ok then
+			if active==gui then active=nil end
+			gui:Destroy()
+			warn("Summon preview unavailable. Showing the standard result grid. "..tostring(err))
+		end
+	end
+	-- The flight only receives rarity data. Cards retain their server order.
+	local ok,err=pcall(function()
+		local rarities={}
+		for i,r in results do rarities[i]=r.rarity or Heroes[r.id].rarity end
+		require(script.Starfall)(gui,rarities,present)
+	end)
+	if not ok then
+		local layer=gui:FindFirstChild("Starfall")
+		if layer then layer:Destroy() end
+		warn("Showing summon cards directly",err)
+		present()
+	end
 	return true
 end
 Rewards.picture = picture
