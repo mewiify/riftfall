@@ -10,6 +10,11 @@ local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 local dailyRequest = Instance.new("RemoteFunction")
 dailyRequest.Name = "DailyRequest"
 dailyRequest.Parent = remotes
+if not remotes:FindFirstChild("DailyUpdate") then
+	local update = Instance.new("RemoteEvent")
+	update.Name = "DailyUpdate"
+	update.Parent = remotes
+end
 
 dailyRequest.OnServerInvoke = function(player: Player, action: any, arg: any)
 	local handler = if typeof(action) == "string" then DailyRewards.handlers[action] else nil
