@@ -21,10 +21,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: discord-updates
-  cancel-in-progress: false
-
 jobs:
   post:
     runs-on: ubuntu-latest

@@ -6,5 +6,5 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| XCreativeNameX | `xcreativenamex/afk-rewards` | AFK rewards, server side only | `src/shared/Progression/Afk.luau` (new), `Config.luau`, `Rules.luau`, `src/server/PlayerData.luau`, `HubService.server.luau`, `BattleService.server.luau` | 2026-12-16 |
-| Earl (Claude, Dailies thread) | `earl/daily-rewards` | Daily tasks + 28-day login calendar | new: `src/shared/Progression/Dailies.luau`, `src/server/DailyRewards.luau`, `src/server/DailyService.server.luau`, `src/client/RewardsUI.client.luau`, `tests/dailies.luau`. Later a few hook lines in `HubService`, `BattleService`, `HubUI`, `HubView/init` (after their claims clear) | 2026-12-17 |
+| XCreativeNameX | `xcreativenamex/audit-fixes` | Bug fixes from the code audit | `src/server/*.luau` (not Packages), `src/client/HubUI.client.luau`, `BattleUI.client.luau`, `PyreShowcase.luau`, `HeroArt.luau` (new), `src/shared/Combat/Effects.luau`, `BattleEngine.luau`, `src/shared/Progression/Rules.luau`, `tests/` (new), `.github/workflows/discord-updates.yml` | 2026-12-17 |
+| Earl (Claude, Dailies thread) | `earl/daily-rewards` | Daily tasks + 28-day login calendar | new: `src/shared/Progression/Dailies.luau`, `src/server/DailyRewards.luau`, `src/server/DailyService.server.luau`, `src/client/RewardsUI.client.luau`, `tests/dailies.luau`; hook lines in `HubService`, `BattleService`, `HubUI`, `HubView/init` | 2026-12-17 |

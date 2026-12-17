@@ -158,7 +158,7 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [ ] **Leaderboards** (5 pts): Friends, Duo and guild boards use server-checked results `boards`
 - [ ] **Shop and cosmetics** (13 pts): Purchases, previews and receipts pass a test order and a retry `shop`
 - [ ] **Purchase policy checks** (4 pts): Sales adapt to what each player is allowed to buy `policy`
-- [ ] **Season track** (8 pts): An eight-week free and paid track works `season`
+- [ ] **Season track** (8 pts): A free first-season track works at launch; the paid track comes later ([[D-135 Launch Shop]]) `season`
 - [ ] **First seasonal event** (13 pts): A three-week story, rule and hero can run `event`
 - [ ] **Controller support** (5 pts): Every action works without touch `controller`
 - [ ] **News and update page** (2 pts): Events, changes and known problems are listed `news`
