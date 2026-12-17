@@ -1,13 +1,13 @@
 ---
 type: story
-status: draft
-pass: 6
+status: approved
+pass: 8
 updated: 2026-12-17
-tags: [story, heroes, bios, draft]
+tags: [story, heroes, bios]
 ---
-# Hero Bios (draft)
+# Hero Bios 
 
-> **Not canon.** Built on [[Story Bible]] pass 3. Looks, names and kits belong to the Characters thread; these bios only add story. Where a hero's gender isn't settled, the bio avoids pronouns.
+> ✅ **Approved by Earl, 2026-12-17.** Builds on [[Story Bible]]. Looks, kits, fights, rewards and how lines are shown still belong to the Characters, Campaign and Core gameplay threads.
 
 Every hero gets:
 - **Card line:** one sentence on the hero card. A 5-year-old can read it.
@@ -364,7 +364,7 @@ I'll fight his monsters. I won't fight *for* him. And if I find that man in the 
 - Idle (if Morrow is speaking): "...Liar."
 
 ### Secrets (writers only)
-- **New proposal: the Grey Men.** Tomorrow's servants are lifted moments walking around as people, in grey coats, with watches stopped at 3:59. They visit other worlds to arrange hinge moments that the Rift can feed on. One fixed Brawler's fight. An arc 2 and 3 enemy type that needs approval.
+- **The Grey Men (approved by Earl 2026-12-17).** Tomorrow's servants are lifted moments walking around as people, in grey coats, with watches stopped at 3:59. They visit other worlds to arrange hinge moments that the Rift can feed on. One fixed Brawler's fight. An arc 2 and 3 enemy type.
 - Gameplay mirror: Brawler hits harder the more he's hurt (never stays down).
 
 ---
@@ -538,9 +538,304 @@ Brawler says a man in a grey coat paid him to lose a fight. Same watch. Same gre
 - Idle: *(holding a carrot out to nobody)* "...Turnip?"
 
 ### Secrets (writers only)
-- **Lancer's thread (depends on the Grey Men proposal):** Pell was taken by a Grey Man at a hinge moment, to feed the Rift. Pell can be found in arc 2 or 3, possibly as a future hero.
+- **Lancer's thread (Grey Men, approved):** Pell was taken by a Grey Man at a hinge moment, to feed the Rift. Pell can be found in arc 2 or 3, possibly as a future hero.
 - Turnip came through the Rift years *earlier* and is an old, happy horse living on a farm in Wending. Pure joy payoff; could be a small Codex find. ⚙
 - Gameplay mirror: Lancer's hits go through to the enemy behind (finishing the charge).
+
+---
+
+## Storm Caller (Epic)
+
+**Card line:** "Everything with a spark in it, I can reach."
+
+### 1. Who I was
+The Skyward Isles float in a sky with no ground beneath it. We sail between islands on the wind, and Storm Callers decide which way the wind blows. I could call rain for the orchards, gusts for the sails, and, when I had to, lightning.
+We teach our children one rule: lightning always goes to what's alive. It jumps to anything with a spark in it.
+
+### 2. What I was doing
+A fleet came over the edge of the sky. Grey ships, grey sails, no flags, no sound. They didn't answer our horns. They just came, straight for the Mother Isle.
+I stood on the highest cliff and called the biggest storm the Isles have ever seen. I put everything I had into it. The lightning came down on that fleet like a hammer...
+...and went straight *through* the ships, as if there was nothing there to hit. Then the storm turned, and pulled me up into it.
+
+### 3. What I know
+Lightning goes to what's alive. My lightning loves the Mess. It jumps from one to the next, happy as anything, because there's a spark in every one of them: a little moment, still living.
+But those grey ships had no spark at all. Nothing to hit. Hollow.
+Whatever sails grey through the sky isn't alive. It's just *pretending*. And the sky over Wending, that greyness up behind the Rift, my lightning won't go near it either.
+
+### Voice lines
+- Start: "Feel that? Storm's coming."
+- Win: "Clear skies."
+- Idle: *(glaring at the Rift)* "...Nothing to hit."
+
+### Secrets (writers only)
+- The grey fleet is the Grey Men's first attempt to take a world by force.
+- Story reason for the passive: lightning jumps to every enemy with an effect, because effects are "sparks", and anything with a moment inside it has a spark. Grey things (Tomorrow's) are hollow: a lore rule for future enemy design.
+
+---
+
+## Duelist (Epic)
+
+**Card line:** "I never strike first. I always strike last."
+
+### 1. Who I was
+In the Rose Duchies, an insult must be answered with a duel at dawn, among the rose bushes, by rapier. I was very good at it. I was also very good at insults. Those two things kept me busy.
+My rapier is made from a thorn of the Hundred-Year Rose. It only cuts someone who truly deserves it. That turned out to be a lot of people. Including, it turns out, me.
+
+### 2. What I was doing
+I said something unforgivable to my brother at dinner. I won't repeat it. He threw down his glove. At dawn we faced each other in the rose garden, rapiers raised.
+I knew I was wrong. I'd been up all night knowing it. All I had to do was lower my blade and say two words. I'd never said them in my life. My mouth was open. My sword arm was dropping.
+And then there were no roses. Just a field, and a man in goggles yelling at me to hurry up.
+
+### 3. What I know
+I never strike first now. Never. Not until someone hits me. I've had a long time to think about what striking first costs.
+Morrow, though. Morrow strikes first at everything. Every plan, every door. And when it goes wrong, he hits again, harder, faster, before anyone can say a word.
+I recognize him. He's me at the dinner table. The hardest blow in any fight is two words long, and I don't think he's ever landed it either.
+
+### Voice lines
+- Start: "En garde. You first."
+- Win: "Touché."
+- Idle (if Morrow is talking): "...Say it, man. Just say it."
+
+### Secrets (writers only)
+- **Duelist's thread is the theme, not the lore.** He's the hero who pushes Morrow toward the chapter 5 confession ("I'm sorry" is the strike Morrow has never landed). In arc 3, Duelist finishes his own moment: he says it.
+- Gameplay mirror: strikes back only when hit.
+
+---
+
+## Puppeteer (Epic)
+
+**Card line:** "Who's pulling whose strings? ...Exactly."
+
+### 1. Who I was
+Everyone in the Circus of Nowhere knows the Puppeteer: a quiet dollmaker in a long coat, and a wooden double that dances on strings.
+Here is a secret. *I* am the wooden one. The puppet. The Puppeteer carved me so well, and talked to me so kindly for so long, that one night I woke up. I was the one who learned to walk. My maker sits on my arm now, wood and still. I carry them everywhere.
+
+### 2. What I was doing
+A real thing should not need strings. So, in the middle of the show, with the whole tent watching, I took my maker's little silver scissors and cut my own strings, one by one.
+The last string. Snip. And I fell, and didn't stop falling until I hit grass in a strange world. My maker was still in my arms. Still wood.
+
+### 3. What I know
+I understand the Mess better than anyone here. They're made things that want to be real. They do the same thing over and over because that's all their maker gave them. I did that, too, once.
+In the Clockworks, I saw the half-built ones on the belts. Unfinished. Scared. I'm not ashamed to say I cried a little, through wooden eyes, which is hard.
+And I can see strings. Most people can't. The heroes have none. The Mess have short ones, cut. But every so often there's a person in grey with strings running all the way up into the Rift, where something is pulling them.
+
+### Voice lines
+- Start: "Places, everyone."
+- Win: "And the curtain falls."
+- Idle (if Acrobat is on the team): "I owe you a ribbon. I know. I *know*."
+
+### Secrets (writers only)
+- The Puppeteer is the puppet; the wooden double is the maker, who may wake one day (arc 3 or an event).
+- Sees the Grey Men's strings into the Rift: proof that they're Tomorrow's puppets.
+- The Puppeteer mirrors the Mess: made things that became real. The emotional bridge between the heroes and the enemies.
+
+---
+
+## Sniper (Epic)
+
+**Card line:** "One shot. That's all I ever need."
+
+### 1. Who I was
+I grew up in Wending, three streets from Morrow & Son. At twelve, I talked my way into an apprenticeship. Morrow was brilliant and loud, and a terrible teacher, and the best one I ever had. Wren, his wife, fed me lunch every day and called me "Kit".
+Tobin was six. He followed me around the shop like a duckling. I taught him to wind the big clocks.
+
+### 2. What I was doing
+After the Grey Hour, Morrow changed. The shop turned into a factory. Belts, jars, half-built things that moved. He called it "the cleanup crew". I knew what an army looked like.
+I packed my tools. I found Tobin in the back, winding a watch nearly as big as his head. I said, "Come with me. Please." He looked at me with old, old eyes and said, "Not yet."
+I walked out of the factory door. And came through it years later, onto a battlefield, with a man in goggles staring at me like he'd seen a ghost.
+
+### 3. What I know
+Morrow knows exactly who I am. He just won't say it. Neither will I. We're both good at that.
+I built my crossbow from factory scraps the night I left. That mark on the stock, the gear with the M, I stamped it there myself. Old habit.
+I know there was a family. I know there was a boy who wound the clocks. And I know the master watch in the factory was the one Tobin was winding the day I left. Ask Morrow where the boy is. Watch his face.
+
+### Voice lines
+- Start: "Target's mine."
+- Win: "Clean."
+- Idle (if Timekeeper is on the team): "...Hey, duckling."
+
+### Secrets (writers only)
+- Sniper is the only hero who knew the Morrow family **before**. He's the living proof of Wren and Tobin that Morrow can't deny.
+- He was pulled from his own past (the day he left), like Bellringer.
+- "Not yet": Tobin was already saying it as a child.
+
+---
+
+## Lamplighter (Epic)
+
+**Card line:** "Don't worry. I'll leave a light on for you."
+
+### 1. Who I was
+There are roads between the worlds, and somebody has to light them. That's me. The Lantern Roads are long, dark and very quiet, and travelers who fall between worlds wander them, lost. I'm big, so I can carry a big lantern, and my fireflies go ahead to find people.
+Every firefly in my lantern is someone I helped home. When they get there, a little light stays with me. I have a lot of fireflies.
+
+### 2. What I was doing
+A traveler came along the Road who didn't look like anyone I'd seen: patched together from a dozen worlds, coat of a hundred cloths, walking with a map nobody could read. "I'm looking for the place I started," they said.
+I lit the way. We walked for a long time. Then we came to a stretch of Road where the lamps were all out and everything was grey. My fireflies wouldn't go in. The traveler went on alone. "Thank you," they said. "Leave a light on."
+I stood there, holding the lantern up, for a very long time. Then the grey reached out and took me.
+
+### 3. What I know
+The Lantern Roads are going dark. Stretch by stretch. Something is eating the light between the worlds, the way you'd blow out candles one at a time.
+The stitched traveler is *here*, in Wending. The one they call the Riftwalker. They don't remember me. That's all right. I remember them.
+I left a light on.
+
+### Voice lines
+- Start: "Stay close to the light."
+- Win: "Everyone's home safe. For now."
+- Idle (if Riftwalker is on the team): "...Found your way, then."
+
+### Secrets (writers only)
+- The Lamplighter guided Wren back toward Wending; the grey stretch of Road is Tomorrow's.
+- In the planned ending, Wren stays on the Lantern Roads beside the Lamplighter: a light for lost travelers.
+- Gameplay mirror: healing past full becomes a Shield (warmth that keeps going).
+
+---
+
+## Alchemist (Legendary)
+
+**Card line:** "Everything rots. I simply decide when."
+
+### 1. Who I was
+I am the Alchemist of the Gilded Vials, a city of glass towers where every family is a family of potion-makers, and every potion-maker is a little bit of a poisoner. Poison is just medicine with ambition.
+I see rot. Not only in fruit or wood. In promises, in plans, in people. I can look at a thing and tell you exactly how long before it spoils. It makes parties awkward.
+
+### 2. What I was doing
+One night a crack opened in my study wall, thin as a hair, and a letter slid through it. Thick paper, neat handwriting, smelling of clock oil. *"To whoever finds this: I have done something wonderful. Write back."*
+I wrote back. For a year we wrote. He told me about moments in jars, a wife who drew maps, and a boy who wound clocks. I told him about rot.
+Then his letters started to smell wrong. Grey. I wrote one last reply, in purple ink: *"Whatever you are doing, stop. Something on this side is listening."*
+I was holding the next letter, still sealed, when the crack in my wall opened wide and swallowed me whole.
+
+### 3. What I know
+That sealed letter is still in my coat. I have never opened it. I can tell you exactly how long it has been rotting.
+The jar labels in the Workshop are in his handwriting. Morrow. My correspondent. He doesn't recognize my name, and I haven't told him. I want to see if he remembers on his own. He won't. Something has been eating his memories like moths in wool.
+I told him to stop. He didn't. I'm not angry. I'm *curious* what was in the last letter.
+
+### Voice lines
+- Start: "Let's see what's spoiling."
+- Win: "Ripe. And done."
+- Idle (if Morrow is talking): *(touching the sealed letter)* "...Clock oil."
+
+### Secrets (writers only)
+- The sealed letter is Morrow's last letter before the Grey Hour. It contains the truth: he knew the risk, and opened the door anyway because the clockmakers' guild was coming to watch. It's a planned arc 2 reveal: Alchemist finally opens it.
+- She sees rot, and Tomorrow smells to her like "a fruit that has rotted and un-rotted ten thousand times".
+
+---
+
+## Frost Knight (Legendary)
+
+**Card line:** "Hold the line. Hold it cold."
+
+### 1. Who I was
+I am the sworn shield of the Frozen Harbor of Hask. In Hask the ice is life: it carries the roads, the market, the fishing holes. A Frost Knight swears to keep it whole. My greatsword is ice that has never once melted, because I have never once let it.
+
+### 2. What I was doing
+Race day. The whole harbor on the ice. Then a sound I had never heard in forty winters: the ice screaming. A crack ran from one end of the harbor to the other, straight as a sword cut, and the sky above it tore open.
+I drove my sword into the ice and froze the crack shut with everything I had. It held. It held for one heartbeat. Then the sky pulled, and the harbor went up, and I went with it.
+
+### 3. What I know
+I didn't hold the line. That's the beginning and end of it.
+Everyone else here wants to go home. I don't. I want *answers*. Why my harbor. Why that day. Who was the woman who fell out of the sky. I saw her: a patched coat, a hand on old Fisk's fishing line. Then I saw the crack follow her down like a dog on a leash.
+Morrow knows. I can see it on him. When I finish asking my questions, he will answer them, or the ice will.
+
+### Voice lines
+- Start: "Hold the line."
+- Win: "The line holds."
+- Idle: *(sword point in the frozen ground)* "...One heartbeat."
+
+### Secrets (writers only)
+- Frost Knight is the harbor's witness to Wren's fall and the one who drives the "When the Rift is full, do we go home?" question in chapter 3.
+- Wants answers, not home: in arc 3, Frost Knight chooses to stay and guard the Rift's scar after it closes.
+- Look and gender are still in progress with the Characters thread; this bio avoids pronouns.
+
+---
+
+## Conductor (Legendary)
+
+**Card line:** "Everyone, together, on my count!"
+
+### 1. Who I was
+In the Grand Hall, music isn't something you play. It's something the world is *made of*. Mountains are low notes. Rivers are long chords. A good conductor can coax a bridge out of a symphony, or a sunrise.
+My orchestra floats around me because I asked it nicely. Every instrument is a friend.
+
+### 2. What I was doing
+The Last Symphony is played once a generation, to tune the whole world. It takes nine days. On the ninth, I raised my baton for the final bar.
+The final bar was never played. I was taken mid-downbeat. In the Grand Hall, a world with an unfinished symphony... well. I try not to think about what's happened to it. I fail.
+
+### 3. What I know
+Every world has a tune. Wending's is a clock-song, tick and tock. And there's an extra tick in it. Drummer hears it too. It doesn't sound broken; it sounds like a little hand keeping time for everyone, very softly.
+There's another song coming from the Rift. It's faint, and it's *backwards*: a melody played in reverse, over and over, never finishing. I've heard the melody frontwards once. It played out of a broken music box in the Spill, after the Caretaker fell.
+Something on the other side is playing a lullaby backwards, forever. I don't know what that means. I know it's the saddest sound I have ever heard.
+
+### Voice lines
+- Start: "And... *begin*!"
+- Win: "Bravo! Bravo, everyone!"
+- Idle: *(humming, then stopping, then humming it backwards)* "...No. Not like that."
+
+### Secrets (writers only)
+- The backwards lullaby is Tomorrow, still humming the tune Morrow made for Tobin, undone ten thousand times. The ending pays it off: Tomorrow fades humming it the right way round.
+- Gameplay mirror: Encore (repeat an ally's ability) is the Conductor "replaying" a moment the right way.
+
+---
+
+## Riftwalker (Mythic)
+
+**Card line:** "I've been everywhere. I'm looking for the first place."
+
+### 1. Who I was
+I remember being a fisher's daughter on a frozen sea. I remember being a beekeeper. A mapmaker. A lamp. A woman who laughed too loudly at dinner. A girl who climbed a clock tower to see the stars.
+Some of those are mine. Some of them are pieces of the worlds I was stitched together from. I can't tell anymore which is which. I have a hundred names. None of them fit, and all of them do.
+
+### 2. What I was doing
+There was a door in the sky above a rooftop. Someone I loved had built it. He was so proud. He was laughing.
+I went up to stop him, I think. Or to see the other worlds he'd promised me. Maybe both. The door opened, and I fell up into it, and I came apart, and I've been falling ever since, putting myself back together one world at a time.
+
+### 3. What I know
+I've been to the far side. The far end of the Rift. There's something there that wears a face I almost know, and it eats whole worlds the way you'd eat breakfast, and it hums.
+So I walked back. All the way back. Toward the place I started.
+There's a man here in goggles who forgets things. Every time he looks at me, he frowns like he's trying to remember a word. I frown back. Neither of us finds it.
+
+### Voice lines
+- Start: "Every world has a seam. Let's find this one's."
+- Win: "One more stitch."
+- Idle (if Timekeeper is on the team): "Do I know you?"
+
+### Secrets (writers only)
+- The Riftwalker is Wren Morrow. Never named in the launch game. Pronouns stay "they" in the game, because they're stitched from many people and their art should keep that ambiguity.
+- "A woman who laughed too loudly at dinner" is the "W. Laugh." jar in chapter 4.
+- Gameplay mirror: damage grows with every effect across the enemy team (a body made of many pieces gets stronger from many pieces).
+
+---
+
+## Timekeeper (Mythic)
+
+**Card line:** "Not yet."
+
+### 1. Who I was
+I was a clockmaker's boy. My father let me wind the big clocks in the shop, and Kit, his apprentice, taught me to listen for when a clock is happy. My mother drew maps of places nobody had been. At night, my music box played a song my father wrote, and I fell asleep before it finished. Every single time.
+
+### 2. What I was doing
+My father built a watch to control his army. A watch big enough to turn back time if all the clocks in the world wound together. He let me wind it, because I was good at winding.
+I found out what it would cost. Not just our sad day. Everyone's days. Every birthday in Wending, every first word, all of it, swallowed so he could go back.
+I'm good at winding. So I knew exactly how to break it.
+I left myself in very small pieces.
+
+### 3. What I know
+I've done this before. More times than Guard has marks.
+I live in the extra tick now. The sixty-first. Nobody fights in the sixty-first tick, because it's mine.
+I rang a bell once, three hundred years before I was born. I'll explain later. I'm not very good at explaining.
+I know what's on the other side of the Rift. It's my dad. A dad who won. I'm holding the door as long as I can.
+Not yet. Not yet. Not yet.
+
+### Voice lines
+- Start: "I know how this goes."
+- Win: "That's one."
+- Idle (if Riftwalker is on the team): "You came back."
+- Idle (if Sniper is on the team): "Kit. You got tall."
+
+### Secrets (writers only)
+- Tobin Morrow. Rarest hero, earned only from shards (0.1% per Clock Boss win; bible section 6).
+- Every line is literally true. "That's one" (win line) counts the turn he's in.
+- "Not yet" is his whole character: his first words to Sniper as a child, his last words in chapter 5, and the arc 2 title.
 
 ---
 

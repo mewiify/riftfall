@@ -814,14 +814,18 @@ local duoClimb = button({ Position = UDim2.fromScale(0.62, 0.8), Size = UDim2.fr
 duoClimb.Parent = duoPanel
 
 -- The season leaderboard covers the right side when open.
-local boardFrame = make("Frame", { Position = UDim2.fromScale(0.32, 0.12), Size = UDim2.fromScale(0.66, 0.85), BackgroundColor3 = COLORS.inset, Visible = false, ZIndex = 9 }, { corner(0.04), UIKit.outline(3) })
+local boardFrame = make("Frame", { Position = UDim2.fromScale(0.32, 0.175), Size = UDim2.fromScale(0.66, 0.795), BackgroundColor3 = COLORS.inset, Visible = false, ZIndex = 9 }, { corner(0.04), UIKit.outline(3) })
 boardFrame.Parent = duoPanel
 local boardTitle = label({ Position = UDim2.fromScale(0.03, 0.02), Size = UDim2.fromScale(0.7, 0.1), Text = "", TextXAlignment = Enum.TextXAlignment.Left, MaxText = 24, ZIndex = 10 })
 boardTitle.Parent = boardFrame
 local boardClose = button({ Position = UDim2.fromScale(0.78, 0.02), Size = UDim2.fromScale(0.2, 0.1), Text = "Close", Icon = "Back", IconSide = "Left", ZIndex = 10 })
 boardClose.Parent = boardFrame
-local boardText = textBlock({ Position = UDim2.fromScale(0.04, 0.15), Size = UDim2.fromScale(0.92, 0.82), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, MaxText = 20, ZIndex = 10, Text = "" })
-boardText.Parent = boardFrame
+-- One row per player (Earl, 2026-12-17): their best floor and the partner they climbed it with.
+local boardList = scroller(boardFrame, UDim2.fromScale(0.03, 0.14), UDim2.fromScale(0.94, 0.72))
+boardList.ZIndex = 10
+make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }).Parent = boardList
+local capsuleNote = label({ Position = UDim2.fromScale(0.03, 0.88), Size = UDim2.fromScale(0.94, 0.09), Text = "", TextColor3 = COLORS.active, MaxText = 18, ZIndex = 10 })
+capsuleNote.Parent = boardFrame
 
 local DUO_ROW = 84 -- the hub is drawn at about a third of this on a phone, so rows must stay tappable
 local function duoNextFloor(): number
@@ -924,21 +928,28 @@ local function drawDuo()
 
 	boardFrame.Visible = showBoard
 	if showBoard then
+		clear(boardList)
 		local lines = {}
 		local board = duoBoard
+		local mine = view.duoCapsules or 0
 		if board then
-			boardTitle.Text = string.format("Season %d  -  ends in %d days", board.season, math.max(0, math.ceil(board.endsIn / 86400)))
+			boardTitle.Text = if board.season == 0 then "Preseason  -  seasons start at launch"
+				else string.format("Season %d  -  ends in %d days", board.season, math.max(0, math.ceil((board.endsIn or 0) / 86400)))
 			for _, e in board.entries do
-				table.insert(lines, string.format("<b>%d.</b>  %s   Floor %d   (%d rounds)", e.rank, e.name, e.floor, e.rounds))
+				table.insert(lines, string.format("%d.  %s  (with %s)   Floor %d, %d rounds", e.rank, e.name, e.partner, e.floor, e.rounds))
 			end
 			if #lines == 0 then
 				table.insert(lines, "No one has cleared a Duo floor this season yet.")
 			end
+			capsuleNote.Text = string.format("Ranks 1-%d earn a mystery capsule each season.  Yours: %d", board.capsules or 50, mine)
 		else
 			boardTitle.Text = "Leaderboard"
 			table.insert(lines, "Loading...")
+			capsuleNote.Text = ""
 		end
-		boardText.Text = table.concat(lines, "\n")
+		for i, line in lines do
+			label({ Size = UDim2.new(1, -10, 0, DUO_ROW * 0.75), Text = line, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = i, MaxText = 28, ZIndex = 11 }).Parent = boardList
+		end
 	end
 end
 Players.PlayerAdded:Connect(function()

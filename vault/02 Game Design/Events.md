@@ -18,3 +18,7 @@ updated: 2026-12-14
 - Event-exclusive heroes earned by playing; may never return, or only much later.
 
 - Event heroes live in a **separate event collection**; the main collection stays completable. ([[D-054 Event Collection]])
+
+## ✅ Approved: Duo Tower season capsules ([[D-134 Duo Season Capsules]])
+- Ranks 1 to 50 each season get a mystery capsule. In update 1 it opens into an exclusive unit, which is not designed yet.
+- Open: does that unit join the event collection, and can it be earned later?

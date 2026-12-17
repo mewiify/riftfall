@@ -1,13 +1,13 @@
 ---
 type: story
-status: draft
+status: approved
 pass: 4
 updated: 2026-12-17
-tags: [story, campaign, script, draft]
+tags: [story, campaign, script]
 ---
-# Chapter 1 Script: The Glade (draft)
+# Chapter 1 Script: The Glade
 
-> **Not canon.** Built on [[Story Bible]] pass 3. Stage fights, enemies and rewards belong to the Campaign thread; this note is only the words. The tutorial fight itself belongs to Core gameplay.
+> ✅ **Approved by Earl, 2026-12-17.** Builds on [[Story Bible]]. Looks, kits, fights, rewards and how lines are shown still belong to the Characters, Campaign and Core gameplay threads.
 
 **Rules for every line.** Short enough to read on a phone in about 3 seconds. A 5-year-old can follow it when it's read aloud. Every scene can be skipped and replayed from the Archive. **[Deep]** marks a detail most players will miss.
 

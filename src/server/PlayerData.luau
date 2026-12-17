@@ -40,6 +40,9 @@ local TEMPLATE = {
 	bossTeam = { Front = {} :: { string }, Back = {} :: { string } },
 	duoBest = 0, -- highest Duo Tower floor cleared (Earl OK'd this save entry 2026-12-17)
 	duoTeam = { Front = {} :: { string }, Back = {} :: { string } }, -- own half of a Duo team; empty = campaign team
+	-- Duo season mystery capsules (top 50 of a season), unopened until update 1 (Earl OK'd 2026-12-17).
+	-- checked = the last finished season already looked at; seasons = the seasons that earned one.
+	duoCapsules = { checked = 0, seasons = {} :: { number } },
 	bossWins = 0,
 	shards = 0, -- Timekeeper shards (BossChallenge)
 	pity = { Epic = 0, Legendary = 0, Mythic = 0 },
@@ -160,6 +163,7 @@ function PlayerData.view(player: Player): { [string]: any }?
 		duoOpen = DuoTower.unlocked(data.stage, data.campaignDone),
 		duoBest = data.duoBest,
 		duoTeam = PlayerData.modeTeam(data, "duoTeam"),
+		duoCapsules = #data.duoCapsules.seasons,
 		shards = data.shards,
 		pity = data.pity,
 		firstTenDone = data.firstTenDone,

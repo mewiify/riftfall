@@ -1,13 +1,13 @@
 ---
 type: story
-status: draft
+status: approved
 pass: 6
 updated: 2026-12-17
-tags: [story, campaign, script, draft]
+tags: [story, campaign, script]
 ---
-# Chapter 3 Script: The Frozen Harbor (draft)
+# Chapter 3 Script: The Frozen Harbor
 
-> **Not canon.** Built on [[Story Bible]] pass 6. Fights, enemies and rewards belong to the Campaign thread; this note is only the words. Same rules as [[Chapter 1 Script]]. **[Deep]** marks hidden details.
+> ✅ **Approved by Earl, 2026-12-17.** Builds on [[Story Bible]]. Looks, kits, fights, rewards and how lines are shown still belong to the Characters, Campaign and Core gameplay threads.
 
 **Chapter goal a child can say:** "A whole town from another world fell into Wending. Help its heroes, and find out how it got here."
 **Teaches** (blueprint draft): turn order and Chill.
