@@ -30,6 +30,8 @@ local Config = require(Shared.Progression:WaitForChild("Config"))
 local Tower = require(Shared.Progression:WaitForChild("Tower"))
 local DuoTower = require(Shared.Progression:WaitForChild("DuoTower"))
 local BossChallenge = require(Shared.Progression:WaitForChild("BossChallenge"))
+local Expeditions = require(Shared.Progression:WaitForChild("Expeditions"))
+local Exp: { [string]: any } = {} -- the Expeditions tab's parts, kept in one table (this script is near Luau's 200-local limit)
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
@@ -504,8 +506,8 @@ local function modeCard(slot: number, name: string, about: string, color: Color3
 	local card = make("TextButton", {
 		Name = "Mode" .. slot,
 		Text = "",
-		Position = UDim2.fromScale(0.02 + (slot - 1) * 0.325, 0.14),
-		Size = UDim2.fromScale(0.31, 0.82),
+		Position = UDim2.fromScale(0.02 + (slot - 1) * 0.245, 0.14),
+		Size = UDim2.fromScale(0.235, 0.82),
 		BackgroundColor3 = color,
 		ZIndex = 6,
 	}, { corner(0.06), UIKit.outline(3), UIKit.shade(0.5) })
@@ -522,6 +524,8 @@ end
 local towerCard, towerStatus = modeCard(1, "Tower", "Climb as high as you can. Every floor gets harder.", COLORS.blue, "Tower")
 local bossCard, bossStatus = modeCard(2, "Boss Challenge", "A very hard boss that can drop Timekeeper shards.", COLORS.red, "BossChallenge")
 local duoCard, duoStatus = modeCard(3, "Duo Tower", "Climb with a friend, ten heroes together.", COLORS.cooling, "DuoTower")
+Exp.card, Exp.status = modeCard(4, "Expeditions", "Send heroes on timed missions for rewards.", COLORS.green, "Rewards")
+Exp.lockText = string.format("Clear stage %s", Campaign[Expeditions.UNLOCK_STAGE].name)
 local towerLockText = string.format("Clear stage %s", Campaign[Tower.UNLOCK_STAGE].name)
 local bossLockText = "Clear stage 2-10"
 
@@ -535,6 +539,8 @@ local function drawModes()
 	bossStatus.Text = if view.bossOpen then string.format("Shards: %d/%d", view.shards, BossChallenge.SHARDS_NEEDED) else bossLockText
 	duoCard.BackgroundColor3 = if view.duoOpen then COLORS.purple else COLORS.cooling
 	duoStatus.Text = if view.duoOpen then string.format("Best floor: %d", view.duoBest) else towerLockText
+	Exp.card.BackgroundColor3 = if view.expeditionsOpen then COLORS.green else COLORS.cooling
+	Exp.status.Text = if view.expeditionsOpen then string.format("Away: %d", #view.expeditions.away) else Exp.lockText
 end
 
 -- Tower panel --------------------------------------------------------------------------
@@ -1313,9 +1319,241 @@ local function drawSummon()
 	end
 end
 
+-- Expeditions panel ----------------------------------------------------------------------
+-- A daily board of timed missions (Expeditions.luau). Pick a mission, pick up to 3 heroes,
+-- send them. Heroes away can still fight everywhere else.
+-- Built inside a function: the main chunk is at Luau's 200-local limit.
+local function buildExpeditions()
+
+	local expeditionsPanel = panel()
+	heading(expeditionsPanel, "Expeditions", UDim2.fromScale(0.02, 0.02), UDim2.fromScale(0.3, 0.09), COLORS.active)
+	local expeditionsBack = button({ Position = UDim2.fromScale(0.85, 0.02), Size = UDim2.fromScale(0.13, 0.08), Text = "Back", Icon = "Back", IconSide = "Left", ZIndex = 6 })
+	expeditionsBack.Parent = expeditionsPanel
+	local boardClock = label({ Position = UDim2.fromScale(0.55, 0.03), Size = UDim2.fromScale(0.29, 0.07), Text = "", TextColor3 = COLORS.muted, TextXAlignment = Enum.TextXAlignment.Right, MaxText = 17, ZIndex = 6 })
+	boardClock.Parent = expeditionsPanel
+	local missionList = scroller(expeditionsPanel, UDim2.fromScale(0.02, 0.12), UDim2.fromScale(0.36, 0.85))
+	make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }).Parent = missionList
+	make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 6) }).Parent = missionList
+	local missionTitle = heading(expeditionsPanel, "", UDim2.fromScale(0.41, 0.1), UDim2.fromScale(0.57, 0.07))
+	local askText = textBlock({ Position = UDim2.fromScale(0.41, 0.18), Size = UDim2.fromScale(0.57, 0.17), Text = "", MaxText = 18, ZIndex = 6 })
+	askText.Parent = expeditionsPanel
+	local expeditionRewards = make("Frame", { Position = UDim2.fromScale(0.41, 0.36), Size = UDim2.fromScale(0.57, 0.065), BackgroundTransparency = 1, ZIndex = 6 }, {
+		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0.015, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	expeditionRewards.Parent = expeditionsPanel
+	local pickHint = label({ Position = UDim2.fromScale(0.41, 0.43), Size = UDim2.fromScale(0.57, 0.05), Text = "", TextColor3 = COLORS.muted, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 16, ZIndex = 6 })
+	pickHint.Parent = expeditionsPanel
+	local pickGrid = scroller(expeditionsPanel, UDim2.fromScale(0.41, 0.49), UDim2.fromScale(0.57, 0.34))
+	make("UIGridLayout", { CellSize = UDim2.new(0.18, 0, 0, 120), CellPadding = UDim2.new(0.02, 0, 0, 8), SortOrder = Enum.SortOrder.LayoutOrder }).Parent = pickGrid
+	make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 6) }).Parent = pickGrid
+	local sendButton = button({ Position = UDim2.fromScale(0.41, 0.85), Size = UDim2.fromScale(0.25, 0.12), Text = "Send", Icon = "Campaign", BackgroundColor3 = COLORS.green, ZIndex = 6 })
+	sendButton.Parent = expeditionsPanel
+	local expeditionNote = label({ Position = UDim2.fromScale(0.68, 0.85), Size = UDim2.fromScale(0.3, 0.12), Text = "", TextColor3 = COLORS.ready, TextWrapped = true, MaxText = 16, ZIndex = 6 })
+	expeditionNote.Parent = expeditionsPanel
+
+	local selectedMission = 1
+	local picked: { string } = {}
+	Exp.result = ""
+	local awayClocks: { [TextLabel]: number } = {} -- labels that count down, and when their mission ends
+	local function expeditionRequest(action: string, arg: any) -- uses `request`, set below as Exp.request
+		Exp.request(action, arg)
+	end
+
+	local function serverNow(): number
+		return workspace:GetServerTimeNow()
+	end
+
+	local function timeLeft(seconds: number): string
+		seconds = math.max(0, math.floor(seconds))
+		local h, m = seconds // 3600, (seconds % 3600) // 60
+		return if h > 0 then string.format("%dh %dm", h, m) else string.format("%dm %ds", m, seconds % 60)
+	end
+
+	local function heroAway(id: string): boolean
+		if not view then
+			return false
+		end
+		for _, away in view.expeditions.away do
+			if table.find(away.heroes, id) then
+				return true
+			end
+		end
+		return false
+	end
+
+	function Exp.payParts(pay: { [string]: number }): string
+		local parts = {}
+		if pay.gold > 0 then table.insert(parts, string.format("%d %s", pay.gold, NAMES.gold)) end
+		if pay.gems > 0 then table.insert(parts, string.format("%d %s", pay.gems, NAMES.gems)) end
+		if pay.cores > 0 then table.insert(parts, string.format("%d %s", pay.cores, NAMES.cores)) end
+		return table.concat(parts, "  ")
+	end
+
+	local function updateExpeditionClocks()
+		local now = serverNow()
+		for l, ends in awayClocks do
+			if l.Parent then
+				l.Text = if now >= ends then "Back! Tap to collect" else timeLeft(ends - now) .. " left"
+			else
+				awayClocks[l] = nil
+			end
+		end
+		if view and view.expeditions then
+			boardClock.Text = "New missions in " .. timeLeft(view.expeditions.nextDay - now)
+		end
+	end
+
+	local function drawExpeditions()
+		if not view or not view.expeditions then
+			return
+		end
+		local ex = view.expeditions
+		clear(missionList)
+		clear(pickGrid)
+		clear(expeditionRewards)
+		table.clear(awayClocks)
+		local order = 0
+		local function entry(text: string, sub: string, color: Color3, selected: boolean, onTap: () -> ()): TextLabel
+			order += 1
+			local b = make("TextButton", { Text = "", Size = UDim2.new(1, -14, 0, 86), BackgroundColor3 = color, LayoutOrder = order, ZIndex = 7 },
+				{ corner(0.15), UIKit.outline(if selected then 5 else 3, if selected then COLORS.active else nil), UIKit.shade(0.6) })
+			label({ Position = UDim2.fromScale(0.05, 0.08), Size = UDim2.fromScale(0.9, 0.46), Text = text, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 20, ZIndex = 8 }).Parent = b
+			local s = label({ Position = UDim2.fromScale(0.05, 0.56), Size = UDim2.fromScale(0.9, 0.36), Text = sub, TextColor3 = COLORS.active, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 16, ZIndex = 8 })
+			s.Parent = b
+			b.Activated:Connect(onTap)
+			b.Parent = missionList
+			return s
+		end
+		for i, m in ex.board do
+			local sent = table.find(ex.sent, i) ~= nil
+			entry(m.name, string.format("%dh  ·  %s", m.hours, if sent then "Sent today" else #m.asks .. " asks"),
+				if sent then COLORS.cooling else COLORS.panelLight, i == selectedMission, function()
+					selectedMission = i
+					drawExpeditions()
+				end)
+		end
+		if #ex.away > 0 then
+			order += 1
+			label({ Size = UDim2.new(1, -14, 0, 40), Text = "Away", TextColor3 = COLORS.active, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = order, MaxText = 20, ZIndex = 7 }).Parent = missionList
+		end
+		for slot, away in ex.away do
+			local done = serverNow() >= away.ends
+			local s = entry(away.mission.name, "", if done then COLORS.green else COLORS.blue, false, function()
+				if serverNow() >= away.ends then
+					expeditionRequest("expeditionCollect", slot)
+				else
+					local names = {}
+					for _, id in away.heroes do table.insert(names, HeroData[id] and HeroData[id].name or id) end
+					showToast(table.concat(names, ", ") .. " will bring back " .. Exp.payParts(away.pay))
+				end
+			end)
+			awayClocks[s] = away.ends
+		end
+
+		local mission = ex.board[selectedMission]
+		local sent = table.find(ex.sent, selectedMission) ~= nil
+		-- Heroes already away can't be picked again.
+		for i = #picked, 1, -1 do
+			if heroAway(picked[i]) or not heroView(picked[i]) then
+				table.remove(picked, i)
+			end
+		end
+		missionTitle.Text = string.format("%s  (%d hours)", mission.name, mission.hours)
+		local met = Expeditions.met(mission, picked)
+		local lines = {}
+		for i, ask in mission.asks do
+			local tick = if met[i] then string.format('<font color="%s">✓</font>', hex(COLORS.heal)) else '<font color="#8C84B4">○</font>'
+			table.insert(lines, tick .. "  " .. Keywords.mark(Expeditions.askText(ask)))
+		end
+		askText.Text = table.concat(lines, "\n")
+		local pay = Expeditions.pay(mission, picked, view.team)
+		rewardChip(1, "Gold", tostring(pay.gold), expeditionRewards)
+		rewardChip(2, "Gems", tostring(pay.gems), expeditionRewards)
+		if mission.cores > 0 then
+			rewardChip(3, "Cores", if pay.cores > 0 then tostring(pay.cores) else "all asks", expeditionRewards)
+		end
+		if pay.bench then
+			rewardChip(4, nil, "Bench +25%", expeditionRewards)
+		end
+		pickHint.Text = string.format("Pick up to %d heroes (%d/%d). Heroes not in your campaign team earn more gold.", Expeditions.TEAM_SIZE, #picked, Expeditions.TEAM_SIZE)
+
+		-- Heroes that meet an ask come first, then by power.
+		local heroes = table.clone(view.heroes)
+		local function helps(id: string): number
+			local n = 0
+			for _, ask in mission.asks do
+				if Expeditions.meets(id, ask) then n += 1 end
+			end
+			return n
+		end
+		table.sort(heroes, function(a, b)
+			local ha, hb = helps(a.id), helps(b.id)
+			if ha ~= hb then return ha > hb end
+			return a.power > b.power
+		end)
+		for i, h in heroes do
+			local away = heroAway(h.id)
+			local tags = {}
+			for _, effect in Expeditions.EFFECTS do
+				if Expeditions.effectsOf(h.id)[effect] then table.insert(tags, effect) end
+			end
+			local footer = if away then "Away" elseif #tags > 0 then table.concat(tags, " ") else HeroData[h.id].row
+			local card = unitCard(h.id, footer, { LayoutOrder = i, ZIndex = 7, Selected = table.find(picked, h.id) ~= nil })
+			if away then
+				card.BackgroundColor3 = COLORS.cooling
+			end
+			card.Activated:Connect(function()
+				local at = table.find(picked, h.id)
+				if at then
+					table.remove(picked, at)
+				elseif away then
+					showToast(HeroData[h.id].name .. " is already away")
+					return
+				elseif #picked >= Expeditions.TEAM_SIZE then
+					showToast(string.format("Up to %d heroes per mission", Expeditions.TEAM_SIZE))
+					return
+				else
+					table.insert(picked, h.id)
+				end
+				drawExpeditions()
+			end)
+			card.Parent = pickGrid
+		end
+		sendButton.Text = if sent then "Sent today" else "Send"
+		sendButton.BackgroundColor3 = if sent or #picked == 0 then COLORS.cooling else COLORS.green
+		expeditionNote.Text = Exp.result
+		updateExpeditionClocks()
+	end
+	Exp.panel = expeditionsPanel
+	Exp.back = expeditionsBack
+	Exp.draw = drawExpeditions
+	Exp.clocks = updateExpeditionClocks
+	Exp.send = function()
+		if not view then
+			return
+		elseif table.find(view.expeditions.sent, selectedMission) then
+			showToast("That mission already went out today. New missions come at midnight.")
+		elseif #picked == 0 then
+			showToast("Tap heroes below to pick them first")
+		else
+			local res = Exp.request("expeditionSend", { mission = selectedMission, heroes = picked })
+			if res and res.ok then
+				Exp.result = string.format("Sent! Back in %d hours.", (view :: any).expeditions.board[selectedMission].hours)
+				picked = {}
+				drawExpeditions()
+			end
+		end
+	end
+	sendButton.Activated:Connect(function()
+		Exp.send()
+	end)
+
+end
+buildExpeditions()
+
 -- Drawing and requests ------------------------------------------------------------------
 
-local panels = { modes = modesPanel, tower = towerPanel, boss = bossPanel, duo = duoPanel, campaign = campaignPanel, units = unitsPanel, summon = summonPanel }
+local panels = { modes = modesPanel, tower = towerPanel, boss = bossPanel, duo = duoPanel, expeditions = Exp.panel, campaign = campaignPanel, units = unitsPanel, summon = summonPanel }
 
 local styled: any = nil
 local summonFromHub: any = nil
@@ -1349,6 +1587,7 @@ function redraw()
 	towerBack.Text = unitsBack.Text
 	bossBack.Text = unitsBack.Text
 	duoBack.Text = unitsBack.Text
+	Exp.back.Text = unitsBack.Text
 	if not isOpen then
 		return
 	end
@@ -1366,6 +1605,8 @@ function redraw()
 		drawBoss()
 	elseif current == "duo" then
 		drawDuo()
+	elseif current == "expeditions" then
+		Exp.draw()
 	end
 end
 
@@ -1421,7 +1662,7 @@ local function goBack()
 		open("boss")
 	elseif current == "units" and editing == "duoTeam" then
 		open("duo")
-	elseif current == "tower" or current == "boss" or current == "duo" then
+	elseif current == "tower" or current == "boss" or current == "duo" or current == "expeditions" then
 		open("modes")
 	else
 		open("campaign")
@@ -1547,6 +1788,35 @@ bossCard.Activated:Connect(function()
 	open("boss")
 end)
 bossBack.Activated:Connect(goBack)
+function Exp.open()
+	if not view then
+		return
+	elseif not view.expeditionsOpen then
+		showToast(Exp.lockText .. " to open Expeditions")
+		return
+	end
+	Exp.result = ""
+	open("expeditions")
+end
+Exp.card.Activated:Connect(Exp.open)
+Exp.back.Activated:Connect(goBack)
+Exp.request = function(action: string, arg: any): { [string]: any }?
+	local res = request(action, arg)
+	if res and res.ok and action == "expeditionCollect" and res.result then
+		Exp.result = "Collected " .. Exp.payParts(res.result)
+		showToast(Exp.result)
+		Exp.draw()
+	end
+	return res
+end
+task.spawn(function()
+	while true do
+		task.wait(1)
+		if current == "expeditions" and panelOpen() then
+			Exp.clocks()
+		end
+	end
+end)
 bossTeamButton.Activated:Connect(function()
 	editing = "bossTeam"
 	open("units")
@@ -1848,6 +2118,8 @@ do
 			if view and view.bossOpen then open("boss") end
 		elseif key == "duo" then
 			openDuo()
+		elseif key == "expeditions" then
+			Exp.open()
 		elseif key == "summonPull" then
 			return summonFromHub(arg)
 		elseif key == "lastPull" then
@@ -1871,7 +2143,7 @@ do
 		return nil
 	end
 	local ok, screen = pcall(function()
-		return (require(script.Parent:WaitForChild("HubView")) :: any).new(player, dispatch, battleGui, {tower = towerPanel, boss = bossPanel, duo = duoPanel})
+		return (require(script.Parent:WaitForChild("HubView")) :: any).new(player, dispatch, battleGui, {tower = towerPanel, boss = bossPanel, duo = duoPanel, expeditions = Exp.panel})
 	end)
 	if ok then styled = screen else warn("Using standard hub panels", screen) end
 	battleGui:GetAttributeChangedSignal("Tutorial"):Connect(redraw)
