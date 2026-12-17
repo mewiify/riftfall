@@ -399,10 +399,11 @@ local function showCard(defId: string, unit: { [string]: any }?)
 	table.insert(
 		lines,
 		string.format(
-			'<b>%s</b>  <font color="#%s">%s</font>',
+			'<b>%s</b>  <font color="#%s">%s</font>%s',
 			if unit then unit.name else def.name,
 			rarityColor:ToHex(),
-			def.rarity
+			def.rarity,
+			if def.class then "  " .. def.class else ""
 		)
 	)
 	if unit then
@@ -411,6 +412,7 @@ local function showCard(defId: string, unit: { [string]: any }?)
 		table.insert(lines, string.format("Health %d   Attack %d   Speed %d", def.hp, def.atk, def.spd))
 	end
 	table.insert(lines, "")
+	table.insert(lines, "<b>Attack:</b> Hit an enemy for 100% of my attack.")
 	table.insert(lines, "<b>Passive:</b> " .. Keywords.mark(def.passive.text))
 	for i, ability in def.abilities do
 		local cd = if unit and unit.cooldowns[i] and unit.cooldowns[i] > 0 then string.format(" (ready in %d)", unit.cooldowns[i]) elseif unit and unit.blocked and unit.blocked[i] then " (no use right now)" else " (ready)"
@@ -524,6 +526,9 @@ local function badge(parent: Instance, name: string, color: Color3, order: numbe
 		UIKit.icon(name, {Name = "Effect", ZIndex = 2}).Parent = b
 		label({Name = "EffectText", Text = "", TextColor3 = Color3.new(0,0,0), MaxText = 14, Outline = false, ZIndex = 3}).Parent = b
 	end
+	Keywords.hint(b, function()
+		return if b.Text == "Frozen" then "Frozen" else name -- one badge shows both Chill and Frozen
+	end)
 	b.Parent = parent
 	return b
 end
