@@ -416,7 +416,10 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   local sx=if portrait then 4 else offset
   local settings=deckButton(screen,"Settings","","Settings",sx,23,if portrait then 91 else 124,88,function()
-   dialog={"Battle settings","Change the battle speed or let your heroes act automatically.",nil,nil,true}
+   dialog={"Settings","Change the battle speed or let your heroes act automatically. Music and sound volume are under Sound.","Sound",function()
+    local open=script.Parent:FindFirstChild("OpenSettings") -- SettingsUI.client.luau
+    if open then open:Fire() end
+   end,true}
    draw()
   end)
   local sw=if portrait then 63 else 72
@@ -927,7 +930,7 @@ function View.new(player,dispatch,battleGui,legacy)
   local limit=Instance.new("UITextSizeConstraint")
   limit.MaxTextSize=32 limit.Parent=body
   if item[5] then controls(p,109,310,271,99) end
-  action(p,"Cancel",if item[3] then "Cancel" else "Close",nil,if item[3] then 80 else 245,h-120,286,79,dismiss)
+  action(p,"Cancel",if item[3] and not item[5] then "Cancel" else "Close",nil,if item[3] then 80 else 245,h-120,286,79,dismiss)
   if item[3] then action(p,"Accept",item[3],nil,410,h-120,286,79,function() dialog=nil draw() item[4]() end,"Gold") end
  end
  local function paint()

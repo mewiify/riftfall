@@ -9,6 +9,22 @@ local Rules = {}
 export type HeroSave = { level: number, stars: number, dupes: number, goldSpent: number, coresSpent: number }
 export type Layout = { Front: { string }, Back: { string } }
 
+-- A hero as it is when the player first gets it.
+function Rules.newHero(): HeroSave
+	return { level = 1, stars = 1, dupes = 0, goldSpent = 0, coresSpent = 0 }
+end
+
+-- Gives one copy of a hero. Returns true if it is new, false if it became a duplicate.
+function Rules.grantHero(heroes: { [string]: HeroSave }, id: string): boolean
+	local owned = heroes[id]
+	if owned then
+		owned.dupes += 1
+		return false
+	end
+	heroes[id] = Rules.newHero()
+	return true
+end
+
 Rules.MAX_FRONT = 2
 Rules.MAX_BACK = 3
 

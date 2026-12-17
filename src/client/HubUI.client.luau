@@ -9,22 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local player = Players.LocalPlayer
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
-local Art = require(script.Parent:WaitForChild("PyreArt"))
-local Guard = require(script.Parent:WaitForChild("GuardArt"))
-local StormCaller = require(script.Parent:WaitForChild("StormCallerArt"))
-local Drummer = require(script.Parent:WaitForChild("DrummerArt"))
-local Beekeeper = require(script.Parent:WaitForChild("BeekeeperArt"))
-local Acrobat = require(script.Parent:WaitForChild("AcrobatArt"))
-local FrostKnight = require(script.Parent:WaitForChild("FrostKnightArt"))
-local Alchemist = require(script.Parent:WaitForChild("AlchemistArt"))
-local Sniper = require(script.Parent:WaitForChild("SniperArt"))
-local Skater = require(script.Parent:WaitForChild("SkaterArt"))
-local Brawler = require(script.Parent:WaitForChild("BrawlerArt"))
-local Herbalist = require(script.Parent:WaitForChild("HerbalistArt"))
-local Stoker = require(script.Parent:WaitForChild("StokerArt"))
-local Warden = require(script.Parent:WaitForChild("WardenArt"))
-local Tracker = require(script.Parent:WaitForChild("TrackerArt"))
-local visuals: {[string]: any} = {Pyre = Art, Tracker = Tracker, Warden = Warden, Stoker = Stoker, Guard = Guard, Herbalist = Herbalist, Brawler = Brawler, Skater = Skater, Sniper = Sniper, StormCaller = StormCaller, Drummer = Drummer, Beekeeper = Beekeeper, Acrobat = Acrobat, FrostKnight = FrostKnight, Alchemist = Alchemist}
+local visuals = require(script.Parent:WaitForChild("HeroArt"))
 local function hasArt(id: string): boolean
 	return visuals[id] ~= nil and visuals[id].ready
 end
@@ -833,12 +818,37 @@ make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.Layo
 local capsuleNote = label({ Position = UDim2.fromScale(0.03, 0.88), Size = UDim2.fromScale(0.94, 0.09), Text = "", TextColor3 = COLORS.active, MaxText = 18, ZIndex = 10 })
 capsuleNote.Parent = boardFrame
 
+local friends: { [number]: boolean } = {} -- answers so far; asking Roblox takes a moment
 local DUO_ROW = 84 -- the hub is drawn at about a third of this on a phone, so rows must stay tappable
 local function duoNextFloor(): number
 	return duoState.floor or ((view :: any).duoBest + 1)
 end
 
-local function drawDuo()
+local drawDuo: () -> ()
+
+-- Drawing must not wait halfway, or two draws mix and players show up twice. So this answers with
+-- what is known now, and draws again once Roblox says they are a friend.
+local function isFriend(userId: number): boolean
+	if friends[userId] == nil then
+		friends[userId] = false
+		task.spawn(function()
+			local ok, friend = pcall(function()
+				return player:IsFriendsWithAsync(userId)
+			end)
+			if not ok then
+				friends[userId] = nil -- ask again on the next draw
+			elseif friend then
+				friends[userId] = true
+				if current == "duo" and panelOpen() then
+					drawDuo()
+				end
+			end
+		end)
+	end
+	return friends[userId] == true
+end
+
+function drawDuo()
 	if not view then
 		return
 	end
@@ -873,10 +883,7 @@ local function drawDuo()
 		end
 		order += 1
 		local isPartner = duoState.partnerId == other.UserId
-		local friend = false
-		pcall(function()
-			friend = player:IsFriendsWith(other.UserId)
-		end)
+		local friend = isFriend(other.UserId)
 		local b = button({
 			Size = UDim2.new(1, -14, 0, DUO_ROW),
 			Text = other.DisplayName .. (if isPartner then "  (partner)" elseif friend then "  (friend)" else ""),
@@ -1162,7 +1169,7 @@ local function drawUnits()
 		if strip then
 			strip:ClearAllChildren()
 			for i,key in {3,1,2} do
-				local glyph = StormCaller.icon(strip,key)
+				local glyph = visuals.StormCaller.icon(strip,key)
 				glyph.Position=UDim2.fromScale(.25*i,.5)
 				glyph.Size=UDim2.fromScale(.24,1)
 				glyph.ZIndex=10

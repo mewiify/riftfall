@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Fields = require(script.Parent:WaitForChild("Battlefields"))
+local Sound = require(script.Parent:WaitForChild("Sound"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local HeroData = require(Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
 local Story = require(Shared:WaitForChild("Progression"):WaitForChild("Story"))
@@ -38,10 +39,13 @@ local function bellPlayer(parent: Instance): AudioPlayer
 	player.Parent = parent
 	local output = Instance.new("AudioDeviceOutput")
 	output.Parent = parent
-	local wire = Instance.new("Wire")
-	wire.SourceInstance = player
-	wire.TargetInstance = output
-	wire.Parent = parent
+	local fader = Sound.effectsFader(parent) -- follows the effects slider and Mute
+	for _, link in { { player, fader }, { fader, output } } do
+		local wire = Instance.new("Wire")
+		wire.SourceInstance = link[1]
+		wire.TargetInstance = link[2]
+		wire.Parent = parent
+	end
 	return player
 end
 

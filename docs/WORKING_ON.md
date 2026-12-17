@@ -6,5 +6,5 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| XCreativeNameX | `xcreativenamex/afk-rewards` | AFK rewards, server side only | `src/shared/Progression/Afk.luau` (new), `Config.luau`, `Rules.luau`, `src/server/PlayerData.luau`, `HubService.server.luau`, `BattleService.server.luau` | 2026-12-16 |
 | Earl | `earl/campaign-story` | Campaign story: stage names, scenes, chapter endings | `src/shared/Progression/Story.luau` (new), `src/client/StoryScene.luau` (new), `src/client/HubView/init.luau`, hooks in `HubUI.client.luau` and `BattleUI.client.luau` | 2026-12-17 |
+| XCreativeNameX | `xcreativenamex/audit-fixes` | Bug fixes from the code audit | `src/server/*.luau` (not Packages), `src/client/HubUI.client.luau`, `BattleUI.client.luau`, `PyreShowcase.luau`, `HeroArt.luau` (new), `src/shared/Combat/Effects.luau`, `BattleEngine.luau`, `src/shared/Progression/Rules.luau`, `tests/` (new), `.github/workflows/discord-updates.yml` | 2026-12-17 |
