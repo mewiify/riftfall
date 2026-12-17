@@ -1,0 +1,132 @@
+# Posts Riftfall repo activity to Discord channels through webhooks.
+# Setup and channel list: docs/DISCORD.md
+#
+# Webhook URLs live ONLY in repo secrets, never in this file:
+#   DISCORD_WEBHOOK_DEVLOG    -> #dev-log        (pushes / merges to main)
+#   DISCORD_WEBHOOK_PRS       -> #pull-requests  (PR opened, ready, reviewed, merged, closed)
+#   DISCORD_WEBHOOK_HANDOFFS  -> #handoffs       (new comments on the handoff issue #6)
+# A missing secret just skips that channel.
+
+name: Discord updates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, reopened, ready_for_review, closed]
+  pull_request_review:
+    types: [submitted]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: discord-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  HANDOFF_ISSUE: "6"
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Build and send Discord message
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_PATH: ${{ github.event_path }}
+          REPO: ${{ github.repository }}
+          SERVER: ${{ github.server_url }}
+          HOOK_DEVLOG: ${{ secrets.DISCORD_WEBHOOK_DEVLOG }}
+          HOOK_PRS: ${{ secrets.DISCORD_WEBHOOK_PRS }}
+          HOOK_HANDOFFS: ${{ secrets.DISCORD_WEBHOOK_HANDOFFS }}
+        run: |
+          set -euo pipefail
+          ev="$EVENT_PATH"
+
+          # Riftfall colours
+          EMBER=15105570   # orange: main updated
+          RIFT=10181046    # purple: PR opened / ready
+          GREEN=3066993    # merged / approved
+          GREY=9807270     # closed / commented
+          RED=15158332     # changes requested
+          GOLD=15844367    # handoff
+
+          send() {  # $1 webhook, $2 payload json
+            if [ -z "$1" ]; then echo "Webhook secret not set, skipping."; exit 0; fi
+            curl -sS -f -X POST -H "Content-Type: application/json" --data "$2" "$1" >/dev/null
+            echo "Posted to Discord."
+          }
+
+          # Shared jq helpers: trim long text, never ping @everyone/@here/roles
+          JQ_LIB='def clip($n): if . == null then "" elif length > $n then .[0:$n] + "…" else . end;
+                  def embed($title; $url; $desc; $color; $author; $avatar):
+                    { username: "Riftfall Updates",
+                      allowed_mentions: { parse: [] },
+                      embeds: [ { title: ($title | clip(250)), url: $url,
+                                  description: ($desc | clip(3500)), color: $color,
+                                  author: { name: $author, icon_url: $avatar },
+                                  timestamp: (now | todate) } ] };'
+
+          case "$EVENT_NAME" in
+            push)
+              # Skip branch deletions and empty pushes
+              n=$(jq '.commits | length' "$ev")
+              [ "$n" -gt 0 ] || { echo "No commits."; exit 0; }
+              payload=$(jq -c --argjson color "$EMBER" "$JQ_LIB"'
+                (.commits | map(
+                   "• [`" + .id[0:7] + "`](" + .url + ") " + (.message | split("\n")[0] | clip(90))
+                   + " — " + (.author.name // "someone")
+                 )) as $lines
+                | ($lines | if length > 10 then .[0:10] + ["…and \(length - 10) more"] else . end | join("\n")) as $desc
+                | embed("main updated (\(.commits | length) commit\(if (.commits|length)==1 then "" else "s" end))";
+                        .compare; $desc; $color; .sender.login; .sender.avatar_url)' "$ev")
+              send "$HOOK_DEVLOG" "$payload"
+              ;;
+
+            pull_request)
+              payload=$(jq -c --argjson rift "$RIFT" --argjson green "$GREEN" --argjson grey "$GREY" "$JQ_LIB"'
+                .pull_request as $p
+                | (if .action == "closed" and $p.merged then ["Merged", $green]
+                   elif .action == "closed" then ["Closed", $grey]
+                   elif .action == "ready_for_review" then ["Ready for review", $rift]
+                   elif .action == "reopened" then ["Reopened", $rift]
+                   elif $p.draft then ["Draft opened", $grey]
+                   else ["Opened", $rift] end) as $s
+                | ("**" + $p.head.ref + "** → **" + $p.base.ref + "**\n" + ($p.body // "" | clip(600))) as $desc
+                | embed($s[0] + ": #\($p.number) " + $p.title; $p.html_url; $desc; $s[1];
+                        .sender.login; .sender.avatar_url)' "$ev")
+              send "$HOOK_PRS" "$payload"
+              ;;
+
+            pull_request_review)
+              state=$(jq -r '.review.state' "$ev")
+              # Plain comments with no text are noise
+              body=$(jq -r '.review.body // ""' "$ev")
+              if [ "$state" = "commented" ] && [ -z "$body" ]; then echo "Empty review comment."; exit 0; fi
+              payload=$(jq -c --argjson green "$GREEN" --argjson red "$RED" --argjson grey "$GREY" "$JQ_LIB"'
+                .pull_request as $p
+                | (if .review.state == "approved" then ["Approved", $green]
+                   elif .review.state == "changes_requested" then ["Changes requested", $red]
+                   else ["Review comment", $grey] end) as $s
+                | embed($s[0] + ": #\($p.number) " + $p.title; .review.html_url;
+                        (.review.body // "" | clip(800)); $s[1]; .sender.login; .sender.avatar_url)' "$ev")
+              send "$HOOK_PRS" "$payload"
+              ;;
+
+            issue_comment)
+              num=$(jq -r '.issue.number' "$ev")
+              is_pr=$(jq -r 'if .issue.pull_request then "yes" else "no" end' "$ev")
+              if [ "$num" = "$HANDOFF_ISSUE" ] && [ "$is_pr" = "no" ]; then
+                payload=$(jq -c --argjson gold "$GOLD" "$JQ_LIB"'
+                  embed("New handoff from " + .comment.user.login; .comment.html_url;
+                        (.comment.body | clip(3000)); $gold; .sender.login; .sender.avatar_url)' "$ev")
+                send "$HOOK_HANDOFFS" "$payload"
+              else
+                echo "Comment is not on the handoff issue, skipping."
+              fi
+              ;;
+          esac
