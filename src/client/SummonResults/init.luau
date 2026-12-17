@@ -116,7 +116,7 @@ local function card(root, result, position)
 	return {box=holder,scale=scale}
 end
 
-local function mount(gui,results,onRepeat)
+local function mount(gui,results,onRepeat,animate)
 	local count=#results
 	local price=if count==10 then Config.SummonTenCost else Config.SummonCost
 	local cover=button(gui,"Dismiss",0,0,0,0,1)
@@ -160,10 +160,12 @@ local function mount(gui,results,onRepeat)
 		for i,v in cards do
 			local cols=if count==1 then 1 elseif narrow then 5 else 10
 			local s=if count==1 then (if narrow then 1.92 else 1.14) else 1
+			if v.landing then v.landing:Cancel() v.landing=nil end
 			v.scale.Scale=s
 			local x=W/2 + ((i-1)%cols-(cols-1)/2)*148-67*s
 			local y=if count==1 then (if narrow then 305 else 218) elseif narrow then 289+math.floor((i-1)/cols)*495 else 254
-			v.box.Position=UDim2.fromOffset(x,y)
+			v.box.AnchorPoint=Vector2.new(.5,.5)
+			v.box.Position=UDim2.fromOffset(x+67*s,y+228*s)
 		end
 		again.Position=UDim2.fromOffset(W/2-160,H-140)
 		share.Position=UDim2.fromOffset(if narrow then 5 else 43,H-142)
@@ -173,6 +175,19 @@ local function mount(gui,results,onRepeat)
 	end
 	cover:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 	layout()
+	-- The centers match the closing columns of light. Reveal outward from
+	-- the middle without delaying the buttons or changing reward order.
+	if animate then
+		local tweenService=game:GetService("TweenService")
+		for i,v in cards do
+			local target=v.scale.Scale
+			local delayTime=math.abs(i-(count+1)*.5)*.027
+			local info=TweenInfo.new(.43,Enum.EasingStyle.Back,Enum.EasingDirection.Out,0,false,delayTime)
+			v.scale.Scale=target*.54
+			v.landing=tweenService:Create(v.scale,info,{Scale=target})
+			v.landing:Play()
+		end
+	end
 	local busy=false
 	local shown=os.clock()
 	local function close()
@@ -269,15 +284,34 @@ function Rewards.show(results,onRepeat)
 	gui.ResetOnSpawn=false
 	gui.ScreenInsets=Enum.ScreenInsets.DeviceSafeInsets
 	gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
-	local ok,err=pcall(mount,gui,results,onRepeat)
-	if not ok then
-		gui:Destroy()
-		warn("Summon preview unavailable. Showing the standard result grid. "..tostring(err))
-		return false
-	end
 	if active then active:Destroy() end
 	active=gui
 	gui.Parent=Players.LocalPlayer.PlayerGui
+	-- CardRegions retires the last result textures on a deferred callback.
+	-- Allow any previous flight to release its camera before the next draw.
+	task.wait()
+	if active~=gui or not gui.Parent then return true end
+	local function present(animate)
+		if active~=gui or not gui.Parent then return end
+		local ok,err=pcall(mount,gui,results,onRepeat,animate)
+		if not ok then
+			if active==gui then active=nil end
+			gui:Destroy()
+			warn("Summon preview unavailable. Showing the standard result grid. "..tostring(err))
+		end
+	end
+	-- The flight only receives rarity data. Cards retain their server order.
+	local ok,err=pcall(function()
+		local rarities={}
+		for i,r in results do rarities[i]=r.rarity or Heroes[r.id].rarity end
+		require(script.Starfall)(gui,rarities,present)
+	end)
+	if not ok then
+		local layer=gui:FindFirstChild("Starfall")
+		if layer then layer:Destroy() end
+		warn("Showing summon cards directly",err)
+		present()
+	end
 	return true
 end
 Rewards.picture = picture
