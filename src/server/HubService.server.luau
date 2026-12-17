@@ -25,7 +25,8 @@ local rng = Random.new()
 
 local heroesByRarity: { [string]: { string } } = {}
 for id, def in HeroData do
-	if not Config.ShardHeroes[id] then
+	-- Shard heroes and event heroes (separate event collection, D-054) never come from normal summons.
+	if not Config.ShardHeroes[id] and not (def :: any).event then
 		heroesByRarity[def.rarity] = heroesByRarity[def.rarity] or {}
 		table.insert(heroesByRarity[def.rarity], id)
 	end
