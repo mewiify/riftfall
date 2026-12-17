@@ -3,8 +3,8 @@
 Two people, two Claude Codes, two clones, one repo. Claude Code reads
 `CLAUDE.md` (the full rule list) automatically. This page is the human version.
 
-- **Earl** owns the repo and decides what is canon. Branches: `earl/...`
-- **XCreativeNameX** is a collaborator. Branches: `xcreativenamex/...`
+- **Earl** owns the repo. Branches: `earl/...`
+- **XCreativeNameX** is a collaborator with the same say as Earl on design, save data and publishing. Branches: `xcreativenamex/...`
 
 ## One-time setup (XCreativeNameX)
 1. Accept the GitHub invite to `mewiify/riftfall` from your email.
@@ -35,8 +35,8 @@ Two people, two Claude Codes, two clones, one repo. Claude Code reads
   `Effects`, `HeroData`, `Config`, `PlayerData`, `default.project.json`).
 - **One Rojo sync per Studio place.** Each person has their own place. No Team Create.
 - **Studio edits go back into `src/`** and get committed, or they are lost.
-- **No publishing to Roblox without Earl's OK**, and only from merged `main`.
+- **No publishing to Roblox without an OK from Earl or XCreativeNameX**, and only from merged `main`.
 - **Conflicts: keep both sides.** Ask if unsure. No force-pushes.
 - **Stay out of OneDrive** for clones.
 - **Art goes in git.**
-- **Nothing is canon without Earl.**
+- **Nothing is canon until Earl or XCreativeNameX approves it.** A Claude cannot approve it.
