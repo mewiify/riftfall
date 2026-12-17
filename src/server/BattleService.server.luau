@@ -84,16 +84,18 @@ local function payBoss(data: PlayerData.Data): { [string]: any }
 		if data.shards >= BossChallenge.SHARDS_NEEDED then
 			data.shards -= BossChallenge.SHARDS_NEEDED
 			local id = BossChallenge.SHARD_HERO
-			local owned = data.heroes[id]
-			rewards.unlocked = if owned then "copy" else "new"
-			if owned then
-				owned.dupes += 1
-			else
-				data.heroes[id] = { level = 1, stars = 1, dupes = 0, goldSpent = 0, coresSpent = 0 }
-			end
+			rewards.unlocked = if Rules.grantHero(data.heroes, id) then "new" else "copy"
 		end
 	end
 	return rewards
+end
+
+local function heroMults(data: PlayerData.Data): { [string]: number }
+	local mult = {}
+	for id, hero in data.heroes do
+		mult[id] = Rules.multiplier(hero)
+	end
+	return mult
 end
 
 -- mode is "campaign", "tower", "boss", "winter" (Winter Tower floor) or "weekly" (index = week number);
@@ -129,17 +131,13 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 	if floor and Tower.teamProblem(floor, team) then
 		return nil -- the Tower screen explains why
 	end
-	local heroMult = {}
-	for id, hero in data.heroes do
-		heroMult[id] = Rules.multiplier(hero)
-	end
 	local ruleIds, ruleNames = {}, {}
 	for _, rule in if floor then floor.rules else {} do
 		table.insert(ruleIds, rule.id)
 		table.insert(ruleNames, rule.name)
 	end
 	local battle = BattleEngine.new(team, stage.enemies, {
-		heroMult = heroMult,
+		heroMult = heroMults(data),
 		enemyScale = stage.scale,
 		enemyHpScale = stage.hpScale,
 		rules = ruleIds,
@@ -418,14 +416,6 @@ end
 -- each player picks moves for their own heroes only (D-063), with a 10 second timer before auto
 -- picks (approved 2026-12-17). Heroes keep their real levels and stars.
 
-local function heroMults(data: PlayerData.Data): { [string]: number }
-	local mult = {}
-	for id, hero in data.heroes do
-		mult[id] = Rules.multiplier(hero)
-	end
-	return mult
-end
-
 local function duoTeam(data: PlayerData.Data): Rules.Layout?
 	local slots = Config.teamSlots(Rules.playerLevel(data.xp))
 	local team = PlayerData.modeTeam(data, "duoTeam")
@@ -603,7 +593,8 @@ local function runDuo(host: Session, guest: Session)
 		local data = PlayerData.get(s.player)
 		if result == "win" and data then
 			rewards, firstClear = payDuo(data, index, floor)
-			DuoBoard.submit(s.player, players[3 - table.find(players, s) :: number].player.Name, index, battle.round)
+			-- Saving can take seconds, and the partner must not wait for it to be paid.
+			task.spawn(DuoBoard.submit, s.player, players[3 - table.find(players, s) :: number].player.Name, index, battle.round)
 		end
 		send(s, {
 			type = "end",

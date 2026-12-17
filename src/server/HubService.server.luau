@@ -74,13 +74,7 @@ local function summonOne(data: PlayerData.Data, forceAtLeast: string?): (string,
 
 	local pool = heroesByRarity[rarity]
 	local heroId = pool[rng:NextInteger(1, #pool)]
-	local owned = data.heroes[heroId]
-	if owned then
-		owned.dupes += 1
-		return heroId, rarity, false
-	end
-	data.heroes[heroId] = { level = 1, stars = 1, dupes = 0, goldSpent = 0, coresSpent = 0 }
-	return heroId, rarity, true
+	return heroId, rarity, Rules.grantHero(data.heroes, heroId)
 end
 
 local handlers: { [string]: (Player, PlayerData.Data, any) -> (boolean, any) } = {}
@@ -131,13 +125,7 @@ handlers.winterSummon = function(_player, data, count)
 	for _ = 1, count do
 		local eventId = WinterTower.roll(rng)
 		if eventId then
-			local owned = data.heroes[eventId]
-			local isNew = owned == nil
-			if owned then
-				owned.dupes += 1
-			else
-				data.heroes[eventId] = { level = 1, stars = 1, dupes = 0, goldSpent = 0, coresSpent = 0 }
-			end
+			local isNew = Rules.grantHero(data.heroes, eventId)
 			table.insert(results, { id = eventId, rarity = HeroData[eventId].rarity, new = isNew, event = true })
 		else
 			local heroId, rarity, isNew = summonOne(data, nil)
@@ -202,16 +190,7 @@ handlers.reset = function(_player, data, heroId)
 	return true, { gold = gold, cores = cores }
 end
 
-handlers.setTeam = function(_player, data, team)
-	local slots = Config.teamSlots(Rules.playerLevel(data.xp))
-	if not Rules.validTeam(team, data.heroes, slots) then
-		return false, "That team doesn't fit"
-	end
-	data.team = { Front = table.clone(team.Front), Back = table.clone(team.Back) }
-	return true, nil
-end
-
-for action, key in { setTowerTeam = "towerTeam", setBossTeam = "bossTeam", setDuoTeam = "duoTeam", setWinterTeam = "winterTeam", setWeeklyTeam = "weeklyTeam" } do
+for action, key in { setTeam = "team", setTowerTeam = "towerTeam", setBossTeam = "bossTeam", setDuoTeam = "duoTeam", setWinterTeam = "winterTeam", setWeeklyTeam = "weeklyTeam" } do
 	handlers[action] = function(_player, data, team)
 		local slots = Config.teamSlots(Rules.playerLevel(data.xp))
 		if not Rules.validTeam(team, data.heroes, slots) then
@@ -293,7 +272,10 @@ if RunService:IsStudio() then
 			return false, "Needs a floor and a level"
 		end
 		for id in HeroData do
-			data.heroes[id] = { level = math.clamp(arg.level // 1, 1, Config.MaxLevel), stars = math.clamp(arg.stars or 1, 1, Config.MaxStars), dupes = 0, goldSpent = 0, coresSpent = 0 }
+			local hero = Rules.newHero()
+			hero.level = math.clamp(arg.level // 1, 1, Config.MaxLevel)
+			hero.stars = math.clamp(arg.stars or 1, 1, Config.MaxStars)
+			data.heroes[id] = hero
 		end
 		data.tutorialDone = true
 		data.stage = math.max(data.stage, Tower.UNLOCK_STAGE + 1)
