@@ -2,8 +2,13 @@ local service=game:GetService("SoundService")
 local ids={deep=9114344217,bell=9120288444,boom=9125402735,crack=9125403433,
 	wind=9114374049,shimmer=9116418035,fire=9114463219}
 return function(container,plan)
-	local output=Instance.new("AudioDeviceOutput",container)
-	output.Player=game.Players.LocalPlayer
+	local device=Instance.new("AudioDeviceOutput",container)
+	device.Player=game.Players.LocalPlayer
+	-- Everything goes through the player's effects volume and Mute (Settings window).
+	local output=require(script.Parent.Parent.Sound).effectsFader(container)
+	local link=Instance.new("Wire",output)
+	link.SourceInstance=output
+	link.TargetInstance=device
 	local cues={}
 	local pulse
 	if not plan.reduced then
