@@ -22,7 +22,7 @@ local gui = make("ScreenGui", {
 	Name = "RiftfallShop",
 	ResetOnSpawn = false,
 	IgnoreGuiInset = true,
-	DisplayOrder = 20,
+	DisplayOrder = 13,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 })
 local area = UIKit.stage(gui)
@@ -56,31 +56,43 @@ end
 
 -- Window --------------------------------------------------------------------------------
 
+-- The launcher sits below the left navigation and above the developer tools.
 local openButton = button({
-	Position = UDim2.fromScale(0.01, 0.69),
-	Size = UDim2.fromScale(0.1, 0.09),
-	Text = "Shop",
-	Icon = if UIKit.hasIcon("Shop") then "Shop" else nil,
-	IconSide = "Left",
-	BackgroundColor3 = COLORS.yellow,
+	Position = UDim2.fromScale(0.015, 0.735), Size = UDim2.fromScale(0.096, 0.083),
+	Text = "Shop", Icon = "Shop", IconSide = "Left", BackgroundColor3 = COLORS.panel,
 })
 openButton.Name = "OpenShop"
 openButton.Parent = area
+UIKit.dock(openButton, area, false)
+UIKit.trim(openButton, COLORS.active, 0.24)
 
+local shade = make("TextButton", {
+	Name = "Shade", BackgroundColor3 = COLORS.bg, BackgroundTransparency = 0.25,
+	Size = UDim2.fromScale(1,1), Text = "", BorderSizePixel = 0, AutoButtonColor = false, Visible = false, ZIndex = 4,
+})
+shade.Parent = gui
+area.ZIndex = 5
 local window = make("Frame", {
-	Name = "ShopWindow",
-	Position = UDim2.fromScale(0.13, 0.12),
-	Size = UDim2.fromScale(0.74, 0.76),
-	BackgroundColor3 = COLORS.panel,
-	Visible = false,
-	ZIndex = 5,
-}, { corner(0.04), UIKit.outline(4), UIKit.shade(0.72) })
+	Name = "ShopWindow", AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.52),
+	Size = UDim2.fromScale(0.74,0.82), Active = true, Visible = false, ZIndex = 5,
+}, { corner(0.025) })
 window.Parent = area
+UIKit.panel(window)
+UIKit.heading(window,"Shop","Shop",0.128)
+window:GetPropertyChangedSignal("Visible"):Connect(function()
+	gui.DisplayOrder = if window.Visible then 20 else 13
+	shade.Visible = window.Visible
+	openButton.Visible = not window.Visible and not (playerGui:FindFirstChild("RiftfallGui") and (playerGui :: any).RiftfallGui:GetAttribute("Tutorial") == true)
+end)
+shade.Activated:Connect(function() window.Visible = false end)
 
-label({ Position = UDim2.fromScale(0.02, 0.015), Size = UDim2.fromScale(0.3, 0.08), Text = "Shop", TextColor3 = COLORS.active, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 34, ZIndex = 6 }).Parent = window
-local gemsLabel = label({ Position = UDim2.fromScale(0.55, 0.025), Size = UDim2.fromScale(0.25, 0.06), Text = "", TextXAlignment = Enum.TextXAlignment.Right, MaxText = 22, ZIndex = 6 })
-gemsLabel.Parent = window
-local closeButton = button({ Position = UDim2.fromScale(0.84, 0.015), Size = UDim2.fromScale(0.14, 0.08), Text = "Close", BackgroundColor3 = COLORS.red, ZIndex = 6 })
+local balance = make("Frame", {Position=UDim2.fromScale(0.54,0.026), Size=UDim2.fromScale(0.26,0.077), BackgroundColor3=COLORS.bg, ZIndex=7}, {corner(0.5)})
+balance.Parent = window
+UIKit.trim(balance)
+icon("Gems",{Parent=balance,Position=UDim2.fromScale(0.045,0.1),Size=UDim2.fromScale(0.2,0.8),ZIndex=8})
+local gemsLabel = label({Position=UDim2.fromScale(0.25,0.1),Size=UDim2.fromScale(0.69,0.8),Text="",MaxText=22,Outline=false,ZIndex=8})
+gemsLabel.Parent = balance
+local closeButton = button({Name="Close",Position=UDim2.fromScale(0.824,0.023),Size=UDim2.fromScale(0.15,0.082),Text="Close",Icon="Back",IconSide="Left",MaxText=20,ZIndex=7})
 closeButton.Parent = window
 
 local PAGES = { "Pass", "Looks", "Track", "Gems" } -- looks first, gems last (blueprint: honest browsing)
@@ -88,9 +100,10 @@ local page = "Pass"
 local tabs: { [string]: TextButton } = {}
 for i, name in PAGES do
 	local tab = button({
-		Position = UDim2.fromScale(0.02 + (i - 1) * 0.165, 0.11),
-		Size = UDim2.fromScale(0.155, 0.075),
-		Text = if name == "Track" then "Free Track" else name,
+		Position = UDim2.fromScale(0.027 + (i - 1) * 0.24, 0.153),
+		Size = UDim2.fromScale(0.226, 0.084),
+		Name = name, Text = if name == "Track" then "Free Track" elseif name == "Pass" then "Rift Pass" else name,
+		Icon = ({"SeasonPass","Skins","Events","Gems"})[i], IconSide = "Left", MaxText = 21,
 		ZIndex = 6,
 	})
 	tab.Parent = window
@@ -98,15 +111,17 @@ for i, name in PAGES do
 end
 
 local body = make("ScrollingFrame", {
-	Position = UDim2.fromScale(0.02, 0.21),
-	Size = UDim2.fromScale(0.96, 0.76),
+	Name = "Items",
+	Position = UDim2.fromScale(0.027, 0.266),
+	Size = UDim2.fromScale(0.952, 0.703),
 	BackgroundTransparency = 1,
 	BorderSizePixel = 0,
-	ScrollBarThickness = 6,
+	ScrollBarThickness = 4, ScrollBarImageColor3 = COLORS.active, ScrollingDirection = Enum.ScrollingDirection.Y,
 	CanvasSize = UDim2.new(),
 	AutomaticCanvasSize = Enum.AutomaticSize.Y,
 	ZIndex = 6,
 })
+make("UIPadding",{PaddingLeft=UDim.new(0,2),PaddingTop=UDim.new(0,2),PaddingBottom=UDim.new(0,4)}).Parent=body
 body.Parent = window
 
 -- Talking to the server -----------------------------------------------------------------
@@ -171,13 +186,18 @@ end)
 
 -- Pages ------------------------------------------------------------------------------------
 
-local function row(order: number, height: number): Frame
+local function row(order: number, height: number, key: string?): Frame
 	local f = make("Frame", {
-		Size = UDim2.new(1, -10, 0, UIKit.px(height)),
+		Size = UDim2.new(1, -10, 0, math.max(43, math.round(height * math.clamp(area.AbsoluteSize.Y/850, 0.68, 2)))),
 		BackgroundColor3 = COLORS.inset,
 		LayoutOrder = order,
 		ZIndex = 7,
-	}, { corner(0.15), UIKit.outline(2.5) })
+	}, { corner(0.12) })
+	UIKit.trim(f, COLORS.muted, 0.8)
+	if key then
+		icon(key,{Parent=f,Position=UDim2.fromScale(0.013,0.1),Size=UDim2.fromScale(0.083,0.8),ZIndex=8})
+		f:SetAttribute("WithIcon",true)
+	end
 	f.Parent = body
 	return f
 end
@@ -188,7 +208,8 @@ local function price(text: string, color: Color3, enabled: boolean, onTap: () ->
 		Position = UDim2.fromScale(0.985, 0.5),
 		Size = UDim2.fromScale(0.2, 0.7),
 		Text = text,
-		BackgroundColor3 = if enabled then color else COLORS.cooling,
+		BackgroundColor3 = if not enabled then COLORS.cooling elseif color == COLORS.green then COLORS.yellow else color,
+		MaxText = 21,
 		AutoButtonColor = enabled,
 		ZIndex = 8,
 	})
@@ -199,9 +220,14 @@ local function price(text: string, color: Color3, enabled: boolean, onTap: () ->
 end
 
 local function title(parent: Instance, text: string, sub: string?)
-	label({ Position = UDim2.fromScale(0.03, 0.08), Size = UDim2.fromScale(0.72, if sub then 0.46 else 0.84), Text = text, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 24, ZIndex = 8 }).Parent = parent
+	local x = if parent:GetAttribute("WithIcon") then 0.11 else 0.025
+	local span = if parent:GetAttribute("Wide") then 0.97-x else 0.76-x
+	label({ Position = UDim2.fromScale(x, if sub then 0.09 else 0.1), Size = UDim2.fromScale(span, if sub then 0.4 else 0.8),
+		Text = text, TextXAlignment = Enum.TextXAlignment.Left, MaxText = if sub then 24 else 19, ZIndex = 8, Outline = false,
+		TextColor3 = if sub then COLORS.active else COLORS.text }).Parent = parent
 	if sub then
-		label({ Position = UDim2.fromScale(0.03, 0.56), Size = UDim2.fromScale(0.72, 0.34), Text = sub, TextColor3 = COLORS.muted, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 16, ZIndex = 8, Outline = false }).Parent = parent
+		label({ Position = UDim2.fromScale(x, 0.51), Size = UDim2.fromScale(span, 0.405), Text = sub, TextWrapped = true,
+			TextColor3 = COLORS.muted, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 17, ZIndex = 8, Outline = false }).Parent = parent
 	end
 end
 
@@ -210,17 +236,21 @@ local SOON = { ["Extra saved teams"] = true }
 
 local function drawPass(v: { [string]: any })
 	local pass = Shop.Pass
-	local head = row(1, 90)
-	title(head, pass.name, "Bought once, kept forever. Auto and 2x speed stay free for everyone.")
+	local head = row(1, 105, "SeasonPass")
+	head.BackgroundColor3 = Color3.fromHex("33345C")
+	UIKit.trim(head, COLORS.active, 0.32)
+	UIKit.shade(0.62).Parent = head
+	title(head, pass.name, "Pay once. Auto battle and 2x speed stay free.")
 	price(if v.pass then "Owned" else string.format("%d Robux", pass.robux), COLORS.green, not v.pass, function()
 		buyWithRobux(pass.id, pass.gamePassId, true)
 	end).Parent = head
 	for i, perk in pass.perks do
-		local r = row(1 + i, 52)
-		title(r, "•  " .. perk .. (if SOON[perk] then "  (coming soon)" else ""))
+		local r = row(1 + i, 63, ({"Speed","AutoNext","EditTeam","VIP","ProfileFrames"})[i])
+		r:SetAttribute("Wide",true)
+		title(r, perk .. (if SOON[perk] then "  (coming soon)" else ""))
 	end
 	if v.pass then
-		local r = row(20, 70)
+		local r = row(20, 78, "AutoNext")
 		local on = player:GetAttribute("AutoNext") == true
 		title(r, "Auto-next", "After a new campaign win, start the next stage by itself.")
 		price(if on then "ON" else "OFF", if on then COLORS.green else COLORS.panelLight, true, function()
@@ -280,7 +310,7 @@ end
 
 local function drawTrack(v: { [string]: any })
 	local track = Shop.Track
-	local head = row(0, 90)
+	local head = row(0, 96, "XP")
 	local inTier = v.trackPoints % track.pointsPerTier
 	title(head, string.format("%s  ·  tier %d of %d", track.name, v.trackTier, track.tiers),
 		if v.trackTier >= track.tiers then "Track complete" else string.format("%d / %d XP to the next tier. Earn XP in any mode.", inTier, track.pointsPerTier))
@@ -289,10 +319,11 @@ local function drawTrack(v: { [string]: any })
 		request("claimTrack")
 	end).Parent = head
 	for tier = 1, track.tiers do
-		local r = row(tier, 48)
+		local r = row(tier, 55, if tier <= v.trackClaimed then "Confirm" elseif tier <= v.trackTier then "Rewards" else "Lock")
+		r:SetAttribute("Wide",true)
 		local done = tier <= v.trackClaimed
 		local reached = tier <= v.trackTier
-		r.BackgroundColor3 = if done then COLORS.panelLight elseif reached then Color3.fromRGB(70, 110, 60) else COLORS.inset
+		r.BackgroundColor3 = if done then COLORS.panel elseif reached then Color3.fromHex("19505A") else COLORS.inset
 		title(r, string.format("Tier %d   %s%s", tier, rewardText(tier), if done then "   ✓" else ""))
 	end
 end
@@ -303,10 +334,11 @@ local function drawGems(v: { [string]: any })
 		title(r, "Gem packs aren't available here", "You can still earn gems from stages, the Tower, bosses and the free track.")
 		return
 	end
-	local note = row(0, 60)
+	local note = row(0, 73, "Info")
+	note:SetAttribute("Wide",true)
 	title(note, "Gems buy summons and looks. Summon odds are shown on the Summon page before you spend.")
 	for i, pack in Shop.Packs do
-		local r = row(i, 70)
+		local r = row(i, 79, "GemPack")
 		title(r, pack.name, string.format("%d gems", pack.gems))
 		price(string.format("%d Robux", pack.robux), COLORS.green, true, function()
 			buyWithRobux(pack.id, pack.productId, false)
@@ -316,7 +348,7 @@ end
 
 function draw()
 	for name, tab in tabs do
-		tab.BackgroundColor3 = if name == page then COLORS.yellow else COLORS.panelLight
+		UIKit.tab(tab, name == page)
 	end
 	for _, child in body:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -342,6 +374,13 @@ function draw()
 	end
 end
 
+local function fit()
+	local small = area.AbsoluteSize.Y < 600
+	window.Size = if small then UDim2.fromScale(0.86,0.87) else UDim2.fromScale(0.72,0.82)
+	if window.Visible then draw() end
+end
+area:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+fit()
 for name, tab in tabs do
 	tab.Activated:Connect(function()
 		page = name

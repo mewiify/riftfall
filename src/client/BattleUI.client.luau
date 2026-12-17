@@ -34,6 +34,7 @@ visuals.Grunt = require(script.Parent:WaitForChild("GruntArt")) -- enemy art is 
 -- Heroes whose moves need special handling below.
 local Pyre = HeroArt.Pyre
 local Guard = HeroArt.Guard
+local Riftwalker = HeroArt.Riftwalker
 local StormCaller = HeroArt.StormCaller
 local Drummer = HeroArt.Drummer
 local Beekeeper = HeroArt.Beekeeper
@@ -792,8 +793,8 @@ local function buildPortraits(state: { [string]: any })
 			make("UIAspectRatioConstraint", { AspectRatio = 1 }).Parent = dot
 			dot.Parent = dotsRow
 			local skillKey = UIKit.abilityKey(ability.id)
-			if u.defId == "StormCaller" and StormCaller.ready then
-				local glyph = StormCaller.icon(dot,i,.9)
+			if (u.defId == "StormCaller" or u.defId == "Riftwalker") and hasArt(u.defId) then
+				local glyph = visuals[u.defId].icon(dot,i,.9)
 				glyph.Name = "SpellIcon"
 				glyph.ZIndex = 4
 			elseif UIKit.hasIcon(skillKey) then
@@ -1051,6 +1052,9 @@ local function playAnimations(events: { any }): number
 					card.actor.play(move, speed)
 				elseif card.art == Guard then
 					card.actor.play(move, speed)
+				elseif card.art == Riftwalker then
+					move = if move == "Rift Tear" then "RiftTear" elseif move == "Void Step" then "VoidStep" else move
+					card.actor.play(move,speed,true)
 				elseif card.art == StormCaller then
 					primary = event.target
 					move = if move == "Static Field" then "StaticField" else move

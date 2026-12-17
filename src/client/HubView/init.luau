@@ -2,6 +2,7 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Encoding = game:GetService("EncodingService")
 
+local Riftwalker = require(script.Parent:WaitForChild("RiftwalkerArt"))
 local StormCaller = require(script.Parent:WaitForChild("StormCallerArt"))
 local Drummer = require(script.Parent:WaitForChild("DrummerArt"))
 local Beekeeper = require(script.Parent:WaitForChild("BeekeeperArt"))
@@ -144,7 +145,15 @@ local function label(p,s,x,y,w,h,c,left,title)
  if title then l.TextStrokeTransparency=.6 l.TextStrokeColor3=Color3.fromHex("050C1D") end
  return l
 end
+local riftIcons={RiftPower=4,Unravel=1,RiftTear=2,VoidStep=3}
 local function icon(p,key,x,y,s)
+ if riftIcons[key] and Riftwalker.ready then
+  local o=Riftwalker.icon(p,riftIcons[key])
+  o.Position=pos(x+s/2,y+s/2)
+  o.Size=pos(s,s)
+  o.ZIndex=4
+  return o
+ end
  if (key=="ChainLightning" or key=="StaticField" or key=="Thunderclap") and StormCaller.ready then
   local o=StormCaller.icon(p,if key=="ChainLightning" then 3 elseif key=="StaticField" then 1 else 2)
   o.Position=pos(x+s/2,y+s/2)
@@ -335,10 +344,10 @@ local function flourish(p,x,y,w,c)
 end
 local function deckButton(p,id,txt,key,x,y,w,h,fn,active)
  local b=hit(p,id,x,y,w,h,fn)
- surface(b,"Plate",0,0,w,h,if active then "287D85" else "534D89",if active then "124652" else "262247",if active then mint else hex("B2AADF"),19)
+ surface(b,"Plate",0,0,w,h,if active then "287D85" else "344969",if active then "124652" else "101A32",if active then mint else hex("DFCA99"),16)
  local size=math.min(h*.72,w*.31)
  icon(b,key,if txt=="" then (w-size)/2 else 14,(h-size)/2,size)
- if txt~="" then chunky(b,txt,size+20,(h-34)/2,w-size-32,34) end
+ if txt~="" then label(b,txt,size+20,(h-34)/2,w-size-32,34,if active then mint else white) end
  pressable(b)
  return b
 end
@@ -743,14 +752,14 @@ function View.new(player,dispatch,battleGui,legacy)
  end
  local function modes()
   local entries={
-   {"Tower","Tower","Climb higher with each victory. Every floor gets harder.",state.towerOpen,"Clear stage "..Campaign[Tower.UNLOCK_STAGE].name,"tower","394D84","9FC7FF"},
-   {"DuoTower","Duo Tower","Bring a friend and climb together with a team of ten heroes.",state.duoOpen,"Clear stage "..Campaign[Tower.UNLOCK_STAGE].name,"duo","483B74","D4B1FF"},
-   {"BossChallenge","Boss Challenge","Defeat the boss for a chance to earn Timekeeper shards.",state.bossOpen,"Clear stage "..Campaign[BossChallenge.UNLOCK_STAGE].name:gsub(" Boss",""),"boss","68384F","FFAB91"},
-   {"Rewards","Expeditions","Send heroes on timed missions. Match what each mission asks for to earn more.",state.expeditionsOpen,"Clear stage "..Campaign[Expeditions.UNLOCK_STAGE].name,"expeditions","2F5A3C","A8E6A0"}
+   {"Tower","Tower","Face stronger enemies on every floor.",state.towerOpen,"Clear stage "..Campaign[Tower.UNLOCK_STAGE].name,"tower","394D84","9FC7FF"},
+   {"DuoTower","Duo Tower","Team up with a friend. Bring five heroes each.",state.duoOpen,"Clear stage "..Campaign[Tower.UNLOCK_STAGE].name,"duo","483B74","D4B1FF"},
+   {"BossChallenge","Boss Challenge","Fight for a chance to win Timekeeper shards.",state.bossOpen,"Clear stage "..Campaign[BossChallenge.UNLOCK_STAGE].name:gsub(" Boss",""),"boss","68384F","FFAB91"},
+   {"Rewards","Expeditions","Match heroes to missions for extra rewards.",state.expeditionsOpen,"Clear stage "..Campaign[Expeditions.UNLOCK_STAGE].name:match("^%d+%-%d+"),"expeditions","2F5A3C","A8E6A0"}
   }
   for i,e in entries do
    -- Four cards: a row of four on wide screens, a 2x2 grid on tall ones.
-   local w,h=if portrait then 418 else 395,if portrait then 760 else 742
+   local w,h=if portrait then 418 else 385,if portrait then 760 else 742
    local x,y=if portrait then 14+(i-1)%2*434 else 240+(i-1)*405,if portrait then 273+math.floor((i-1)/2)*790 else 270
    local function enter()
     if e[4] then nav(e[6])
@@ -758,28 +767,45 @@ function View.new(player,dispatch,battleGui,legacy)
    end
    local b=hit(screen,"Mode"..e[1],x,y,w,h,enter)
    local rim=hex(e[8])
-   surface(b,"Card",0,0,w,h,e[7],"141730",rim,29)
-   local a=0
+   local card=surface(b,"Card",0,0,w,h,"243456","0B142A",gold,22)
+   -- Keep each scene on the hub atlases. The active battle still owns the chapter image.
+   local night=e[6]=="boss" or e[6]=="duo"
+   local sky=(if night then picture else rewards.picture)(card,if night then "Astral" else "Landscape",4,4,w-8,435,2)
+   sky.ScaleType=Enum.ScaleType.Crop
+   sky.ImageRectOffset=Vector2.new(({0,340,45,514})[i],if night then 55 else 0)
+   sky.ImageRectSize=if night then Vector2.new(405,390) else Vector2.new(510,530)
+   curve(sky,18)
+   local fade=Instance.new("UIGradient")
+   fade.Rotation=90
+   fade.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.1),NumberSequenceKeypoint.new(.54,.16),NumberSequenceKeypoint.new(1,1)})
+   fade.Parent=sky
+   local tint=fill(frame(card,"Veil",4,4,w-8,435,3),hex(e[7]))
+   curve(tint,18)
+   local glow=fade:Clone()
+   glow.Transparency=NumberSequence.new(if night then .34 else .8,1)
+   glow.Parent=tint
    local mid=w/2
-   local size=280
-   local artX=mid-size/2
-   local artY=59
-   local seal=fill(frame(b,"Seal",artX-5,artY-5,size+10,size+10,2),ink,.67)
-   curve(seal,170) stroke(seal,rim,1.5,.5)
-   icon(b,e[1],artX,artY,size)
-   local ty=376
-   label(b,e[2],a+20,ty,w-a-40,55,white,false,true)
-   fill(frame(b,"Rule",mid-135,ty+82,270,2,2),rim,.5)
-   jewel(b,mid,ty+83,13,rim)
-   local desc=label(b,e[3],a+40,ty+115,w-a-80,100,mist)
+   local seal=fill(frame(b,"Crest",mid-143,46,286,286,2),ink,.38)
+   curve(seal,150) stroke(seal,gold,2,.16)
+   local inner=frame(seal,"Ring",7,7,272,272,2)
+   curve(inner,140) stroke(inner,rim,1.5,.4)
+   for _,sign in {-1,1} do
+    jewel(seal,143+sign*143,143,11,gold)
+    jewel(seal,143,143+sign*143,11,gold)
+   end
+   icon(b,if e[6]=="expeditions" then (if UIKit.hasIcon("Expeditions") then "Expeditions" else "Inventory") else e[1],mid-124,65,248)
+   label(b,e[2],14,361,w-28,48,white,false,true)
+   UIKit.rule(b,443/h,.74)
+   local desc=label(b,e[3],24,466,w-48,118,mist)
    desc.TextWrapped=true
    desc.Font=Enum.Font.GothamMedium
    local limit=Instance.new("UITextSizeConstraint")
-   limit.MaxTextSize=30 limit.Parent=desc
+   limit.MaxTextSize=29 limit.Parent=desc
    local status=if e[4] then (if e[6]=="tower" then "Best floor  "..state.towerBest elseif e[6]=="duo" then "Season floor  "..(state.duoSeasonBest or 0) elseif e[6]=="expeditions" then "Away  "..#state.expeditions.away else "Shards  "..state.shards.." / "..Boss.SHARDS_NEEDED) else e[5]
-   local bar=surface(b,"Status",a+34,h-125,w-a-68,88,if e[4] then "745227" else "24213F","10152D",if e[4] then gold else rim,19,4)
-   icon(bar,if e[4] then "Attack" else "Lock",25,17,53)
-   chunky(bar,status,87,25,w-a-183,36,gold)
+   local bar=frame(b,"Status",19,h-126,w-38,91,4)
+   picture(bar,if e[4] then "Gold_Rest" else "Quiet_Rest",0,0,w-38,91,1)
+   icon(bar,if e[4] then "Attack" else "Lock",21,19,50)
+   label(bar,status,72,24,w-139,36,if e[4] then ink else gold)
    pressable(b)
   end
  end
@@ -1024,7 +1050,10 @@ function View.new(player,dispatch,battleGui,legacy)
   if item.chapter then chapters(mask,item,dismiss,art) return end
   local h=if item[5] or item[6] then 570 else 458
   local p=frame(mask,"Dialog",(width-776)/2,(height-h)/2,776,h)
-  picture(p,"Stage_panel",0,0,776,h,1)
+  UIKit.panel(p)
+  curve(p,20)
+  UIKit.rule(p,104/h,.89)
+  p.Active=true
   label(p,item[1],57,46,662,46,gold,false,true)
   local body=label(p,item[2],60,110,656,if item[6] then 296 else 184)
   body.RichText=item[6]==true -- other texts can hold player names, which must not count as markup
@@ -1313,6 +1342,7 @@ function View.new(player,dispatch,battleGui,legacy)
   local r=frame(screen,"Right",if portrait then 70 else 1100,if portrait then 1005 else 253,739,784)
   if legacy[mode] then
    borrowed=legacy[mode]
+   UIKit.panel(borrowed)
    restore={parent=borrowed.Parent,position=borrowed.Position,size=borrowed.Size}
    borrowed.Position=pos(if portrait then 4 else 240,165)
    borrowed.Size=pos(if portrait then 872 else 1600,if portrait then 1500 else 862)

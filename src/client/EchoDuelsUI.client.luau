@@ -28,7 +28,7 @@ local openButton = UIKit.button({
 	Position = UDim2.fromScale(0.5, 0.012),
 	Size = UDim2.fromScale(0.13, 0.06),
 	Text = "Echo Duels",
-	BackgroundColor3 = Color3.fromRGB(120, 72, 190),
+	BackgroundColor3 = UIKit.COLORS.panel,
 })
 openButton.Parent = gui
 
@@ -36,15 +36,16 @@ local panel = UIKit.make("Frame", {
 	Name = "Panel",
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.fromScale(0.5, 0.085),
-	Size = UDim2.fromScale(0.3, 0.3),
+	Size = UDim2.fromScale(0.39, 0.37),
 	BackgroundColor3 = UIKit.COLORS.panel,
 	BorderSizePixel = 0,
 	Visible = false,
 }, { UIKit.corner(0.06), UIKit.outline(3) })
+UIKit.panel(panel)
 panel.Parent = gui
 
 UIKit.label({
-	Name = "Title",
+	Name = "Title", Font = Enum.Font.Merriweather, TextColor3=UIKit.COLORS.active, Outline=false,
 	Position = UDim2.fromScale(0.05, 0.04),
 	Size = UDim2.fromScale(0.9, 0.18),
 	Text = "Echo Duels",
@@ -67,7 +68,7 @@ local findButton = UIKit.button({
 	Position = UDim2.fromScale(0.5, 0.66),
 	Size = UDim2.fromScale(0.6, 0.26),
 	Text = "Find a duel",
-	BackgroundColor3 = Color3.fromRGB(70, 150, 90),
+	BackgroundColor3 = UIKit.COLORS.yellow,
 })
 findButton.Parent = panel
 
@@ -77,7 +78,7 @@ local DEFAULT_INFO = info.Text
 local function refresh(note: string?)
 	gui.Enabled = on and not fighting
 	findButton.Text = if queued then "Cancel" else "Find a duel"
-	findButton.BackgroundColor3 = if queued then Color3.fromRGB(170, 70, 70) else Color3.fromRGB(70, 150, 90)
+	findButton.BackgroundColor3 = if queued then UIKit.COLORS.red else UIKit.COLORS.yellow
 	if note then
 		info.Text = note
 	elseif not queued then

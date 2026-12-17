@@ -8,29 +8,29 @@ local InterfaceArt = if artModule then require(artModule) :: any else nil
 local CollectionService = game:GetService("CollectionService")
 local UIKit = {}
 
--- Bright buttons and cards with thick dark outlines, over a dark violet base.
+-- Navy menu surfaces with ivory text. Keep combat and rarity indicators distinct.
 UIKit.COLORS = {
-	bg = Color3.fromRGB(24, 17, 48),
-	panel = Color3.fromRGB(51, 40, 98),
-	panelLight = Color3.fromRGB(99, 82, 174),
-	inset = Color3.fromRGB(34, 26, 68),
-	outline = Color3.fromRGB(20, 12, 38),
-	text = Color3.fromRGB(255, 255, 255),
-	muted = Color3.fromRGB(196, 186, 232),
+	bg = Color3.fromHex("091124"),
+	panel = Color3.fromHex("1C2B46"),
+	panelLight = Color3.fromHex("344969"),
+	inset = Color3.fromHex("101C35"),
+	outline = Color3.fromHex("080F23"),
+	text = Color3.fromHex("FFF6E5"),
+	muted = Color3.fromHex("C8D7EB"),
 	hp = Color3.fromRGB(118, 222, 62),
 	hpEnemy = Color3.fromRGB(240, 72, 84),
 	ready = Color3.fromRGB(255, 200, 46),
-	cooling = Color3.fromRGB(72, 64, 108),
-	active = Color3.fromRGB(255, 226, 92),
+	cooling = Color3.fromHex("37445D"),
+	active = Color3.fromHex("FFDB91"),
 	heal = Color3.fromRGB(128, 246, 120),
 	damage = Color3.fromRGB(255, 255, 255),
-	green = Color3.fromRGB(96, 194, 40),
-	blue = Color3.fromRGB(46, 146, 240),
-	red = Color3.fromRGB(226, 58, 66),
-	purple = Color3.fromRGB(148, 66, 232),
+	green = Color3.fromHex("22776C"),
+	blue = Color3.fromHex("355F90"),
+	red = Color3.fromHex("994153"),
+	purple = Color3.fromHex("66518E"),
 	yellow = Color3.fromRGB(246, 172, 24),
-	orange = Color3.fromRGB(238, 118, 36),
-	pink = Color3.fromRGB(222, 58, 156),
+	orange = Color3.fromHex("955936"),
+	pink = Color3.fromHex("874872"),
 }
 
 UIKit.RARITY_COLORS = {
@@ -183,7 +183,7 @@ function UIKit.label(props: { [string]: any }): TextLabel
 	local base = {
 		BackgroundTransparency = 1,
 		TextColor3 = UIKit.COLORS.text,
-		Font = Enum.Font.FredokaOne,
+		Font = Enum.Font.GothamBold,
 		TextScaled = true,
 	}
 	for k, v in props do
@@ -197,7 +197,7 @@ function UIKit.label(props: { [string]: any }): TextLabel
 		UIKit.make("UIStroke", {
 			Name = "TextOutline",
 			Color = UIKit.COLORS.outline,
-			Thickness = UIKit.px(if maxText >= 20 then 2.2 else 1.6),
+			Thickness = UIKit.px(if maxText >= 20 then 1.4 else 1), Transparency = 0.32,
 		}).Parent = result
 	end
 	return result
@@ -262,11 +262,97 @@ function UIKit.classTag(class: string, props: { [string]: any }): TextLabel
 end
 
 local menuKeys: {[string]:boolean} = {Modes=true, Social=true, Units=true, Events=true, Campaign=true, Summon=true, Rewards=true}
+-- The same navy surfaces, fine rules, and gold glints as the navigation ribbons.
+function UIKit.trim(o: GuiObject, color: Color3?, fade: number?): UIStroke
+	local edge = o:FindFirstChildOfClass("UIStroke") or UIKit.outline(1.4)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.Color = color or Color3.fromHex("B6C7E4")
+	edge.Thickness = UIKit.px(1.45)
+	edge.Transparency = fade or 0.53
+	edge.Parent = o
+	return edge
+end
+
+function UIKit.rule(o: GuiObject, y: number, width: number?)
+	local line = UIKit.make("Frame", {
+		Name = "Rule", BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5,0.5),
+		Position = UDim2.fromScale(0.5,y), Size = UDim2.new(width or 0.94,0,0,UIKit.px(1.5)),
+		BackgroundColor3 = UIKit.COLORS.active, BackgroundTransparency = 0.55, ZIndex = o.ZIndex+1,
+	})
+	line.Parent = o
+	local d = UIKit.px(8)
+	UIKit.make("Frame", {
+		Name = "Diamond", BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5,0.5),
+		Position = UDim2.fromScale(0.5,0.5), Size = UDim2.fromOffset(d,d),
+		Rotation = 45, BackgroundColor3 = UIKit.COLORS.active,
+	}).Parent = line
+end
+
+function UIKit.panel(o: GuiObject)
+	o.BorderSizePixel = 0
+	o.BackgroundColor3 = Color3.new(1,1,1)
+	local wash = o:FindFirstChildOfClass("UIGradient") or Instance.new("UIGradient")
+	wash.Rotation = 90
+	wash.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromHex("283658")),
+		ColorSequenceKeypoint.new(0.32, Color3.fromHex("172641")),
+		ColorSequenceKeypoint.new(1, Color3.fromHex("0B152C")),
+	})
+	wash.Parent = o
+	UIKit.trim(o, UIKit.COLORS.active, 0.23)
+end
+
+function UIKit.tab(b: TextButton, selected: boolean)
+	b.BackgroundColor3 = if selected then Color3.fromHex("574938") else UIKit.COLORS.panel
+	b.TextColor3 = if selected then UIKit.COLORS.active else UIKit.COLORS.muted
+	UIKit.trim(b, if selected then UIKit.COLORS.active else UIKit.COLORS.muted, if selected then 0.05 else 0.78)
+end
+
+-- Follow the hub canvas instead of the physical screen on ultrawide displays.
+-- In a fight the navigation lives on the 16:9 stage itself.
+function UIKit.dock(b: TextButton, stage: Frame, dev: boolean)
+	local parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+	task.spawn(function()
+		local hub = parent:WaitForChild("RiftfallHubView",30) :: ScreenGui?
+		if not hub then return end
+		local content = hub:WaitForChild("Content") :: Frame
+		local function align()
+			local size = stage.AbsoluteSize
+			local canvas = content.AbsoluteSize
+			if size.X < 1 or size.Y < 1 then return end
+			if hub.Enabled and canvas.X > canvas.Y then
+				local sx, sy = canvas.X / 2080, canvas.Y / 1200
+				b.Position = UDim2.fromOffset((size.X-canvas.X)/2+31*sx,(size.Y-canvas.Y)/2+(if dev then 1001 else 882)*sy)
+				b.Size = UDim2.fromOffset(170*sx,(if dev then 77 else 99)*sy)
+			else
+				b.Position = UDim2.fromScale(0.01,if dev then 0.792 else 0.674)
+				b.Size = UDim2.fromScale(0.1,if dev then 0.067 else 0.095)
+			end
+		end
+		hub:GetPropertyChangedSignal("Enabled"):Connect(align)
+		stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(align)
+		content:GetPropertyChangedSignal("AbsoluteSize"):Connect(align)
+		align()
+	end)
+end
+
+function UIKit.heading(o: GuiObject, key: string, title: string, height: number)
+	UIKit.icon(key, {
+		Position = UDim2.fromScale(0.025, height*0.12), Size = UDim2.fromScale(0.078, height*0.76), ZIndex = o.ZIndex+2,
+	}).Parent = o
+	UIKit.label({
+		Name = "Title", Position = UDim2.fromScale(0.116,height*0.12), Size = UDim2.fromScale(0.36,height*0.76),
+		Font = Enum.Font.Merriweather, Text = title, TextColor3 = UIKit.COLORS.active, TextXAlignment = Enum.TextXAlignment.Left,
+		MaxText = 34, Outline = false, ZIndex = o.ZIndex+2,
+	}).Parent = o
+	UIKit.rule(o,height)
+end
+
 function UIKit.button(props: { [string]: any }): TextButton
 	local base = {
 		BackgroundColor3 = UIKit.COLORS.panelLight,
 		TextColor3 = UIKit.COLORS.text,
-		Font = Enum.Font.FredokaOne,
+		Font = Enum.Font.GothamBold,
 		AutoButtonColor = true,
 		BorderSizePixel = 0,
 	}
@@ -277,17 +363,17 @@ function UIKit.button(props: { [string]: any }): TextButton
 	end
 	-- The button itself is the darker lower edge. The face sits on it, a few pixels shorter.
 	local b = UIKit.make("TextButton", base, {
-		UIKit.corner(0.2),
-		UIKit.outline(2.5),
+		UIKit.corner(0.14),
+		UIKit.outline(1.4),
 		UIKit.make("UIGradient", { Color = ColorSequence.new(Color3.new(0.6, 0.6, 0.6)) }),
 	})
 	b.TextTransparency = 1 -- the caption below draws the text, so it can have its own outline
 	local face = UIKit.make("Frame", {
 		Name = "Face",
-		Size = UDim2.new(1, 0, 1, -math.ceil(UIKit.px(5))),
+		Size = UDim2.new(1, 0, 1, -math.ceil(UIKit.px(3))),
 		BorderSizePixel = 0,
 		ZIndex = 0,
-	}, { UIKit.corner(0.2), UIKit.shade(0.86) })
+	}, { UIKit.corner(0.14), UIKit.shade(0.76) })
 	face.Parent = b
 
 	local side = if props.Icon then props.IconSide or "Top" else nil
@@ -297,6 +383,7 @@ function UIKit.button(props: { [string]: any }): TextButton
 		Position = if side == "Top" then UDim2.fromScale(0.5, 0.79) elseif side == "Left" then UDim2.fromScale(0.63, 0.5) else UDim2.fromScale(0.5, 0.5),
 		Size = if side == "Top" then UDim2.fromScale(0.94, 0.34) elseif side == "Left" then UDim2.fromScale(0.62, 0.74) else UDim2.fromScale(0.9, 0.8),
 		Font = base.Font,
+		Outline = false,
 		TextWrapped = props.TextWrapped == true,
 		MaxText = props.MaxText or 22,
 		ZIndex = 3,
@@ -314,14 +401,16 @@ function UIKit.button(props: { [string]: any }): TextButton
 	local function sync()
 		-- Scaled text wraps when it can, so keep one-line captions on one line.
 		caption.Text = if props.TextWrapped then b.Text else (string.gsub(b.Text, " ", "\u{a0}"))
-		caption.TextColor3 = b.TextColor3
-		face.BackgroundColor3 = b.BackgroundColor3
+		local primary = b.BackgroundColor3 == UIKit.COLORS.yellow
+		caption.TextColor3 = if primary then UIKit.COLORS.bg else b.TextColor3
+		face.BackgroundColor3 = if primary then UIKit.COLORS.active else b.BackgroundColor3
 		face.BackgroundTransparency = b.BackgroundTransparency
 	end
 	for _, name in { "Text", "TextColor3", "BackgroundColor3", "BackgroundTransparency" } do
 		b:GetPropertyChangedSignal(name):Connect(sync)
 	end
 	sync()
+	UIKit.trim(b, UIKit.COLORS.active, 0.59)
 	if side == "Top" and menuKeys[props.Icon] then
 		b.BackgroundTransparency = 1
 		b.AutoButtonColor = false
