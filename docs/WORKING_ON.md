@@ -7,3 +7,4 @@ that person first.
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
 | | | | | |
+| Earl | earl/rift-arrival | Rift Arrival client presentation | src/client/SummonResults/ | 2026-12-16 |
