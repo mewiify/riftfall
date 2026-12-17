@@ -72,4 +72,4 @@ Played with a maxed test team: 3-5, 4-8, 5-7 and 5-10 at PC size, and 3-8, 4-5, 
 ## Worth knowing
 - The level cap is still 30, and typical teams reach 28 by the end. Harder stages after this need a higher cap. The [[Game Blueprint]] proposes 50, which is not approved.
 
-Code: `Riftfall Game/src/shared/Progression/Campaign.luau`, branch `campaign-chapters-3-5`. See [[D-105 Chapter 2 and New Enemies]] and [[Game Modes]].
+Code: `Riftfall Game/src/shared/Progression/Campaign.luau`, on main since 2026-12-16. See [[D-105 Chapter 2 and New Enemies]] and [[Game Modes]].

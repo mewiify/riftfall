@@ -133,7 +133,7 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [ ] **Rejoin a shared battle** (5 pts): Auto plays for a missing player, who can return `rejoin`
 - [ ] **Quick signals** (2 pts): Partners can communicate without typing `signals`
 - [ ] **Duo Tower** (15 pts): Two teams climb together, with a weekly race `duo`
-- [ ] **Chapters 3 to 5** (15 pts): 30 more stages are playable `chapters35`
+- [x] **Chapters 3 to 5** (15 pts): 30 more stages are playable `chapters35`
 - [ ] **Main story scenes** (10 pts): Short scenes run across all five chapters `story`
 - [ ] **Hero backstories** (6 pts): Each launch hero has three entries `backstories`
 - [ ] **Eight more regular enemies with art** (40 pts): Eight new enemies fight and have finished art `enemy-new`
