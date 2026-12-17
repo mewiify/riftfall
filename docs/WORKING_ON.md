@@ -7,3 +7,4 @@ that person first.
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
 | XCreativeNameX | `xcreativenamex/afk-rewards` | AFK rewards, server side only | `src/shared/Progression/Afk.luau` (new), `Config.luau`, `Rules.luau`, `src/server/PlayerData.luau`, `HubService.server.luau`, `BattleService.server.luau` | 2026-12-16 |
+| Earl (Claude, Pyre animation thread) | `earl/pyre-effects-clip` | Keep Pyre fire inside the battlefield | `src/client/PyreArt/Effects.luau` | 2026-12-17 |
