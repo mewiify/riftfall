@@ -572,7 +572,7 @@ local function buildCards(state: { [string]: any })
 		})
 		ring.Parent = frame
 		body.Parent = frame
-		local token = if hasArt(u.defId) then nil else UIKit.token(def, { Size = UDim2.fromScale(1, 0.98) })
+		local token = if hasArt(u.defId) then nil else UIKit.token({ name = u.name, color = def.color }, { Size = UDim2.fromScale(1, 0.98) })
 		if token then
 			token.Parent = body
 		end
@@ -741,7 +741,7 @@ local function buildPortraits(state: { [string]: any })
 		if hasArt(u.defId) then
 			visuals[u.defId].icon(face,0,1.15)
 		else
-			UIKit.token(def).Parent = face
+			UIKit.token({ name = u.name, color = def.color }).Parent = face
 		end
 		local nameLabel = label({ Size = UDim2.fromScale(1, 0.17), Position = UDim2.fromScale(0, 0.47), Text = u.name, MaxText = 18 })
 		nameLabel.Parent = frame

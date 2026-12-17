@@ -644,14 +644,16 @@ end
 
 -- The lines of a scene for this team, with every choice between heroes already made.
 -- when is "before" or "after". Returns nil if the stage has no such scene.
-function Story.scene(index: number, when: string, team: Layout): Scene?
+function Story.scene(index: number, when: string, team: any): Scene?
 	local chapter, number = locate(index)
 	local scene: Scene? = if chapter then (chapter :: any)[when][number] else nil
 	if not scene then
 		return nil
 	end
+	-- An empty or partial team is fine: the Guard lines fill in.
+	local front, back = (team and team.Front) or {}, (team and team.Back) or {}
 	local function has(hero: string): boolean
-		return table.find(team.Front, hero) ~= nil or table.find(team.Back, hero) ~= nil
+		return table.find(front, hero) ~= nil or table.find(back, hero) ~= nil
 	end
 	local result: Scene = {}
 	local function add(beats: Scene)
