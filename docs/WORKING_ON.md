@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl | `earl/campaign-story` | Campaign story: stage names, scenes, chapter endings | `src/shared/Progression/Story.luau` (new), `src/client/StoryScene.luau` (new), `src/client/HubView/init.luau`, hooks in `HubUI.client.luau` and `BattleUI.client.luau` | 2026-12-17 |
