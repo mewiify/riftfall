@@ -2,7 +2,8 @@
 -- Friends and guilds: the numbers and plain rules shared by the server and the client.
 -- Earl approved the design 2026-12-17 (Roblox friends plus in-game requests, daily gold gifts,
 -- profiles, guilds of 20 from player level 10, cross-server guild chat, guild levels with a small
--- gold bonus, guild coins and a guild shop). Every number below is a PLACEHOLDER until Earl OKs it.
+-- gold bonus, guild coins and a guild shop). Earl OK'd these first numbers and the social save stores
+-- 2026-12-17; change them only with an OK.
 
 local Social = {}
 
