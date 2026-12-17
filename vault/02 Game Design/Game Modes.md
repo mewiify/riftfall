@@ -30,7 +30,7 @@ updated: 2026-12-15
 - **Weekly Challenge (being built):** one fight a week with two Tower rules, ranked by fewest rounds. ([[D-145 Weekly Challenge]])
 
 - **Campaign:** five chapters, 50 stages, ending at 5-10 for the playtest. Chapter 2 adds Mender, Shieldbearer, Spitter and Lurker. Chapters 3 to 5 mix the same enemies. They passed a Studio check at PC and phone size and have been on main since 2026-12-16. ([[D-105 Chapter 2 and New Enemies]], [[D-121 Chapters 3 to 5]])
-- **Campaign story:** built in PR 44, not merged yet (2026-12-17). Stage, place and boss names, scenes before and after stages, a bell mark at chapter ends, and the 5-10 ending. ([[D-121 Chapters 3 to 5]])
+- **Campaign story:** in the game since 2026-12-17 (PR 44). Stage, place and boss names, scenes before and after stages, a bell mark at chapter ends, and the 5-10 ending. ([[D-121 Chapters 3 to 5]])
 
 ## 💬 Still open
 - What happens when a player disconnects (Claude suggests auto takes over).
