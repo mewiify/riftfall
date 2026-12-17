@@ -567,7 +567,7 @@ local function runDuo(host: Session, guest: Session)
 		local data = PlayerData.get(s.player)
 		if result == "win" and data then
 			rewards, firstClear = payDuo(data, index, floor)
-			DuoBoard.submit(s.player, players[3 - table.find(players, s) :: number].player.DisplayName, index, battle.round)
+			DuoBoard.submit(s.player, players[3 - table.find(players, s) :: number].player.Name, index, battle.round)
 		end
 		send(s, {
 			type = "end",
@@ -634,6 +634,11 @@ local function duoAction(session: Session, action: string, value: any): boolean
 			session.duoPartner, session.duoHost = from, false
 			other.duoPartner, other.duoHost = player, true
 			sendDuoState(other)
+		elseif value.accept == true and other and (other.running or session.running) then
+			-- Not a no: one of them is mid-fight. Keep the invite so it can be accepted afterwards.
+			session.duoInvites[from] = true
+			local busy = if session.running then "You are" else from.DisplayName .. " is"
+			send(session, { type = "duoNote", text = busy .. " still in a battle. Try again after it ends." })
 		elseif other then
 			send(other, { type = "duoNote", text = player.DisplayName .. " said no this time." })
 		end

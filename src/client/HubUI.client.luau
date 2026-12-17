@@ -814,7 +814,7 @@ local duoClimb = button({ Position = UDim2.fromScale(0.62, 0.8), Size = UDim2.fr
 duoClimb.Parent = duoPanel
 
 -- The season leaderboard covers the right side when open.
-local boardFrame = make("Frame", { Position = UDim2.fromScale(0.32, 0.12), Size = UDim2.fromScale(0.66, 0.85), BackgroundColor3 = COLORS.inset, Visible = false, ZIndex = 9 }, { corner(0.04), UIKit.outline(3) })
+local boardFrame = make("Frame", { Position = UDim2.fromScale(0.32, 0.175), Size = UDim2.fromScale(0.66, 0.795), BackgroundColor3 = COLORS.inset, Visible = false, ZIndex = 9 }, { corner(0.04), UIKit.outline(3) })
 boardFrame.Parent = duoPanel
 local boardTitle = label({ Position = UDim2.fromScale(0.03, 0.02), Size = UDim2.fromScale(0.7, 0.1), Text = "", TextXAlignment = Enum.TextXAlignment.Left, MaxText = 24, ZIndex = 10 })
 boardTitle.Parent = boardFrame
@@ -948,7 +948,7 @@ local function drawDuo()
 			capsuleNote.Text = ""
 		end
 		for i, line in lines do
-			label({ Size = UDim2.new(1, -10, 0, 30), Text = line, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = i, MaxText = 18, ZIndex = 11 }).Parent = boardList
+			label({ Size = UDim2.new(1, -10, 0, DUO_ROW * 0.75), Text = line, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = i, MaxText = 28, ZIndex = 11 }).Parent = boardList
 		end
 	end
 end
