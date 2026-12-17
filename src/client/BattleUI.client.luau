@@ -65,12 +65,15 @@ local gui = make("ScreenGui", {
 	IgnoreGuiInset = true,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 })
-local root = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = COLORS.bg, BorderSizePixel = 0 }, nil)
-root.Parent = gui
-UIKit.battlefield(root)
+-- The picture fills the whole screen. Everything else goes on the stage, which never stretches.
+local backdrop = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = COLORS.bg, BorderSizePixel = 0 }, nil)
+backdrop.Parent = gui
+UIKit.battlefield(backdrop)
+local root = UIKit.stage(gui)
+root.ZIndex = 2
 -- Menus sit on the same picture, dimmed, so the battlefield is always the home of the game.
 local dim = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = COLORS.bg, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = -4 })
-dim.Parent = root
+dim.Parent = backdrop
 
 -- Top: stage name + info
 local banner = make("Frame", {
@@ -303,7 +306,7 @@ local cardText = make("TextLabel", {
 	TextYAlignment = Enum.TextYAlignment.Top,
 	TextScaled = true,
 	ZIndex = 31,
-}, { make("UITextSizeConstraint", { MaxTextSize = 24 }) })
+}, { UIKit.textCap(24) })
 cardText.Parent = cardPopup
 Keywords.attach(cardText)
 local closeCard = button({ Position = UDim2.fromScale(0.35, 0.88), Size = UDim2.fromScale(0.3, 0.09), Text = "Close", Icon = "Close", IconSide = "Left", BackgroundColor3 = COLORS.blue, ZIndex = 31 })
@@ -1241,7 +1244,8 @@ applyInputLayout()
 local function applyTopbar()
 	local width = root.AbsoluteSize.X
 	local free = GuiService.TopbarInset
-	local left = math.max(width * 0.01, if free.Width > 0 then free.Min.X + 4 else 0)
+	local edge = root.AbsolutePosition.X - gui.AbsolutePosition.X -- Roblox measures from the screen's edge
+	local left = math.max(width * 0.01, if free.Width > 0 then free.Min.X + 4 - edge else 0)
 	if width * 0.245 - left >= width * 0.06 then
 		settingsButton.Position = UDim2.new(0, left, 0.015, 0)
 		settingsButton.Size = UDim2.new(0, math.min(width * 0.07, width * 0.245 - left), 0.06, 0)

@@ -106,6 +106,7 @@ class Discord:
         if gid:
             return gid
         guilds = self.call("GET", "/users/@me/guilds") or []
+        print("Bot is in: " + ", ".join(f"{g['name']} ({g['id']})" for g in guilds))
         if not guilds:
             sys.exit("The bot is not in any server yet. Invite it first (docs/DISCORD.md).")
         if len(guilds) == 1:

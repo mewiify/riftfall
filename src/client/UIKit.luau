@@ -5,6 +5,7 @@
 local artModule = script.Parent:WaitForChild("InterfaceArt", 5)
 local InterfaceArt = if artModule then require(artModule) :: any else nil
 
+local CollectionService = game:GetService("CollectionService")
 local UIKit = {}
 
 -- Bright buttons and cards with thick dark outlines, over a dark violet base.
@@ -73,6 +74,46 @@ end
 function UIKit.px(size: number): number
 	return size * math.clamp(workspace.CurrentCamera.ViewportSize.Y / 800, 0.5, 1)
 end
+
+-- Where a screen's controls go. Controls are placed as shares of the screen, so on an ultrawide
+-- monitor they would stretch. The stage stays centered and never gets wider than 16:9 (a little
+-- wider on phones), while the picture behind it still fills the whole screen.
+local WIDEST, WIDEST_PHONE, PHONE_HEIGHT = 16 / 9, 2.2, 600
+function UIKit.stage(parent: any): Frame
+	local stage = UIKit.make("Frame", {
+		Name = "Stage",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+	})
+	local function fit()
+		local size = parent.AbsoluteSize
+		local widest = size.Y * (if size.Y < PHONE_HEIGHT then WIDEST_PHONE else WIDEST)
+		stage.Size = UDim2.fromScale(if size.X > widest and widest > 0 then widest / size.X else 1, 1)
+	end
+	parent:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+	stage.Parent = parent
+	return stage
+end
+
+-- The largest size a text may reach. It grows with the screen above 900 pixels tall, so text stays readable
+-- on large monitors.
+local function textSize(size: number): number
+	return math.min(100, math.round(size * math.max(1, workspace.CurrentCamera.ViewportSize.Y / 900)))
+end
+function UIKit.textCap(size: number): UITextSizeConstraint
+	local cap = UIKit.make("UITextSizeConstraint", { MaxTextSize = textSize(size) })
+	cap:SetAttribute("Base", size)
+	CollectionService:AddTag(cap, "TextCap")
+	return cap
+end
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+	for _, cap in CollectionService:GetTagged("TextCap") do
+		(cap :: UITextSizeConstraint).MaxTextSize = textSize(cap:GetAttribute("Base") :: number)
+	end
+end)
 
 -- A dark border around a panel, card or bar.
 function UIKit.outline(thickness: number?, color: Color3?): UIStroke
@@ -144,7 +185,7 @@ function UIKit.label(props: { [string]: any }): TextLabel
 		end
 	end
 	local maxText = props.MaxText or 22
-	local result = UIKit.make("TextLabel", base, { UIKit.make("UITextSizeConstraint", { MaxTextSize = maxText }) })
+	local result = UIKit.make("TextLabel", base, { UIKit.textCap(maxText) })
 	if props.Outline ~= false then
 		UIKit.make("UIStroke", {
 			Name = "TextOutline",
