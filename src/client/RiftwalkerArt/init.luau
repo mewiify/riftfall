@@ -88,10 +88,11 @@ function Art.icon(parent, number, scale)
 	return v
 end
 
+-- The first v2 motions. They stay as the fallback until the new sheets are uploaded and registered.
 local cues={Attack=10,Unravel=16,RiftTear=18,VoidStep=12}
 local releases={Attack=7,Unravel=10,RiftTear=12,VoidStep=8}
 
-function Art.actor(parent, scale, static)
+local function firstActor(parent, scale, static)
 	if not ok then return nil end
 	local stage = Instance.new("Frame")
 	stage.Name = "Riftwalker"
@@ -161,13 +162,13 @@ function Art.actor(parent, scale, static)
 	return actor
 end
 
-function Art.impact(move)
+local function firstImpact(move)
 	return (cues[move] or 7)/24
 end
 
 -- The battle engine resolves each recipient, including the low-health Void Step target.
-function Art.cast(field,src,dest,move,speed)
-	local cue=Art.impact(move)/speed
+local function firstCast(field,src,dest,move,speed)
+	local cue=firstImpact(move)/speed
 	if not (ok and releases[move]) then return cue end
 	local debris=game:GetService("Debris")
 	local function mark(key,at,w,h,angle)
@@ -218,4 +219,20 @@ function Art.cast(field,src,dest,move,speed)
 	end)
 	return cue
 end
+
+-- Full motion set: 29 moves on a bone rig, with screen-wide effects. See Player.
+local Player = require(script:WaitForChild("Player"))
+Player.setup(images)
+function Art.actor(parent, scale, static)
+	if Player.ready then return Player.actor(parent, scale, static) end
+	return firstActor(parent, scale, static)
+end
+function Art.impact(move)
+	return if Player.ready then Player.impact(move) else firstImpact(move)
+end
+function Art.cast(field, src, dest, move, speed)
+	if Player.ready then return Player.cast(field, src, dest, move, speed) end
+	return firstCast(field, src, dest, move, speed)
+end
+Art.passive, Art.perform, Art.summon = Player.passive, Player.perform, Player.summon
 return Art

@@ -1003,7 +1003,11 @@ local function playAnimations(events: { any }): number
 	local source: string? = nil
 	local rallied = {}
 	local primary: string? = nil
+	local hexed = {} -- enemies that just got a debuff, for Riftwalker's passive
 	for _,event in events do
+		if event.type == "burnApplied" or event.type == "poisonApplied" or event.type == "chillApplied" then
+			table.insert(hexed, event.target)
+		end
 		if event.type == "rallyGain" then
 			-- One flourish per performer and one note for each actual recipient.
 			local playerCard, ally = cards[event.source], cards[event.target]
@@ -1119,6 +1123,22 @@ local function playAnimations(events: { any }): number
 				else
 					impact = cards[source].art.cast(battlefield, cards[source].body, cards[event.target].body, move, speed)
 				end
+			end
+		end
+	end
+	-- Rift Power: each new debuff flies to every Riftwalker on the other side as a thread.
+	if #hexed > 0 and Riftwalker and Riftwalker.passive then
+		for id, card in cards do
+			local u = unitById[id]
+			if card.art == Riftwalker and card.actor and u and u.hp > 0 then
+				local bodies = {}
+				for _, target in hexed do
+					local t, c = unitById[target], cards[target]
+					if t and c and t.side ~= u.side and #bodies < 3 and not table.find(bodies, c.body) then
+						table.insert(bodies, c.body)
+					end
+				end
+				if #bodies > 0 then Riftwalker.passive(battlefield, card.body, bodies, speed) end
 			end
 		end
 	end
@@ -1471,6 +1491,14 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		attackButton.Visible = false
 		resetEndButton()
 		endButton.Visible = false
+		if message.result == "win" and Riftwalker and Riftwalker.perform then
+			for id, card in cards do
+				local u = unitById[id]
+				if card.art == Riftwalker and card.actor and u and u.side == "P" and u.hp > 0 then
+					Riftwalker.perform(battlefield, card.body, "Victory", 1)
+				end
+			end
+		end
 		logLabel.Text = if message.result == "win" then "Victory!"
 			elseif message.result == "quit" then "Battle ended"
 			elseif message.result == "draw" then "Draw"
