@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude, UI transitions thread) | `earl/ui-transitions` | Hub screen transitions | `src/client/HubView/init.luau` (paint, render and the Motion block) | 2026-12-17 |
