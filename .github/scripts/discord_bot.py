@@ -34,10 +34,15 @@ HANDOFF_ISSUE = int(os.environ.get("HANDOFF_ISSUE", "6"))
 # Kind -> channel names to look for, best first. A channel matches if its name
 # equals one of these, or failing that, contains one (so emoji prefixes are
 # fine). Edit to match the server. Never add STAFF channels or dev-chat here
-# (Earl: the bot must not post in dev-chat).
+# (Earl: the bot must not post in dev-chat or milestones).
+
+# If the bot's own channel is missing, the bot tries to create it inside this
+# category (needs the Manage Channels permission; otherwise it is skipped).
+OWN_CHANNEL = "bot-updates"
+OWN_CATEGORY = "development"
 CHANNELS = {
-    "dev-log": ["milestones"],
-    "pull-requests": ["milestones"],
+    "dev-log": ["bot-updates"],
+    "pull-requests": ["bot-updates"],
     "handoffs": ["priorities"],
     "combat": ["combat"],
     "economy": ["economy"],
@@ -83,6 +88,14 @@ class Discord:
     def __init__(self, token):
         self.token = token
 
+    def try_call(self, method, path, body=None):
+        """Like call, but returns None instead of stopping on an error."""
+        try:
+            return self.call(method, path, body)
+        except SystemExit as e:
+            print(f"Skipped: {e}")
+            return None
+
     def call(self, method, path, body=None, retry=True):
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(API + path, data=data, method=method)
@@ -119,7 +132,16 @@ class Discord:
 
     def channels(self, gid):
         """Match existing text channels by name. Returns {kind: id}. Never creates."""
-        text = [c for c in (self.call("GET", f"/guilds/{gid}/channels") or []) if c["type"] in (0, 5)]
+        allch = self.call("GET", f"/guilds/{gid}/channels") or []
+        text = [c for c in allch if c["type"] in (0, 5)]
+        if not any(OWN_CHANNEL in c["name"] for c in text):
+            cat = next((c for c in allch if c["type"] == 4 and OWN_CATEGORY in c["name"].lower()), None)
+            made = self.try_call("POST", f"/guilds/{gid}/channels", {
+                "name": OWN_CHANNEL, "type": 0, "parent_id": cat["id"] if cat else None,
+                "topic": "Automatic updates from the Riftfall GitHub repo."})
+            if made:
+                print(f"Created #{OWN_CHANNEL}.")
+                text.append(made)
         found = {}
         for kind, names in CHANNELS.items():
             ch = next((c for n in names for c in text if c["name"] == n), None) \
