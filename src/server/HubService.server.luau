@@ -193,7 +193,7 @@ end
 for action, key in { setTeam = "team", setTowerTeam = "towerTeam", setBossTeam = "bossTeam", setDuoTeam = "duoTeam", setWinterTeam = "winterTeam", setWeeklyTeam = "weeklyTeam" } do
 	handlers[action] = function(_player, data, team)
 		local slots = Config.teamSlots(Rules.playerLevel(data.xp))
-		if not Rules.validTeam(team, data.heroes, slots) then
+		if not Rules.validTeam(team, data.heroes, slots, true) then
 			return false, "That team doesn't fit"
 		end
 		if key == "towerTeam" then

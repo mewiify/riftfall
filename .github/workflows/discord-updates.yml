@@ -1,6 +1,8 @@
 # Runs the Riftfall Updates Discord bot (.github/scripts/discord_bot.py) on
-# every repo change. The bot creates its own "Riftfall Updates" category and
-# channels. Setup: docs/DISCORD.md
+# every repo change. It posts into existing channels matched by name (see
+# CHANNELS in the script). Setup: docs/DISCORD.md
+# No concurrency group on purpose: GitHub would cancel queued runs and drop
+# posts. Parallel runs share Discord's rate limit; the script retries 429s.
 #
 # Secrets (repo settings, never in this file):
 #   DISCORD_BOT_TOKEN  required. Missing = runs skip quietly.

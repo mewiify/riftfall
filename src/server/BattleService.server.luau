@@ -117,7 +117,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		else nil
 	local stage: any = if boss then { name = BossChallenge.NAME, enemies = BossChallenge.ENEMIES } else floor or Campaign[index]
 	local slots = Config.teamSlots(Rules.playerLevel(data.xp))
-	if not Rules.validTeam(data.team, data.heroes, slots) then
+	if not Rules.validTeam(data.team, data.heroes, slots, true) then
 		data.team = Rules.autoFill(data.heroes, slots)
 	end
 	local team = if boss then PlayerData.modeTeam(data, "bossTeam")
@@ -127,6 +127,9 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		else data.team
 	if not Rules.validTeam(team, data.heroes, slots) then
 		team = data.team
+	end
+	if Rules.teamSize(team) == 0 then
+		return nil -- the hub opens the party editor instead
 	end
 	if floor and Tower.teamProblem(floor, team) then
 		return nil -- the Tower screen explains why
@@ -271,7 +274,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				firstClear = firstClear,
 				turns = battle.round,
 				hitLimit = result == "lose" and battle.round > battle.roundLimit,
-				stats = stats:summary(), -- no screen shows these yet
+				stats = stats:summary(),
 				nextFloor = if winter and session.winterRun then session.winterRun.floor else nil,
 				runBells = if winter and session.winterRun then session.winterRun.bells else nil,
 			})
@@ -515,6 +518,7 @@ local function runDuo(host: Session, guest: Session)
 		enemyHpScale = floor.hpScale,
 		rules = ruleIds,
 	})
+	local stats = BattleStats.new(battle)
 	local players = { host, guest } -- index = the owner number of their heroes
 	local function both(message: { [string]: any })
 		for _, s in players do
@@ -547,6 +551,7 @@ local function runDuo(host: Session, guest: Session)
 	local result: string? = nil
 	while not (host.closed and guest.closed) do
 		local events, canAct = battle:startTurn()
+		stats:record(events)
 		both({ type = "turn", events = events, state = battle:snapshot() })
 		task.wait(TURN_START_DELAY / host.speed)
 
@@ -574,6 +579,7 @@ local function runDuo(host: Session, guest: Session)
 			end
 			if not (host.quit or guest.quit) then
 				local actionEvents = battle:resolveAction(choice)
+				stats:record(actionEvents)
 				both({ type = "action", events = actionEvents, state = battle:snapshot() })
 				task.wait(ACTION_DELAY / host.speed)
 			end
@@ -588,7 +594,7 @@ local function runDuo(host: Session, guest: Session)
 		end
 	end
 
-	for _, s in players do
+	for i, s in players do
 		local rewards, firstClear = nil, false
 		local data = PlayerData.get(s.player)
 		if result == "win" and data then
@@ -605,6 +611,8 @@ local function runDuo(host: Session, guest: Session)
 			firstClear = firstClear,
 			turns = battle.round,
 			hitLimit = result == "lose" and battle.round > battle.roundLimit,
+			stats = stats:summary(),
+			you = i,
 		})
 		s.running = false
 		s.inDuo = false
