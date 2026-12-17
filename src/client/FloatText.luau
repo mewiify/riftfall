@@ -60,7 +60,7 @@ function FloatText.new(field: GuiObject)
 			local step = height * 0.86
 			local x = unit.Position.X.Scale - 0.015
 			-- Units near the top edge start lower, so a full stack still fits on the field.
-			local lowest = math.max(unit.Position.Y.Scale - 0.02, step * (LINES - 1))
+			local lowest = math.max(unit.Position.Y.Scale - 0.1, step * (LINES - 1))
 			local rest = lowest - step * ((line :: number) - 1)
 			local label = UIKit.label({
 				Name = "FloatText",
