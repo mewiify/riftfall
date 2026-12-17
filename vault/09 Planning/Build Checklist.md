@@ -14,9 +14,10 @@ Every task left to build Riftfall, with an effort score and what counts as finis
 > The task list comes from a proposed blueprint. Earl still approves each design first. Approved rules are in the [[Decision Log]].
 
 ## Where it stands on 2026-12-17
-- Full launch: 33% done (258 of 779 effort points)
+- Full launch: 32% done (258 of 812 effort points)
 - Public beta: 45% done (218 of 484 effort points)
 - 18 tasks from the [master plan](https://claude.ai/artifact/Ht3VrSgLWxmbEGxFvg9NDS) were added on 2026-12-17.
+- `evolution` and `evolution-paths` (33 points) are only in this note so far, not on the live page.
 - For time estimates, see the live page.
 
 ## How to use this note
@@ -181,6 +182,8 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [ ] **Stage stars and chapter chests** (4 pts): Each stage gives up to 3 stars and chapters pay chests at 10, 20 and 30 stars `stage-stars`
 - [ ] **Find a Duo partner from any server** (5 pts): A player alone in a server can be matched with a Duo partner `duo-queue`
 - [ ] **Late-game gold use** (2 pts): Gold has a use after every hero is at the level cap `gold-sink`
+- [ ] **Hero evolution system** (8 pts): Any 5-star hero can evolve, pick one of two paths and swap for free, in every mode ([[D-154 Hero Evolution]]) `evolution`
+- [ ] **Evolution paths for every hero** (25 pts): Earl has approved both paths for every hero, and they work in battle `evolution-paths`
 
 ## Phase 5: Live PvP update
 

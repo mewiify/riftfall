@@ -161,6 +161,7 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-151 | 2026-12-17 | A Christmas banner pull costs 100 bells. | [[D-151 Christmas Banner Price]] |
 | D-152 | 2026-12-17 | Snowglobe Keeper has a 0.5% chance per Christmas banner pull. Still no pity. | [[D-152 Snowglobe Keeper Odds]] |
 | D-153 | 2026-12-17 | The Winter Tower softly requires almost-maxed heroes. | [[D-153 Winter Tower Difficulty]] |
+| D-154 | 2026-12-17 | Hero evolution at 5 stars for every rarity: pick one of two paths, swap for free, allowed in PvP. Costs Rift Cores and spare duplicates. | [[D-154 Hero Evolution]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |

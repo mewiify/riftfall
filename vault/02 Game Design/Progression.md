@@ -23,6 +23,7 @@ updated: 2026-12-14
 - **Partial level refund:** resetting a hero returns part of what was spent on its levels. ([[D-035 Partial Level Refund]])
 - **Duplicates are never refunded.** ([[D-037 Duplicates Not Refunded]])
 - **Team slots 4 and 5** unlock at set player levels. ([[D-038 Team Slot Unlocks]])
+- **Evolution:** at 5 stars, any hero can evolve and pick one of two paths. ([[D-154 Hero Evolution]])
 
 
 
