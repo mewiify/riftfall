@@ -6,4 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude, battle layout thread) | `earl/team-builder` | Team builder: practice fight and unit card on the Units page | `src/client/TeamBuilder/` (new). `src/client/HubView/init.luau`: only `party()`, the row buttons in `hero()` and the Units page bar (PR open, waiting for a Studio test) | 2026-12-17 |
+| Earl (Claude, battle layout thread) | `earl/party-drag-drop` | Drag and drop for the party on the Units page | `src/client/TeamBuilder/` | 2026-12-17 |
