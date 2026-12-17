@@ -405,8 +405,9 @@ local function sendDuoState(session: Session)
 		partner = if partner then partner.DisplayName else nil,
 		partnerId = if partner then partner.UserId else nil,
 		host = session.duoHost,
-		floor = if data and partnerData then DuoTower.nextFloor(data.duoBest, partnerData.duoBest) else nil,
+		floor = if data and partnerData then DuoTower.nextFloor(PlayerData.duoSeasonBest(data), PlayerData.duoSeasonBest(partnerData)) else nil,
 		best = if data then data.duoBest else 0,
+		seasonBest = if data then PlayerData.duoSeasonBest(data) else 0,
 		invites = invites,
 		turnSeconds = DuoTower.TURN_SECONDS,
 	})
@@ -428,11 +429,11 @@ local function unpair(session: Session, note: string?)
 	end
 end
 
--- Pays one player for a won Duo floor. Every win pays gold; gems and cores only on that player's
--- own first clear, like the solo Tower. Both players get the full amount.
+-- Pays one player for a won Duo floor. Every win pays gold; gems and cores only on a floor past that
+-- player's all-time best, so re-climbing in a new season can't farm them. Both get the full amount.
 local function payDuo(data: PlayerData.Data, index: number, floor: DuoTower.Floor): ({ [string]: number }, boolean)
 	local r = floor.rewards
-	local firstClear = index == data.duoBest + 1
+	local firstClear = index > data.duoBest
 	local rewards = {
 		gold = r.gold,
 		xp = r.xp,
@@ -446,6 +447,9 @@ local function payDuo(data: PlayerData.Data, index: number, floor: DuoTower.Floo
 	if firstClear then
 		data.duoBest = index
 	end
+	if index > PlayerData.duoSeasonBest(data) then
+		data.duoSeason.best = index
+	end
 	return rewards, firstClear
 end
 
@@ -455,7 +459,7 @@ local function runDuo(host: Session, guest: Session)
 		return
 	end
 	local hostTeam, guestTeam = duoTeam(hostData), duoTeam(guestData)
-	local index = DuoTower.nextFloor(hostData.duoBest, guestData.duoBest)
+	local index = DuoTower.nextFloor(PlayerData.duoSeasonBest(hostData), PlayerData.duoSeasonBest(guestData))
 	local floor = DuoTower.floor(index)
 	for _, pair in { { host, hostTeam }, { guest, guestTeam } } do
 		local problem = if pair[2] then DuoTower.teamProblem(floor, pair[2] :: Rules.Layout) else "Set up your Duo team first."

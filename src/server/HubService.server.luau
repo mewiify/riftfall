@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Progression.Config)
 local Rules = require(Shared.Progression.Rules)
 local Tower = require(Shared.Progression.Tower)
+local DuoTower = require(Shared.Progression.DuoTower)
 local HeroData = require(Shared.Combat.HeroData)
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
@@ -215,6 +216,7 @@ if RunService:IsStudio() then
 		data.xp = math.max(data.xp, Config.PlayerXpPerLevel * (Config.SlotUnlocks[5] - 1))
 		data.towerBest = math.max(0, arg.floor // 1 - 1)
 		data.duoBest = math.max(0, (arg.duoFloor or arg.floor) // 1 - 1)
+		data.duoSeason = { season = DuoTower.season(os.time()), best = data.duoBest }
 		return true, nil
 	end
 end
