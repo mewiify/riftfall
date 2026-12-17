@@ -52,6 +52,7 @@ local Campaign=require(Shared.Progression.Campaign)
 local BossChallenge=require(Shared.Progression.BossChallenge)
 local Fields=require(script.Parent:WaitForChild("Battlefields"))
 local Enemies=require(Shared.Combat.EnemyData)
+local TeamBuilder=require(script.Parent:WaitForChild("TeamBuilder"))
 local rewards=require(script.Parent.SummonResults)
 local preview=require(script.Parent.PyreShowcase)
 local Keywords=require(script.Parent.Keywords)
@@ -655,7 +656,7 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   if portrait then controls(screen,429,1951,211,84)
   else controls(screen,1576,1072,233,102) end
-  if not legacy[mode] then
+  if not legacy[mode] and (folio or mode~="units") then
    local header=surface(screen,"PageBar",x,153,panelW,86,"2A2C4C","151932",hex("857E86"),13,3)
    icon(header,if detail then "Units" elseif mode=="campaign" then "Campaign" elseif mode=="modes" then "Modes" elseif mode=="summon" then "Summon" elseif mode=="units" then "Units" else "Events",22,10,65)
    label(header,title,103,19,panelW-520,46,gold,true,true)
@@ -852,93 +853,20 @@ function View.new(player,dispatch,battleGui,legacy)
   action(r,"Fight",if battle then "Back to battle" elseif #rowList(state.team)==0 then "Add heroes" else "Fight!","Attack",177,615,380,94,function() dispatch("fight") end,"Gold")
   if stage==#Campaign and state.campaignDone then label(r,"More chapters coming soon",94,713,545,27,gold) end
  end
- local function party(l,r)
-  local pages={{"team","Campaign",true},{"towerTeam","Tower",state.towerOpen},{"bossTeam","Boss",state.bossOpen},{"duoTeam","Duo",state.duoOpen}}
-  local page=if which=="team" then 1 elseif which=="towerTeam" then 2 elseif which=="duoTeam" then 4 else 3
-  label(l,string.upper(pages[page][2])..(if dirty then "   •   UNSAVED" else ""),43,8,580,24,gold,true)
-  label(l,"Your party",42,43,490,51,white,true,true)
-  lineup(l,draft,125,true)
-  local function turn(step)
-   local target=pages[(page-1+step)%#pages+1]
-   if not target[3] then modal(target[2].." locked","Open Modes to see how to unlock this team.") return end
-   heading=step
-   nav("units",target[1])
-  end
-  picture(l,"Coin_bar",38,673,193,69,2)
-  arrow(l,"PreviousTeam",27,666,false,function() turn(-1) end)
-  label(l,page.." / "..#pages,90,691,88,30)
-  arrow(l,"NextTeam",163,666,true,function() turn(1) end)
-  local hp,atk=0,0
-  local buffs={}
-  for _,id in rowList(draft) do
-   local d=Heroes[id]
-   local row=rowOf(draft,id)
-   local buff=d.rowBuff[row] or {}
-   hp+=math.floor(d.hp*owned[id].mult*(1+(buff.hp or 0)))
-   atk+=math.floor(d.atk*owned[id].mult*(1+(buff.atk or 0)))
-   table.insert(buffs,d.name.."  •  "..(if buff.hp then "+"..math.round(buff.hp*100).."% HP" elseif buff.atk then "+"..math.round(buff.atk*100).."% attack" else "No bonus in this row"))
-  end
-  chip(l,"HP",num(hp),241,677,178)
-  chip(l,"ATK",num(atk),422,677,157)
-  action(l,"Bonus","Row bonuses","Info",586,670,247,76,function() modal("Row bonuses",table.concat(buffs,"\n")) end)
-  picture(r,"Roster_panel",24,10,693,752,1)
-  label(r,if all then "Hero index" else "Roster",78,46,363,46,white,true,true)
-  action(r,"Index",if all then "Owned" else "Index","Index",475,35,192,69,function() all=not all scroll=0 draw() end)
-  for i,key in {"All","Front","Back"} do
-   local b=hit(r,"Filter"..key,70+(i-1)*199,112,199,63,function() filter=key scroll=0 draw() end)
-   picture(b,if filter==key then "Tab_on" else "Tab_off",0,0,199,63,1)
-   label(b,key,5,13,189,30,if filter==key then mint else mist)
-  end
-  local ids={}
-  for id,d in Heroes do
-   if (all or owned[id]) and (filter=="All" or d.row==filter or (d.rowBuff.Front and d.rowBuff.Back)) then table.insert(ids,id) end
-  end
-  table.sort(ids,function(a,b)
-   local x,y=Config.RarityRank[Heroes[a].rarity],Config.RarityRank[Heroes[b].rarity]
-   if x~=y then return x>y end
-   return a<b
-  end)
-  local list=make("ScrollingFrame",r,"Roster",5,{Position=pos(70,192),Size=pos(612,438),CanvasSize=pos(0,math.max(0,math.ceil(#ids/4)*148-8)),ScrollBarThickness=8,ScrollBarImageColor3=mint,ScrollingDirection=Enum.ScrollingDirection.Y})
-  local mine={}
-  for _,id in ids do if owned[id] then table.insert(mine,id) end end
-  for i=1,math.max(12,#ids) do
-   local id=ids[i]
-   local x,y=(i-1)%4*150,math.floor((i-1)/4)*148
-   if not id then
-    picture(list,"Empty_slot",x+4,y,129,139,1)
-    icon(list,"Lock",x+46,y+42,52)
-   else
-    local b=hit(list,"Tile"..id,x+4,y,129,139,if owned[id] then function() selectHero(id,mine) end else nil)
-    local tile = index.Rects["Tile"..id]
-    if tile then
-     picture(b,"Tile"..id,0,0,129,139,1)
-     local name=label(b,Heroes[id].name,9,102,111,21,white)
-     name.TextStrokeTransparency=.5
-    else
-     local d=Heroes[id]
-     picture(b,"Token"..d.rarity,0,0,129,139,1)
-     icon(b,d.passive.id,22,7,85)
-     label(b,d.name,9,94,111,23,white)
-    end
-    if rowOf(draft,id) then picture(b,"Selected_tile",0,0,129,139,6) end
-    if owned[id] then
-     UIKit.classTag(Heroes[id].class,{Position=pos(7,7),Size=pos(62,22),ZIndex=7,MaxText=100}).Parent=b
-    else
-     curve(fill(frame(b,"Unknown",0,0,129,139,6),Color3.new(0,0,0),.08),16)
-     icon(b,"Lock",41,46,47).ZIndex=7
-    end
-   end
-  end
-  list.CanvasPosition=Vector2.new(0,scroll)
-  list:GetPropertyChangedSignal("CanvasPosition"):Connect(function() scroll=list.CanvasPosition.Y end)
-  if page==1 then
-   action(r,"AutoFill","Auto-fill","AutoFill",64,649,200,79,function() draft=Rules.autoFill(owned,state.slots) dirty=true draw() end)
-  end
-  action(r,"ClearParty","Remove all","Remove",if page==1 then 268 else 64,649,if page==1 then 200 else 265,79,
-   if #rowList(draft)>0 then function() draft={Front={},Back={}} dirty=true draw() end else nil)
-  action(r,"SaveParty","Save party","Confirm",if page==1 then 472 else 357,649,if page==1 then 208 else 310,79,function()
-   if change("save",draft) then dirty=false dispatch("back") end
-  end,"Gold")
+ -- The Units page lives in TeamBuilder: the practice fight on the left, heroes and their cards on the right.
+ local builder=TeamBuilder.new({make=make,frame=frame,label=label,picture=picture,icon=icon,hit=hit,action=action,chip=chip,arrow=arrow,num=num,colors=colors,
+  hasPicture=function(id) return index.Rects[id]~=nil end},gui,
+  function() return battleGui:GetAttribute("BattleSpeed") or 1 end,
+  function(id) selectHero(id,rowList(draft)) end)
+ local function team(l,r)
+  builder.paint(l,r,portrait,{state=state,owned=owned,which=which,draft=draft,dirty=dirty,detail=detail,list=fromList,all=all,filter=filter,scroll=scroll,
+   select=selectHero,heading=function(n) heading=n end,place=place,change=change,modal=modal,nav=nav,back=back,
+   filterBy=function(key) filter=key scroll=0 draw() end,
+   toggleAll=function() all=not all scroll=0 draw() end,
+   scrolled=function(y) scroll=y end,
+   fill=function(t) draft=t dirty=true draw() end,
+   preview=function(id) if not gui:FindFirstChild("PyreShowcase") then preview(gui,Heroes[id]) end end,
+   save=function() if change("save",draft) then dirty=false dispatch("back") end end})
  end
  local function hero(l,r)
   local id=detail
@@ -1019,15 +947,7 @@ function View.new(player,dispatch,battleGui,legacy)
   action(r,"StarUp",if h.starCost then "Star up" else "Max stars","StarUp",41,557,204,75,if h.starCost then function() promote("starUp") end else nil)
   action(r,"Reset","Reset","Reset",252,557,169,75,if h.level>1 then function() promote("reset") end else nil)
   action(r,"LevelUp",if h.levelGold then "Level up" else "Max level","LevelUp",429,557,258,75,if h.levelGold then function() promote("levelUp") end else nil,"Gold")
-  if mode=="units" then
-   local row=rowOf(draft,id)
-   for i,key in {"Front","Back"} do
-    action(r,key,key.." row",key.."Row",40+(i-1)*222,646,217,74,function() place(id,key) end,if key==row then "Aqua" else "Quiet")
-   end
-   action(r,"Remove","Remove","Remove",485,646,203,74,if row then function() place(id) end else nil)
-  else
-   action(r,"EditParty","Edit party","EditTeam",189,644,349,76,function() nav("units") end)
-  end
+  action(r,"EditParty","Edit party","EditTeam",189,644,349,76,function() nav("units") end)
  end
  local function event(l,r)
   local list={"Warden","Alchemist","Tracker","Pyre"}
@@ -1118,7 +1038,8 @@ function View.new(player,dispatch,battleGui,legacy)
  local function contents() -- everything on the hub canvas that belongs to the current page
   local list={}
   for _,o in screen:GetChildren() do
-   if o:GetAttribute("Page") and not keep[o] then table.insert(list,o) end
+   local held=trip and trip.hold and (o.Name=="Left" or o:FindFirstChild("Left"))
+   if o:GetAttribute("Page") and not keep[o] and not held then table.insert(list,o) end
   end
   table.sort(list,function(a,b) return a.Position.X.Offset<b.Position.X.Offset end)
   return list
@@ -1130,10 +1051,13 @@ function View.new(player,dispatch,battleGui,legacy)
   trip={kind=kind,dir=dir,calm=calm,t=0,ghosts={},exits={},enters={},release={},
    length=Motion.Delay+Motion.Stagger*2+math.max(Motion.Enter,Motion.Flight)}
   if not before then return end
+  -- Opening a hero on the Units page changes the right side only: the practice fight stays put.
+  trip.hold=before.mode=="units" and here.mode=="units" and before.which==here.which and before.folio==here.folio
   local dx=if kind=="tab" and not calm then -dir*Motion.Slide*.45 else 0
   local dy=if (kind=="depth" or kind=="hero") and not calm then -dir*Motion.Rise*.5 else 0
   local bar=screen:FindFirstChild("PageBar",true)
-  trip.swapBar=(legacy[before.mode]==nil)~=(legacy[here.mode]==nil)
+  local function barred(at) return legacy[at.mode]==nil and (at.folio~=nil or at.mode~="units") end
+  trip.swapBar=barred(before)~=barred(here)
   if bar and not trip.swapBar and bar.Parent==screen then
    trip.title=bar.Caption.Text
    local x,y=corner(bar)
@@ -1398,9 +1322,9 @@ function View.new(player,dispatch,battleGui,legacy)
   elseif folio then
    local h=if portrait then 1410 else 797
    picture(screen,"Folio",(width-h*.6)/2,249,h*.6,h,3)
+  elseif mode=="units" then team(l,r)
   elseif detail then hero(l,r)
   elseif mode=="summon" then summon(l,r)
-  elseif mode=="units" then party(l,r)
   elseif mode=="campaign" then campaign(l,r)
   else event(l,r) end
   for _,o in screen:GetChildren() do
