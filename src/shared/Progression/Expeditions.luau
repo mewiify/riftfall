@@ -8,6 +8,7 @@
 
 local Config = require(script.Parent.Config)
 local Campaign = require(script.Parent.Campaign)
+local Dailies = require(script.Parent.Dailies)
 local HeroData = require(script.Parent.Parent.Combat.HeroData)
 
 local Expeditions = {}
@@ -15,7 +16,9 @@ local Expeditions = {}
 Expeditions.UNLOCK_STAGE = 10 -- campaign stage to clear first (1-10)
 Expeditions.BOARD_SIZE = 3 -- missions on the board each day; each can be sent once that day
 Expeditions.TEAM_SIZE = 3 -- heroes per mission
-Expeditions.DAY_SECONDS = 24 * 3600 -- the board changes at midnight UTC
+Expeditions.DAY_SECONDS = 24 * 3600
+-- The board changes at the same time as daily tasks (Earl, 2026-12-17): 05:00 UTC.
+Expeditions.RESET_SECONDS = Dailies.RESET_HOUR_UTC * 3600
 Expeditions.CORES_FROM_STAGE = 8 -- Rift Cores only once the player has reached harder content (1-8)
 
 -- Mission lengths line up with the 12-hour AFK cap, so one visit collects both.
@@ -143,7 +146,12 @@ function Expeditions.unlocked(stage: number, campaignDone: boolean): boolean
 end
 
 function Expeditions.today(now: number): number
-	return now // Expeditions.DAY_SECONDS
+	return (now - Expeditions.RESET_SECONDS) // Expeditions.DAY_SECONDS
+end
+
+-- When the board after `day` arrives, as os.time().
+function Expeditions.nextReset(day: number): number
+	return (day + 1) * Expeditions.DAY_SECONDS + Expeditions.RESET_SECONDS
 end
 
 -- The day's board. The same player gets the same board all day, on any server.
