@@ -22,7 +22,7 @@ local Campaign: { Stage } = {
 	-- 1-8 to 1-10 were a wall. firstGold on 1-10 makes up for the gold players no longer farm (Gabr, 2026-12-17).
 	{ name = "1-8", enemies = { Front = { "Brute", "Brute" }, Back = { "Slinger", "Slinger", "Grunt" } }, scale = 1.8, rewards = { gold = 260, gems = 350, xp = 130, cores = 1 } },
 	{ name = "1-9", enemies = { Front = { "Brute", "Brute" }, Back = { "Slinger", "Slinger", "Slinger" } }, scale = 1.85, rewards = { gold = 300, gems = 350, xp = 140, cores = 1 } },
-	{ name = "1-10 Mini-boss", enemies = { Front = { "Boss" }, Back = { "Slinger", "Slinger" } }, scale = 1.23, rewards = { gold = 500, gems = 350, xp = 200, cores = 2, firstGold = 2000 } },
+	{ name = "1-10 Mini-boss", enemies = { Front = { "Boss" }, Back = { "Slinger", "Slinger" } }, scale = 1.2, rewards = { gold = 500, gems = 350, xp = 200, cores = 2, firstGold = 2000 } },
 
 	-- Chapter 2 introduces Mender, Shieldbearer, Spitter and Lurker one at a time.
 	{ name = "2-1", enemies = { Front = { "Brute", "Grunt" }, Back = { "Slinger", "Mender" } }, scale = 2.9, rewards = { gold = 340, gems = 350, xp = 160, cores = 1 } },
