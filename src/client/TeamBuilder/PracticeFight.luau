@@ -1,0 +1,666 @@
+--!strict
+-- The practice fight on the Units page: the party stands as it would in battle and hits a training
+-- dummy, so players can see which effects and combos their heroes set up for each other.
+-- It runs the real battle rules on this player's screen only. Nothing is sent to the server, so it
+-- cannot earn rewards or change a save.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Combat = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Combat")
+local BattleEngine = require(Combat:WaitForChild("BattleEngine")) :: any
+local Effects = require(Combat:WaitForChild("Effects"))
+local HeroData = require(Combat:WaitForChild("HeroData"))
+local Client = script.Parent.Parent
+local UIKit = require(Client:WaitForChild("UIKit"))
+local HeroArt = require(Client:WaitForChild("HeroArt")) :: { [string]: any }
+local Fields = require(Client:WaitForChild("Battlefields")) :: any
+
+local COLORS = UIKit.COLORS
+local make = UIKit.make
+local label = UIKit.label
+
+type Layout = { Front: { string }, Back: { string } }
+
+-- The dummy ------------------------------------------------------------------------------
+
+local DUMMY_ID = "TrainingDummy"
+local DUMMY_HEALTH = 14 -- times the party's total attack, so a fight lasts a few rounds
+local DUMMY_ATTACK = 0.04 -- share of the party's average health, so Shields and healing have a use
+local DUMMY_NAME = "Training dummy"
+local LOWEST_HEALTH = 0.25 -- nobody falls in practice: health stops here
+local NO_PASSIVE = { id = "None", text = "No passive." }
+
+local START_DELAY, TURN_DELAY, ACTION_DELAY, RESET_DELAY = 0.8, 0.45, 1.05, 1.8
+
+-- Same places as the battle screen (BattleUI), as shares of its battlefield. Only the party's side
+-- and the dummy are shown, so the picture is cut off after the dummy.
+local FIELD_SHAPE = 2.35 -- width / height of the battlefield on a 16:9 screen
+local FIELD_WIDTH, FIELD_HEIGHT = 0.72, 1.14 -- the part of it that has to fit
+local FIELD_MIDDLE = 0.325
+local CARD_WIDTH, CARD_HEIGHT, FEET = 0.13, 0.27, 0.58
+local BODY_SCALE = 1.5
+local BODY_SIZE = UDim2.fromScale(0.7 * BODY_SCALE, 0.55 * BODY_SCALE)
+local BODY_POSITION = UDim2.fromScale(0.5 - 0.35 * BODY_SCALE, FEET - 0.964 * 0.55 * BODY_SCALE)
+local ACTOR_SCALE = 1.39 * 1.5
+local ROWS = {
+	Front = { x = 0.405, top = 0.598, pitch = 0.339 },
+	Back = { x = 0.27, top = 0.4375, pitch = 0.286 },
+}
+local ROW_STEP = 0.108
+local DUMMY_SPOT = Vector2.new(0.595, 0.6875)
+local SMALL_FIELD = 300 -- pixels: below this, names, HP bars and effects are drawn larger
+
+local function feetOf(row: string, slot: number, count: number): Vector2
+	local spot = if row == "Front" then ROWS.Front else ROWS.Back
+	if count == 1 then
+		return if row == "Front"
+			then Vector2.new(spot.x, 0.6875)
+			else Vector2.new(spot.x - ROW_STEP, spot.top + spot.pitch)
+	end
+	return Vector2.new(spot.x - (slot - 1) * ROW_STEP, spot.top + (slot - 1) * spot.pitch)
+end
+
+local function drawDummy(parent: Instance)
+	local box = make("Frame", {
+		Name = "Dummy",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 0.98),
+		Size = UDim2.fromScale(1.25, 1.25),
+		BackgroundTransparency = 1,
+	}, { make("UIAspectRatioConstraint", { AspectRatio = 0.8 }) })
+	local wood, straw = Color3.fromRGB(128, 82, 48), Color3.fromRGB(233, 196, 118)
+	local function part(x: number, y: number, w: number, h: number, color: Color3, z: number, round: number)
+		local f = make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(x, y),
+			Size = UDim2.fromScale(w, h),
+			BackgroundColor3 = color,
+			ZIndex = z,
+		}, { UIKit.corner(round), UIKit.outline(2.5), UIKit.shade(0.75) })
+		f.Parent = box
+		return f
+	end
+	part(0.5, 0.82, 0.11, 0.34, wood, 1, 0.2)
+	part(0.5, 0.97, 0.5, 0.06, wood, 1, 0.5)
+	part(0.5, 0.46, 0.98, 0.085, wood, 1, 0.5)
+	part(0.5, 0.55, 0.46, 0.42, straw, 2, 0.35)
+	part(0.5, 0.72, 0.46, 0.05, wood, 3, 0.4)
+	part(0.5, 0.2, 0.38, 0.29, straw, 3, 0.5)
+	for i, size in { 0.26, 0.165, 0.07 } do -- the target on its chest
+		local ring = part(0.5, 0.52, size, size * 0.8, if i == 2 then Color3.new(1, 1, 1) else Color3.fromRGB(214, 62, 66), 3 + i, 0.5)
+		ring.Outline.Enabled = false
+	end
+	for _, x in { 0.42, 0.58 } do
+		label({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(x, 0.2),
+			Size = UDim2.fromScale(0.15, 0.13),
+			Text = "X",
+			TextColor3 = COLORS.outline,
+			Outline = false,
+			MaxText = 40,
+			ZIndex = 5,
+		}).Parent = box
+	end
+	box.Parent = parent
+end
+
+-- Hero animations ---------------------------------------------------------------------------
+
+-- The drawing a hero plays for a move. Most are named after the ability without its spaces.
+local function clipFor(card: any, event: any, events: { any }): (string, string)
+	local move = if event.type == "ability" then string.gsub(event.name, " ", "") else "Attack"
+	local id = card.unit.defId
+	if id == "Tracker" then
+		return move, if move == "Volley" then "Ability" else "Attack"
+	elseif id == "Skater" then
+		return if card.foeChilled then "Glide" else "Attack", if card.foeChilled then "Glide" else "Attack"
+	elseif id == "Brawler" then
+		move = HeroArt.Brawler.variant(card.unit.hp, card.unit.maxHp)
+	elseif id == "Stoker" then
+		for _, e in events do
+			if e.type == "combo" and e.source == event.source and string.find(e.text, "Burning", 1, true) then
+				return "Empowered", "Empowered"
+			end
+		end
+		if card.forge then
+			move = "Forge"
+		end
+		card.forge = not card.forge
+	end
+	return move, move
+end
+
+local function animate(cards: { [string]: any }, layer: Frame, events: { any }, speed: number): number
+	local impact = 0
+	local source: any = nil
+	local move = ""
+	local cheered = false
+	for _, e in events do
+		local from, to = cards[e.source], cards[e.target]
+		if e.type == "rallyGain" and from and from.unit.defId == "Drummer" and from.actor and to then
+			local opening = if events[1].unit == e.source then "Pickup" else "Rally"
+			if not cheered then
+				cheered = true
+				from.actor.play(opening, speed, true)
+			end
+			from.art.cast(layer, from.body, to.body, opening, speed)
+		elseif e.type == "attack" or e.type == "ability" then
+			source = if from and from.actor then from else nil
+			if source then
+				local clip
+				move, clip = clipFor(source, e, events)
+				source.actor.play(clip, speed, true)
+				if move == "IceArmor" or (source.unit.defId == "Warden" and (move == "Taunt" or move == "Bulwark")) then
+					impact = source.art.cast(layer, source.body, source.body, move, speed)
+				end
+			elseif from then
+				from.lunge()
+			end
+		elseif e.type == "damage" and e.amount > 0 and to and to.actor and from ~= source then
+			to.actor.play("Hit", speed)
+		end
+		if source and from == source and to then
+			local id = source.unit.defId
+			if id == "Alchemist" and move == "Catalyst" and e.type == "heal" and e.amount > 0 then
+				source.art.heal(layer, to.body, speed)
+			elseif id == "Skater" and e.type == "chillApplied" then
+				source.art.chill(layer, to.body, move, speed)
+			elseif id == "Herbalist" and e.type == "regenGain" then
+				source.art.regen(layer, to.body, speed)
+			elseif (move == "Protect" and e.type == "shieldGain")
+				or (move == "Flare" and e.type == "burnApplied")
+				or (move ~= "Flare" and e.type == "damage") then
+				if id == "Acrobat" then
+					source.actor.target(to.body)
+				end
+				impact = math.max(impact, source.art.cast(layer, source.body, to.body, move, speed) or 0)
+			end
+		end
+	end
+	return impact
+end
+
+-- Effects shown under each unit: the snapshot field, the icon and the color.
+local BADGES = { "Burn", "Shield", "Mark", "Taunt", "Poison", "Regen", "Chill", "Rally" }
+local function activeEffects(u: any): { [string]: string }
+	return {
+		Burn = if u.burnCount > 0 then (if u.burnCount > 1 then "x" .. u.burnCount else "") else nil,
+		Poison = if u.poisonCount > 0 then (if u.poisonCount > 1 then "x" .. u.poisonCount else "") else nil,
+		Chill = if u.chill or u.frozen then (if u.frozen then "F" else "") else nil,
+		Shield = if u.shield > 0 then "" else nil,
+		Mark = if u.marked then "" else nil,
+		Taunt = if (u.taunt or 0) > 0 then "" else nil,
+		Regen = if u.regen then "" else nil,
+		Rally = if u.rally then "" else nil,
+	} :: any
+end
+
+local FLOATS: { [string]: { any } } = {
+	burnApplied = { "Burn!", Effects.Info.Burn.color },
+	poisonApplied = { "Poison!", Effects.Info.Poison.color },
+	regenGain = { "Regen!", Effects.Info.Regen.color },
+	chillApplied = { "Chill!", Effects.Info.Chill.color },
+	frozen = { "Frozen!", Effects.Info.Chill.color },
+	skipped = { "Skips turn", Effects.Info.Chill.color },
+	rallyGain = { "Rally!", Effects.Info.Rally.color },
+	cleanse = { "Cleansed!", COLORS.heal },
+	extraTurn = { "Extra turn!", COLORS.ready },
+	marked = { "Marked!", Effects.Info.Mark.color },
+	shieldGain = { "Shield!", Effects.Info.Shield.color },
+	taunt = { "Taunt!", Effects.Info.Taunt.color },
+	combo = { "Combo!", COLORS.ready },
+}
+
+local PracticeFight = {}
+
+-- options: gui = the screen it lives on, speed() = battle speed, pick(heroId) = a hero was tapped.
+function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick: (string) -> () })
+	local gui = options.gui
+	-- The stage sits beside the hub's own scaled page, not inside it: hit effects place themselves in
+	-- real pixels, and the page is rebuilt on every tap while the fight should carry on.
+	local stage = make("Frame", {
+		Name = "PracticeFight",
+		Visible = false,
+		ClipsDescendants = true,
+		BackgroundColor3 = COLORS.bg,
+		BorderSizePixel = 0,
+		ZIndex = 1,
+	}, { UIKit.make("UICorner", { CornerRadius = UDim.new(0, 14) }) })
+	local ground = make("ImageLabel", {
+		Name = "Ground",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(45, 110, 104),
+		BorderSizePixel = 0,
+		ScaleType = Enum.ScaleType.Crop,
+	})
+	ground.Parent = stage
+	stage.Parent = gui
+	local field = make("Frame", { Name = "Field", BackgroundTransparency = 1, ZIndex = 2 })
+	field.Parent = stage
+	local layer = make("Frame", { Name = "Effects", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 20 })
+	layer.Parent = stage
+	local note = label({
+		Name = "Log",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.02),
+		Size = UDim2.fromScale(0.94, 0.075),
+		Text = "",
+		MaxText = 24,
+		ZIndex = 21,
+	})
+	note.Parent = stage
+
+	local cards: { [string]: any } = {}
+	local run = 0 -- goes up whenever the fight changes, which ends the older loop
+	local key = ""
+	local slot: GuiObject? = nil
+	local links: { RBXScriptConnection } = {}
+
+	local function isSmall(): boolean
+		return field.AbsoluteSize.Y < SMALL_FIELD
+	end
+
+	local function fit()
+		local area = stage.AbsoluteSize
+		local height = math.min(area.Y / FIELD_HEIGHT, area.X / (FIELD_WIDTH * FIELD_SHAPE))
+		local width = height * FIELD_SHAPE
+		field.Size = UDim2.fromOffset(width, height)
+		field.Position = UDim2.fromOffset(area.X / 2 - FIELD_MIDDLE * width, (area.Y - height * FIELD_HEIGHT) / 2 + area.Y * 0.02)
+		for _, card in cards do
+			card.fit()
+		end
+	end
+	stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+
+	local function clear()
+		for _, card in cards do
+			card.frame:Destroy()
+			card.info:Destroy()
+		end
+		cards = {}
+		layer:ClearAllChildren()
+		note.Text = ""
+	end
+
+	local function buildCard(u: any, count: number)
+		local feet = if u.side == "E" then DUMMY_SPOT else feetOf(u.row, u.slot, count)
+		local position = UDim2.fromScale(feet.X - CARD_WIDTH / 2, feet.Y - CARD_HEIGHT * FEET)
+		local size = UDim2.fromScale(CARD_WIDTH, CARD_HEIGHT)
+		local frame = make("TextButton", {
+			Name = u.defId,
+			Text = "",
+			AutoButtonColor = false,
+			BackgroundTransparency = 1,
+			Size = size,
+			Position = position,
+			ZIndex = math.floor(position.Y.Scale * 8) + 1,
+		})
+		UIKit.icon("Shadow", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, FEET),
+			Size = UDim2.fromScale(1.2, 0.2),
+			ScaleType = Enum.ScaleType.Stretch,
+		}).Parent = frame
+		local ring = UIKit.icon("Ring", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, FEET),
+			Size = UDim2.fromScale(1.35, 0.28),
+			ScaleType = Enum.ScaleType.Stretch,
+			Visible = false,
+		})
+		ring.Parent = frame
+		local body = make("Frame", { Name = "Body", Size = BODY_SIZE, Position = BODY_POSITION, BackgroundTransparency = 1 })
+		body.Parent = frame
+		local art = HeroArt[u.defId]
+		local actor: any = nil
+		if u.side == "E" then
+			drawDummy(body)
+		elseif art and art.ready then
+			actor = art.actor(body, ACTOR_SCALE)
+			local figure = body:FindFirstChild(u.defId)
+			if figure and figure:IsA("GuiObject") then -- grows upward, so the feet stay on the shadow
+				figure.Position = UDim2.fromScale(0.5, 0.5 - (ACTOR_SCALE - 1.39) / 2)
+			end
+		else
+			UIKit.token(HeroData[u.defId], { Size = UDim2.fromScale(1, 0.98) }).Parent = body
+		end
+
+		local info = make("Frame", { Name = "Info", BackgroundTransparency = 1, Size = size, Position = position, ZIndex = 10 })
+		local name = label({ Text = u.name, MaxText = 18 })
+		name.Parent = info
+		local back = make("Frame", { BackgroundColor3 = COLORS.inset }, { UIKit.corner(0.5), UIKit.outline(2.5) })
+		back.Parent = info
+		local hp = make("Frame", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = if u.side == "P" then COLORS.hp else COLORS.hpEnemy,
+		}, { UIKit.corner(0.5), UIKit.shade(0.72) })
+		hp.Parent = back
+		local shield = make("Frame", {
+			Size = UDim2.fromScale(0, 0.5),
+			Position = UDim2.fromScale(0, -0.6),
+			BackgroundColor3 = Effects.Info.Shield.color,
+		}, { UIKit.corner(0.5) })
+		shield.Parent = back
+		local badges = make("Frame", { BackgroundTransparency = 1 }, {
+			make("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				Padding = UDim.new(0.02, 0),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+		})
+		badges.Parent = info
+		local effects = {}
+		for i, effect in BADGES do
+			local color = (Effects.Info :: any)[effect].color
+			local b = make("Frame", { Name = effect, LayoutOrder = i, Visible = false, BackgroundColor3 = color }, { UIKit.corner(0.3), UIKit.outline(2) })
+			UIKit.icon(effect, { Size = UDim2.fromScale(1, 1) }).Parent = b
+			local count = label({
+				Position = UDim2.fromScale(0.5, 0.35),
+				Size = UDim2.fromScale(0.6, 0.7),
+				Text = "",
+				MaxText = 14,
+				ZIndex = 3,
+			})
+			count.Parent = b
+			make("UIAspectRatioConstraint", { AspectRatio = 1 }).Parent = b
+			b.Size = UDim2.fromScale(0.3, 1)
+			b.Parent = badges
+			effects[effect] = { box = b, count = count }
+		end
+
+		local card: any
+		card = {
+			unit = u,
+			frame = frame,
+			info = info,
+			body = body,
+			art = art,
+			actor = actor,
+			fit = function()
+				local small = isSmall()
+				name.Position = UDim2.fromScale(-0.1, if small then 0.57 else 0.6)
+				name.Size = UDim2.fromScale(1.2, if small then 0.22 else 0.14)
+				back.Position = UDim2.fromScale(0.05, if small then 0.8 else 0.76)
+				back.Size = UDim2.fromScale(0.9, if small then 0.1 else 0.075)
+				badges.Position = UDim2.fromScale(0, if small then 0.92 else 0.87)
+				badges.Size = UDim2.fromScale(1, if small then 0.21 else 0.15)
+			end,
+			show = function(now: any, current: string?)
+				card.unit = now
+				hp.Size = UDim2.fromScale(math.clamp(now.hp / now.maxHp, 0, 1), 1)
+				shield.Size = UDim2.fromScale(math.clamp(now.shield / now.maxHp, 0, 1), 0.5)
+				ring.Visible = current == now.id
+				local active = activeEffects(now)
+				for effect, view in effects do
+					view.box.Visible = active[effect] ~= nil
+					view.count.Text = active[effect] or ""
+				end
+			end,
+			lunge = function()
+				local reach = if u.side == "P" then 0.12 else -0.12
+				body.Position = BODY_POSITION
+				TweenService:Create(
+					body,
+					TweenInfo.new(0.13, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true),
+					{ Position = BODY_POSITION + UDim2.fromScale(reach, 0) }
+				):Play()
+			end,
+			nextFloat = 0,
+		}
+		card.fit()
+		if u.side == "P" then
+			frame.Activated:Connect(function()
+				options.pick(u.defId)
+			end)
+		end
+		frame.Parent = field
+		info.Parent = field
+		cards[u.id] = card
+	end
+
+	local function float(id: string, text: string, color: Color3, speed: number)
+		local card = cards[id]
+		if not card then
+			return
+		end
+		-- Numbers queue up per unit, so they never sit on top of each other.
+		local startAt = math.max(os.clock(), card.nextFloat)
+		card.nextFloat = startAt + 0.28 / speed
+		task.delay(startAt - os.clock(), function()
+			if not card.frame.Parent then
+				return
+			end
+			local at = card.frame.Position
+			local start = UDim2.fromScale(at.X.Scale - 0.015, at.Y.Scale + 0.02)
+			local t = label({
+				Text = text,
+				TextColor3 = color,
+				Size = UDim2.fromScale(0.16, if isSmall() then 0.1 else 0.07),
+				Position = start,
+				ZIndex = 12,
+				MaxText = 34,
+			})
+			t.Parent = field
+			local time = TweenInfo.new(0.9 / speed, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			TweenService:Create((t :: any).TextOutline, time, { Transparency = 1 }):Play()
+			local rise = TweenService:Create(t, time, { Position = start - UDim2.fromScale(0, 0.14), TextTransparency = 1 })
+			rise.Completed:Once(function()
+				t:Destroy()
+			end)
+			rise:Play()
+		end)
+	end
+
+	local function tell(battle: any, events: { any }, speed: number)
+		local line: string? = nil
+		local combo: string? = nil
+		for _, e in events do
+			local unit = battle.byId[e.source]
+			if e.type == "damage" then
+				if e.amount > 0 then
+					local color = if e.kind == "burn" then Effects.Info.Burn.color elseif e.kind == "poison" then Effects.Info.Poison.color else COLORS.damage
+					float(e.target, "-" .. e.amount, color, speed)
+				end
+				if e.absorbed > 0 then
+					float(e.target, "Blocked " .. e.absorbed, Effects.Info.Shield.color, speed)
+				end
+			elseif e.type == "heal" then
+				if e.amount > 0 then
+					float(e.target, "+" .. e.amount, COLORS.heal, speed)
+				end
+			elseif FLOATS[e.type] then
+				float(e.target, FLOATS[e.type][1], FLOATS[e.type][2], speed)
+			end
+			if e.type == "ability" and unit then
+				line = unit.name .. " uses " .. e.name
+			elseif e.type == "combo" and unit then
+				combo = string.format("Combo! %s: %s", unit.name, e.text)
+			elseif e.type == "detonate" and unit then
+				combo = string.format("Combo! %s sets off %d Burn damage", unit.name, e.total)
+			end
+		end
+		if combo or line then
+			note.Text = combo or line :: string
+			note.TextColor3 = if combo then COLORS.ready else COLORS.text
+		end
+	end
+
+	local function newBattle(team: Layout, mult: { [string]: number }): any
+		local battle = BattleEngine.new(team, { Front = { "Grunt" }, Back = {} }, { heroMult = mult })
+		-- The rules only know real enemies, so one of them is turned into the dummy.
+		local dummy: any = nil
+		local attack, health, pace, heroes = 0, 0, 0, 0
+		for _, u in battle.units do
+			if u.side == "E" then
+				dummy = u
+			else
+				attack += u.atk
+				health += u.maxHp
+				pace += u.spd
+				heroes += 1
+			end
+		end
+		dummy.name = DUMMY_NAME
+		dummy.def = {
+			id = DUMMY_ID,
+			name = DUMMY_NAME,
+			rarity = "Enemy",
+			hp = 1,
+			atk = 1,
+			spd = 1,
+			row = "Front",
+			rowBuff = {},
+			rowBuffText = "",
+			passive = NO_PASSIVE,
+			abilities = {},
+			color = COLORS.panel,
+		}
+		dummy.maxHp = math.floor(attack * DUMMY_HEALTH)
+		dummy.hp = dummy.maxHp
+		dummy.atk = math.max(1, math.floor(health / heroes * DUMMY_ATTACK))
+		dummy.spd = pace / heroes -- acts mid-round, so "acted first" and "already acted" both come up
+		return battle
+	end
+
+	local function loop(id: number, team: Layout, mult: { [string]: number })
+		local function rest(seconds: number): boolean
+			task.wait(seconds)
+			return run == id
+		end
+		while run == id do
+			clear()
+			local battle = newBattle(team, mult)
+			local state = battle:snapshot()
+			local counts = { Front = #team.Front, Back = #team.Back } :: { [string]: number }
+			for _, u in state.units do
+				buildCard(u, counts[u.row])
+			end
+			local function play(events: { any })
+				local speed = options.speed()
+				local impact = animate(cards, layer, events, speed)
+				if impact > 0 and not rest(impact) then
+					return
+				end
+				for _, u in battle.units do
+					if u.side == "P" then
+						u.hp = math.max(u.hp, math.floor(u.maxHp * LOWEST_HEALTH))
+					end
+				end
+				tell(battle, events, speed)
+				local now = battle:snapshot()
+				for _, u in now.units do
+					cards[u.id].show(u, now.current)
+				end
+			end
+			for _, u in state.units do
+				cards[u.id].show(u, nil)
+			end
+			if not rest(START_DELAY) then
+				return
+			end
+			while true do
+				local events, canAct = battle:startTurn()
+				play(events)
+				if run ~= id or not rest((if #events > 1 then TURN_DELAY * 1.6 else TURN_DELAY) / options.speed()) then
+					return
+				end
+				if canAct then
+					local current = cards[battle.current.id]
+					local chilled = false
+					for _, u in battle.units do
+						chilled = chilled or (u.side == "E" and u.chill > 0)
+					end
+					current.foeChilled = chilled
+					play(battle:resolveAction(nil))
+					if run ~= id or not rest(ACTION_DELAY / options.speed()) then
+						return
+					end
+				end
+				if battle:endTurn() then
+					break
+				end
+			end
+			for _, card in cards do
+				if card.unit.side == "E" then
+					TweenService:Create(card.body, TweenInfo.new(0.35, Enum.EasingStyle.Bounce), { Rotation = 75 }):Play()
+				end
+			end
+			note.Text = "Dummy down! Setting it up again..."
+			note.TextColor3 = COLORS.ready
+			if not rest(RESET_DELAY) then
+				return
+			end
+		end
+	end
+
+	local function stop()
+		run += 1
+		key = ""
+		slot = nil
+		for _, link in links do
+			link:Disconnect()
+		end
+		links = {}
+		stage.Visible = false
+		clear()
+	end
+
+	-- Shows the fight over a frame of the page. Called on every redraw: the same party carries on.
+	local function show(target: GuiObject, team: Layout, mult: { [string]: number })
+		local scene = Fields.preview() -- the battlefield of the latest fight
+		if scene then
+			ground.ImageContent = scene
+		end
+		for _, link in links do
+			link:Disconnect()
+		end
+		slot = target
+		local function follow()
+			local corner = target.AbsolutePosition - gui.AbsolutePosition
+			stage.Position = UDim2.fromOffset(corner.X, corner.Y)
+			stage.Size = UDim2.fromOffset(target.AbsoluteSize.X, target.AbsoluteSize.Y)
+		end
+		links = {
+			target:GetPropertyChangedSignal("AbsolutePosition"):Connect(follow),
+			target:GetPropertyChangedSignal("AbsoluteSize"):Connect(follow),
+			-- The page went away. If a redraw replaced it, show() has been called again by then.
+			target.Destroying:Connect(function()
+				task.defer(function()
+					if slot == target then
+						stop()
+					end
+				end)
+			end),
+		}
+		follow()
+		stage.Visible = true
+		fit()
+
+		local parts = { table.concat(team.Front, ","), table.concat(team.Back, ",") }
+		for _, row in { team.Front, team.Back } do
+			for _, id in row do
+				table.insert(parts, tostring(mult[id]))
+			end
+		end
+		local newKey = table.concat(parts, "|")
+		if newKey ~= key then
+			key = newKey
+			run += 1
+			task.spawn(loop, run, team, mult)
+		end
+	end
+
+	gui:GetPropertyChangedSignal("Enabled"):Connect(function()
+		if not gui.Enabled then
+			stop()
+		end
+	end)
+
+	return { show = show, stop = stop }
+end
+
+return PracticeFight
