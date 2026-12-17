@@ -6,5 +6,5 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| XCreativeNameX | `xcreativenamex/afk-rewards` | AFK rewards, server side only | `src/shared/Progression/Afk.luau` (new), `Config.luau`, `Rules.luau`, `src/server/PlayerData.luau`, `HubService.server.luau`, `BattleService.server.luau` | 2026-12-16 |
-| Earl (Claude, friends and guilds thread) | `earl/friends-guilds` | Friends, guilds, guild chat and perks | new `src/shared/Social/`, `src/server/Social*.luau`, `src/server/Guilds.luau`, `src/client/SocialUI.client.luau`, `src/client/HubView/init.luau` (Social button only). Later small hooks in BattleService/HubUI (Duo tags, guild gold bonus) once their claims clear | 2026-12-17 |
+| XCreativeNameX | `xcreativenamex/audit-fixes` | Bug fixes from the code audit | `src/server/*.luau` (not Packages), `src/client/HubUI.client.luau`, `BattleUI.client.luau`, `PyreShowcase.luau`, `HeroArt.luau` (new), `src/shared/Combat/Effects.luau`, `BattleEngine.luau`, `src/shared/Progression/Rules.luau`, `tests/` (new), `.github/workflows/discord-updates.yml` | 2026-12-17 |
+| Earl (Claude, friends and guilds thread) | `earl/friends-guilds` | Friends, guilds, guild chat and perks | new `src/shared/Social/`, `src/server/Social*.luau`, `src/client/SocialUI.client.luau`; small hooks in `src/client/HubView/init.luau` (Social button), `BattleService.server.luau` (Duo tags, guild gold bonus), `HubService.server.luau` (guild gold bonus), `HubUI.client.luau` (Duo invite list) | 2026-12-17 |
