@@ -62,6 +62,73 @@ local function num(n)
  local s=tostring(n)
  return (s:reverse():gsub("(%d%d%d)","%1,"):reverse():gsub("^,",""))
 end
+-- Screen motion. Every number that shapes the feel lives in this table (seconds and hub units).
+local RunService=game:GetService("RunService")
+local TweenService=game:GetService("TweenService")
+local UserInput=game:GetService("UserInputService")
+local GuiService=game:GetService("GuiService")
+local Motion={
+ Exit=.10,      -- the old screen gets out of the way
+ Delay=.045,    -- the new one starts before the old one has finished
+ Enter=.28,     -- the new one arrives fast and settles
+ Stagger=.035,  -- right panel follows the left
+ Slide=44,      -- sideways travel between tabs
+ Rise=28,       -- upward travel when going deeper
+ Glide=.24,     -- gold tab marker
+ Flight=.34,    -- hero card growing out of the tile you tapped
+ Backdrop=.42,  -- sky to valley and back
+ Veil=.22,      -- hub to battle and back
+ Pop=.16,       -- popups
+ pressed=nil,
+}
+-- Where tabs sit relative to each other, so the same trip always moves the same way.
+local ORDER={modes=1,units=2,events=3,campaign=4,summon=5}
+local PARENT={tower="modes",boss="modes",duo="modes",expeditions="modes"}
+function Motion.tab(mode) -- the menu button a page belongs to
+ local key=PARENT[mode] or mode
+ return "Go"..key:sub(1,1):upper()..key:sub(2)
+end
+function Motion.route(a,b,heading)
+ if a.mode~=b.mode then
+  if PARENT[b.mode]==a.mode then return "depth",1 end
+  if PARENT[a.mode]==b.mode then return "depth",-1 end
+  return "tab",if (ORDER[PARENT[b.mode] or b.mode] or 3)>=(ORDER[PARENT[a.mode] or a.mode] or 3) then 1 else -1
+ end
+ if a.folio~=b.folio then return "depth",if b.folio then 1 else -1 end
+ if a.detail~=b.detail then
+  if not a.detail then return "hero",1 end
+  if not b.detail then return "depth",-1 end
+  return "step",heading
+ end
+ if a.which~=b.which then return "step",heading end
+ if a.stage~=b.stage then return "step",if (b.stage or 0)>(a.stage or 0) then 1 else -1 end
+ return nil,0
+end
+local function ease(t,style)
+ return TweenService:GetValue(math.clamp(t,0,1),style or Enum.EasingStyle.Quint,Enum.EasingDirection.Out)
+end
+-- A press that is still down must not lose its button, so clean-up waits for the finger to lift.
+local held=false
+local function isPress(input)
+ return input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch
+end
+UserInput.InputBegan:Connect(function(input) if isPress(input) then held=true end end)
+UserInput.InputEnded:Connect(function(input) if isPress(input) then held=false end end)
+-- Hold one object in a group just big enough for it. Groups only exist while something is moving:
+-- Roblox lowers their resolution on weak devices, so resting screens never sit inside one.
+local PAD=48
+local function wrap(parent,o,x,y,z)
+ local w,h=o.Size.X.Offset,o.Size.Y.Offset
+ local home,at=o.Parent,o.Position
+ local g=make("CanvasGroup",parent,"Motion",z or o.ZIndex,{Position=pos(x-PAD,y-PAD),Size=pos(w+2*PAD,h+2*PAD)})
+ o.Parent=g
+ o.Position=pos(PAD+o.AnchorPoint.X*w,PAD+o.AnchorPoint.Y*h)
+ return {group=g,x=x-PAD,y=y-PAD,release=function()
+  if o.Parent==g then o.Parent=home o.Position=at end
+  g:Destroy()
+ end}
+end
+
 local function frame(p,name,x,y,w,h,z)
  return make("Frame",p,name,z or 2,{Position=pos(x,y),Size=pos(w,h)})
 end
@@ -119,7 +186,7 @@ local function icon(p,key,x,y,s)
 end
 local function hit(p,name,x,y,w,h,cb,z)
  local b=make("TextButton",p,name,z or 7,{Position=pos(x,y),Size=pos(w,h),Text="",AutoButtonColor=false})
- if cb then b.Activated:Connect(cb) else b.Selectable=false end
+ if cb then b.Activated:Connect(function() Motion.pressed=b cb() end) else b.Selectable=false end
  return b
 end
 local function action(p,name,title,ico,x,y,w,h,cb,style)
@@ -297,6 +364,93 @@ function View.new(player,dispatch,battleGui,legacy)
  local width,height,portrait,offset
  local draw
  local failed=false
+ local still=false          -- set if motion ever errors: the hub then switches screens instantly
+ local shown,trip,seen      -- page on screen, running transition, popup already shown
+ local heading=1            -- which way the last arrow pointed
+ local keep={}              -- leaving objects that a rebuild must not clear
+ local fieldUp=false
+ local veilGui=Instance.new("ScreenGui")
+ veilGui.Name="RiftfallVeil"
+ veilGui.DisplayOrder=13
+ veilGui.ResetOnSpawn=false
+ veilGui.Enabled=false
+ veilGui.ScreenInsets=Enum.ScreenInsets.None
+ veilGui.Parent=player.PlayerGui
+ local veil=fill(make("Frame",veilGui,"Veil",1,{Size=UDim2.fromScale(1,1),Active=false}),ink)
+ local veilTween
+ local function dip()
+  if still then return end
+  if veilTween then veilTween:Cancel() end
+  veil.BackgroundTransparency=.08
+  veilGui.Enabled=true
+  local tween=TweenService:Create(veil,TweenInfo.new(Motion.Veil,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{BackgroundTransparency=1})
+  veilTween=tween
+  tween.Completed:Connect(function(how)
+   if how==Enum.PlaybackState.Completed then veilGui.Enabled=false end
+  end)
+  tween:Play()
+ end
+ local function drop(o)
+  keep[o]=nil
+  o:Destroy()
+ end
+ -- finished=false when another transition takes over: half-arrived panels leave from where they are.
+ local function settle(finished)
+  local old=trip
+  if not old then return end
+  trip=nil
+  if old.link then old.link:Disconnect() end
+  for _,g in old.ghosts do drop(g) end
+  if finished then for _,f in old.release do f() end end
+ end
+ local function advance()
+  for _,f in trip.exits do f(trip.t) end
+  for _,f in trip.enters do f(trip.t) end
+ end
+ local function start()
+  if trip.link then return end
+  trip.link=RunService.RenderStepped:Connect(function(dt)
+   trip.t+=math.min(dt,1/30) -- a slow frame delays the motion instead of skipping it
+   advance()
+   if trip.t>=trip.length and not held then settle(true) end
+  end)
+ end
+ local function leave(item,dx,dy)
+  local g=item.group
+  local from,x,y=g.GroupTransparency,g.Position.X.Offset,g.Position.Y.Offset
+  g.Interactable=false
+  g.Name="Leaving"
+  keep[g]=true
+  table.insert(trip.ghosts,g)
+  table.insert(trip.exits,function(t)
+   local e=ease(t/Motion.Exit,Enum.EasingStyle.Quad)
+   g.GroupTransparency=from+(1-from)*e
+   g.Position=pos(x+dx*e,y+dy*e)
+   g.Visible=e<1
+  end)
+ end
+ local function arrive(item,delay,dx,dy)
+  local g=item.group
+  g:SetAttribute("Page",true) -- so an early tap can send a half-arrived panel away again
+  table.insert(trip.release,item.release)
+  table.insert(trip.enters,function(t)
+   local p=(t-delay)/Motion.Enter
+   local far=1-ease(p)
+   g.GroupTransparency=1-ease(p/.6,Enum.EasingStyle.Quad)
+   g.Position=pos(item.x+dx*far,item.y+dy*far)
+  end)
+ end
+ local function corner(o) -- top-left of a child of the hub canvas
+  return o.Position.X.Offset-o.AnchorPoint.X*o.Size.X.Offset,o.Position.Y.Offset-o.AnchorPoint.Y*o.Size.Y.Offset
+ end
+ local function rect(o) -- any object, in hub units
+  local k=screen.AbsoluteSize.X/math.max(1,screen.Size.X.Offset)
+  local p=(o.AbsolutePosition-screen.AbsolutePosition)/k
+  return {x=p.X,y=p.Y,w=o.AbsoluteSize.X/k,h=o.AbsoluteSize.Y/k}
+ end
+ local function slides(name) -- the parts an arrow button moves; everything else dissolves in place
+  return name=="Portrait" or name:sub(1,6)=="Banner" or name:sub(1,5)=="Empty"
+ end
  local borrowed,restore
  local function unmount()
   if not borrowed then return end
@@ -697,6 +851,7 @@ function View.new(player,dispatch,battleGui,legacy)
   local function turn(step)
    local target=pages[(page-1+step)%#pages+1]
    if not target[3] then modal(target[2].." locked","Open Modes to see how to unlock this team.") return end
+   heading=step
    nav("units",target[1])
   end
   picture(l,"Coin_bar",38,673,193,69,2)
@@ -781,6 +936,7 @@ function View.new(player,dispatch,battleGui,legacy)
   local mult=h and h.mult or 1
   local list=fromList
   local function step(n)
+   heading=n
    detail=list[((table.find(list,id) or 1)-1+n)%#list+1]
    draw()
   end
@@ -949,28 +1105,277 @@ function View.new(player,dispatch,battleGui,legacy)
   action(p,"Cancel",if item[3] and not item[5] then "Cancel" else "Close",nil,if item[3] then 80 else 245,h-120,286,79,dismiss)
   if item[3] then action(p,"Accept",item[3],nil,410,h-120,286,79,function() dialog=nil draw() item[4]() end,"Gold") end
  end
+ local function contents() -- everything on the hub canvas that belongs to the current page
+  local list={}
+  for _,o in screen:GetChildren() do
+   if o:GetAttribute("Page") and not keep[o] then table.insert(list,o) end
+  end
+  table.sort(list,function(a,b) return a.Position.X.Offset<b.Position.X.Offset end)
+  return list
+ end
+ -- Called while the old page is still up: lift it off the canvas and send it away.
+ local function depart(kind,dir,before,here)
+  local calm=GuiService.ReducedMotionEnabled
+  settle(false)
+  trip={kind=kind,dir=dir,calm=calm,t=0,ghosts={},exits={},enters={},release={},
+   length=Motion.Delay+Motion.Stagger*2+math.max(Motion.Enter,Motion.Flight)}
+  if not before then return end
+  local dx=if kind=="tab" and not calm then -dir*Motion.Slide*.45 else 0
+  local dy=if (kind=="depth" or kind=="hero") and not calm then -dir*Motion.Rise*.5 else 0
+  local bar=screen:FindFirstChild("PageBar",true)
+  trip.swapBar=(legacy[before.mode]==nil)~=(legacy[here.mode]==nil)
+  if bar and not trip.swapBar and bar.Parent==screen then
+   trip.title=bar.Caption.Text
+   local x,y=corner(bar)
+   local old=bar.Caption
+   leave(wrap(screen,old,x+old.Position.X.Offset,y+old.Position.Y.Offset,5),dx,dy)
+  end
+  local nav=screen:FindFirstChild(Motion.tab(before.mode))
+  if nav and before.mode~=here.mode then
+   trip.tab=rect(nav)
+   trip.tabFace=nav:FindFirstChild("Selection")
+  end
+  if borrowed then
+   -- Tower, Boss, Duo and Expeditions are live panels on loan, so a picture of them leaves instead.
+   local ok,copy=pcall(function() return borrowed:Clone() end)
+   if ok and copy then
+    copy.Parent=screen
+    local x,y=corner(restore.shown)
+    copy.Position,copy.Size,copy.Visible=restore.shown.Position,restore.shown.Size,true
+    leave(wrap(screen,copy,x,y,4),dx,dy)
+   end
+   unmount()
+  end
+  if kind=="step" then
+   for _,o in contents() do
+    local x,y=corner(o)
+    local lane=if o.Name=="Motion" then o:FindFirstChildWhichIsA("GuiObject") else o
+    if lane and slides(lane.Name) then
+     leave(if lane~=o then {group=o} else wrap(screen,o,x,y,5),if calm then 0 else -dir*Motion.Slide*1.4,0)
+    elseif lane and lane.Name~="PageBar" then
+     if o.Name=="Motion" then x+=PAD y+=PAD end
+     for _,part in lane:GetChildren() do
+      if part:IsA("GuiObject") and slides(part.Name) then
+       local px,py=corner(part)
+       leave(wrap(screen,part,x+px,y+py,5),if calm then 0 else -dir*Motion.Slide*1.4,0)
+      end
+     end
+     lane.Parent=screen
+     lane.Position=pos(x,y)
+     leave(wrap(screen,lane,x,y,4),0,0)
+    end
+   end
+  else
+   for _,o in contents() do
+    if o.Name~="PageBar" or trip.swapBar then
+     local x,y=corner(o)
+     leave(if o.Name=="Motion" then {group=o,x=x,y=y} else wrap(screen,o,x,y,4),dx,dy)
+    end
+   end
+  end
+ end
+ -- Called once the new page is built, and again if the page is rebuilt while still arriving.
+ local function land()
+  local kind,dir,calm=trip.kind,trip.dir,trip.calm
+  trip.enters,trip.release={},{}
+  local dx=if kind=="tab" and not calm then dir*Motion.Slide else 0
+  local dy=if kind~="tab" and not calm then dir*Motion.Rise else 0
+  local bar=screen:FindFirstChild("PageBar")
+  if bar and trip.title and trip.title~=bar.Caption.Text then
+   local caption=bar.Caption
+   local x=caption.Position.X.Offset
+   local y=caption.Position.Y.Offset
+   local edge=caption.TextStrokeTransparency
+   table.insert(trip.enters,function(t)
+    local p=(t-Motion.Delay)/Motion.Enter
+    local e=ease(p/.6,Enum.EasingStyle.Quad)
+    caption.TextTransparency=1-e
+    caption.TextStrokeTransparency=1-(1-edge)*e
+    caption.Position=pos(x+dx*.5*(1-ease(p)),y)
+   end)
+  end
+  if trip.tab then
+   local face
+   for _,o in screen:GetChildren() do
+    local mark=o:FindFirstChild("Selection")
+    if mark and o:FindFirstChild("Diamond") then face=mark end
+   end
+   if face then
+    local now=rect(face.Parent)
+    local gx,gy=trip.tab.x-now.x,trip.tab.y-now.y
+    local near=not calm and (math.abs(gx)<12 or math.abs(gy)<12)
+    local rest={}
+    for _,o in face.Parent:GetChildren() do
+     if o==face or o.Name=="Diamond" then rest[o]=o.Position end
+    end
+    local alpha=face.BackgroundTransparency
+    local edge=face:FindFirstChildWhichIsA("UIStroke")
+    table.insert(trip.enters,function(t)
+     local e=ease(t/Motion.Glide)
+     for o,at in rest do
+      if near then o.Position=at+pos(gx*(1-e),gy*(1-e))
+      elseif o~=face then o.BackgroundTransparency=1-e end
+     end
+     if not near then
+      face.BackgroundTransparency=1-(1-alpha)*e
+      if edge then edge.Transparency=1-e end
+     end
+    end)
+   end
+  end
+  local lanes={}
+  for _,o in contents() do
+   if o.Name~="PageBar" or trip.swapBar then table.insert(lanes,o) end
+  end
+  if kind=="step" then
+   -- The panel is already in place under the old one, so the two dissolve without a dark gap.
+   for _,lane in lanes do
+    local lx,ly=corner(lane)
+    for _,part in lane:GetChildren() do
+     if part:IsA("GuiObject") and slides(part.Name) then
+      local px,py=corner(part)
+      arrive(wrap(screen,part,lx+px,ly+py,4),0,if calm then 0 else dir*Motion.Slide*1.4,0)
+     end
+    end
+   end
+   return
+  end
+  for i,lane in lanes do
+   local lx,ly=corner(lane)
+   local card=kind=="hero" and not calm and trip.origin and lane:FindFirstChild("Portrait")
+   if card then
+    -- The card grows out of the tile that was tapped. No group here, so it stays sharp while scaling.
+    local w,h=card.Size.X.Offset,card.Size.Y.Offset
+    local home,at=card.Position,trip.origin
+    local x,y=lx+home.X.Offset+w/2,ly+home.Y.Offset+h/2
+    local grow=Instance.new("UIScale")
+    grow.Parent=card
+    card.AnchorPoint=Vector2.new(.5,.5)
+    card.ZIndex=6
+    card.Parent=screen
+    card:SetAttribute("Page",true)
+    table.insert(trip.enters,function(t)
+     local e=ease(t/Motion.Flight)
+     local s=math.clamp(at.w/w,.2,1)
+     grow.Scale=s+(1-s)*e
+     card.Position=pos(at.x+at.w/2+(x-at.x-at.w/2)*e,at.y+at.h/2+(y-at.y-at.h/2)*e)
+    end)
+    table.insert(trip.release,function()
+     if card.Parent~=screen then return end
+     grow:Destroy()
+     card.AnchorPoint=Vector2.zero
+     card.ZIndex=2
+     card.Position=home
+     card:SetAttribute("Page",nil)
+     card.Parent=lane
+    end)
+   end
+   arrive(wrap(screen,lane,lx,ly),Motion.Delay+(i-1)*Motion.Stagger,dx,dy)
+  end
+ end
+ local function popOut()
+  local mask=screen:FindFirstChild("Dismiss")
+  if not mask then return end
+  local g=make("CanvasGroup",screen,"Leaving",30,{Size=pos(width,height),Interactable=false})
+  mask.Parent=g
+  keep[g]=true
+  local tween=TweenService:Create(g,TweenInfo.new(Motion.Exit,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{GroupTransparency=1})
+  tween.Completed:Connect(function() drop(g) end)
+  tween:Play()
+ end
+ local function popIn()
+  local mask=screen:FindFirstChild("Dismiss")
+  local p=mask and (mask:FindFirstChild("Dialog") or mask:FindFirstChild("Chapters"))
+  if not p then return end
+  local info=TweenInfo.new(Motion.Pop,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)
+  local shade=mask.BackgroundTransparency
+  mask.BackgroundTransparency=1
+  TweenService:Create(mask,info,{BackgroundTransparency=shade}):Play()
+  if GuiService.ReducedMotionEnabled then return end
+  local grow=Instance.new("UIScale")
+  grow.Scale=.94
+  grow.Parent=p
+  p.AnchorPoint=Vector2.new(.5,.5)
+  p.Position+=pos(p.Size.X.Offset/2,p.Size.Y.Offset/2)
+  TweenService:Create(grow,info,{Scale=1}):Play()
+ end
  local function paint()
+  local here={mode=mode,detail=detail,folio=folio,which=which,stage=if mode=="campaign" then stage else nil}
+  if not still then
+   local kind,dir
+   if shown then kind,dir=Motion.route(shown,here,heading) else kind,dir="open",1 end
+   if seen and dialog~=seen then
+    if not dialog then popOut() end
+    seen=nil
+   end
+   if kind then
+    local from=if kind=="hero" and Motion.pressed and Motion.pressed:IsDescendantOf(screen) then rect(Motion.pressed) else nil
+    depart(kind,dir,shown,here)
+    trip.origin=from
+    if trip.tabFace then
+     local f=trip.tabFace
+     local r=rect(f)
+     local nextTab=screen:FindFirstChild(Motion.tab(mode))
+     local n=nextTab and rect(nextTab)
+     -- Same rail: the marker travels. Other rail: it fades here and appears there.
+     if not n or trip.calm or (math.abs(n.x-trip.tab.x)>=12 and math.abs(n.y-trip.tab.y)>=12) then
+      leave(wrap(screen,f,r.x,r.y,6),0,0)
+     end
+     trip.tabFace=nil
+    end
+   end
+  end
   unmount()
-  screen:ClearAllChildren()
+  for _,o in screen:GetChildren() do
+   if not keep[o] then o:Destroy() end
+  end
   scale=Instance.new("UIScale")
   scale.Parent=screen
   layout()
   local valley=not detail and (mode=="campaign" or mode=="events")
   local chapter=if mode=="campaign" and not detail then (dialog and dialog.chapter) or Fields.chapter(stage) else nil
-  local content=Fields.preview(chapter)
+  local content
+  if chapter then
+   fieldUp=true
+   content=Fields.preview(chapter)
+  elseif not fieldUp then Fields.preview()
+  elseif still then fieldUp=false Fields.preview()
+  else
+   -- The chapter picture is shared with the battle. Hand it back once it has faded, not before.
+   fieldUp=false
+   task.delay(Motion.Backdrop+.05,function() if not fieldUp then Fields.preview() end end)
+  end
   local key=if chapter and content then "CampaignField" elseif valley then "Landscape" else "Astral"
-  if not bg:FindFirstChild(key) then
-   bg:ClearAllChildren()
+  if bg:GetAttribute("Key")~=key then
+   local old=bg:GetChildren()
+   local z=(bg:GetAttribute("Layer") or 0)+2
+   bg:SetAttribute("Key",key)
+   bg:SetAttribute("Layer",z)
    local pic=if key=="CampaignField" then make("ImageLabel",bg,key,1,{ImageContent=content})
     else (if valley then rewards.picture else picture)(bg,key,0,0,0,0,1)
    pic.Size=UDim2.new(1,-1000,1,-880)
    pic.Position=pos(500,430)
    pic.ScaleType=Enum.ScaleType.Crop
-   fill(frame(bg,"Scrim",0,0,1,1,2),ink,if valley then .73 else .82).Size=UDim2.fromScale(1,1)
+   pic.ZIndex=z
+   local shade=if valley then .73 else .82
+   local scrim=fill(frame(bg,"Scrim",0,0,1,1,z+1),ink,shade)
+   scrim.Size=UDim2.fromScale(1,1)
+   if still or #old==0 or not shown then
+    for _,o in old do o:Destroy() end
+   else
+    local info=TweenInfo.new(Motion.Backdrop,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut)
+    pic.ImageTransparency=1
+    scrim.BackgroundTransparency=1
+    TweenService:Create(pic,info,{ImageTransparency=0}):Play()
+    TweenService:Create(scrim,info,{BackgroundTransparency=shade}):Play()
+    task.delay(Motion.Backdrop+.03,function() for _,o in old do o:Destroy() end end)
+   end
   end
   menu()
-  local start=if portrait then 10 else 240
-  local l=frame(screen,"Left",start,253,860,784)
+  local chrome={}
+  for _,o in screen:GetChildren() do chrome[o]=true end
+  local start_=if portrait then 10 else 240
+  local l=frame(screen,"Left",start_,253,860,784)
   local r=frame(screen,"Right",if portrait then 70 else 1100,if portrait then 1005 else 253,739,784)
   if legacy[mode] then
    borrowed=legacy[mode]
@@ -978,6 +1383,7 @@ function View.new(player,dispatch,battleGui,legacy)
    borrowed.Position=pos(if portrait then 4 else 240,165)
    borrowed.Size=pos(if portrait then 872 else 1600,if portrait then 1500 else 862)
    borrowed.Parent=screen
+   restore.shown={Position=borrowed.Position,Size=borrowed.Size,AnchorPoint=borrowed.AnchorPoint}
   elseif mode=="modes" then modes()
   elseif folio then
    local h=if portrait then 1410 else 797
@@ -987,11 +1393,34 @@ function View.new(player,dispatch,battleGui,legacy)
   elseif mode=="units" then party(l,r)
   elseif mode=="campaign" then campaign(l,r)
   else event(l,r) end
+  for _,o in screen:GetChildren() do
+   if o:IsA("GuiObject") and not keep[o] then
+    if o.Name=="PageBar" then o:SetAttribute("Page",true)
+    elseif not chrome[o] then
+     if (o==l or o==r) and #o:GetChildren()==0 then o:Destroy() else o:SetAttribute("Page",true) end
+    end
+   end
+  end
   if dialog then popup(content) end
+  if not still then
+   if trip then land() advance() start() end
+   if dialog and dialog~=seen then popIn() seen=dialog end
+  end
+  shown=here
+  heading=1
  end
  function draw()
   if failed then return end
   local ok,err=pcall(paint)
+  if not ok and not still then
+   -- Motion is a finish, never a dependency: drop it and draw the same page without it.
+   warn("Hub motion is off",err)
+   still=true
+   settle(false)
+   for o in keep do o:Destroy() end
+   table.clear(keep)
+   ok,err=pcall(paint)
+  end
   if not ok then
    unmount()
    failed=true
@@ -1003,10 +1432,15 @@ function View.new(player,dispatch,battleGui,legacy)
  end
  local function render(active,data,page,team,selected,last,playing)
   if not active or not data then
-   if mode=="campaign" then Fields.preview() end
+   if mode=="campaign" or fieldUp==false then Fields.preview() end
+   fieldUp=false
+   settle(true)
+   if gui.Enabled then dip() end
    unmount()
    gui.Enabled=false
    mode=nil
+   shown=nil
+   seen=nil
    local demo=gui:FindFirstChild("PyreShowcase")
    if demo then demo:Destroy() end
    return
@@ -1020,9 +1454,10 @@ function View.new(player,dispatch,battleGui,legacy)
    detail=nil folio=nil dirty=false dialog=nil filter="All" all=page=="index" scroll=0
   end
   if not dirty then draft=clone(data[team] or data.team) end
+  if not gui.Enabled and not failed then dip() end
   draw()
   gui.Enabled=not failed
  end
- return {render=render,hide=function() unmount() gui.Enabled=false Fields.preview() end}
+ return {render=render,hide=function() settle(true) unmount() gui.Enabled=false Fields.preview() end}
 end
 return View
