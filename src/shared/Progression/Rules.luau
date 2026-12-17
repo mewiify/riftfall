@@ -230,17 +230,17 @@ local function teamScore(ids: { string }, power: { [string]: number }): number
 	local total = 0
 	for _, id in ids do
 		local share = if inRow(id, if table.find(team.Front, id) then "Front" else "Back") then 1 else WRONG_ROW
+		-- Each bonus counts once, however many teammates give it, so power stays the main thing.
+		local wanted, amp = false, false
 		for _, other in ids do
 			if other ~= id then
-				local wanted, amp = false, false
 				for _, effect in GIVES[other] or {} do
 					wanted = wanted or WANTS[id] == effect or (WANTS[id] == "Debuff" and DEBUFFS[effect] == true)
 					amp = amp or effect == "Mark" or effect == "Rally"
 				end
-				share += (if wanted then WANT_BONUS else 0)
-					+ (if amp and HeroData[id].class == "DPS" then AMP_BONUS else 0)
 			end
 		end
+		share += (if wanted then WANT_BONUS else 0) + (if amp and HeroData[id].class == "DPS" then AMP_BONUS else 0)
 		total += power[id] * share
 	end
 	return total

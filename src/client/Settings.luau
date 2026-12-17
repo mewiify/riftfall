@@ -15,7 +15,7 @@ function Settings.open()
 	if open then
 		return
 	end
-	local gui = make("ScreenGui", { Name = "RiftfallSettings", DisplayOrder = 60, ResetOnSpawn = false, IgnoreGuiInset = true })
+	local gui = make("ScreenGui", { Name = "RiftfallSettings", DisplayOrder = 60, ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
 	open = gui
 	local function close()
 		gui:Destroy()

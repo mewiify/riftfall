@@ -31,7 +31,7 @@ function Results.show(message: { [string]: any }, text: string, delay: number): 
 	Results.close()
 	local done = Instance.new("BindableEvent")
 	finish = done
-	local gui = make("ScreenGui", { Name = "RiftfallResults", DisplayOrder = 14, ResetOnSpawn = false, IgnoreGuiInset = true, Enabled = false })
+	local gui = make("ScreenGui", { Name = "RiftfallResults", DisplayOrder = 14, ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Enabled = false })
 	make("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = COLORS.bg, BackgroundTransparency = 0.25 }).Parent = gui
 	local panel = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -44,7 +44,7 @@ function Results.show(message: { [string]: any }, text: string, delay: number): 
 
 	local won = message.result == "win"
 	label({ Position = UDim2.fromScale(0.05, 0.02), Size = UDim2.fromScale(0.9, 0.12), Text = if won then "Victory" else "Defeat", TextColor3 = if won then COLORS.active else COLORS.red, MaxText = 52 }).Parent = panel
-	label({ Position = UDim2.fromScale(0.05, 0.14), Size = UDim2.fromScale(0.9, 0.07), Text = text, MaxText = 22 }).Parent = panel
+	label({ Position = UDim2.fromScale(0.05, 0.14), Size = UDim2.fromScale(0.9, 0.07), Text = (string.gsub(text, "^Defeat%. ", "")), MaxText = 22 }).Parent = panel
 
 	local rows = {}
 	for _, row in message.stats or {} do

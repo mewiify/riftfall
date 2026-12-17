@@ -257,6 +257,7 @@ function UIKit.classTag(class: string, props: { [string]: any }): TextLabel
 	props.MaxText = props.MaxText or 18
 	local tag = UIKit.label(props)
 	UIKit.corner(0.35).Parent = tag
+	UIKit.make("UIPadding", { PaddingLeft = UDim.new(0.08, 0), PaddingRight = UDim.new(0.08, 0), PaddingTop = UDim.new(0.08, 0), PaddingBottom = UDim.new(0.08, 0) }).Parent = tag
 	return tag
 end
 
