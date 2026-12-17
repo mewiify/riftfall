@@ -189,9 +189,11 @@ local gui = make("ScreenGui", {
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 })
 
+local hubArea = UIKit.stage(gui)
+
 -- Currencies, with the player level and XP underneath
 local currencyBar = make("Frame", { Position = UDim2.fromScale(0.76, 0.015), Size = UDim2.fromScale(0.23, 0.1), BackgroundTransparency = 1 })
-currencyBar.Parent = gui
+currencyBar.Parent = hubArea
 local amounts: { [string]: TextLabel } = {}
 for i, name in { "Gold", "Gems", "Cores" } do
 	local pill = make("Frame", {
@@ -228,21 +230,22 @@ end
 
 -- Keep the currency bar clear of Roblox's own buttons in the top-right corner.
 local function applyTopbar()
-	local width = gui.AbsoluteSize.X
+	local width = hubArea.AbsoluteSize.X
+	local edge = hubArea.AbsolutePosition.X - gui.AbsolutePosition.X -- Roblox measures from the screen's edge
 	local free = GuiService.TopbarInset
-	local right = if free.Width > 0 then math.min(width * 0.99, free.Max.X - 4) else width * 0.99
+	local right = if free.Width > 0 then math.min(width * 0.99, free.Max.X - 4 - edge) else width * 0.99
 	currencyBar.Size = UDim2.new(0, math.max(0, right - width * 0.76), 0.1, 0)
 end
 GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(applyTopbar)
-gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyTopbar)
+hubArea:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyTopbar)
 
 -- Right column, under Events
 local campaignButton = button({ Position = UDim2.fromScale(0.89, 0.32), Size = UDim2.fromScale(0.1, 0.11), Text = "Campaign", Icon = "Campaign", BackgroundColor3 = COLORS.yellow })
-campaignButton.Parent = gui
+campaignButton.Parent = hubArea
 local summonButton = button({ Position = UDim2.fromScale(0.89, 0.45), Size = UDim2.fromScale(0.1, 0.11), Text = "Summon", Icon = "Summon", BackgroundColor3 = COLORS.purple })
-summonButton.Parent = gui
+summonButton.Parent = hubArea
 local rewardsButton = button({ Position = UDim2.fromScale(0.89, 0.58), Size = UDim2.fromScale(0.1, 0.11), Text = "Rewards", Icon = "Rewards", BackgroundColor3 = COLORS.pink, MaxText = 20 })
-rewardsButton.Parent = gui
+rewardsButton.Parent = hubArea
 battleGui:GetAttributeChangedSignal("Tutorial"):Connect(function()
 	for _, side in { campaignButton, summonButton, rewardsButton } do
 		side.Visible = battleGui:GetAttribute("Tutorial") ~= true
@@ -264,7 +267,7 @@ local function panel(): Frame
 		Visible = false,
 		ZIndex = 5,
 	}, { corner(0.04), UIKit.outline(4), UIKit.shade(0.72) })
-	f.Parent = gui
+	f.Parent = hubArea
 	return f
 end
 
