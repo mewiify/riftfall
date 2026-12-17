@@ -47,6 +47,11 @@ Effects.Info = {
 		color = Color3.fromRGB(140, 220, 255),
 		text = `{percent(Effects.CHILL_SLOW)} less speed for {Effects.CHILL_TICKS} turns, so the unit acts later in the round.`,
 	},
+	Frozen = {
+		name = "Frozen",
+		color = Color3.fromRGB(140, 220, 255),
+		text = "Skips its next turn.",
+	},
 	Rally = {
 		name = "Rally",
 		color = Color3.fromRGB(255, 205, 80),
@@ -65,7 +70,7 @@ Effects.Info = {
 	Mark = {
 		name = "Mark",
 		color = Color3.fromRGB(200, 90, 255),
-		text = "Takes extra damage from all attacks until hit by an ability.",
+		text = `Takes {percent(Effects.MARK_BONUS)} more damage from all attacks until hit by an ability.`,
 	},
 }
 

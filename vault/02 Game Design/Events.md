@@ -22,3 +22,7 @@ updated: 2026-12-14
 ## ✅ Approved: Duo Tower season capsules ([[D-134 Duo Season Capsules]])
 - Ranks 1 to 50 each season get a mystery capsule. In update 1 it opens into an exclusive unit, which is not designed yet.
 - Open: does that unit join the event collection, and can it be earned later?
+
+## ✅ Approved: Winter Tower ([[D-138 Winter Tower Event]])
+- An endless limited-time tower that pays Christmas bells. Bells are spent on a banner with the Mythic Snowglobe Keeper ([[D-139 Snowglobe Keeper]]).
+- No pity for now. Open: dates, whether it returns, and the final name.

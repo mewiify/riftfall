@@ -24,12 +24,15 @@ Standard library only.
 
 import json
 import os
+import random
 import sys
 import time
 import urllib.error
 import urllib.request
 
 API = os.environ.get("DISCORD_API", "https://discord.com/api/v10")
+# Riftfall server id: skips a lookup call on every run (fewer rate limits).
+DEFAULT_GUILD_ID = "1581948259801239646"
 HANDOFF_ISSUE = int(os.environ.get("HANDOFF_ISSUE", "6"))
 # Kind -> channel names to look for, best first. A channel matches if its name
 # equals one of these, or failing that, contains one (so emoji prefixes are
@@ -96,27 +99,35 @@ class Discord:
             print(f"Skipped: {e}")
             return None
 
-    def call(self, method, path, body=None, retry=True):
+    def call(self, method, path, body=None, attempts=5):
         data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(API + path, data=data, method=method)
-        req.add_header("Authorization", "Bot " + self.token)
-        req.add_header("User-Agent", "DiscordBot (https://github.com/mewiify/riftfall, 1.0)")
-        if data is not None:
-            req.add_header("Content-Type", "application/json")
-        try:
-            with urllib.request.urlopen(req, timeout=20) as r:
-                raw = r.read()
-                return json.loads(raw) if raw else None
-        except urllib.error.HTTPError as e:
-            if e.code == 429 and retry:
-                wait = float(json.loads(e.read() or b"{}").get("retry_after", 2))
-                time.sleep(min(wait, 10))
-                return self.call(method, path, body, retry=False)
-            detail = e.read().decode(errors="replace")[:300]
-            sys.exit(f"Discord API {method} {path} failed: {e.code} {detail}")
+        for attempt in range(1, attempts + 1):
+            req = urllib.request.Request(API + path, data=data, method=method)
+            req.add_header("Authorization", "Bot " + self.token)
+            req.add_header("User-Agent", "DiscordBot (https://github.com/mewiify/riftfall, 1.0)")
+            if data is not None:
+                req.add_header("Content-Type", "application/json")
+            try:
+                with urllib.request.urlopen(req, timeout=20) as r:
+                    raw = r.read()
+                    return json.loads(raw) if raw else None
+            except urllib.error.HTTPError as e:
+                raw = e.read()
+                if e.code == 429 and attempt < attempts:
+                    try:
+                        wait = float(json.loads(raw or b"{}").get("retry_after", 0))
+                    except ValueError:
+                        wait = 0
+                    wait = max(wait, float(e.headers.get("Retry-After") or 0), 1.0)
+                    wait = min(wait, 30) + random.uniform(0.2, 1.0) * attempt
+                    print(f"Rate limited on {method} {path}, retrying in {wait:.1f}s ({attempt}/{attempts}).")
+                    time.sleep(wait)
+                    continue
+                detail = raw.decode(errors="replace")[:300]
+                sys.exit(f"Discord API {method} {path} failed: {e.code} {detail}")
 
     def guild_id(self):
-        gid = os.environ.get("DISCORD_GUILD_ID", "").strip()
+        gid = os.environ.get("DISCORD_GUILD_ID", "").strip() or DEFAULT_GUILD_ID
         if gid:
             return gid
         guilds = self.call("GET", "/users/@me/guilds") or []
