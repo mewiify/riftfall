@@ -155,6 +155,9 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-145 | 2026-12-17 | Weekly challenge: one fight a week with two Tower rules, ranked by fewest rounds, with a top-50 board. | [[D-145 Weekly Challenge]] |
 | D-146 | 2026-12-17 | Heroes keep the DPS, Tank, Support and Healer tags as suggestions only. They give no bonuses or limits. Refines D-021. | [[D-146 Suggested Hero Roles]] |
 | D-147 | 2026-12-17 | Earl approved the smoother Riftwalker v2 design. | [[D-147 Riftwalker v2]] |
+| D-148 | 2026-12-17 | Campaign replays stay unlimited, with no daily cap. | [[D-148 Unlimited Campaign Replays]] |
+| D-149 | 2026-12-17 | Players do not get Pyre back after the tutorial. The game tells them she is a Legendary they can summon. | [[D-149 Pyre After the Tutorial]] |
+| D-150 | 2026-12-17 | The game keeps the name Riftfall. | [[D-150 Keep the Name Riftfall]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |
