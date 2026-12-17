@@ -11,7 +11,7 @@ tags: [story, heroes, bios]
 
 Every hero gets:
 - **Card line:** one sentence on the hero card. A 5-year-old can read it.
-- **Three backstory entries** (unlocked at Mastery 2, 5 and 8 in the blueprint draft): *Who I was*, *What I was doing*, *What I know*. Each is short enough to read on a phone in under a minute.
+- **Three backstory entries** (unlocked at 1, 3 and 5 stars, Earl's choice in the Codex thread, 2026-12-17): *Who I was*, *What I was doing*, *What I know*. Each is short enough to read on a phone in under a minute.
 - **Voice lines:** a few lines for battle start, a win and an idle moment.
 - **Secrets (writers only):** what the entries hide, and which clues point to it.
 
@@ -41,7 +41,7 @@ When this is over, I'd like to go home and find out if that family got through. 
 - Start: "Stand behind me."
 - Win: "Everyone okay? Good. Count heads."
 - Idle: "...Nine. Ten. Eleven." (counting marks)
-- Highest Mastery only: "Stand behind me. ...Again."
+- 5 stars only: "Stand behind me. ...Again."
 
 ### Secrets (writers only)
 - Guard is pulled first in every rewind and carries faint memories across them. The tally marks count the rewinds.
@@ -135,7 +135,7 @@ I'm not ready to ask him. If it's him, I'll cry, and I'm on fire, so that would 
 - Idle (if Stoker is on the team): "Hey. Do you like... cheese?"
 
 ### Secrets (writers only)
-- See Stoker. Pyre half-knows; Stoker half-knows. Neither says it. Paying this off (a scene where they finally talk) is a strong candidate for a future event or a Mastery 10 entry.
+- See Stoker. Pyre half-knows; Stoker half-knows. Neither says it. Paying this off (a scene where they finally talk) is a strong candidate for a future event or a bonus entry.
 - Pyre burns hotter near Leftovers (story flavor for her Burn passive); hearthlings can sense moments, which links to the Herbalist's gift.
 
 ---

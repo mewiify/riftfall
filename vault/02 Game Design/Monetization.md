@@ -29,7 +29,11 @@ Source: https://create.roblox.com/docs/production/monetization/paid-random-items
 ## ✅ Approved ([[D-056 Monetization]])
 Gems for Robux, cosmetics, convenience passes, season pass, and cosmetic bundles (skins, effect colors).
 
-**Open:** the 12-hour AFK limit is now free ([[D-128 AFK Rewards]]), so the drafted convenience pass needs a different perk.
+## ✅ Launch shop ([[D-135 Launch Shop]])
+- **Convenience pass, bought once:** 3x speed, auto-next stage, extra saved teams, VIP badge and gold card frame. No AFK perk, since 12 hours is free for everyone.
+- **Season:** a free first-season track only. The paid track comes later, once there are skins.
+- **Cosmetics:** card frames, name colors and effect colors first. Full outfits by Astra for heroes with real art. No recolors.
+- **Open:** prices, and the free track's rewards and length.
 
 ## ✅ Guardrails ([[D-057 Monetization Guardrails]])
 1. The free game is never made worse to sell a convenience.
