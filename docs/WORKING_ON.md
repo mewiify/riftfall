@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude, battle layout thread) | `earl/damage-number-time` | Damage numbers stay on screen longer | `src/client/FloatText.luau` (new), the floating numbers in `src/client/BattleUI.client.luau` and `src/client/TeamBuilder/PracticeFight.luau` | 2026-12-17 |
