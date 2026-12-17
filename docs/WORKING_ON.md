@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| XCreativeNameX | `xcreativenamex/early-campaign-balance` | 1-9 is too hard | `Campaign.luau`, maybe `Config.luau` and `BattleService.server.luau` | 2026-12-17 |
