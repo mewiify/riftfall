@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude, battle layout thread) | `earl/summon-all` | Summon cutscene plays for every hero, best first | `src/client/SummonResults/`, `UpdateLog.luau` | 2026-12-17 |
