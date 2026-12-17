@@ -1,32 +1,42 @@
-# Discord updates
+# Discord updates bot
 
-`.github/workflows/discord-updates.yml` posts repo activity to the Riftfall
-Discord server. No bot to host: GitHub Actions sends each message to a
-Discord channel webhook.
+The **Riftfall Updates** bot posts repo activity to the Riftfall Discord.
+Code: `.github/scripts/discord_bot.py`, run by
+`.github/workflows/discord-updates.yml` on every change. It uses Discord's
+REST API from GitHub Actions, so nothing has to stay running anywhere. (That
+also means the bot shows as offline in the member list. That's normal.)
 
-| Channel | Repo secret | What gets posted |
-|---|---|---|
-| #dev-log | `DISCORD_WEBHOOK_DEVLOG` | Every push or merge into `main`, one line per commit |
-| #pull-requests | `DISCORD_WEBHOOK_PRS` | PR opened, ready for review, reopened, merged, closed; reviews (approved, changes requested, comments with text) |
-| #handoffs | `DISCORD_WEBHOOK_HANDOFFS` | New comments on the handoff issue (#6) |
+On its first run the bot creates a **Riftfall Updates** category with these
+channels, and reuses them after that. If you rename or delete one, it makes
+a new one with the original name.
 
-If a secret is missing, that channel is skipped and nothing fails.
+| Channel | What gets posted |
+|---|---|
+| #dev-log | Every push or merge into `main`, one line per commit |
+| #pull-requests | PR opened, ready for review, reopened, merged, closed; reviews |
+| #handoffs | New comments on the handoff issue (#6) |
+
 Messages never ping `@everyone`, `@here`, roles or users.
 
 ## Setup (Earl, once)
 
-1. In Discord, for each channel: **Edit Channel > Integrations > Webhooks >
-   New Webhook**, name it "Riftfall Updates", then **Copy Webhook URL**.
-2. On GitHub: **mewiify/riftfall > Settings > Secrets and variables > Actions >
-   New repository secret**. Add one secret per channel using the names above,
-   pasting the webhook URL as the value.
-3. Done. The next push, PR or handoff comment posts automatically. To test,
-   post a comment on issue #6 or merge any PR.
+1. https://discord.com/developers/applications > **New Application**, name it
+   "Riftfall Updates".
+2. **Bot** tab > **Reset Token** > copy it. Treat it like a password.
+3. GitHub: **mewiify/riftfall > Settings > Secrets and variables > Actions >
+   New repository secret**, name `DISCORD_BOT_TOKEN`, paste the token.
+4. **OAuth2** tab, copy the **Client ID**, then open this link with that ID
+   and pick the Riftfall server:
+   `https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot&permissions=19472`
+   (permissions: View Channels, Manage Channels, Send Messages, Embed Links).
+5. Done. The next push, PR or handoff comment creates the channels and posts.
+
+If the bot is ever in more than one server, add a `DISCORD_GUILD_ID` secret
+with the Riftfall server's ID.
 
 ## Rules
 
-- Webhook URLs are secrets. Never put one in code, a commit, an issue or Discord
-  chat. Anyone with the URL can post as the bot. If one leaks, delete the
-  webhook in Discord and make a new one.
-- To change channels later, just replace the secret's value.
-- Branch pushes are not posted, only `main`, to keep #dev-log readable.
+- The bot token lives only in the repo secret. Never put it in code, a
+  commit, an issue or a chat. If it leaks, press **Reset Token** in the
+  Developer Portal and update the secret.
+- Branch pushes are not posted, only `main`, so #dev-log stays readable.

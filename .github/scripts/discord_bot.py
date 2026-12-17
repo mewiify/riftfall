@@ -1,0 +1,188 @@
+"""Riftfall Updates Discord bot.
+
+Run by .github/workflows/discord-updates.yml on every repo change. It talks to
+Discord's REST API with a bot token, so nothing has to stay online.
+
+On each run it finds (or creates) a "Riftfall Updates" category with three
+channels in the server the bot was invited to, then posts one message:
+
+  #dev-log        pushes / merges into main
+  #pull-requests  PR opened, ready, reopened, merged, closed; reviews
+  #handoffs       new comments on the handoff issue (#6)
+
+Env:
+  DISCORD_BOT_TOKEN  (secret) bot token. Missing = skip quietly.
+  DISCORD_GUILD_ID   (optional) server id; only needed if the bot is in
+                     more than one server.
+  GITHUB_EVENT_NAME, GITHUB_EVENT_PATH  set by GitHub Actions.
+Standard library only.
+"""
+
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+
+API = os.environ.get("DISCORD_API", "https://discord.com/api/v10")
+HANDOFF_ISSUE = int(os.environ.get("HANDOFF_ISSUE", "6"))
+CATEGORY = "Riftfall Updates"
+CHANNELS = {
+    "dev-log": "Every change merged into main.",
+    "pull-requests": "Pull requests and reviews.",
+    "handoffs": "Session handoffs from the GitHub handoff issue.",
+}
+
+EMBER, RIFT, GREEN, GREY, RED, GOLD = 15105570, 10181046, 3066993, 9807270, 15158332, 15844367
+
+
+def clip(text, n):
+    text = text or ""
+    return text if len(text) <= n else text[:n] + "…"
+
+
+class Discord:
+    def __init__(self, token):
+        self.token = token
+
+    def call(self, method, path, body=None, retry=True):
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(API + path, data=data, method=method)
+        req.add_header("Authorization", "Bot " + self.token)
+        req.add_header("User-Agent", "DiscordBot (https://github.com/mewiify/riftfall, 1.0)")
+        if data is not None:
+            req.add_header("Content-Type", "application/json")
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                raw = r.read()
+                return json.loads(raw) if raw else None
+        except urllib.error.HTTPError as e:
+            if e.code == 429 and retry:
+                wait = float(json.loads(e.read() or b"{}").get("retry_after", 2))
+                time.sleep(min(wait, 10))
+                return self.call(method, path, body, retry=False)
+            detail = e.read().decode(errors="replace")[:300]
+            sys.exit(f"Discord API {method} {path} failed: {e.code} {detail}")
+
+    def guild_id(self):
+        gid = os.environ.get("DISCORD_GUILD_ID", "").strip()
+        if gid:
+            return gid
+        guilds = self.call("GET", "/users/@me/guilds") or []
+        if not guilds:
+            sys.exit("The bot is not in any server yet. Invite it first (docs/DISCORD.md).")
+        if len(guilds) == 1:
+            return guilds[0]["id"]
+        named = [g for g in guilds if "riftfall" in g["name"].lower()]
+        if len(named) == 1:
+            return named[0]["id"]
+        sys.exit("The bot is in several servers; set the DISCORD_GUILD_ID secret.")
+
+    def channels(self, gid):
+        """Find or create the category and channels. Returns {name: id}."""
+        existing = self.call("GET", f"/guilds/{gid}/channels") or []
+        cat = next((c for c in existing if c["type"] == 4 and c["name"].lower() == CATEGORY.lower()), None)
+        if cat is None:
+            cat = self.call("POST", f"/guilds/{gid}/channels", {"name": CATEGORY, "type": 4})
+        found = {}
+        for name, topic in CHANNELS.items():
+            # Prefer the one inside our category, else any text channel with that name.
+            matches = [c for c in existing if c["type"] == 0 and c["name"] == name]
+            ch = next((c for c in matches if c.get("parent_id") == cat["id"]), matches[0] if matches else None)
+            if ch is None:
+                ch = self.call("POST", f"/guilds/{gid}/channels",
+                               {"name": name, "type": 0, "parent_id": cat["id"], "topic": topic})
+            found[name] = ch["id"]
+        return found
+
+    def post(self, channel_id, embed):
+        self.call("POST", f"/channels/{channel_id}/messages",
+                  {"embeds": [embed], "allowed_mentions": {"parse": []}})
+
+
+def embed(title, url, desc, color, sender):
+    return {
+        "title": clip(title, 250),
+        "url": url,
+        "description": clip(desc, 3500),
+        "color": color,
+        "author": {"name": sender.get("login", "someone"), "icon_url": sender.get("avatar_url")},
+        "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+
+
+def build(event_name, ev):
+    """Return (channel_name, embed) or None to skip."""
+    sender = ev.get("sender") or {}
+
+    if event_name == "push":
+        commits = ev.get("commits") or []
+        if not commits:
+            return None
+        lines = [
+            f"• [`{c['id'][:7]}`]({c['url']}) {clip(c['message'].splitlines()[0], 90)}"
+            f" — {(c.get('author') or {}).get('name', 'someone')}"
+            for c in commits[:10]
+        ]
+        if len(commits) > 10:
+            lines.append(f"…and {len(commits) - 10} more")
+        s = "" if len(commits) == 1 else "s"
+        return "dev-log", embed(f"main updated ({len(commits)} commit{s})", ev.get("compare"),
+                                "\n".join(lines), EMBER, sender)
+
+    if event_name == "pull_request":
+        p, action = ev["pull_request"], ev.get("action")
+        if action == "closed":
+            label, color = ("Merged", GREEN) if p.get("merged") else ("Closed", GREY)
+        elif action == "ready_for_review":
+            label, color = "Ready for review", RIFT
+        elif action == "reopened":
+            label, color = "Reopened", RIFT
+        elif p.get("draft"):
+            label, color = "Draft opened", GREY
+        else:
+            label, color = "Opened", RIFT
+        desc = f"**{p['head']['ref']}** → **{p['base']['ref']}**\n{clip(p.get('body'), 600)}"
+        return "pull-requests", embed(f"{label}: #{p['number']} {p['title']}", p["html_url"], desc, color, sender)
+
+    if event_name == "pull_request_review":
+        r, p = ev["review"], ev["pull_request"]
+        state, body = r.get("state"), r.get("body") or ""
+        if state == "commented" and not body:
+            return None
+        label, color = {"approved": ("Approved", GREEN),
+                        "changes_requested": ("Changes requested", RED)}.get(state, ("Review comment", GREY))
+        return "pull-requests", embed(f"{label}: #{p['number']} {p['title']}", r.get("html_url"),
+                                      clip(body, 800), color, sender)
+
+    if event_name == "issue_comment":
+        issue, c = ev["issue"], ev["comment"]
+        if issue.get("number") != HANDOFF_ISSUE or issue.get("pull_request"):
+            return None
+        return "handoffs", embed(f"New handoff from {c['user']['login']}", c["html_url"],
+                                 clip(c.get("body"), 3000), GOLD, sender)
+
+    return None
+
+
+def main():
+    token = os.environ.get("DISCORD_BOT_TOKEN", "").strip()
+    if not token:
+        print("DISCORD_BOT_TOKEN not set, skipping.")
+        return
+    with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
+        ev = json.load(f)
+    built = build(os.environ.get("GITHUB_EVENT_NAME", ""), ev)
+    if built is None:
+        print("Nothing to post for this event.")
+        return
+    channel, msg = built
+    bot = Discord(token)
+    ids = bot.channels(bot.guild_id())
+    bot.post(ids[channel], msg)
+    print(f"Posted to #{channel}.")
+
+
+if __name__ == "__main__":
+    main()
