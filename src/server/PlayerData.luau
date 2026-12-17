@@ -56,7 +56,7 @@ local TEMPLATE = {
 	firstTenDone = false,
 	lastOfflineClaim = 0, -- os.time() the AFK timer counts from; 0 means "set on first load"
 	afk = { stage = 0, clear = 0, bonus = 0 }, -- Afk.Save
-	settings = { music = 0.6, effects = 0.8, muted = false }, -- SettingsService (Earl OK'd this save entry 2026-12-17)
+	settings = { music = 0.5, effects = 0.6, muted = false }, -- SettingsService (Earl OK'd this save entry 2026-12-17)
 	-- Expeditions.Save: day = the board's day, sent = board missions already sent that day,
 	-- away = missions out now or done but not collected.
 	expeditions = { day = 0, sent = {} :: { number }, away = {} :: { any } },
@@ -67,6 +67,7 @@ local TEMPLATE = {
 	-- Weekly rule challenge: paid = the last finished week whose reward was handed out.
 	weekly = { paid = 0 },
 	weeklyTeam = { Front = {} :: { string }, Back = {} :: { string } },
+	combos = {} :: { [string]: boolean }, -- Codex combos found, by name (Earl OK'd this save entry 2026-12-17)
 }
 
 local store = ProfileStore.New("RiftfallPlayers_v1", TEMPLATE)
@@ -241,6 +242,7 @@ function PlayerData.view(player: Player): { [string]: any }?
 			away = data.expeditions.away,
 			nextDay = (data.expeditions.day + 1) * Expeditions.DAY_SECONDS,
 		},
+		combos = data.combos,
 	}
 end
 
