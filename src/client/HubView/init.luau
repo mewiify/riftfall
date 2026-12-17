@@ -54,6 +54,7 @@ local Fields=require(script.Parent:WaitForChild("Battlefields"))
 local Enemies=require(Shared.Combat.EnemyData)
 local rewards=require(script.Parent.SummonResults)
 local preview=require(script.Parent.PyreShowcase)
+local Keywords=require(script.Parent.Keywords)
 local pos=UDim2.fromOffset
 local white,gold,mint,mist,ink=Color3.fromHex("FFF8E9"),Color3.fromHex("FFDE93"),Color3.fromHex("92FFF1"),Color3.fromHex("CEDDF4"),Color3.fromHex("101933")
 local colors={Common=mist,Rare=mint,Epic=Color3.fromHex("E4B5FF"),Legendary=gold,Mythic=Color3.fromHex("FFB1C1")}
@@ -202,7 +203,7 @@ local function banner(p,id,h,row,x,y,w,height,cb,cost)
  local s=math.min(w*.12,w*.45/count)
  for j=1,count do picture(b,"Star",w*.94-j*s,height*.045,s,s,3) end
  label(b,d.name,w*.055,height*.738,w*.89,height*.077,white,false,true)
- label(b,string.upper(row).." ROW",w*.08,height*.827,w*.84,height*.047,colors[d.rarity])
+ label(b,string.upper(d.class.."  •  "..row),w*.08,height*.827,w*.84,height*.047,colors[d.rarity])
  local sz=math.min(68,w*.29)
  badge(b,d,(w-sz)/2,height-sz*.65,sz)
 end
@@ -328,13 +329,17 @@ function View.new(player,dispatch,battleGui,legacy)
  end
  battleGui:GetAttributeChangedSignal("BattleSpeed"):Connect(refreshControls)
  battleGui:GetAttributeChangedSignal("BattleAuto"):Connect(refreshControls)
- local function modal(title,body,confirm,fn)
-  dialog={title,body,confirm,fn}
+ local function modal(title,body,confirm,fn,explained)
+  dialog={title,body,confirm,fn,nil,explained} -- the fifth one adds the Auto and Speed buttons
   draw()
  end
  local function askLeave(fn)
   if dirty then
-   modal("Leave party settings?","Your changes to the formation have not been saved.","Discard",function() dirty=false fn() end)
+   modal("Save your party?","Your changes to the formation have not been saved.","Save",function()
+    local res=dispatch("save",draft)
+    if res and res.ok then dirty=false fn()
+    else modal("Unable to save",res and res.message or "Try again in a moment.","Leave anyway",function() dirty=false fn() end) end
+   end)
   else fn() end
  end
  local function nav(key,arg)
@@ -364,8 +369,8 @@ function View.new(player,dispatch,battleGui,legacy)
   local old=rowOf(t,id)
   if old then table.remove(t[old],table.find(t[old],id)) end
   if row then table.insert(t[row],id) end
-  if not Rules.validTeam(t,owned,state.slots) then
-   modal("Check your formation",if not row then "Keep at least one hero in your party." else "Remove a hero to free a slot. The front row holds two heroes and the back row holds three.")
+  if not Rules.validTeam(t,owned,state.slots,true) then
+   modal("Check your formation","Remove a hero to free a slot. The front row holds two heroes and the back row holds three.")
    return
   end
   draft=t dirty=true detail=nil draw()
@@ -417,7 +422,10 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   local sx=if portrait then 4 else offset
   local settings=deckButton(screen,"Settings","","Settings",sx,23,if portrait then 91 else 124,88,function()
-   dialog={"Battle settings","Change the battle speed or let your heroes act automatically.",nil,nil,true}
+   dialog={"Settings","Change the battle speed or let your heroes act automatically. Music and sound volume are under Sound.","Sound",function()
+    local open=script.Parent:FindFirstChild("OpenSettings") -- SettingsUI.client.luau
+    if open then open:Fire() end
+   end,true}
    draw()
   end)
   local sw=if portrait then 63 else 72
@@ -573,8 +581,8 @@ function View.new(player,dispatch,battleGui,legacy)
  local function modes()
   local entries={
    {"Tower","Tower","Climb higher with each victory. Every floor gets harder.",state.towerOpen,"Clear stage "..Campaign[Tower.UNLOCK_STAGE].name,"tower","394D84","9FC7FF"},
-   {"BossChallenge","Boss Challenge","Defeat the boss for a chance to earn Timekeeper shards.",state.bossOpen,"Clear stage "..Campaign[BossChallenge.UNLOCK_STAGE].name:gsub(" Boss",""),"boss","68384F","FFAB91"},
    {"DuoTower","Duo Tower","Bring a friend and climb together with a team of ten heroes.",state.duoOpen,"Clear stage "..Campaign[Tower.UNLOCK_STAGE].name,"duo","483B74","D4B1FF"},
+   {"BossChallenge","Boss Challenge","Defeat the boss for a chance to earn Timekeeper shards.",state.bossOpen,"Clear stage "..Campaign[BossChallenge.UNLOCK_STAGE].name:gsub(" Boss",""),"boss","68384F","FFAB91"},
    {"Rewards","Expeditions","Send heroes on timed missions. Match what each mission asks for to earn more.",state.expeditionsOpen,"Clear stage "..Campaign[Expeditions.UNLOCK_STAGE].name,"expeditions","2F5A3C","A8E6A0"}
   }
   for i,e in entries do
@@ -679,7 +687,7 @@ function View.new(player,dispatch,battleGui,legacy)
   local w=math.min(185,559/#items)
   for i,item in items do chip(r,item[1],item[2],94+(i-1)*w,487,w-10) end
   if first then label(r,"First clear",94+(#items-1)*w,557,w-8,23,gold) end
-  action(r,"Fight",if battle then "Back to battle" else "Fight!","Attack",177,615,380,94,function() dispatch("fight") end,"Gold")
+  action(r,"Fight",if battle then "Back to battle" elseif #rowList(state.team)==0 then "Add heroes" else "Fight!","Attack",177,615,380,94,function() dispatch("fight") end,"Gold")
   if stage==#Campaign and state.campaignDone then label(r,"More chapters coming soon",94,713,545,27,gold) end
  end
  local function party(l,r)
@@ -728,6 +736,8 @@ function View.new(player,dispatch,battleGui,legacy)
    return a<b
   end)
   local list=make("ScrollingFrame",r,"Roster",5,{Position=pos(70,192),Size=pos(612,438),CanvasSize=pos(0,math.max(0,math.ceil(#ids/4)*148-8)),ScrollBarThickness=8,ScrollBarImageColor3=mint,ScrollingDirection=Enum.ScrollingDirection.Y})
+  local mine={}
+  for _,id in ids do if owned[id] then table.insert(mine,id) end end
   for i=1,math.max(12,#ids) do
    local id=ids[i]
    local x,y=(i-1)%4*150,math.floor((i-1)/4)*148
@@ -735,7 +745,7 @@ function View.new(player,dispatch,battleGui,legacy)
     picture(list,"Empty_slot",x+4,y,129,139,1)
     icon(list,"Lock",x+46,y+42,52)
    else
-    local b=hit(list,"Tile"..id,x+4,y,129,139,function() selectHero(id,ids) end)
+    local b=hit(list,"Tile"..id,x+4,y,129,139,if owned[id] then function() selectHero(id,mine) end else nil)
     local tile = index.Rects["Tile"..id]
     if tile then
      picture(b,"Tile"..id,0,0,129,139,1)
@@ -748,15 +758,22 @@ function View.new(player,dispatch,battleGui,legacy)
      label(b,d.name,9,94,111,23,white)
     end
     if rowOf(draft,id) then picture(b,"Selected_tile",0,0,129,139,6) end
-    if not owned[id] then icon(b,"Lock",88,2,41) end
+    if owned[id] then
+     UIKit.classTag(Heroes[id].class,{Position=pos(7,7),Size=pos(62,22),ZIndex=7,MaxText=100}).Parent=b
+    else
+     curve(fill(frame(b,"Unknown",0,0,129,139,6),Color3.new(0,0,0),.08),16)
+     icon(b,"Lock",41,46,47).ZIndex=7
+    end
    end
   end
   list.CanvasPosition=Vector2.new(0,scroll)
   list:GetPropertyChangedSignal("CanvasPosition"):Connect(function() scroll=list.CanvasPosition.Y end)
   if page==1 then
-   action(r,"AutoFill","Auto-fill","AutoFill",68,649,265,79,function() draft=Rules.autoFill(owned,state.slots) dirty=true draw() end)
-  else label(r,"Manual formation",68,669,256,28,mist) end
-  action(r,"SaveParty","Save party","Confirm",357,649,310,79,function()
+   action(r,"AutoFill","Auto-fill","AutoFill",64,649,200,79,function() draft=Rules.autoFill(owned,state.slots) dirty=true draw() end)
+  end
+  action(r,"ClearParty","Remove all","Remove",if page==1 then 268 else 64,649,if page==1 then 200 else 265,79,
+   if #rowList(draft)>0 then function() draft={Front={},Back={}} dirty=true draw() end else nil)
+  action(r,"SaveParty","Save party","Confirm",if page==1 then 472 else 357,649,if page==1 then 208 else 310,79,function()
    if change("save",draft) then dirty=false dispatch("back") end
   end,"Gold")
  end
@@ -782,7 +799,7 @@ function View.new(player,dispatch,battleGui,legacy)
   local stars=h and h.stars or 1
   for i=1,stars do picture(card,"Star",w/2+34*(i-1-stars/2),449,34,34,4) end
   label(card,d.name,28,487,w-56,57,white,false,true)
-  label(card,string.upper(d.rarity),32,548,w-64,24,colors[d.rarity])
+  label(card,string.upper(d.rarity.."  •  "..d.class),32,548,w-64,24,colors[d.rarity])
   if index.Rects["Card"..id] then
    action(l,"Showcase","Preview","Preview",if id=="Pyre" then 145 else 285,674,270,75,function()
     if not gui:FindFirstChild("PyreShowcase") then preview(gui,d) end
@@ -801,19 +818,21 @@ function View.new(player,dispatch,battleGui,legacy)
    label(r,a[1],x+80,99,106,19,mist,true)
    label(r,num(a[2]),x+80,124,118,31,white,true)
   end
-  label(r,d.rowBuffText,50,182,628,26,mint,true)
+  label(r,"Normal attack: 100% of attack   •   "..d.rowBuffText,50,182,628,26,mint,true)
   local skills={d.passive}
   for _,a in d.abilities do table.insert(skills,a) end
   local gap=math.min(113,327/#skills)
   for i,a in skills do
    local y=225+(i-1)*gap
-   local b=hit(r,"Skill"..i,45,y,640,gap-5,function() modal(a.name or "Passive",a.text) end)
+   local b=hit(r,"Skill"..i,45,y,640,gap-5,function() modal(a.name or "Passive",Keywords.explain(a.text),nil,nil,true) end)
    picture(b,"Skill_bar",0,0,640,gap-5,1)
    picture(b,"Skill_slot",18,(gap-73)/2,66,66,2)
    icon(b,if i==1 then a.id else UIKit.abilityKey(a.id),26,(gap-57)/2,50)
    label(b,a.name or "Passive",103,8,351,28,white,true,true)
    if a.cooldown then label(b,a.cooldown.." turns",466,10,145,22,gold) end
-   local desc=label(b,a.text,103,39,505,gap-49,mist,true)
+   local desc=label(b,Keywords.mark(a.text),103,39,505,gap-49,mist,true)
+   desc.RichText=true
+   Keywords.attach(desc)
    desc.Font=Enum.Font.GothamMedium
    desc.TextWrapped=true
    local limit=Instance.new("UITextSizeConstraint")
@@ -919,16 +938,17 @@ function View.new(player,dispatch,battleGui,legacy)
   local function dismiss() dialog=nil draw() end
   local mask=fill(hit(screen,"Dismiss",0,0,width,height,dismiss,30),ink,.18)
   if item.chapter then chapters(mask,item,dismiss,art) return end
-  local h=if item[5] then 570 else 458
+  local h=if item[5] or item[6] then 570 else 458
   local p=frame(mask,"Dialog",(width-776)/2,(height-h)/2,776,h)
   picture(p,"Stage_panel",0,0,776,h,1)
   label(p,item[1],57,46,662,46,gold,false,true)
-  local body=label(p,item[2],60,110,656,184)
+  local body=label(p,item[2],60,110,656,if item[6] then 296 else 184)
+  body.RichText=item[6]==true -- other texts can hold player names, which must not count as markup
   body.TextWrapped=true
   local limit=Instance.new("UITextSizeConstraint")
   limit.MaxTextSize=32 limit.Parent=body
   if item[5] then controls(p,109,310,271,99) end
-  action(p,"Cancel",if item[3] then "Cancel" else "Close",nil,if item[3] then 80 else 245,h-120,286,79,dismiss)
+  action(p,"Cancel",if item[3] and not item[5] then "Cancel" else "Close",nil,if item[3] then 80 else 245,h-120,286,79,dismiss)
   if item[3] then action(p,"Accept",item[3],nil,410,h-120,286,79,function() dialog=nil draw() item[4]() end,"Gold") end
  end
  local function paint()
