@@ -17,6 +17,7 @@ local COLUMNS: { { name: string, value: (any) -> number } } = {
 
 local Results = {}
 local finish: BindableEvent? = nil
+Results.last = nil :: { message: { [string]: any }, text: string }? -- the newest fight, for the Last battle button
 
 -- A new fight closes the screen of the last one.
 function Results.close()
@@ -27,7 +28,7 @@ end
 
 -- message is the server's "end" message, text the line with the rewards.
 -- Waits for the player. Returns true for Continue and false when a new fight took over.
-function Results.show(message: { [string]: any }, text: string, delay: number): boolean
+function Results.show(message: { [string]: any }, text: string, delay: number, again: boolean?): boolean
 	Results.close()
 	local done = Instance.new("BindableEvent")
 	finish = done
@@ -84,7 +85,7 @@ function Results.show(message: { [string]: any }, text: string, delay: number): 
 		line.Parent = panel
 	end
 
-	local continue = button({ Name = "Continue", Text = "Continue", Position = UDim2.fromScale(0.36, 0.87), Size = UDim2.fromScale(0.28, 0.1), BackgroundColor3 = COLORS.green, MaxText = 28 })
+	local continue = button({ Name = "Continue", Text = if again then "Close" else "Continue", Position = UDim2.fromScale(0.36, 0.87), Size = UDim2.fromScale(0.28, 0.1), BackgroundColor3 = COLORS.green, MaxText = 28 })
 	continue.Activated:Connect(function()
 		done:Fire(true)
 	end)
@@ -100,6 +101,13 @@ function Results.show(message: { [string]: any }, text: string, delay: number): 
 		finish = nil
 	end
 	return pressed
+end
+
+-- Opens the stats of the newest fight again.
+function Results.reopen()
+	if Results.last then
+		Results.show(Results.last.message, Results.last.text, 0, true)
+	end
 end
 
 return Results

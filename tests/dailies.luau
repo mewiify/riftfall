@@ -121,3 +121,29 @@ local v = Dailies.view(a, now)
 check("view", #v.tasks == 3 and v.calSlot == 2 and v.swapsLeft == 1)
 
 print(if fails == 0 then "all dailies checks passed" else fails .. " failed")
+
+-- Tasks change from day to day (the first task once stayed the same all year)
+for _, seed in { 1, 264729534, 99999, 123 } do
+	local firsts = {}
+	local kinds = 0
+	for d = day, day + 29 do
+		local x = Dailies.new()
+		Dailies.refresh(x, d, seed, open)
+		if not firsts[x.tasks[1].id] then
+			firsts[x.tasks[1].id] = true
+			kinds += 1
+		end
+	end
+	check("first task varies for seed " .. seed, kinds >= 3)
+end
+
+-- A swap gives a different kind of task
+for seed = 1, 40 do
+	local x = Dailies.new()
+	Dailies.refresh(x, day, seed, open)
+	local before = Dailies.byId[x.tasks[2].id].stat
+	Dailies.swap(x, 2, seed, open)
+	check("swap changes kind " .. seed, Dailies.byId[x.tasks[2].id].stat ~= before)
+end
+assert(fails == 0, fails .. " failed")
+print("new checks passed")

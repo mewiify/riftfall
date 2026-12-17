@@ -255,8 +255,8 @@ local function drawCalendar()
 		local isToday = ready and day == slot
 		local claimed = day <= claimedThrough
 		local tile = make("Frame", {
-			Position = UDim2.fromScale(col / columns + 0.004, 0.11 + rowIndex * (0.88 / rows)),
-			Size = UDim2.fromScale(1 / columns - 0.008, 0.88 / rows - 0.015),
+			Position = UDim2.fromScale(col / columns + 0.004, 0.11 + rowIndex * (0.7 / rows)),
+			Size = UDim2.fromScale(1 / columns - 0.008, 0.7 / rows - 0.015),
 			BackgroundColor3 = if isToday then COLORS.yellow elseif big then COLORS.pink else COLORS.panelLight,
 			BackgroundTransparency = if claimed then 0.55 else 0,
 			ZIndex = 3,
@@ -282,7 +282,7 @@ local function drawCalendar()
 		end
 	end
 	if not ready then
-		label({ Position = UDim2.fromScale(0, 0.92), Size = UDim2.fromScale(1, 0.08), ZIndex = 3, MaxText = 18, TextColor3 = COLORS.muted, Outline = false,
+		label({ Position = UDim2.fromScale(0, 0.82), Size = UDim2.fromScale(1, 0.08), ZIndex = 3, MaxText = 18, TextColor3 = COLORS.muted, Outline = false,
 			Text = "Collected for today. Come back tomorrow!" }).Parent = body
 	end
 end
@@ -345,9 +345,29 @@ calendarTab.Activated:Connect(function()
 	redraw()
 end)
 claimAll.Activated:Connect(function()
+	-- Offline rewards first: collecting them can finish the "Collect offline rewards" task.
+	local parts = {}
+	if offline and offline.minutes >= 1 and not busy then
+		busy = true
+		local ok, res = pcall(function()
+			return hubRequest:InvokeServer("claimOffline")
+		end)
+		busy = false
+		if ok and typeof(res) == "table" then
+			if res.view then
+				offline = res.view.offline
+			end
+			if res.ok and res.result then
+				table.insert(parts, rewardText({ gold = res.result.gold }))
+			end
+		end
+	end
 	local res = ask("claimAll")
 	if res and res.ok then
-		say("Collected " .. rewardText(res.result))
+		table.insert(parts, rewardText(res.result))
+	end
+	if #parts > 0 then
+		say("Collected " .. table.concat(parts, " and "))
 		refreshHub()
 	end
 	redraw()
@@ -408,6 +428,9 @@ battleGui:GetAttributeChangedSignal("Tutorial"):Connect(function()
 	end
 end)
 task.spawn(function()
+	while player:GetAttribute("Loading") do -- never pop up over the loading screen
+		player:GetAttributeChangedSignal("Loading"):Wait()
+	end
 	while true do
 		check()
 		task.wait(60)

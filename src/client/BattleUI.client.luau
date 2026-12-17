@@ -28,6 +28,7 @@ local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
 local battleAction = remotes:WaitForChild("BattleAction") :: RemoteEvent
 
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local FloatText = require(script.Parent:WaitForChild("FloatText"))
 local Fields = require(script.Parent:WaitForChild("Battlefields"))
 local HeroArt = require(script.Parent:WaitForChild("HeroArt"))
 local visuals = table.clone(HeroArt)
@@ -279,7 +280,7 @@ local autoButton = button({ Position = UDim2.fromScale(0.765, 0.895), Size = UDi
 autoButton.Parent = root
 local speedButton = button({ Position = UDim2.fromScale(0.88, 0.895), Size = UDim2.fromScale(0.105, 0.085), Text = "Speed: 1x", Icon = "Speed", IconSide = "Left" })
 speedButton.Parent = root
-local endButton = button({ Position = UDim2.fromScale(0.88, 0.795), Size = UDim2.fromScale(0.105, 0.085), Text = "End Battle", Icon = "End", IconSide = "Left", Visible = false })
+local endButton = button({ Position = UDim2.fromScale(0.88, 0.795), Size = UDim2.fromScale(0.105, 0.085), Text = "Surrender", Icon = "End", IconSide = "Left", Visible = false })
 endButton.Parent = root
 
 -- In the guided first battle (Tutorial.client.luau) Guard fills the right side, so the side buttons
@@ -931,43 +932,14 @@ end
 
 -- Animations --------------------------------------------------------------------------
 
--- Floating numbers queue up per unit so they never sit on top of each other.
 local speed = 1
-local floatQueue: { [string]: number } = {} -- time the next float on this unit may start
+local showFloat = FloatText.new(battlefield)
 
 local function floatText(id: string, text: string, color: Color3)
 	local card = cards[id]
-	if not card then
-		return
+	if card then
+		showFloat(id, card.frame, text, color, speed, 0.07)
 	end
-	local gap = 0.28 / speed
-	local now = os.clock()
-	local startAt = math.max(now, floatQueue[id] or 0)
-	floatQueue[id] = startAt + gap
-	task.delay(startAt - now, function()
-		if not card.frame.Parent then
-			return
-		end
-		local pos = card.frame.Position
-		local t = label({
-			Text = text,
-			TextColor3 = color,
-			Size = UDim2.fromScale(0.16, 0.07),
-			Position = UDim2.new(pos.X.Scale - 0.015, 0, pos.Y.Scale + 0.02, 0),
-			ZIndex = 10,
-			MaxText = 34,
-		})
-		t.Parent = battlefield
-		local tween = TweenService:Create(t, TweenInfo.new(0.9 / speed, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Position = UDim2.new(pos.X.Scale - 0.015, 0, math.max(0, pos.Y.Scale - 0.12), 0),
-			TextTransparency = 1,
-		})
-		TweenService:Create(t:FindFirstChild("TextOutline") :: UIStroke, TweenInfo.new(0.9 / speed), { Transparency = 1 }):Play()
-		tween:Play()
-		tween.Completed:Once(function()
-			t:Destroy()
-		end)
-	end)
 end
 
 local function lunge(id: string)
@@ -1255,12 +1227,12 @@ do
 	showAuto()
 end
 
--- End Battle asks for a second tap, so a stray tap never throws a fight away.
+-- Surrender asks for a second tap, so a stray tap never throws a fight away.
 local endConfirm = 0 -- 0 = not asking; otherwise the id of the current question
 local endAsked = 0
 local function resetEndButton()
 	endConfirm = 0
-	endButton.Text = "End Battle"
+	endButton.Text = "Surrender"
 	endButton.BackgroundColor3 = COLORS.panelLight
 end
 endButton.Activated:Connect(function()
@@ -1280,7 +1252,7 @@ endButton.Activated:Connect(function()
 		endButton.Visible = false
 		attackButton.Visible = false
 		awaitingUnit = nil
-		logLabel.Text = "Ending battle..."
+		logLabel.Text = "Surrendering..."
 		battleAction:FireServer("endBattle")
 	end
 end)

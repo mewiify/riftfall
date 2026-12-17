@@ -13,6 +13,7 @@ local Rules = require(Shared.Progression.Rules) :: any
 local Heroes = require(Shared.Combat.HeroData) :: { [string]: any }
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Keywords = require(script.Parent:WaitForChild("Keywords"))
+local Backstory = require(script.Parent:WaitForChild("Backstory"))
 local PracticeFight = require(script:WaitForChild("PracticeFight"))
 local DragDrop = require(script:WaitForChild("DragDrop"))
 
@@ -146,6 +147,38 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		return list
 	end
 
+	-- Two columns like a small table: who stands in each row, and what that row gives.
+	local function rowTable(box: Frame, draft: any)
+		for i, row in { "Back", "Front" } do
+			local x = 60 + (i - 1) * 333
+			local title = if row == "Back"
+				then "Back Row +" .. math.round(Heroes.Herbalist.rowBuff.Back.atk * 100) .. "% Attack"
+				else "Front Row +" .. math.round(Heroes.Guard.rowBuff.Front.hp * 100) .. "% HP"
+			ui.label(box, title, x + 8, 122, 307, 28, GOLD, true)
+			for n = 1, Rules.MAX_BACK do
+				local line = ui.frame(box, "Line", x, 158 + (n - 1) * 92, 323, 2, 2)
+				line.BackgroundColor3 = MIST
+				line.BackgroundTransparency = 0.7
+				local id = draft[row][n]
+				if id then
+					local d = Heroes[id]
+					local y = 164 + (n - 1) * 92
+					if ui.hasPicture("Tile" .. id) then
+						ui.picture(box, "Tile" .. id, x + 6, y, 75, 81, 3)
+					else
+						ui.picture(box, "Token" .. d.rarity, x + 6, y, 75, 81, 3)
+						ui.icon(box, d.passive.id, x + 19, y + 14, 49)
+					end
+					local helped = d.rowBuff[row] ~= nil
+					ui.label(box, d.name, x + 94, y + (if helped then 26 else 14), 220, 28, if helped then WHITE else MIST, true)
+					if not helped then
+						ui.label(box, "No bonus in this row", x + 94, y + 46, 220, 20, MIST, true)
+					end
+				end
+			end
+		end
+	end
+
 	-- Left: the party ---------------------------------------------------------------------
 
 	local function party(p: Frame, c: any, fieldHeight: number)
@@ -172,7 +205,6 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		local slot = ui.frame(p, "Practice", 15, 98, 830, fieldHeight, 1)
 		local mult = {}
 		local health, attack = 0, 0
-		local bonuses = {}
 		for _, id in partyOrder(draft) do
 			local d = Heroes[id]
 			local row = if table.find(draft.Front, id) then "Front" else "Back"
@@ -180,11 +212,6 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			mult[id] = c.owned[id].mult
 			health += math.floor(d.hp * mult[id] * (1 + (buff.hp or 0)))
 			attack += math.floor(d.atk * mult[id] * (1 + (buff.atk or 0)))
-			local bonus = if buff.hp
-				then "+" .. math.round(buff.hp * 100) .. "% HP"
-				elseif buff.atk then "+" .. math.round(buff.atk * 100) .. "% attack"
-				else "No bonus in this row"
-			table.insert(bonuses, d.name .. "  •  " .. bonus)
 		end
 		fight.show(slot, draft, mult)
 
@@ -216,7 +243,9 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		ui.chip(p, "HP", ui.num(health), 226, y + 7, 178)
 		ui.chip(p, "ATK", ui.num(attack), 407, y + 7, 157)
 		ui.action(p, "Bonus", "Row bonuses", "Info", 571, y, 270, 76, function()
-			c.modal("Row bonuses", table.concat(bonuses, "\n"))
+			c.modal("Row bonuses", "", nil, nil, nil, function(box: Frame)
+				rowTable(box, draft)
+			end)
 		end)
 	end
 
@@ -424,13 +453,19 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		c.levelButton(p, 591, id)
 		local row = if table.find(c.draft.Front, id) then "Front" elseif table.find(c.draft.Back, id) then "Back" else nil
 		for i, key in { "Front", "Back" } do
-			ui.action(p, key, key .. " row", key .. "Row", 40 + (i - 1) * 222, 673, 217, 74, function()
+			ui.action(p, key, key .. " row", key .. "Row", 40 + (i - 1) * 175, 673, 171, 74, function()
 				c.place(id, key)
 			end, if key == row then "Aqua" else "Quiet")
 		end
-		ui.action(p, "Remove", "Remove", "Remove", 485, 673, 203, 74, if row
+		ui.action(p, "Remove", "Remove", "Remove", 390, 673, 157, 74, if row
 			then function()
 				c.place(id)
+			end
+			else nil)
+		-- The hero's backstory; its entries open at 1, 3 and 5 stars.
+		ui.action(p, "Story", "Story", "Index", 551, 673, 137, 74, if Backstory.has(id)
+			then function()
+				Backstory.open(id, h.stars)
 			end
 			else nil)
 	end

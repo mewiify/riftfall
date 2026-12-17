@@ -57,6 +57,7 @@ local TeamBuilder=require(script.Parent:WaitForChild("TeamBuilder"))
 local rewards=require(script.Parent.SummonResults)
 local preview=require(script.Parent.PyreShowcase)
 local Keywords=require(script.Parent.Keywords)
+local Results=require(script.Parent.Results)
 local Backstory=require(script.Parent:WaitForChild("Backstory"))
 local pos=UDim2.fromOffset
 local white,gold,mint,mist,ink=Color3.fromHex("FFF8E9"),Color3.fromHex("FFDE93"),Color3.fromHex("92FFF1"),Color3.fromHex("CEDDF4"),Color3.fromHex("101933")
@@ -318,6 +319,25 @@ local function chunky(p,s,x,y,w,h,color)
  stroke(a,hex("140F29"),2,.1)
  return a
 end
+-- The real Riftfall logo, once its picture is uploaded (IDs in src/first/Loading/Art.luau). x and y are its
+-- middle. The star is a picture of its own because the loading screen's star flies up and lands on it.
+local function logo(p,x,y,s)
+ local first=game:GetService("ReplicatedFirst"):FindFirstChild("First")
+ local module=first and first:FindFirstChild("Loading") and first.Loading:FindFirstChild("Art")
+ local Art=module and require(module) :: any
+ if not Art or Art.Scene.Logo==0 or Art.Scene.Star1==0 then return false end
+ local w,h=2172*s,724*s
+ make("ImageLabel",p,"Logo",4,{Position=pos(x-w/2,y-h/2),Size=pos(w,h),Image=Art.uri(Art.Scene.Logo)})
+ local image,at,size=Art.cell(0)
+ local d=640*s
+ local star=make("ImageLabel",p,"LogoStar",5,{Position=pos(x+548*s-d/2,y-174*s-d/2),Size=pos(d,d),Image=image,ImageRectOffset=at,ImageRectSize=size})
+ local me=game:GetService("Players").LocalPlayer
+ local function land() star.ImageTransparency=if me:GetAttribute("Loading") and not GuiService.ReducedMotionEnabled then 1 else 0 end
+ land()
+ local link=me:GetAttributeChangedSignal("Loading"):Connect(land)
+ star.Destroying:Once(function() link:Disconnect() end)
+ return true
+end
 local function pressable(b)
  local scale=Instance.new("UIScale")
  scale.Parent=b
@@ -483,8 +503,8 @@ function View.new(player,dispatch,battleGui,legacy)
  end
  battleGui:GetAttributeChangedSignal("BattleSpeed"):Connect(refreshControls)
  battleGui:GetAttributeChangedSignal("BattleAuto"):Connect(refreshControls)
- local function modal(title,body,confirm,fn,explained)
-  dialog={title,body,confirm,fn,nil,explained} -- the fifth one adds the Auto and Speed buttons
+ local function modal(title,body,confirm,fn,explained,paint)
+  dialog={title,body,confirm,fn,nil,explained,paint} -- the fifth one adds the Auto and Speed buttons, paint draws its own content
   draw()
  end
  local function askLeave(fn)
@@ -873,7 +893,8 @@ function View.new(player,dispatch,battleGui,legacy)
   label(l,"YOUR PARTY",44,48,332,31,white,true)
   lineup(l,state.team,119,false)
   action(l,"EditParty","Edit party","EditTeam",42,664,246,78,function() nav("units") end)
-  local msg=label(l,if result=="" then "Select a hero to view their skills." else result,310,657,510,81,white,true)
+  local msg=label(l,if result=="" then "Select a hero to view their skills." else result,310,657,if Results.last then 290 else 510,81,white,true)
+  if Results.last then action(l,"LastBattle","Last battle","Info",606,664,222,78,Results.reopen) end
   msg.TextScaled=false msg.TextSize=23 msg.TextWrapped=true msg.Font=Enum.Font.GothamMedium msg.RichText=true
   picture(r,"Stage_panel",34,18,668,738,1)
   label(r,"CHAPTER "..st.name:match("^%d+").."   /   "..(Story.place(Fields.chapter(stage)) or "Campaign"),115,60,505,28,gold)
@@ -885,12 +906,13 @@ function View.new(player,dispatch,battleGui,legacy)
   enemies(r,rowList(st.enemies),94,249,548,st)
   section(r,"Rewards",94,425,545)
   local first=stage==state.stage and not state.campaignDone
-  local items={{"Gold",num(pay.gold)},{"XP",pay.xp.." XP"}}
+  local items={{"Gold",num(pay.gold+(if first then pay.firstGold or 0 else 0))},{"XP",pay.xp.." XP"}}
   if pay.cores>0 then table.insert(items,{"Cores",pay.cores}) end
-  if first then table.insert(items,{"Gems",pay.gems}) end
+  table.insert(items,{"Gems",if first then pay.gems else Config.ReplayGems})
   local w=math.min(185,559/#items)
   for i,item in items do chip(r,item[1],item[2],94+(i-1)*w,487,w-10) end
   if first then label(r,"First clear",94+(#items-1)*w,557,w-8,23,gold) end
+  if first and pay.firstGold then label(r,"First clear",94,557,w-8,23,gold) end
   action(r,"Fight",if battle then "Back to battle" elseif #rowList(state.team)==0 then "Add heroes" else "Fight!","Attack",177,615,380,94,function() dispatch("fight") end,"Gold")
   if stage==#Campaign and state.campaignDone then label(r,"More chapters coming soon",94,713,545,27,gold) end
  end
@@ -1072,7 +1094,7 @@ function View.new(player,dispatch,battleGui,legacy)
   local function dismiss() dialog=nil draw() end
   local mask=fill(hit(screen,"Dismiss",0,0,width,height,dismiss,30),ink,.18)
   if item.chapter then chapters(mask,item,dismiss,art) return end
-  local h=if item[5] or item[6] then 570 else 458
+  local h=if item[5] or item[6] or item[7] then 570 else 458
   local p=frame(mask,"Dialog",(width-776)/2,(height-h)/2,776,h)
   UIKit.panel(p)
   curve(p,20)
@@ -1084,6 +1106,7 @@ function View.new(player,dispatch,battleGui,legacy)
   body.TextWrapped=true
   local limit=Instance.new("UITextSizeConstraint")
   limit.MaxTextSize=32 limit.Parent=body
+  if item[7] then item[7](p) end
   if item[5] then controls(p,109,310,271,99) end
   action(p,"Cancel",if item[3] and not item[5] then "Cancel" else "Close",nil,if item[3] then 80 else 245,h-120,286,79,dismiss)
   if item[3] then action(p,"Accept",item[3],nil,410,h-120,286,79,function() dialog=nil draw() item[4]() end,"Gold") end
@@ -1446,6 +1469,49 @@ function View.new(player,dispatch,battleGui,legacy)
   draw()
   gui.Enabled=not failed
  end
- return {render=render,hide=function() settle(true) unmount() gui.Enabled=false Fields.preview() end}
+ -- The end of the loading screen: once, every piece of the hub comes in from the edge it lives on.
+ local function entrance()
+  if still or dialog or not gui.Enabled then return end
+  local ok,err=pcall(function()
+   settle(true)
+   trip={kind="open",dir=1,calm=GuiService.ReducedMotionEnabled,t=0,ghosts={},exits={},enters={},release={},length=.95}
+   if trip.calm then trip=nil return end
+   local pages=contents()
+   for i,o in pages do
+    local x,y=corner(o)
+    arrive(wrap(screen,o,x,y),.28+(i-1)*.06,if x+o.Size.X.Offset/2<width/2 then -60 else 60,40)
+   end
+   local k=screen.AbsoluteSize.X/math.max(1,width)
+   local sideways=math.max(0,(gui.AbsoluteSize.X/k-width)/2)+20
+   local upright=math.max(0,(gui.AbsoluteSize.Y/k-height)/2)+100
+   for _,o in screen:GetChildren() do
+    if o:IsA("GuiObject") and not o:GetAttribute("Page") and not keep[o] then
+     local x,y=corner(o)
+     local w,h=o.Size.X.Offset,o.Size.Y.Offset
+     local home,dx,dy,delay=o.Position,0,0,.1
+     local gaps={x+w/2,width-x-w/2,y+h/2,height-y-h/2} -- to the left, right, top and bottom edge
+     local near=math.min(table.unpack(gaps))
+     if near==gaps[3] then dy=-(y+h+upright)
+     elseif near==gaps[4] then dy=height-y+upright delay=.36
+     elseif near==gaps[1] then dx=-(x+w+sideways) delay=.16
+     else dx=width-x+sideways delay=.16 end
+     local function at(t)
+      local e=1-(1-math.clamp((t-delay)/.42,0,1))^3
+      o.Position=home+pos(dx*(1-e),dy*(1-e))
+     end
+     table.insert(trip.enters,at)
+     table.insert(trip.release,function() o.Position=home end)
+    end
+   end
+   advance()
+   start()
+  end)
+  if not ok then
+   warn("The hub opens without its entrance",err)
+   trip=nil
+   draw()
+  end
+ end
+ return {render=render,entrance=entrance,hide=function() settle(true) unmount() gui.Enabled=false Fields.preview() end}
 end
 return View

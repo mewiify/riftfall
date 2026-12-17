@@ -100,6 +100,11 @@ local function generator(seed: number): () -> number
 	if state <= 0 then
 		state += 2147483646
 	end
+	-- Nearby seeds (the next day, the next player) start almost equal, so their first numbers
+	-- would be almost equal too. A few skipped steps spread them out.
+	for _ = 1, 6 do
+		state = (state * 48271) % 2147483647
+	end
 	return function()
 		state = (state * 48271) % 2147483647
 		return state / 2147483647
@@ -204,7 +209,14 @@ function Dailies.swap(save: Save, index: number, seed: number, open: { [string]:
 		end
 	end
 	local rand = generator(seed * 7919 + save.day * 31 + save.swaps + 1)
-	local def = pick(offered(open, skip), rand, usedStats)
+	-- A swap gives a different kind of task when it can (not "Land 5 combos" for "Land 15 combos").
+	local ownDef = byId[task.id]
+	local differentKind = table.clone(usedStats)
+	if ownDef then
+		differentKind[ownDef.stat] = true
+	end
+	local list = offered(open, skip)
+	local def = pick(list, rand, differentKind) or pick(list, rand, usedStats)
 	if not def then
 		return false, "Nothing to swap to"
 	end
