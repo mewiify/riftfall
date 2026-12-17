@@ -246,7 +246,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 			elseif result == "win" and current then
 				firstClear = if tower then index == current.towerBest + 1 else index == current.stage and not current.campaignDone
 				local r = stage.rewards
-				local gold = math.floor(r.gold * (1 + SocialServer.goldBonus(session.player)))
+				local gold = math.floor(r.gold * (1 + SocialServer.goldBonus(session.player))) + (if firstClear then r.firstGold or 0 else 0)
 				rewards = { gold = gold, xp = r.xp, cores = r.cores, gems = if firstClear then r.gems elseif tower then 0 else Config.ReplayGems }
 				current.gold += rewards.gold
 				current.xp += rewards.xp

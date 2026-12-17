@@ -892,12 +892,13 @@ function View.new(player,dispatch,battleGui,legacy)
   enemies(r,rowList(st.enemies),94,249,548,st)
   section(r,"Rewards",94,425,545)
   local first=stage==state.stage and not state.campaignDone
-  local items={{"Gold",num(pay.gold)},{"XP",pay.xp.." XP"}}
+  local items={{"Gold",num(pay.gold+(if first then pay.firstGold or 0 else 0))},{"XP",pay.xp.." XP"}}
   if pay.cores>0 then table.insert(items,{"Cores",pay.cores}) end
   table.insert(items,{"Gems",if first then pay.gems else Config.ReplayGems})
   local w=math.min(185,559/#items)
   for i,item in items do chip(r,item[1],item[2],94+(i-1)*w,487,w-10) end
   if first then label(r,"First clear",94+(#items-1)*w,557,w-8,23,gold) end
+  if first and pay.firstGold then label(r,"First clear",94,557,w-8,23,gold) end
   action(r,"Fight",if battle then "Back to battle" elseif #rowList(state.team)==0 then "Add heroes" else "Fight!","Attack",177,615,380,94,function() dispatch("fight") end,"Gold")
   if stage==#Campaign and state.campaignDone then label(r,"More chapters coming soon",94,713,545,27,gold) end
  end

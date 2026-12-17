@@ -147,7 +147,7 @@ function Sim.fight(p, stage, skill)
 	for id, h in p.heroes do
 		mult[id] = Rules.multiplier(h)
 	end
-	local b = BattleEngine.new(p.team, stage.enemies, { heroMult = mult, enemyScale = stage.scale, enemyHpScale = stage.hpScale })
+	local b = BattleEngine.new(p.team, stage.enemies, { heroMult = mult, enemyScale = stage.scale, enemyHpScale = stage.hpScale, tieFirst = if p.ties:NextInteger(1, 2) == 1 then "P" else "E" })
 	while true do
 		local _, can = b:startTurn()
 		if can then
@@ -195,7 +195,7 @@ opts:
 After each loss the player replays the highest stage they can beat once, upgrades, and tries again.]]
 function Sim.career(opts, seed)
 	local p = {
-		rng = Random.new(seed), heroes = {}, gems = Config.StartingGems, gold = Config.StartingGold, xp = 0, cores = 0,
+		rng = Random.new(seed), ties = Random.new(seed + 1e6), heroes = {}, gems = Config.StartingGems, gold = Config.StartingGold, xp = 0, cores = 0,
 		pity = { Epic = 0, Legendary = 0, Mythic = 0 }, pulls = 0, firstTen = false,
 		noLevels = opts.noLevels, focus = opts.focus,
 	} :: any
@@ -232,7 +232,7 @@ function Sim.career(opts, seed)
 		end
 		local s = stageOf(opts, i)
 		pay(s.rewards, s.rewards.gems)
-		p.gold += (opts.firstGold or {})[tostring(i)] or 0
+		p.gold += (opts.firstGold or {})[tostring(i)] or s.rewards.firstGold or 0
 		local total, n = 0, 0
 		for _, row in { p.team.Front, p.team.Back } do
 			for _, id in row do

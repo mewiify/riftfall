@@ -494,7 +494,7 @@ local function drawCampaign()
 	clear(rewardRow)
 	drawEnemies(enemyRow, stage)
 	drawTeam(teamRow, teamTitle, "team")
-	rewardChip(1, "Gold", tostring(r.gold))
+	rewardChip(1, "Gold", tostring(r.gold + (if firstTime then r.firstGold or 0 else 0)))
 	rewardChip(2, "XP", string.format("%d XP", r.xp))
 	if r.cores > 0 then
 		rewardChip(3, "Cores", tostring(r.cores))
