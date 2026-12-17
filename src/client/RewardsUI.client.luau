@@ -58,11 +58,11 @@ local function button(props: { [string]: any }): TextButton
 	return UIKit.button(props)
 end
 
-local title = label({ Position = UDim2.fromScale(0.03, 0.02), Size = UDim2.fromScale(0.3, 0.09), Text = "Rewards", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = COLORS.active, MaxText = 34 })
-title.Parent = page
-local resetLabel = label({ Position = UDim2.fromScale(0.34, 0.035), Size = UDim2.fromScale(0.3, 0.06), Text = "", TextColor3 = COLORS.muted, MaxText = 18, Outline = false })
+UIKit.panel(page)
+UIKit.heading(page,"Rewards","Rewards",0.111)
+local resetLabel = label({ Position = UDim2.fromScale(0.47, 0.035), Size = UDim2.fromScale(0.3, 0.06), Text = "", TextColor3 = COLORS.muted, MaxText = 18, Outline = false })
 resetLabel.Parent = page
-local closeButton = button({ Position = UDim2.fromScale(0.89, 0.02), Size = UDim2.fromScale(0.09, 0.09), Text = "X", BackgroundColor3 = COLORS.red, MaxText = 26 })
+local closeButton = button({ Position = UDim2.fromScale(0.89, 0.02), Size = UDim2.fromScale(0.09, 0.09), Text = "Close", MaxText = 17 })
 closeButton.Parent = page
 
 local dailyTab = button({ Position = UDim2.fromScale(0.03, 0.13), Size = UDim2.fromScale(0.2, 0.09), Text = "Daily", MaxText = 22 })
@@ -298,8 +298,8 @@ function redraw()
 		return
 	end
 	clearBody()
-	dailyTab.BackgroundColor3 = if tab == "daily" then COLORS.yellow else COLORS.panelLight
-	calendarTab.BackgroundColor3 = if tab == "calendar" then COLORS.yellow else COLORS.panelLight
+	UIKit.tab(dailyTab, tab == "daily")
+	UIKit.tab(calendarTab, tab == "calendar")
 	calendarTab.Text = if state.calReady then "Calendar !" else "Calendar"
 	local anyTask = false
 	for _, t in state.tasks do

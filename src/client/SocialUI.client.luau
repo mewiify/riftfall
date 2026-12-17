@@ -65,6 +65,7 @@ local window = make("Frame", {
 	BorderSizePixel = 0,
 	Active = true,
 }, { UIKit.corner(0.03), make("UIStroke", { Color = COLORS.panelLight, Thickness = 3 }) })
+UIKit.panel(window)
 window.Parent = stage
 local scale = make("UIScale", {})
 scale.Parent = window
@@ -87,7 +88,7 @@ end
 local function text(props: { [string]: any }): TextLabel
 	local base: { [string]: any } = {
 		BackgroundTransparency = 1,
-		Font = Enum.Font.FredokaOne,
+		Font = Enum.Font.GothamMedium,
 		TextColor3 = COLORS.text,
 		TextSize = 18,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -104,12 +105,14 @@ local function button(caption: string, color: Color3?, width: number?): TextButt
 		Size = UDim2.fromOffset(width or 90, 34),
 		BackgroundColor3 = color or COLORS.panelLight,
 		BorderSizePixel = 0,
-		Font = Enum.Font.FredokaOne,
+		Font = Enum.Font.GothamBold,
 		TextColor3 = COLORS.text,
-		TextSize = 16,
+		TextScaled = true,
 		Text = caption,
 		AutoButtonColor = true,
-	}, { corner(8), make("UIStroke", { Color = COLORS.outline, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
+	}, {corner(7), UIKit.shade(0.82), make("UITextSizeConstraint", {MaxTextSize=16}), make("UIPadding",{PaddingLeft=UDim.new(0,4),PaddingRight=UDim.new(0,4)})})
+	if color == COLORS.yellow then b.BackgroundColor3=COLORS.active b.TextColor3=COLORS.bg end
+	UIKit.trim(b, COLORS.muted, 0.6)
 	return b
 end
 
@@ -127,6 +130,7 @@ local function box(placeholder: string, width: number, maxLength: number): TextB
 		ClearTextOnFocus = false,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, { corner(8), make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }) })
+	UIKit.trim(b, COLORS.active, 0.56)
 	b:GetPropertyChangedSignal("Text"):Connect(function()
 		if utf8.len(b.Text) and (utf8.len(b.Text) :: number) > maxLength then
 			b.Text = string.sub(b.Text, 1, utf8.offset(b.Text, maxLength + 1) - 1)
@@ -135,12 +139,13 @@ local function box(placeholder: string, width: number, maxLength: number): TextB
 	return b
 end
 
-text({ Position = UDim2.fromOffset(18, 8), Size = UDim2.fromOffset(200, 36), Text = "Social", TextSize = 26 }).Parent = window
-local close = button("X", COLORS.red, 40)
-close.Position = UDim2.new(1, -52, 0, 10)
+UIKit.icon("Social",{Position=UDim2.fromOffset(12,9),Size=UDim2.fromOffset(40,38)}).Parent=window
+text({Position=UDim2.fromOffset(57,8),Size=UDim2.fromOffset(95,36),Text="Social",Font=Enum.Font.Merriweather,TextColor3=COLORS.active,TextSize=23}).Parent=window
+local close = button("Close", COLORS.panelLight, 70)
+close.Position = UDim2.new(1, -85, 0, 10)
 close.Parent = window
 
-local tabBar = make("Frame", { Position = UDim2.fromOffset(140, 10), Size = UDim2.fromOffset(520, 36), BackgroundTransparency = 1 }, {
+local tabBar = make("Frame", { Position = UDim2.fromOffset(165, 10), Size = UDim2.fromOffset(520, 36), BackgroundTransparency = 1 }, {
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 })
 tabBar.Parent = window
@@ -865,7 +870,7 @@ draw = function()
 			badge = #state.guild.requests
 		end
 		b.Text = if badge > 0 then `{name} •` else name
-		b.BackgroundColor3 = if name == tab then COLORS.panelLight else COLORS.panel
+		UIKit.tab(b, name == tab)
 	end
 	clear()
 	chatScroller = nil
