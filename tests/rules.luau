@@ -134,6 +134,22 @@ do
 	local empty = { Front = {}, Back = {} }
 	Rules.joinTeam(empty, owned, { "Herbalist", "Stoker", "Pyre", "Tracker" }, 5)
 	assert(Rules.teamSize(empty) == 4 and Rules.validTeam(empty, owned, 5))
+
+	-- A slot that opens through XP is filled by the strongest hero not in the party
+	local level = Config.PlayerXpPerLevel
+	owned.Tracker.level = 40
+	local data = { xp = 2 * level - 10, team = start(), heroes = owned }
+	assert(Rules.addXp(data, 5) == nil and Rules.teamSize(data.team) == 3 and data.xp == 2 * level - 5, "no new slot, nobody joins")
+	local joined = Rules.addXp(data, 5) :: { string }
+	assert(#joined == 1 and joined[1] == "Tracker" and Rules.joinedText(joined) == "Tracker joined your party!")
+	assert(Rules.teamSize(data.team) == 4 and data.team.Front[1] == "Guard" and data.team.Back[1] == "Herbalist")
+	assert(Rules.addXp(data, 5) == nil and Rules.joinedText(nil) == "", "only the opened slot is filled, once")
+	data.team = { Front = { "Guard" }, Back = {} } -- the player keeps slots empty on purpose
+	assert(#(Rules.addXp(data, 2 * level) :: { string }) == 1 and Rules.teamSize(data.team) == 2, "one new slot, one hero")
+	local jump = { xp = 0, team = start(), heroes = owned }
+	assert(#(Rules.addXp(jump, 10 * level) :: { string }) == 2 and Rules.validTeam(jump.team, owned, 5), "two slots at once")
+	local few = { xp = 0, team = start(), heroes = { Guard = owned.Guard, Herbalist = owned.Herbalist, Stoker = owned.Stoker } }
+	assert(Rules.addXp(few, 10 * level) == nil and Rules.teamSize(few.team) == 3, "nobody left to join")
 end
 
 -- Fight stats: Guard shields himself or a friend, Herbalist heals

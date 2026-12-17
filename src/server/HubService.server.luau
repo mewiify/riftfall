@@ -237,11 +237,11 @@ handlers.claimOffline = function(player, data)
 	end
 	local gold = math.floor(pay.gold * (1 + SocialServer.goldBonus(player)))
 	data.gold += gold
-	data.xp += pay.xp
+	local joined = Rules.addXp(data, pay.xp)
 	data.afk.bonus -= pay.bonusUsed
 	data.lastOfflineClaim = os.time()
 	DailyRewards.record(player, "collect")
-	return true, { gold = gold, xp = pay.xp, minutes = pay.minutes }
+	return true, { gold = gold, xp = pay.xp, minutes = pay.minutes, joined = joined }
 end
 
 -- Expeditions: send up to 3 heroes on one of today's missions. They can still fight while away.

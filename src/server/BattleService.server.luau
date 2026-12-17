@@ -85,10 +85,10 @@ local function payBoss(data: PlayerData.Data, goldBonus: number): { [string]: an
 	pay.gold = math.floor(pay.gold * (1 + goldBonus))
 	data.bossWins += 1
 	data.gold += pay.gold
-	data.xp += pay.xp
 	data.cores += pay.cores
 	data.gems += pay.gems
 	local rewards: { [string]: any } = table.clone(pay) :: any
+	rewards.joined = Rules.addXp(data, pay.xp)
 	if rng:NextNumber(0, 100) < BossChallenge.SHARD_CHANCE then
 		rewards.shard = true
 		data.shards += 1
@@ -247,9 +247,9 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				firstClear = if tower then index == current.towerBest + 1 else index == current.stage and not current.campaignDone
 				local r = stage.rewards
 				local gold = math.floor(r.gold * (1 + SocialServer.goldBonus(session.player))) + (if firstClear then r.firstGold or 0 else 0)
-				rewards = { gold = gold, xp = r.xp, cores = r.cores, gems = if firstClear then r.gems elseif tower then 0 else Config.ReplayGems }
+				rewards = { joined = nil :: { string }?, gold = gold, xp = r.xp, cores = r.cores, gems = if firstClear then r.gems elseif tower then 0 else Config.ReplayGems }
 				current.gold += rewards.gold
-				current.xp += rewards.xp
+				rewards.joined = Rules.addXp(current, rewards.xp)
 				current.cores += rewards.cores
 				current.gems += rewards.gems
 				if firstClear and tower then
@@ -499,17 +499,17 @@ end
 -- Pays one player for a won Duo floor. Every win pays gold; gems (50 + 5 per floor, Earl 2026-12-17)
 -- and cores only the first time that player clears the floor this season. Floors can't be replayed, so
 -- in practice every new floor pays. Both players get the full amount.
-local function payDuo(data: PlayerData.Data, index: number, floor: DuoTower.Floor, goldBonus: number): ({ [string]: number }, boolean)
+local function payDuo(data: PlayerData.Data, index: number, floor: DuoTower.Floor, goldBonus: number): ({ [string]: any }, boolean)
 	local r = floor.rewards
 	local firstClear = index > PlayerData.duoSeasonBest(data)
-	local rewards = {
+	local rewards: { [string]: any } = {
 		gold = math.floor(r.gold * (1 + goldBonus)),
 		xp = r.xp,
 		cores = if firstClear then r.cores else 0,
 		gems = if firstClear then r.gems else 0,
 	}
 	data.gold += rewards.gold
-	data.xp += rewards.xp
+	rewards.joined = Rules.addXp(data, rewards.xp)
 	data.cores += rewards.cores
 	data.gems += rewards.gems
 	data.duoBest = math.max(data.duoBest, index)

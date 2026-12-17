@@ -177,7 +177,7 @@ local function drawDaily()
 				offline = res.view.offline
 			end
 			if res.ok and res.result then
-				say(string.format("Collected %d gold and %d XP", res.result.gold, res.result.xp))
+				say(string.format("Collected %d gold and %d XP", res.result.gold, res.result.xp) .. (if res.result.joined then "  " .. Rules.joinedText(res.result.joined) else ""))
 				-- The daily task for collecting is counted on the server; fetch it.
 				ask("get")
 				refreshHub()
