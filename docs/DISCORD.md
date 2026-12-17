@@ -17,12 +17,14 @@ channel names.
 | #campaign | Merges touching `Progression/Campaign`, `client/Battlefields/` |
 | #economy | Merges touching `Progression/Config`, `client/SummonResults/` |
 | #progression | Merges touching the rest of `src/shared/Progression/`, `PlayerData` |
-| #milestones | Other merges into `main`; PR opened, ready, reopened, merged, closed; reviews |
+| #bot-updates | Other merges into `main`; PR opened, ready, reopened, merged, closed; reviews |
 | #priorities | New comments on the handoff issue (#6) |
 
 A commit that touches several areas posts in each. The routing lives in
 `AREAS` and `CHANNELS` at the top of `.github/scripts/discord_bot.py`.
-Nothing posts in STAFF channels or #dev-chat (Earl's rule).
+Nothing posts in STAFF channels, #dev-chat or #milestones (Earl's rule).
+If #bot-updates is missing, the bot creates it under DEVELOPMENT when it has
+Manage Channels; otherwise make the channel by hand.
 
 Messages never ping `@everyone`, `@here`, roles or users.
 
