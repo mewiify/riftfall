@@ -7,4 +7,3 @@ that person first.
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
 | XCreativeNameX | `xcreativenamex/audit-fixes` | Bug fixes from the code audit | `src/server/*.luau` (not Packages), `src/client/HubUI.client.luau`, `BattleUI.client.luau`, `PyreShowcase.luau`, `HeroArt.luau` (new), `src/shared/Combat/Effects.luau`, `BattleEngine.luau`, `src/shared/Progression/Rules.luau`, `tests/` (new), `.github/workflows/discord-updates.yml` | 2026-12-17 |
-| Earl (Duo Tower thread) | `earl/duo-season-climb` | Duo season climb from floor 1 | `src/server/PlayerData.luau` (duoSeason), `BattleService.server.luau` (Duo part), `HubUI.client.luau` (Duo panel), `HubView/init.luau` (Duo status) | 2026-12-17 |
