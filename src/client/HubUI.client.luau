@@ -1379,7 +1379,7 @@ local function buildExpeditions()
 	local pickGrid = scroller(expeditionsPanel, UDim2.fromScale(0.41, 0.49), UDim2.fromScale(0.57, 0.34))
 	make("UIGridLayout", { CellSize = UDim2.new(0.18, 0, 0, 120), CellPadding = UDim2.new(0.02, 0, 0, 8), SortOrder = Enum.SortOrder.LayoutOrder }).Parent = pickGrid
 	make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 6) }).Parent = pickGrid
-	local sendButton = button({ Position = UDim2.fromScale(0.41, 0.85), Size = UDim2.fromScale(0.25, 0.12), Text = "Send", Icon = "Campaign", BackgroundColor3 = COLORS.green, ZIndex = 6 })
+	local sendButton = button({ Position = UDim2.fromScale(0.41, 0.85), Size = UDim2.fromScale(0.25, 0.12), Text = "Send", Icon = "Campaign", IconSide = "Left", BackgroundColor3 = COLORS.green, ZIndex = 6 })
 	sendButton.Parent = expeditionsPanel
 	local expeditionNote = label({ Position = UDim2.fromScale(0.68, 0.85), Size = UDim2.fromScale(0.3, 0.12), Text = "", TextColor3 = COLORS.ready, TextWrapped = true, MaxText = 16, ZIndex = 6 })
 	expeditionNote.Parent = expeditionsPanel
@@ -1433,6 +1433,15 @@ local function buildExpeditions()
 		end
 		if view and view.expeditions then
 			boardClock.Text = "New missions in " .. timeLeft(view.expeditions.nextDay - now)
+			-- A new day: ask once for the new board.
+			if now >= view.expeditions.nextDay and Exp.request and not Exp.asked then
+				Exp.asked = true
+				task.spawn(function()
+					Exp.request("get")
+					task.wait(5) -- the server's clock may be a moment behind
+					Exp.asked = false
+				end)
+			end
 		end
 	end
 
@@ -1565,7 +1574,7 @@ local function buildExpeditions()
 		if not view then
 			return
 		elseif table.find(view.expeditions.sent, selectedMission) then
-			showToast("That mission already went out today. New missions come at midnight.")
+			showToast("That mission already went out today. New missions come at midnight UTC.")
 		elseif #picked == 0 then
 			showToast("Tap heroes below to pick them first")
 		else
@@ -2113,6 +2122,7 @@ function Exp.open()
 	end
 	Exp.result = ""
 	open("expeditions")
+	request("get") -- fresh board, in case the day changed while the hub was open
 end
 Exp.card.Activated:Connect(Exp.open)
 Exp.back.Activated:Connect(goBack)
