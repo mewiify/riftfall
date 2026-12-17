@@ -4,7 +4,7 @@ return {
         Pulls = {1024, 1000, 16},
         Spotlight = {960, 505, 11},
         SpotlightP1_ = {960, 505, 12},
-        SpotlightP2_ = {480, 505, 7},
+        SpotlightP2_ = {640, 505, 9},
     },
     Rects = {
         Landscape = {"Valley", 0, 0, 1024, 576},
@@ -44,5 +44,6 @@ return {
         RevealFrostKnight = {"SpotlightP2_", 0, 0, 160, 505},
         RevealDrummer = {"SpotlightP2_", 160, 0, 160, 505},
         RevealStormCaller = {"SpotlightP2_", 320, 0, 160, 505},
+        RevealRiftwalker = {"SpotlightP2_", 480, 0, 160, 505},
     },
 }
