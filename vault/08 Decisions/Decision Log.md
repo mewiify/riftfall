@@ -138,6 +138,7 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-128 | 2026-12-17 | AFK rewards build for up to 12 hours, pause during battles, and pay new players 5x gold for their first 12 saved hours. Replaces the 8-hour offline rewards. | [[D-128 AFK Rewards]] |
 | D-129 | 2026-12-17 | Hero art loads from images uploaded to the Roblox group, instead of pictures packed in scripts. | [[D-129 Uploaded Hero Art]] |
 | D-130 | 2026-12-17 | What is behind the Rift is Tomorrow: a version of the villain from a timeline where he won, now a world-eating machine. The rest of the Story Bible is still draft. | [[D-130 What Is Behind the Rift]] |
+| D-131 | 2026-12-17 | The Grey Men are canon: Tomorrow's servants in grey coats, who steal or arrange big moments in other worlds. | [[D-131 The Grey Men]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |

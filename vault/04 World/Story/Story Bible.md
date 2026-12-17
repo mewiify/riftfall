@@ -1,11 +1,11 @@
 ---
 type: story
 status: draft
-pass: 6
+pass: 8
 updated: 2026-12-17
 tags: [story, lore, draft]
 ---
-# Riftfall Story Bible (draft, pass 6)
+# Riftfall Story Bible (draft, pass 8)
 
 > **Nothing here is canon.** Approved so far: anime-style original fantasy (D-040), no factions, layered optional lore (D-043), and the premise "The Mess" with its twist (D-044). Everything else in this note is Claude's proposal until Earl, Gabr or Spencer approves it. Each pass is critiqued in [[Story Critique Log]]. Pass 4 applies [[Story Audit]] (techniques learned from popular stories, plus an originality check). Full bios are in [[Hero Bios]] and campaign scripts in [[Chapter 1 Script]].
 
@@ -86,7 +86,7 @@ That's the whole launch story at the surface. Five chapters, one sentence each:
 - In Wending, **time is something you can hold.** A clockmaker with enough skill can lift a moment out of the day like lifting a thread out of a sweater.
 - Every town has a great clock, and every great clock has a **Bell of the Hour**. People set their lives by the bells.
 - **Nothing in Wending happens by luck.** Things happen because of what came before. (This is why the battles have no random rolls. See section 8.)
-- Wending is the only world in the game the player actually walks through. Every hero comes from somewhere, or somewhen, else. (Sniper is the one exception: she was already here, and she joins rather than being pulled.)
+- Wending is the only world in the game the player actually walks through. Every hero comes from somewhere, or somewhen, else. (Sniper and Bellringer are the exceptions: they're from Wending itself, pulled out of its own past.)
 
 **Surface look:** cozy, warm, slightly messy, with cogs and clock faces everywhere, now splattered with goo, scrap and glowing cracks.
 **Deep detail:** all of Wending's clocks show the same wrong time. They stopped at **3:59** and restarted, but none of them have rung four o'clock since. See "The Grey Hour".
@@ -284,6 +284,7 @@ Mode threads own their modes. These are suggestions to hand to each mode thread 
 Delivery (approved in spirit by D-043, format from the blueprint draft): a few short lines before and after key stages, always skippable, and replayable from the Archive. Lines are short enough to read on a phone in a few seconds.
 
 ### Chapter 1: The Glade
+*Full script: [[Chapter 1 Script]]. Where the script and these beats differ, the script is newer.*
 **Place.** The meadow where the Rift first opened. Broken fences, a cracked windmill, a giant tear in the sky.
 **Surface goal.** Survive, meet Morrow, make the deal.
 **Teaches.** Rows, Shields, the first combos.
@@ -298,6 +299,7 @@ Delivery (approved in spirit by D-043, format from the blueprint draft): a few s
 **Hidden.** The Glade's windmill has **"M & S"** carved on a post with the S scratched out. Stage names spell nothing yet (lore hunters will check; that's fine).
 
 ### Chapter 2: The Spill
+*Full script: [[Chapter 2 Script]]. Where the script and these beats differ, the script is newer.*
 **Place.** Puddleby (working label), a village buried in failed inventions and goo.
 **Surface goal.** Clear the Mess out of the frozen village, and find out how to wake its people.
 **Teaches.** Healers, Poison, enemies that reach the back row.
@@ -312,6 +314,7 @@ Delivery (approved in spirit by D-043, format from the blueprint draft): a few s
 **Hidden.** In 2-1's background, the breakfast table clocks all say 3:59.
 
 ### Chapter 3: The Frozen Harbor
+*Full script: [[Chapter 3 Script]]. Where the script and these beats differ, the script is newer.*
 **Place.** A frozen fishing town that is *not from Wending*. It came through the Rift whole, ice and all, and crashed into a hillside.
 **Surface goal.** Help the frozen town's heroes and find out how a whole town fell through.
 **Teaches.** Turn order and Chill.
@@ -325,6 +328,7 @@ Delivery (approved in spirit by D-043, format from the blueprint draft): a few s
 **Hidden.** Stage names in chapter 3 are an acrostic: their first letters spell **W-R-E-N-I-S-H-E-R-E**. (Ten stages, ten letters. Example names in the clue map.)
 
 ### Chapter 4: The Clockworks
+*Full script: [[Chapter 4 Script]]. Where the script and these beats differ, the script is newer.*
 **Place.** Morrow's old factory, where the Mess were built. Conveyor belts, empty jars, half-built creatures, and in one corner a small bedroom.
 **Surface goal.** Shut down the factory so it can't make more Mess.
 **Teaches.** Cooldowns and timing.
@@ -339,6 +343,7 @@ Delivery (approved in spirit by D-043, format from the blueprint draft): a few s
 **Hidden.** Stage names in chapter 4 spell **T-O-B-I-N-L-I-V-E-S**.
 
 ### Chapter 5: The Workshop
+*Full script: [[Chapter 5 Script]]. Where the script and these beats differ, the script is newer.*
 **Place.** Morrow's home and shop, the source of the Rift. Shelves of glowing jars, maps everywhere, a family portrait with one face painted over.
 **Surface goal.** Beat the biggest monster, fill the Rift, go home.
 **Teaches.** Everything together.
@@ -371,7 +376,7 @@ These are the big answers. Each one is spread over at least three clues. Some ar
 |---|---|---|
 | 1 | The Mess are made of moments cut out of time, and defeating them feeds the Rift. | Strongly hinted; confirmed in chapter 5 |
 | 2 | Morrow caused the Grey Hour and cut out his own memory of it. | Revealed at the end of chapter 5 |
-| 3 | The Timekeeper is Morrow's son, Tobin. | Heavily hinted, never said outright |
+| 3 | The Timekeeper is Morrow's son, Tobin. | Hinted for four chapters; confirmed in the last scene, when Morrow says "Tobin?" |
 | 4 | The Riftwalker is Morrow's wife, Wren. | Hinted only; meant to be argued about |
 | 5 | Everything has happened before: the Rewinds. | Hinted; never confirmed at launch |
 | 6 | Tomorrow is a Morrow who won. | Revealed in its last line |
@@ -450,7 +455,7 @@ Each hero's three backstory entries (unlocked at Mastery 2, 5 and 8 in the bluep
 | **Lancer** | Halbrook, a land of tourneys | Mid-charge to rescue his brother | His horse didn't come through. He keeps saving a carrot for it. |
 | **Warden** | Ninefold Gate, from 20 years later | Standing at Guard's grave | Knows how Guard dies. Won't say. Protects Guard harder than anyone. |
 | **Storm Caller** | The Skyward Isles | Calling a storm to sink an invading fleet | The storm went through the Rift with her. She thinks the Grey sky over Wending is that storm, still raging. |
-| **Duelist** | The Rose Duchies | The duel he meant to lose for his sister | Fights only when hit; refuses to start anything. Morrow's opposite. |
+| **Duelist** | The Rose Duchies | About to lower his sword and apologize to his brother | Has never said "I'm sorry". Sees himself in Morrow and pushes him to confess. |
 | **Puppeteer** | The Circus of Nowhere | Cutting the strings | The wooden double is the real Puppeteer; the "person" is the puppet who came alive. Understands the Mess better than anyone: made things that want to be real. |
 | **Sniper** | Wending (local) | Walking out of Morrow's factory for good | Morrow's former apprentice. Knew Tobin. Built her crossbow from factory scraps. |
 | **Lamplighter** | The Lantern Roads, the paths between worlds | Lighting the way for a lost traveler | That traveler was a stitched-together wanderer. He's met the Riftwalker before. |
@@ -481,6 +486,25 @@ All world names are working labels; looks stay with the Characters thread.
 10. **Never show a rewind on screen**, and never let a hero relive a day. The Rewinds stay rumor and evidence.
 
 ---
+
+## 11b. Tomorrow's reach (writers only)
+
+Tomorrow lives outside time, so this is the order he *reached*, not a calendar. **Grey is his fingerprint.** Every hero who saw a grey sky, storm or cloud saw him reaching. He always reaches at a hinge moment, because the Rift is drawn to change (Law 4).
+
+| Order | World | What the heroes saw | What really happened |
+|---|---|---|---|
+| 1 | Wending, 300 years ago | The Unhour (Bellringer) | His first reach. Sealed by the first great bell, which Tobin rang. |
+| 2 | Wending, 3:59 | The Grey Hour (Acrobat) | Morrow's door gave him a handhold. He took Wren through and ate the hour. |
+| 3 | Hask | The harbor cracks and falls (Skater, Ice Fisher, Frost Knight) | Wren, falling, caught a line. The harbor came through with her. |
+| 4 | Highwatch | A silent grey storm (Falconer) | He reached for Grumble, the Bellkeeper's falcon, and missed. |
+| 5 | The Hive Kingdom | A grey cloud swallows the old queen (Beekeeper) | Bees smell time. He wanted the swarm to sniff out Tobin's pieces for him. |
+| 6 | The Ninefold Gate | A grey sky; something comes over the hills (Guard, Warden) | He reaches for Guard in every rewind. The city survives; Guard never comes home. |
+| 7 | Halbrook | A grey knight takes Pell (Lancer) | *(Grey Men proposal)* His servants begin collecting hinge moments by hand. |
+| 8 | Cog-and-Gutter | A grey-coated man fixes a fight (Brawler) | *(Grey Men proposal)* Another hinge moment, arranged on purpose. |
+| 9 | Wetcanopy | An invisible creature (Tracker) | A Leftover pushed out through a crack, testing whether the Mess can spread. |
+| 10 | The Skyward Isles | A fleet with grey sails (Storm Caller) | *(Grey Men proposal)* The first world he tried to take by force. |
+
+**Rule for future writers:** a new world can be touched by Tomorrow only if it gets a grey sign *and* a hinge moment. Never show Tomorrow himself outside Wending until arc 3.
 
 ## 12. The long story: three arcs (writers only)
 
