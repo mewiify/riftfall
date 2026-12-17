@@ -1,0 +1,215 @@
+--!strict
+-- Smart Auto: how Auto picks a move for the player's heroes (approved by Earl 2026-12-17:
+-- "use 2 and 4" = score every choice, with the weights tuned by large simulated sweeps).
+--
+-- For each choice the hero has right now (a basic attack or any ready ability), Smart Auto tries it
+-- on a private copy of the battle, measures what it did (damage, kills, healing, Shields, effects,
+-- turns stolen or gained, combos) and gives it a score. The best score wins. Nothing is random, so the
+-- same fight still plays the same way. Because it measures results instead of reading ability names,
+-- new heroes and evolution abilities are scored without extra code.
+--
+-- It plays for the player's side only, plus both sides of an Echo Duel. Enemies keep the old rule
+-- (first ready ability), so PvE difficulty only changes through the player playing better.
+-- The weights live in WEIGHTS and are tuned by tests/lune/smart_auto_tune.luau.
+
+local SmartAuto = {}
+
+-- Each weight multiplies one measured result. Positive = good for the hero's side.
+SmartAuto.WEIGHTS = {
+	damage = 1.0, -- enemy health removed, as a share of the enemy team's total max health
+	kill = 0.6, -- defeated enemies, weighted by their share of the enemy team's attack
+	heal = 1.2, -- ally health restored, as a share of the team's total max health
+	shield = 0.8, -- Shield added to allies, weighted toward hurt allies
+	allyLoss = 1.0, -- health our side lost during the move (Thorns, strike-backs), subtracted
+	dots = 0.5, -- Burn and Poison damage still to come on enemies
+	debuff = 0.04, -- new bad effects on enemies (Mark, Chill, Burn, Poison), per effect
+	buff = 0.04, -- new good effects on allies (Rally, Regen), per effect
+	control = 0.5, -- enemy turns stopped (frozen or trapped), weighted by their share of attack
+	tempo = 0.08, -- extra turns gained for our side
+	cooldowns = 0.02, -- ally ability turns given back (Rewind and similar)
+	combo = 0.03, -- combo and Combo Codex events set off by the move
+	cost = 0.004, -- per turn of cooldown the move uses, subtracted (saves big abilities for later)
+}
+
+-- Who Smart Auto plays for.
+function SmartAuto.appliesTo(battle: any, unit: any): boolean
+	if battle.smartAuto == false then
+		return false
+	end
+	return unit.side == "P" or battle.pvp ~= nil
+end
+
+-- A private copy of the battle. Hero and enemy definitions are shared, not copied.
+local SHARED_KEYS = { def = true } :: { [string]: boolean }
+local function copy(value: any, memo: { [any]: any }): any
+	if type(value) ~= "table" then
+		return value
+	end
+	local done = memo[value]
+	if done then
+		return done
+	end
+	local out = {}
+	memo[value] = out
+	for k, v in value do
+		if type(k) == "string" and SHARED_KEYS[k] then
+			out[k] = v
+		else
+			out[copy(k, memo)] = copy(v, memo)
+		end
+	end
+	local mt = getmetatable(value)
+	if mt then
+		setmetatable(out, mt)
+	end
+	return out
+end
+
+local function clone(battle: any): any
+	local memo = {}
+	-- Ability definitions remembered for Encore are shared data, not battle state.
+	for _, ability in battle.lastAbility do
+		memo[ability] = ability
+	end
+	local sim = copy(battle, memo)
+	sim.smartAuto = false -- the copy never asks Smart Auto again
+	return sim
+end
+
+local function bad(u: any): number
+	return (if #u.burns > 0 then 1 else 0)
+		+ (if #u.poisons > 0 then 1 else 0)
+		+ (if u.marked then 1 else 0)
+		+ (if u.chill > 0 then 1 else 0)
+end
+
+local function dotTotal(u: any): number
+	local total = 0
+	for _, b in u.burns do
+		total += b.dmg * b.ticks
+	end
+	for _, p in u.poisons do
+		total += p.dmg * p.ticks
+	end
+	return total
+end
+
+local function stopped(u: any): boolean
+	return u.frozen or (u.trapped or 0) > 0
+end
+
+-- Measures what one move did, from the mover's side.
+function SmartAuto.measure(before: any, after: any, side: string, events: { any }): { [string]: number }
+	local f = {
+		damage = 0, kill = 0, heal = 0, shield = 0, allyLoss = 0, dots = 0,
+		debuff = 0, buff = 0, control = 0, tempo = 0, cooldowns = 0, combo = 0,
+	}
+	local foeMax, foeAtk, allyMax = 0, 0, 0
+	for _, u in before.units do
+		if u.alive then
+			if u.side == side then
+				allyMax += u.maxHp
+			else
+				foeMax += u.maxHp
+				foeAtk += u.atk
+			end
+		end
+	end
+	foeMax = math.max(foeMax, 1)
+	foeAtk = math.max(foeAtk, 1)
+	allyMax = math.max(allyMax, 1)
+	for i, u in before.units do
+		local v = after.units[i]
+		if u.alive and v then
+			if u.side == side then
+				local gained = v.hp - u.hp
+				if gained > 0 then
+					f.heal += gained / allyMax
+				else
+					f.allyLoss += -gained / allyMax
+				end
+				local addedShield = math.max(0, v.shield - u.shield)
+				f.shield += addedShield * (1.25 - u.hp / u.maxHp) / allyMax
+				f.buff += (if v.rally > u.rally then 1 else 0) + (if v.regen and not u.regen then 1 else 0)
+				for k, left in u.cooldowns do
+					f.cooldowns += math.max(0, left - (v.cooldowns[k] or left))
+				end
+			else
+				f.damage += (u.hp - v.hp) / foeMax
+				if not v.alive then
+					f.kill += u.atk / foeAtk
+				end
+				f.dots += math.max(0, dotTotal(v) - dotTotal(u)) / foeMax
+				f.debuff += math.max(0, bad(v) - bad(u))
+				if v.alive and stopped(v) and not stopped(u) then
+					f.control += u.atk / foeAtk
+				end
+			end
+		end
+	end
+	-- Extra turns: our units moved into the queue by the move.
+	local function ours(b: any): number
+		local n = 0
+		for _, id in b.queue do
+			local q = b.byId[id]
+			if q and q.side == side then
+				n += 1
+			end
+		end
+		return n
+	end
+	f.tempo = math.max(0, ours(after) - ours(before))
+	for _, e in events do
+		if e.type == "combo" or e.type == "codex" then
+			f.combo += 1
+		end
+	end
+	return f
+end
+
+function SmartAuto.score(f: { [string]: number }, cooldown: number, weights: { [string]: number }?): number
+	local w = weights or SmartAuto.WEIGHTS
+	local s = 0
+	for key, value in f do
+		local wk = w[key] or 0
+		if key == "allyLoss" then
+			s -= wk * value
+		else
+			s += wk * value
+		end
+	end
+	return s - (w.cost or 0) * cooldown
+end
+
+-- The move Smart Auto picks for the hero whose turn it is: an ability index, or 0 for a basic attack.
+-- Returns nil when there is nothing to choose (no ready ability), so the old rule applies.
+function SmartAuto.choose(battle: any, weights: { [string]: number }?): number?
+	local u = battle.current
+	if not u or not u.alive then
+		return nil
+	end
+	local ready = battle:readyAbilities(u)
+	if #ready == 0 then
+		return nil
+	end
+	local best, bestScore = 0, -math.huge
+	local options = { 0 }
+	for _, i in ready do
+		table.insert(options, i)
+	end
+	for _, option in options do
+		local sim = clone(battle)
+		local ok, events = pcall(sim.resolveAction, sim, option)
+		if ok then
+			local cooldown = if option > 0 then (u.def.abilities[option].cooldown or 0) else 0
+			local s = SmartAuto.score(SmartAuto.measure(battle, sim, u.side, events), cooldown, weights)
+			-- Ties keep the earlier option, so a basic attack wins only when it is truly as good.
+			if s > bestScore + 1e-9 then
+				best, bestScore = option, s
+			end
+		end
+	end
+	return best
+end
+
+return SmartAuto
