@@ -470,6 +470,8 @@ local function sendDuoState(session: Session)
 		floor = if data and partnerData then DuoTower.nextFloor(PlayerData.duoSeasonBest(data), PlayerData.duoSeasonBest(partnerData)) else nil,
 		best = if data then data.duoBest else 0,
 		seasonBest = if data then PlayerData.duoSeasonBest(data) else 0,
+		locked = if data then select(2, PlayerData.duoLockedPartner(data)) else nil,
+		lockedId = if data then PlayerData.duoLockedPartner(data) else nil,
 		invites = invites,
 		turnSeconds = DuoTower.TURN_SECONDS,
 	})
@@ -491,11 +493,12 @@ local function unpair(session: Session, note: string?)
 	end
 end
 
--- Pays one player for a won Duo floor. Every win pays gold; gems and cores only on a floor past that
--- player's all-time best, so re-climbing in a new season can't farm them. Both get the full amount.
+-- Pays one player for a won Duo floor. Every win pays gold; gems (50 + 5 per floor, Earl 2026-12-17)
+-- and cores only the first time that player clears the floor this season. Floors can't be replayed, so
+-- in practice every new floor pays. Both players get the full amount.
 local function payDuo(data: PlayerData.Data, index: number, floor: DuoTower.Floor, goldBonus: number): ({ [string]: number }, boolean)
 	local r = floor.rewards
-	local firstClear = index > data.duoBest
+	local firstClear = index > PlayerData.duoSeasonBest(data)
 	local rewards = {
 		gold = math.floor(r.gold * (1 + goldBonus)),
 		xp = r.xp,
@@ -506,10 +509,8 @@ local function payDuo(data: PlayerData.Data, index: number, floor: DuoTower.Floo
 	data.xp += rewards.xp
 	data.cores += rewards.cores
 	data.gems += rewards.gems
+	data.duoBest = math.max(data.duoBest, index)
 	if firstClear then
-		data.duoBest = index
-	end
-	if index > PlayerData.duoSeasonBest(data) then
 		data.duoSeason.best = index
 	end
 	return rewards, firstClear
@@ -543,6 +544,7 @@ local function runDuo(host: Session, guest: Session)
 		partnerMult = heroMults(guestData),
 		enemyScale = floor.scale,
 		enemyHpScale = floor.hpScale,
+		enemyHeroMult = floor.heroMult,
 		rules = ruleIds,
 	})
 	local stats = BattleStats.new(battle)
@@ -678,7 +680,13 @@ local function duoAction(session: Session, action: string, value: any): boolean
 		if not target or not other or target == player or not data or not otherData then
 			return true
 		end
-		if session.duoPartner or other.duoPartner then
+		local myLock, myLockName = PlayerData.duoLockedPartner(data)
+		local theirLock = PlayerData.duoLockedPartner(otherData)
+		if myLock and myLock ~= target.UserId then
+			send(session, { type = "duoNote", text = "You're locked with " .. (myLockName or "your partner") .. " for this season." })
+		elseif theirLock and theirLock ~= player.UserId then
+			send(session, { type = "duoNote", text = target.DisplayName .. " is locked with another partner this season." })
+		elseif session.duoPartner or other.duoPartner then
 			send(session, { type = "duoNote", text = target.DisplayName .. " already has a partner." })
 		elseif not DuoTower.unlocked(otherData.stage, otherData.campaignDone) then
 			send(session, { type = "duoNote", text = target.DisplayName .. " hasn't unlocked Duo Tower yet." })
@@ -698,11 +706,19 @@ local function duoAction(session: Session, action: string, value: any): boolean
 		end
 		session.duoInvites[from] = nil
 		local other = sessions[from]
-		if value.accept == true and other and not other.duoPartner and not session.duoPartner and not other.running and not session.running then
+		local data, fromData = PlayerData.get(player), PlayerData.get(from)
+		local myLock = if data then PlayerData.duoLockedPartner(data) else nil
+		local theirLock = if fromData then PlayerData.duoLockedPartner(fromData) else nil
+		if value.accept == true and ((myLock and myLock ~= from.UserId) or (theirLock and theirLock ~= player.UserId)) then
+			send(session, { type = "duoNote", text = "One of you is already locked with another partner this season." })
+		elseif value.accept == true and data and fromData and other and not other.duoPartner and not session.duoPartner and not other.running and not session.running then
 			session.duoInvites = {}
 			other.duoInvites[player] = nil
 			session.duoPartner, session.duoHost = from, false
 			other.duoPartner, other.duoHost = player, true
+			-- Confirmed partners stay together for the rest of the season (Earl, 2026-12-17).
+			data.duoSeason.partnerId, data.duoSeason.partnerName = from.UserId, from.DisplayName
+			fromData.duoSeason.partnerId, fromData.duoSeason.partnerName = player.UserId, player.DisplayName
 			sendDuoState(other)
 		elseif value.accept == true and other and (other.running or session.running) then
 			-- Not a no: one of them is mid-fight. Keep the invite so it can be accepted afterwards.

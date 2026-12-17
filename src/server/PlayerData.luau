@@ -49,7 +49,9 @@ local TEMPLATE = {
 	duoCapsules = { checked = 0, seasons = {} :: { number } },
 	-- Each Duo season everyone climbs from floor 1 again (Earl chose this and OK'd the entry, 2026-12-17). best = highest floor
 	-- cleared in that season; duoBest above stays the all-time best that gems and cores are paid on.
-	duoSeason = { season = 0, best = 0 },
+	-- partnerId/partnerName: the partner this player is locked with for the season (Earl, 2026-12-17:
+	-- "lock duos in once they confirm their partner"); 0 = not locked yet.
+	duoSeason = { season = 0, best = 0, partnerId = 0, partnerName = "" },
 	bossWins = 0,
 	shards = 0, -- Timekeeper shards (BossChallenge)
 	pity = { Epic = 0, Legendary = 0, Mythic = 0 },
@@ -154,8 +156,20 @@ function PlayerData.duoSeasonBest(data: Data): number
 	if data.duoSeason.season ~= season then
 		data.duoSeason.season = season
 		data.duoSeason.best = 0
+		data.duoSeason.partnerId = 0
+		data.duoSeason.partnerName = ""
 	end
 	return data.duoSeason.best
+end
+
+-- The partner this player is locked with this season (userId, name), or nil.
+function PlayerData.duoLockedPartner(data: Data): (number?, string?)
+	PlayerData.duoSeasonBest(data) -- clears the lock when a new season has started
+	local id = data.duoSeason.partnerId or 0
+	if id == 0 then
+		return nil, nil
+	end
+	return id, data.duoSeason.partnerName
 end
 
 function PlayerData.view(player: Player): { [string]: any }?
