@@ -19,8 +19,11 @@ WinterTower.START = nil :: number?
 WinterTower.FINISH = nil :: number?
 WinterTower.UNLOCK_STAGE = Tower.UNLOCK_STAGE -- placeholder: opens with the normal Tower
 
-WinterTower.FIRST_SCALE = 1.0 -- enemy strength on floor 1 (the normal Tower starts at 1.1)
-WinterTower.GROWTH = 1.06 -- each floor is 6% stronger than the one before (exponential)
+-- Tuned 2026-12-17 (Earl: almost-maxed heroes should be a soft requirement) with tools/sim/winter_sweep.luau,
+-- 6,000 random teams: level 10 teams clear 0-1 floors, level 20 3-star about 6, level 28 4-star about 17,
+-- maxed about 19-24.
+WinterTower.FIRST_SCALE = 4.0 -- enemy strength on floor 1 (the normal Tower starts at 1.1)
+WinterTower.GROWTH = 1.025 -- each floor is 2.5% stronger than the one before (exponential)
 WinterTower.BOSS_SCALE = 0.55 -- the boss enemy is already much tougher, same as the Tower
 
 WinterTower.BELLS_FIRST = 5 -- bells for floor 1
