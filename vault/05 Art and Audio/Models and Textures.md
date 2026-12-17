@@ -838,19 +838,35 @@ The live code is in Riftfall Game/src/client under StormCallerArt, BattleUI.clie
 
 ## Riftwalker
 
-### Riftwalker v2 · Draft awaiting approval · 2026-12-17
+### Riftwalker v2 · Approved · 2026-12-17
 
-Earl requested smoother surfaces. The revised idle uses softer shading on the ponytail, robes and leather, with clearer highlights on the silver armor. Checked beside Guard at equal height and at 126 pixels. Hold production until this version is approved.
+Earl chose the smoother second design. The dark ponytail, silver circlet, amethyst, wine sash and violet katana carry through the rig and cards. He faces right. The ponytail and torn cloak trail the turn while the glove, hilt and blade share a pivot. The sweep passes behind the face. See [[D-147 Riftwalker v2]], [[D-125 Hero Card Standard]] and [[Unit Art Workflow]].
 
-[Transparent design](Assets/Riftwalker/Concepts/Riftwalker-v2.png) · [Guard comparison](Assets/Riftwalker/Concepts/Guard-comparison-v2.png) · [Revision prompt](Assets/Riftwalker/Concepts/Prompt-v2.txt)
+[Character profile](Assets/Riftwalker/v2/Riftwalker-Profile.png) · [Expression and pose sheet](Assets/Riftwalker/v2/Riftwalker-v2-Sheet.png) · [All six motions](Assets/Riftwalker/v2/Riftwalker-v2-Motion.webp) · [Approved master](Assets/Riftwalker/v2/Concepts/Riftwalker-v2.png) · [Reference](Assets/Riftwalker/v2/Concepts/Reference-v1.png) · [Guard comparison](Assets/Riftwalker/v2/Rig-Comparison.png) · [Earlier v1](Assets/Riftwalker/v2/Concepts/Riftwalker-v1.png)
 
-### Riftwalker v1 · Earlier draft · 2026-12-17
+**Editable art**  
+[25-layer PSD](Assets/Riftwalker/v2/Rig/Riftwalker-v2.psd) · [Parts](Assets/Riftwalker/v2/Rig/Parts/) · [Face swaps](Assets/Riftwalker/v2/Rig/Faces/) · [Assembled](Assets/Riftwalker/v2/Rig/Assembled.png) · [Pivots](Assets/Riftwalker/v2/Rig/layout.json) · [Motion data](Assets/Riftwalker/v2/Rig/motion.json) · [Texture atlas](Assets/Riftwalker/v2/Rig/Atlas.png) · [Effects](Assets/Riftwalker/v2/Spells/) · [Pose studies](Assets/Riftwalker/v2/Poses/) · [Cards beside Acrobat and Beekeeper](Assets/Riftwalker/v2/Riftwalker-Cards.png) · [Portraits](Assets/Riftwalker/v2/Portraits/)
 
-The Mythic swordsman can fight in either row. His idle faces right, with a high dark ponytail, a horned silver circlet set with amethyst, one silver pauldron and a wine sash. A narrow violet edge lights the katana. The large rift in the reference is reserved for action art so the idle silhouette stays clear. Checked beside Guard at equal height and at 126 pixels.
+**Combat**  
+Mythic, either row. [Rift Power](Assets/Riftwalker/v2/Icons/RiftPower.png) gives 8% more damage for every negative effect across the enemy team. The existing combat rules and balance stay in place. Release and contact use zero-based frames at 24 fps. The numbered transparent PNGs have their feet at (466, 849) on 1024 × 1024. The 4 × 4 sheets sample 16 frames per clip.
 
-[Transparent design](Assets/Riftwalker/Concepts/Riftwalker-v1.png) · [Original reference](Assets/Riftwalker/Concepts/Reference-v1.png) · [Guard comparison](Assets/Riftwalker/Concepts/Guard-comparison-v1.png) · [Art prompt](Assets/Riftwalker/Concepts/Prompt-v1.txt)
+| Motion | Frames | Release / contact | Action |
+| --- | ---: | --- | --- |
+| [Idle](Assets/Riftwalker/v2/Animation/Idle.webp) | 48 | — | Weight shift, fabric motion and blink |
+| [Attack](Assets/Riftwalker/v2/Animation/Attack.webp) | 36 | 7 / 10 | Rightward katana strike |
+| [Unravel](Assets/Riftwalker/v2/Animation/Unravel.webp) · [Icon](Assets/Riftwalker/v2/Icons/Unravel.png) | 48 | 10 / 16 | Burn, Poison and Chill on one target |
+| [Rift Tear](Assets/Riftwalker/v2/Animation/RiftTear.webp) · [Icon](Assets/Riftwalker/v2/Icons/RiftTear.png) | 48 | 12 / 18 | A rift opens on each enemy |
+| [Void Step](Assets/Riftwalker/v2/Animation/VoidStep.webp) · [Icon](Assets/Riftwalker/v2/Icons/VoidStep.png) | 36 | 8 / 12 | Shadow dash to the enemy with the least health |
+| [Hit](Assets/Riftwalker/v2/Animation/Hit.webp) | 12 | — | Recoil and recovery |
 
-The existing kit in Riftfall Game/src/shared/Combat/HeroData.luau includes Rift Power, Unravel, Rift Tear and Void Step. Design review only. Wait for Earl to approve the current Riftwalker draft before producing the rig, poses, effects, animations, cards or Studio integration. See [[Unit Art Workflow]] and [[D-125 Hero Card Standard]].
+[Timings](Assets/Riftwalker/v2/Animation/clips.json) · [Frame folders](Assets/Riftwalker/v2/Animation/) · [All 228 frames](Assets/Riftwalker/v2/audit.png) · [Key poses](Assets/Riftwalker/v2/key.png)
+
+**Implementation and tests**  
+The working copy is in Desktop/Auto Battler/Riftfall Game. The [client module](Assets/Riftwalker/v2/Source%202026-12-17/src/client/RiftwalkerArt/init.luau) uses an embedded sheet until a group image ID for [Parts.png](Assets/Riftwalker/v2/Source%202026-12-17/art/HeroSheets/Riftwalker/Parts.png) is registered in ArtImages.luau. The fallback needs EditableImage access and memory. HeroArt, BattleUI, HubUI, PyreShowcase, HubView and SummonResults use the new artwork. [Source snapshot](Assets/Riftwalker/v2/Source%202026-12-17/) · [Card builder](Assets/Riftwalker/v2/Source%202026-12-17/art/UnitPortraits/Compose.cjs) · [Build scripts and prompts](Assets/Riftwalker/v2/Build/) · [Rebuild notes](Assets/Riftwalker/v2/Start%20here.txt) · [Godot preview](Assets/Riftwalker/v2/Godot/art/heroes/riftwalker/Preview.tscn) · [Godot checks](Assets/Riftwalker/v2/Godot-check.txt)
+
+The main Studio place passed local client checks with temporary party and battle data. All four attacks at 1×, 2× and 3× hit their intended targets, returned to neutral and cleared the temporary effects. Hit recovered at all three speeds. The passive raised basic damage from 110 to 118 when another enemy was marked. No player progress, uploads or publishing were part of these tests.
+
+[Battle](Assets/Riftwalker/v2/Battle.jpg) · [Party](Assets/Riftwalker/v2/Roster.jpg) · [Locked index](Assets/Riftwalker/v2/Index.jpg) · [Details](Assets/Riftwalker/v2/Showcase.jpg) · [Summon](Assets/Riftwalker/v2/Summon.jpg) · [Studio results](Assets/Riftwalker/v2/Studio-checks.json)
 
 ## Grunt
 
