@@ -15,6 +15,7 @@ Config.CurrencyNames = {
 Config.StarterHeroes = { "Herbalist", "Guard", "Stoker" }
 Config.StartingGems = 1000 -- enough for one 10-summon
 Config.StartingGold = 500
+Config.ReplayGems = 20 -- for winning a cleared campaign stage again, so nobody gets stuck (Gabr, 2026-12-17)
 
 -- Summoning (D-031, D-032 pity per rarity). Odds must be shown before spending (Roblox paid random items rules).
 Config.SummonCost = 100 -- gems per summon

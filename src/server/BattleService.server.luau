@@ -52,7 +52,7 @@ type Session = {
 	speed: number,
 	running: boolean,
 	waitingFor: string?,
-	quit: boolean, -- the player pressed End Battle
+	quit: boolean, -- the player pressed Surrender
 	replay: boolean, -- fight the boss again after every win
 	replayWins: number, -- wins in a row on auto replay
 	idle: boolean, -- no input for a long time, so rejoin after this fight
@@ -222,7 +222,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 			result = "quit"
 		end
 		if result then
-			-- Placeholder reward rule: gold, XP and cores on every win; gems only on the first clear.
+			-- Placeholder reward rule: gold, XP and cores on every win; most gems on the first clear, a few on a campaign replay.
 			-- A Tower floor can only be won once, so it always pays in full.
 			local rewards = nil
 			local firstClear = false
@@ -247,7 +247,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				firstClear = if tower then index == current.towerBest + 1 else index == current.stage and not current.campaignDone
 				local r = stage.rewards
 				local gold = math.floor(r.gold * (1 + SocialServer.goldBonus(session.player)))
-				rewards = { gold = gold, xp = r.xp, cores = r.cores, gems = if firstClear then r.gems else 0 }
+				rewards = { gold = gold, xp = r.xp, cores = r.cores, gems = if firstClear then r.gems elseif tower then 0 else Config.ReplayGems }
 				current.gold += rewards.gold
 				current.xp += rewards.xp
 				current.cores += rewards.cores

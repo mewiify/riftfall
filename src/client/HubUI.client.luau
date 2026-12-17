@@ -309,8 +309,17 @@ local function displayResult(target: TextLabel, text: string)
 	target.TextYAlignment = Enum.TextYAlignment.Center
 	local badge = target:FindFirstChild("Outcome")
 	if badge then badge:Destroy() end
+	local tap = target:FindFirstChild("Stats")
+	if tap then tap:Destroy() end
 	target.Text = text
 	if text == "" then return end
+	local Results = require(script.Parent:WaitForChild("Results"))
+	if Results.last and Results.last.text == text then -- the fight this line is about: tap for its stats
+		target.Text = text .. "  (Tap for stats)"
+		local stats = make("TextButton", { Name = "Stats", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 8 })
+		stats.Activated:Connect(Results.reopen)
+		stats.Parent = target
+	end
 	local key = target:GetAttribute("OutcomeIcon")
 	if typeof(key) == "string" and UIKit.hasIcon(key) then
 		local w = 0.04 / target.Size.X.Scale
@@ -492,6 +501,8 @@ local function drawCampaign()
 	end
 	if firstTime then
 		rewardChip(4, "Gems", string.format("%d first", r.gems))
+	else
+		rewardChip(4, "Gems", tostring(Config.ReplayGems))
 	end
 	displayResult(resultLabel, lastResult)
 end
@@ -2541,7 +2552,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 				end
 			end
 		elseif message.result == "quit" then
-			text = if duo then "The battle was ended. No rewards this time." else "You left the battle. No rewards this time."
+			text = if duo then "The battle was ended. No rewards this time." else "You surrendered. No rewards this time."
 		else
 			text = if message.hitLimit
 				then "Defeat: the fight went too long. Try leveling up or changing your team."
@@ -2560,6 +2571,9 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 				text ..= "  More chapters coming soon!"
 			end
 			lastResult = text
+		end
+		if message.result ~= "quit" then
+			require(script.Parent:WaitForChild("Results")).last = { message = message, text = text }
 		end
 		if message.replay then
 			-- Another fight is about to start. Only a shard is worth a notice.

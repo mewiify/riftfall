@@ -279,7 +279,7 @@ local autoButton = button({ Position = UDim2.fromScale(0.765, 0.895), Size = UDi
 autoButton.Parent = root
 local speedButton = button({ Position = UDim2.fromScale(0.88, 0.895), Size = UDim2.fromScale(0.105, 0.085), Text = "Speed: 1x", Icon = "Speed", IconSide = "Left" })
 speedButton.Parent = root
-local endButton = button({ Position = UDim2.fromScale(0.88, 0.795), Size = UDim2.fromScale(0.105, 0.085), Text = "End Battle", Icon = "End", IconSide = "Left", Visible = false })
+local endButton = button({ Position = UDim2.fromScale(0.88, 0.795), Size = UDim2.fromScale(0.105, 0.085), Text = "Surrender", Icon = "End", IconSide = "Left", Visible = false })
 endButton.Parent = root
 
 -- In the guided first battle (Tutorial.client.luau) Guard fills the right side, so the side buttons
@@ -1255,12 +1255,12 @@ do
 	showAuto()
 end
 
--- End Battle asks for a second tap, so a stray tap never throws a fight away.
+-- Surrender asks for a second tap, so a stray tap never throws a fight away.
 local endConfirm = 0 -- 0 = not asking; otherwise the id of the current question
 local endAsked = 0
 local function resetEndButton()
 	endConfirm = 0
-	endButton.Text = "End Battle"
+	endButton.Text = "Surrender"
 	endButton.BackgroundColor3 = COLORS.panelLight
 end
 endButton.Activated:Connect(function()
@@ -1280,7 +1280,7 @@ endButton.Activated:Connect(function()
 		endButton.Visible = false
 		attackButton.Visible = false
 		awaitingUnit = nil
-		logLabel.Text = "Ending battle..."
+		logLabel.Text = "Surrendering..."
 		battleAction:FireServer("endBattle")
 	end
 end)
