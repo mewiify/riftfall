@@ -48,9 +48,9 @@ Lore.COMBOS = {
 	{ name = "Solid Ground", hero = "Mason", setup = "Another hero Shields Mason", payoff = "Mason's bonus damage" },
 	{ name = "Safe Challenge", hero = "Duelist", setup = "Another hero Shields Duelist", payoff = "Duelist strikes back through the Shield" },
 	{ name = "Spillover", hero = "Lamplighter", setup = "Another hero heals past full", payoff = "Lamplighter's Shield" },
-	{ name = "Live Wire", hero = "StormCaller", setup = "Two enemies carry bad effects", payoff = "Storm Caller's lightning" },
+	{ name = "Live Wire", hero = "StormCaller", setup = "Two enemies carry debuffs", payoff = "Storm Caller's lightning" },
 	{ name = "Pass It On", hero = "Puppeteer", setup = "The target carries another hero's effect", payoff = "Puppeteer copies it" },
-	{ name = "Piled High", hero = "Riftwalker", setup = "Six bad effects are on the enemy team", payoff = "Riftwalker attacks" },
+	{ name = "Piled High", hero = "Riftwalker", setup = "Six debuffs are on the enemy team", payoff = "Riftwalker attacks" },
 	{ name = "Second Verse", hero = "Conductor", setup = "An ally uses an ability", payoff = "Conductor repeats it" },
 	{ name = "Comeback", hero = "Brawler", setup = "Timekeeper saves Brawler", payoff = "Brawler attacks while badly hurt" },
 }

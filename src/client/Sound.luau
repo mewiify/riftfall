@@ -57,7 +57,8 @@ local EFFECTS: { [string]: { id: number, volume: number, wander: number } } = {
 	pop = { id = 9117841338, volume = 0.35, wander = 0.1 }, -- airy pop
 }
 
-local MUSIC_LEVEL = 0.5 -- music sits under the effects at full slider
+local MUSIC_LEVEL = 0.25 -- music sits well under the effects at full slider (Earl: was far too loud)
+local EFFECTS_LEVEL = 0.6 -- every effect is scaled by this as well
 local FADE = 1.5
 
 local function group(name: string): SoundGroup
@@ -72,10 +73,16 @@ end
 local musicGroup = group("RiftfallMusic")
 local effectsGroup = group("RiftfallEffects")
 
+-- Sliders follow how loud things sound, not raw volume: half way is about a quarter of full.
+local function curve(value: number): number
+	return value * value
+end
+Sound.curve = curve
+
 local function applyVolumes()
 	local muted = Settings.get("muted")
-	musicGroup.Volume = if muted then 0 else Settings.get("music")
-	effectsGroup.Volume = if muted then 0 else Settings.get("effects")
+	musicGroup.Volume = if muted then 0 else curve(Settings.get("music"))
+	effectsGroup.Volume = if muted then 0 else curve(Settings.get("effects")) * EFFECTS_LEVEL
 end
 Settings.changed:Connect(applyVolumes)
 applyVolumes()
@@ -87,7 +94,7 @@ function Sound.effectsFader(parent: Instance): AudioFader
 	local fader = Instance.new("AudioFader")
 	fader.Name = "Effects volume"
 	local function apply()
-		fader.Volume = if Settings.get("muted") then 0 else Settings.get("effects")
+		fader.Volume = if Settings.get("muted") then 0 else curve(Settings.get("effects")) * EFFECTS_LEVEL
 	end
 	apply()
 	local connection = Settings.changed:Connect(apply)
@@ -233,7 +240,7 @@ function Sound.sting(name: string)
 	s.Name = name
 	s.SoundId = "rbxassetid://" .. id
 	s.SoundGroup = musicGroup
-	s.Volume = 0.7
+	s.Volume = 0.35
 	s.Parent = musicGroup
 	Sound.duck(true)
 	s.Ended:Once(function()

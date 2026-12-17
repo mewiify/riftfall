@@ -506,6 +506,16 @@ function pages.Battle()
 		{ "Skip to the end", function() endFight("finish", "Playing the rest at once, on auto") end, COLORS.blue },
 	})
 	note("Win pays the normal rewards. Skip to the end plays the rest by the real rules, so you see who would have won. These work at the end of the current turn, and not in the tutorial.")
+	section("Echo Duels (live PvP, off for players)")
+	buttons({
+		{ "Open Echo Duels", function()
+			local open = playerGui:FindFirstChild("OpenEchoDuels")
+			if open and open:IsA("BindableEvent") then
+				open:Fire()
+			end
+		end, COLORS.purple },
+	})
+	note("Two players in the same Studio test (Test > Clients and Servers) can queue and fight each other. It only opens while EchoDuels.STUDIO_ENABLED or ENABLED is on.")
 end
 
 local function tweakFields(group: string)

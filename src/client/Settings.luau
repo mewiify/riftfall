@@ -12,8 +12,8 @@ local IS_STUDIO = game:GetService("RunService"):IsStudio()
 local Settings = {}
 
 Settings.DEFAULTS = {
-	music = 0.6, -- 0 to 1
-	effects = 0.8, -- 0 to 1
+	music = 0.5, -- 0 to 1 (Sound.luau turns this into a much quieter volume)
+	effects = 0.6, -- 0 to 1
 	muted = IS_STUDIO,
 }
 

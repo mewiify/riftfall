@@ -1,7 +1,9 @@
 --!strict
--- Echo Duels (live PvP, update 1): a small button and panel for finding a duel.
--- Shown only when the server says the mode is on (off by default; on in Studio for testing).
--- Kept out of HubUI on purpose, so it can move into the styled hub once the design is approved.
+-- Echo Duels (live PvP, update 1): a small panel for finding a duel.
+-- While the mode is off for players there is no button on the hub (a floating one covered the title
+-- bar). Open it from the dev panel (Battle tab), which fires PlayerGui.OpenEchoDuels. It only opens
+-- when the server says the mode is on (Studio while STUDIO_ENABLED). Before update 1 turns it on,
+-- it needs a card on the hub's Modes page that fires the same event.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,24 +20,14 @@ local gui = UIKit.make("ScreenGui", {
 	ResetOnSpawn = false,
 	IgnoreGuiInset = true,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-	DisplayOrder = 5,
+	DisplayOrder = 15, -- above the results screen (14), under Social (120) and the dev panel (150)
 	Enabled = false,
 })
 
-local openButton = UIKit.button({
-	Name = "Open",
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.fromScale(0.5, 0.012),
-	Size = UDim2.fromScale(0.13, 0.06),
-	Text = "Echo Duels",
-	BackgroundColor3 = Color3.fromRGB(120, 72, 190),
-})
-openButton.Parent = gui
-
 local panel = UIKit.make("Frame", {
 	Name = "Panel",
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.fromScale(0.5, 0.085),
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
 	Size = UDim2.fromScale(0.3, 0.3),
 	BackgroundColor3 = UIKit.COLORS.panel,
 	BorderSizePixel = 0,
@@ -50,6 +42,16 @@ UIKit.label({
 	Text = "Echo Duels",
 	MaxText = 30,
 }).Parent = panel
+
+local closeButton = UIKit.button({
+	Name = "Close",
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.fromScale(0.97, 0.04),
+	Size = UDim2.fromScale(0.12, 0.18),
+	Text = "X",
+	BackgroundColor3 = Color3.fromRGB(170, 70, 70),
+})
+closeButton.Parent = panel
 
 local info = UIKit.label({
 	Name = "Info",
@@ -73,23 +75,36 @@ findButton.Parent = panel
 
 local on, queued, fighting = false, false, false
 local DEFAULT_INFO = info.Text
+local lastResult: string? = nil -- the last duel's result stays up until the player queues again
 
 local function refresh(note: string?)
-	gui.Enabled = on and not fighting
+	gui.Enabled = on and not fighting and panel.Visible
 	findButton.Text = if queued then "Cancel" else "Find a duel"
 	findButton.BackgroundColor3 = if queued then Color3.fromRGB(170, 70, 70) else Color3.fromRGB(70, 150, 90)
 	if note then
 		info.Text = note
 	elseif not queued then
-		info.Text = DEFAULT_INFO
+		info.Text = lastResult or DEFAULT_INFO
 	end
 end
 
-openButton.Activated:Connect(function()
-	panel.Visible = not panel.Visible
+-- The dev panel (and later the hub's Modes page) opens the window with this event.
+local openEvent = Instance.new("BindableEvent")
+openEvent.Name = "OpenEchoDuels"
+openEvent.Event:Connect(function()
+	panel.Visible = true
+	battleAction:FireServer("echoState")
+	refresh()
+end)
+
+closeButton.Activated:Connect(function()
+	lastResult = nil
+	panel.Visible = false
+	refresh()
 end)
 
 findButton.Activated:Connect(function()
+	lastResult = nil
 	battleAction:FireServer(if queued then "echoLeave" else "echoJoin")
 end)
 
@@ -113,7 +128,8 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			if message.forfeit then
 				text ..= if message.result == "win" then " Your opponent gave up." else " You gave up."
 			end
-			panel.Visible = true
+			lastResult = text
+			panel.Visible = true -- show the result in the window
 			refresh(text)
 		else
 			refresh()
@@ -122,4 +138,5 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 end)
 
 gui.Parent = player:WaitForChild("PlayerGui")
+openEvent.Parent = gui.Parent
 battleAction:FireServer("echoState")
