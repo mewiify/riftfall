@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BattleEngine = require(Shared:WaitForChild("Combat"):WaitForChild("BattleEngine"))
+local BattleStats = require(Shared:WaitForChild("Combat"):WaitForChild("BattleStats"))
 local Progression = Shared:WaitForChild("Progression")
 local Campaign = require(Progression:WaitForChild("Campaign"))
 local Config = require(Progression:WaitForChild("Config"))
@@ -119,6 +120,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		enemyHpScale = stage.hpScale,
 		rules = ruleIds,
 	})
+	local stats = BattleStats.new(battle)
 
 	session.running = true
 	session.quit = false
@@ -146,6 +148,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 	local final: string? = nil
 	while not session.closed do
 		local events, canAct = battle:startTurn()
+		stats:record(events)
 		send(session, { type = "turn", events = events, state = battle:snapshot() })
 		task.wait(TURN_START_DELAY / session.speed)
 
@@ -163,6 +166,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 			end
 			if not session.quit then
 				local actionEvents = battle:resolveAction(choice)
+				stats:record(actionEvents)
 				send(session, { type = "action", events = actionEvents, state = battle:snapshot() })
 				task.wait(ACTION_DELAY / session.speed)
 			end
@@ -218,6 +222,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				firstClear = firstClear,
 				turns = battle.round,
 				hitLimit = result == "lose" and battle.round > battle.roundLimit,
+				stats = stats:summary(), -- no screen shows these yet
 			})
 			break
 		end
