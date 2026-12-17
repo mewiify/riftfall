@@ -32,6 +32,7 @@ export type UnitDef = {
 	passive: { id: string, text: string, value: number?, turns: number?, ambush: Ambush? },
 	abilities: { Ability },
 	color: Color3,
+	event: boolean?, -- limited event hero: only from its event banner, never from normal summons
 }
 
 -- Fills {v} in from the value next to it, so the text can never disagree with the rules.
@@ -318,7 +319,20 @@ local HeroData: { [string]: UnitDef } = {
 		{ id = "Rewind", name = "Rewind", cooldown = 4, text = "Reset the cooldowns of every other ally." },
 		{ id = "SlowTime", name = "Slow Time", cooldown = 4, value = 0.5, text = "Hit every enemy for {v}% of my attack and Chill them." },
 	}),
+
+	-- Event --------------------------------------------------------------------
+	-- Limited winter Mythic, only from the Winter Tower banner (event = true, set below).
+	SnowglobeKeeper = hero("SnowglobeKeeper", "Mythic", "Back", 1000, 115, 108, { 200, 235, 255 }, {
+		id = "GlobeShatter",
+		value = 1,
+		text = "When a trapped enemy breaks out, its globe shatters: every enemy is Chilled and the freed enemy takes {v}% of my attack.",
+	}, {
+		{ id = "Snowglobe", name = "Snowglobe", cooldown = 4, text = "Trap the enemy with the highest attack for 2 turns. It can't act or be hit. Only one globe at a time. Bosses are Chilled instead." },
+		{ id = "FlurryShake", name = "Flurry Shake", cooldown = 3, value = 0.4, text = "Hit every enemy for {v}% of my attack and Chill them." },
+		{ id = "Keepsake", name = "Keepsake", cooldown = 5, value = 0.25, text = "Trap the weakest ally for 1 turn. They can't be hit and heal {v}% of their max health." },
+	}, "Snowglobe Keeper"),
 }
+HeroData.SnowglobeKeeper.event = true
 
 for _, def in HeroData do
 	fill(def.passive)
@@ -334,7 +348,7 @@ local CLASSES: { [string]: { string } } = {
 		"Stoker", "Tracker", "Pyre", "Skater", "Falconer", "Acrobat", "Beekeeper", "Lancer",
 		"StormCaller", "Sniper", "Alchemist", "Riftwalker",
 	},
-	Support = { "Brewer", "Drummer", "IceFisher", "Bellringer", "Puppeteer", "Conductor", "Timekeeper" },
+	Support = { "Brewer", "Drummer", "IceFisher", "Bellringer", "Puppeteer", "Conductor", "Timekeeper", "SnowglobeKeeper" },
 	Healer = { "Herbalist", "Baker", "Lamplighter" },
 }
 for class, ids in CLASSES do
