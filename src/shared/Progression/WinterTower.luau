@@ -10,6 +10,7 @@
 -- Every number below is a placeholder to tune in playtests.
 
 local Tower = require(script.Parent.Tower)
+local HeroData = require(script.Parent.Parent.Combat.HeroData)
 
 local WinterTower = {}
 
@@ -33,7 +34,8 @@ WinterTower.EVENT_CHANCE = 5 -- percent per pull to get an event hero; otherwise
 -- Exclusive event heroes (separate event collection). Filled in by the Characters thread once a
 -- winter hero is designed and added to HeroData; until then the banner only gives normal summons.
 -- Earl picked Snowglobe Keeper (Mythic, 2026-12-17); its kit is still a draft in Characters.
-WinterTower.EVENT_HEROES = {} :: { string }
+-- Ids not in HeroData yet are skipped, so listing a hero before it is built is safe.
+WinterTower.EVENT_HEROES = { "snowglobe_keeper" } :: { string }
 
 export type Floor = {
 	name: string,
@@ -119,8 +121,19 @@ function WinterTower.newBest(best: number, cleared: number): number
 end
 
 -- One banner pull: the id of an event hero, or nil for "do a normal summon instead".
+-- Event heroes the banner can give right now (listed and present in HeroData).
+function WinterTower.pool(): { string }
+	local pool = {}
+	for _, id in WinterTower.EVENT_HEROES do
+		if (HeroData :: any)[id] then
+			table.insert(pool, id)
+		end
+	end
+	return pool
+end
+
 function WinterTower.roll(rng: Random): string?
-	local pool = WinterTower.EVENT_HEROES
+	local pool = WinterTower.pool()
 	if #pool == 0 then
 		return nil
 	end
