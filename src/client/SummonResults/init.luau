@@ -276,7 +276,7 @@ local function mount(gui,results,onRepeat,animate)
 	end)
 end
 
-function Rewards.show(results,onRepeat)
+local function show(results,onRepeat,options)
 	if type(results)~="table" or (#results~=1 and #results~=10) then return false end
 	local gui=Instance.new("ScreenGui")
 	gui.Name="SummonRewards"
@@ -291,28 +291,61 @@ function Rewards.show(results,onRepeat)
 	-- Allow any previous flight to release its camera before the next draw.
 	task.wait()
 	if active~=gui or not gui.Parent then return true end
+	local presented=false
 	local function present(animate)
+		if presented then return end
+		presented=true
 		if active~=gui or not gui.Parent then return end
 		local ok,err=pcall(mount,gui,results,onRepeat,animate)
 		if not ok then
-			if active==gui then active=nil end
-			gui:Destroy()
-			warn("Summon preview unavailable. Showing the standard result grid. "..tostring(err))
+			warn("Falling back to text results",err)
+			gui:ClearAllChildren()
+			local close=button(gui,"Continue",0,0,0,0,1)
+			close.Size=UDim2.fromScale(1,1)
+			close.BackgroundColor3=Color3.fromRGB(16,19,43)
+			close.BackgroundTransparency=0
+			for i,v in results do
+				local hero=Heroes[v.id]
+				local tier=v.rarity or (hero and hero.rarity) or "Common"
+				local name=if hero then hero.name else tostring(v.id)
+				local row=label(close,name.."  ·  "..tier..(if v.new then "  NEW" else ""),0,0,1,1,2)
+				row.TextColor3=UIKit.RARITY_COLORS[tier] or Color3.new(1,1,1)
+				row.Size=UDim2.fromScale(.9,.057)
+				row.Position=UDim2.fromScale(.05,.435+(i-(#results+1)/2)*.073)
+			end
+			local nextLabel=label(close,"Tap to continue",0,0,1,1,2)
+			nextLabel.Size=UDim2.fromScale(.8,.041)
+			nextLabel.Position=UDim2.fromScale(.1,.9)
+			close.Activated:Connect(function()
+				if active==gui then active=nil end
+				gui:Destroy()
+			end)
 		end
 	end
-	-- The flight only receives rarity data. Cards retain their server order.
-	local ok,err=pcall(function()
-		local rarities={}
-		for i,r in results do rarities[i]=r.rarity or Heroes[r.id].rarity end
-		require(script.Starfall)(gui,rarities,present)
-	end)
+	local ok,control=pcall(function() return require(script.RiftArrival)(gui,results,present,options) end)
 	if not ok then
-		local layer=gui:FindFirstChild("Starfall")
-		if layer then layer:Destroy() end
-		warn("Showing summon cards directly",err)
-		present()
+		warn("Rift Arrival unavailable, using Starfall",control)
+		local fallback,err=pcall(function()
+			local rarities={}
+			for i,r in results do rarities[i]=r.rarity or Heroes[r.id].rarity end
+			require(script.Starfall)(gui,rarities,present)
+		end)
+		if not fallback then warn(err) present() end
 	end
-	return true
+	return true,control
+end
+function Rewards.show(results,onRepeat)
+	return (show(results,onRepeat))
+end
+if game:GetService("RunService"):IsStudio() then
+	function Rewards.preview(results,options)
+		local _,control=show(results,function()
+			-- The existing confirmation flow can also be exercised without a remote.
+			return {ok=true,result=results}
+		end,options or {})
+		Rewards.control=control
+		return control
+	end
 end
 Rewards.picture = picture
 return Rewards
