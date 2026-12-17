@@ -144,14 +144,16 @@ local function hero(root,v)
 		if cutscene and not reduced then
 			rig.Visible=false
 			if fold>=1 then endCutscene() return false end
+			cutscene.u=u
 			if not cutscene.host then
 				local host=box(root,"RiftwalkerSummon")
 				host.AnchorPoint=xy(0,0)
 				host.Position=uv(0,0)
 				host.ClipsDescendants=true
 				cutscene.host=host
-				cutscene.stop=cutscene.art.summon(host,1)
+				cutscene.stop=cutscene.art.summon(host,1,function() return cutscene.u end)
 			end
+			cutscene.u=u
 			L.place(cutscene.host)
 			return false
 		end

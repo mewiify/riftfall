@@ -478,9 +478,11 @@ local function playEffect(field, move, speed, info)
 		end
 	end
 	connection = run.PreRender:Connect(function(dt)
-		t += dt * speed
+		-- With a clock the effect follows someone else's timeline, so a slow frame never puts it out of step.
+		t = if info.clock then math.max(0, info.clock()) * speed else t + dt * speed
 		step()
 	end)
+	if info.clock then t = math.max(0, info.clock()) * speed end
 	step()
 	return stop
 end
@@ -520,7 +522,7 @@ function Player.perform(field, source, move, speed)
 end
 
 -- The full card-tearing summon, then the looping pose. Returns a function that ends it.
-function Player.summon(field, speed)
+function Player.summon(field, speed, clock)
 	if not Player.ready then return function() end end
 	local holder = Instance.new("Frame")
 	holder.Name = "RiftwalkerSummon"
@@ -533,6 +535,30 @@ function Player.summon(field, speed)
 	local side = cover * DRAWN * 1.5 * 1440 / FIGURE
 	holder.Size = UDim2.fromOffset(side, side)
 	holder.Position = UDim2.fromOffset(size.X * 0.5 - side * (GROUND_X / 1440 - 0.5), size.Y * 0.5 + (652 - 360) * cover - side * (GROUND_Y / 1440 - 0.5))
+	if clock then
+		-- Driven by the summon screen: the card, the tear and his walk all follow its clock.
+		local actor = Player.actor(holder, 1, true)
+		local first, after = load("Summon").length, load("SummonLoop").length
+		local fx, phase = nil, nil
+		local function step()
+			local t = math.max(0, clock())
+			local now = if t < first then "Summon" else "SummonLoop"
+			if now ~= phase then
+				phase = now
+				if fx then fx() end
+				fx = playEffect(field, now, 1, { targets = {}, loop = now == "SummonLoop",
+					clock = if now == "Summon" then clock else function() return clock() - first end })
+			end
+			if now == "Summon" then actor.sample("Summon", t / first) else actor.sample("SummonLoop", ((t - first) / after) % 1) end
+		end
+		local link = run.PreRender:Connect(step)
+		step()
+		return function()
+			link:Disconnect()
+			if fx then fx() end
+			holder:Destroy()
+		end
+	end
 	local actor = Player.actor(holder, 1)
 	actor.play("Summon", speed or 1)
 	local stop = playEffect(field, "Summon", speed or 1, { targets = {} })
