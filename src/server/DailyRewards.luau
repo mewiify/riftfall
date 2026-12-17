@@ -11,13 +11,20 @@ local Dailies = require(Progression:WaitForChild("Dailies"))
 local Tower = require(Progression:WaitForChild("Tower"))
 local BossChallenge = require(Progression:WaitForChild("BossChallenge"))
 
-local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
-local update = remotes:FindFirstChild("DailyUpdate") :: RemoteEvent?
-if not update then
-	local event = Instance.new("RemoteEvent")
-	event.Name = "DailyUpdate"
-	event.Parent = remotes
-	update = event
+-- Nothing here waits at require time: BattleService requires this module before other scripts run.
+-- The DailyUpdate event is made by DailyService.server.luau (or here, on first use).
+local function updateEvent(): RemoteEvent?
+	local remotes = ReplicatedStorage:FindFirstChild("RiftfallRemotes")
+	if not remotes then
+		return nil
+	end
+	local event = remotes:FindFirstChild("DailyUpdate")
+	if not event then
+		event = Instance.new("RemoteEvent")
+		event.Name = "DailyUpdate"
+		event.Parent = remotes
+	end
+	return event :: RemoteEvent
 end
 
 local DailyRewards = {}
@@ -44,7 +51,10 @@ function DailyRewards.view(player: Player, data: any): { [string]: any }
 end
 
 local function push(player: Player, data: any)
-	(update :: RemoteEvent):FireClient(player, DailyRewards.view(player, data))
+	local event = updateEvent()
+	if event then
+		event:FireClient(player, DailyRewards.view(player, data))
+	end
 end
 
 -- Reports progress, e.g. record(player, "levelUp"). Safe to call from anywhere on the server.
