@@ -21,6 +21,7 @@ local function effectColor(name: string): Color3
 end
 local HeroData = require(Combat:WaitForChild("HeroData"))
 local EnemyData = require(Combat:WaitForChild("EnemyData"))
+local Story = require(Combat.Parent:WaitForChild("Progression"):WaitForChild("Story"))
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
@@ -404,7 +405,7 @@ local function showCard(defId: string, unit: { [string]: any }?)
 		lines,
 		string.format(
 			'<b>%s</b>  <font color="#%s">%s</font>%s',
-			def.name,
+			if unit then unit.name else def.name,
 			rarityColor:ToHex(),
 			def.rarity,
 			if def.class then "  " .. def.class else ""
@@ -591,7 +592,7 @@ local function buildCards(state: { [string]: any })
 		})
 		ring.Parent = frame
 		body.Parent = frame
-		local token = if hasArt(u.defId) then nil else UIKit.token(def, { Size = UDim2.fromScale(1, 0.98) })
+		local token = if hasArt(u.defId) then nil else UIKit.token({ name = u.name, color = def.color }, { Size = UDim2.fromScale(1, 0.98) })
 		if token then
 			token.Parent = body
 		end
@@ -762,7 +763,7 @@ local function buildPortraits(state: { [string]: any })
 		if hasArt(u.defId) then
 			visuals[u.defId].icon(face,0,1.15)
 		else
-			UIKit.token(def).Parent = face
+			UIKit.token({ name = u.name, color = def.color }).Parent = face
 		end
 		local nameLabel = label({ Size = UDim2.fromScale(1, 0.17), Position = UDim2.fromScale(0, 0.47), Text = u.name, MaxText = 18 })
 		nameLabel.Parent = frame
@@ -1326,6 +1327,7 @@ applyTopbar()
 
 -- A new server state supersedes a pending impact if the client falls behind.
 local revision = 0
+local bossName: string? = nil -- this chapter's name for its boss
 battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	if message.type == "auto" then -- auto replay turned Auto on
 		autoOn = message.auto
@@ -1364,12 +1366,22 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	local currentRevision = revision
 	local kind = message.type
 	if kind == "start" then
+		bossName = if message.mode == "campaign" then Story.bossName(message.fight) else nil
+	end
+	if bossName and message.state then
+		for _, u in message.state.units do
+			if u.defId == "Boss" then
+				u.name = bossName
+			end
+		end
+	end
+	if kind == "start" then
 		fighting = true
 		Fields.battle(message.mode, message.fight)
 		if message.mode == "tutorial" then
 			gui:SetAttribute("Tutorial", true)
 		end
-		stageName.Text = message.name
+		stageName.Text = if message.mode == "campaign" then Story.stageTitle(message.fight) else message.name
 		fightNote = message.info or ""
 		you = if message.mode == "duo" then message.you else nil
 		partnerName = message.partner or ""

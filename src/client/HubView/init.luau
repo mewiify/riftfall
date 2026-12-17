@@ -50,12 +50,14 @@ end
 local Rules=require(Shared.Progression.Rules)
 local Campaign=require(Shared.Progression.Campaign)
 local BossChallenge=require(Shared.Progression.BossChallenge)
+local Story=require(Shared.Progression.Story)
 local Fields=require(script.Parent:WaitForChild("Battlefields"))
 local Enemies=require(Shared.Combat.EnemyData)
 local TeamBuilder=require(script.Parent:WaitForChild("TeamBuilder"))
 local rewards=require(script.Parent.SummonResults)
 local preview=require(script.Parent.PyreShowcase)
 local Keywords=require(script.Parent.Keywords)
+local Backstory=require(script.Parent:WaitForChild("Backstory"))
 local pos=UDim2.fromOffset
 local white,gold,mint,mist,ink=Color3.fromHex("FFF8E9"),Color3.fromHex("FFDE93"),Color3.fromHex("92FFF1"),Color3.fromHex("CEDDF4"),Color3.fromHex("101933")
 local colors={Common=mist,Rare=mint,Epic=Color3.fromHex("E4B5FF"),Legendary=gold,Mythic=Color3.fromHex("FFB1C1")}
@@ -807,8 +809,9 @@ function View.new(player,dispatch,battleGui,legacy)
   local size=math.min(106,(w-14*(#list-1))/#list)
   for i,id in list do
    local d=Enemies[id]
+   local name=if id=="Boss" and st.name then Story.bossName(stage) or d.name else d.name
    local b=hit(p,"Enemy"..i,x+(i-1)*(size+14),y,size,size+42,function()
-    modal(d.name,math.floor(d.hp*(st.hpScale or st.scale)).." HP      "..math.floor(d.atk*st.scale).." ATK      "..d.spd.." SPD")
+    modal(name,math.floor(d.hp*(st.hpScale or st.scale)).." HP      "..math.floor(d.atk*st.scale).." ATK      "..d.spd.." SPD")
    end)
    if index.Rects["Enemy"..id] then picture(b,"Enemy"..id,0,0,size,size,1)
    else
@@ -816,7 +819,7 @@ function View.new(player,dispatch,battleGui,legacy)
     tile.ImageColor3=(d.color or ink):Lerp(white,.55)
     icon(b,({Mender="Heal",Shieldbearer="Shield",Brute="ATK",Lurker="JumpToBack",Spitter="Poison",Boss="BossChallenge"})[id] or "Attack",7,7,size-14)
    end
-   label(b,d.name,0,size+7,size,24)
+   label(b,name,0,size+7,size,24)
   end
  end
  local function chooseStage(i)
@@ -834,10 +837,9 @@ function View.new(player,dispatch,battleGui,legacy)
   local msg=label(l,if result=="" then "Select a hero to view their skills." else result,310,657,510,81,white,true)
   msg.TextScaled=false msg.TextSize=23 msg.TextWrapped=true msg.Font=Enum.Font.GothamMedium msg.RichText=true
   picture(r,"Stage_panel",34,18,668,738,1)
-  local scene=Fields.scenes[Fields.chapter(stage)]
-  label(r,"CHAPTER "..st.name:match("^%d+").."   /   "..(scene and scene.name or "Campaign"),115,60,505,28,gold)
+  label(r,"CHAPTER "..st.name:match("^%d+").."   /   "..(Story.place(Fields.chapter(stage)) or "Campaign"),115,60,505,28,gold)
   arrow(r,"PreviousStage",79,93,false,function() chooseStage(stage-1) end)
-  label(r,"Stage "..st.name,157,101,419,59,white,false,true)
+  label(r,Story.stageTitle(stage),157,101,419,59,white,false,true)
   hit(r,"Stages",155,52,420,126,function() dialog={chapter=Fields.chapter(stage)} draw() end)
   arrow(r,"NextStage",575,93,true,function() chooseStage(stage+1) end)
   section(r,"Enemies",94,198,545)
@@ -892,13 +894,24 @@ function View.new(player,dispatch,battleGui,legacy)
   for i=1,stars do picture(card,"Star",w/2+34*(i-1-stars/2),449,34,34,4) end
   label(card,d.name,28,487,w-56,57,white,false,true)
   label(card,string.upper(d.rarity.."  •  "..d.class),32,548,w-64,24,colors[d.rarity])
+  -- Buttons under the portrait share the row evenly: Preview, Base card (Pyre) and Story.
+  local under={}
   if index.Rects["Card"..id] then
-   action(l,"Showcase","Preview","Preview",if id=="Pyre" then 145 else 285,674,270,75,function()
+   table.insert(under,{"Showcase","Preview","Preview",function()
     if not gui:FindFirstChild("PyreShowcase") then preview(gui,d) end
-   end)
+   end})
   end
   if id=="Pyre" then
-   action(l,"BaseCard","Base card","Index",440,674,270,75,function() folio=true draw() end)
+   table.insert(under,{"BaseCard","Base card","Index",function() folio=true draw() end})
+  end
+  if Backstory.has(id) then
+   -- Backstory entries open at 1, 3 and 5 stars (Earl, 2026-12-17).
+   table.insert(under,{"Story","Story","Index",function() Backstory.open(id,if h then h.stars else 0) end})
+  end
+  local bw=math.min(270,(820-20*(#under-1))/math.max(#under,1))
+  local bx=(860-(#under*bw+20*(#under-1)))/2
+  for i,b in under do
+   action(l,b[1],b[2],b[3],bx+(i-1)*(bw+20),674,bw,75,b[4])
   end
   picture(r,"Hero_panel",0,5,729,762,1)
   label(r,string.upper(d.name),48,40,322,30,gold,true)
@@ -990,7 +1003,7 @@ function View.new(player,dispatch,battleGui,legacy)
   arrow(p,"PreviousChapter",26,22,false,function() turn(-1) end)
   arrow(p,"NextChapter",735,22,true,function() turn(1) end)
   label(p,"CHAPTER "..n.."  /  "..#Fields.scenes,130,24,580,23,gold)
-  label(p,Fields.scenes[n].name,110,55,620,46,white,false,true)
+  label(p,Story.place(n) or Fields.scenes[n].name,110,55,620,46,white,false,true)
   if art then
    local field=make("ImageLabel",p,"BattlefieldPreview",3,{
     Position=pos(36,123),Size=pos(768,432),ImageContent=art,ScaleType=Enum.ScaleType.Fit
