@@ -400,8 +400,19 @@ local function follow()
 	local w = math.max(90, math.floor(size.X))
 	local gap = 6
 	local below = at.Y + size.Y + gap + h <= layer.AbsoluteSize.Y
+	local x, y = at.X, if below then at.Y + size.Y + gap else at.Y - gap - h
+	-- Step right of the dev panel's tab (Studio and the owner only) when the two would touch.
+	local devGui = playerGui:FindFirstChild("DevGui")
+	local devTab = devGui and devGui:FindFirstChild("Open", true)
+	if devTab and devTab:IsA("GuiObject") and devTab.Visible then
+		local d0 = devTab.AbsolutePosition - layer.AbsolutePosition
+		local d1 = d0 + devTab.AbsoluteSize
+		if x < d1.X + gap and x + w > d0.X and y < d1.Y + gap and y + h > d0.Y - gap then
+			x = d1.X + gap
+		end
+	end
 	openButton.Size = UDim2.fromOffset(w, h)
-	openButton.Position = UDim2.fromOffset(at.X, if below then at.Y + size.Y + gap else at.Y - gap - h)
+	openButton.Position = UDim2.fromOffset(x, y)
 	openButton.ZIndex = 20
 	openButton.Visible = true
 end
