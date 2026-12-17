@@ -33,9 +33,9 @@ HANDOFF_ISSUE = int(os.environ.get("HANDOFF_ISSUE", "6"))
 # Kind -> channel names to look for, best first. A channel matches if its name
 # equals one of these, or failing that, contains one. Edit to match the server.
 CHANNELS = {
-    "dev-log": ["dev-log", "devlog", "changelog", "updates", "github", "commits"],
-    "pull-requests": ["pull-requests", "pull-request", "prs", "code-review", "reviews"],
-    "handoffs": ["handoffs", "handoff"],
+    "dev-log": ["dev-chat"],
+    "pull-requests": ["dev-chat"],
+    "handoffs": ["priorities"],
 }
 
 EMBER, RIFT, GREEN, GREY, RED, GOLD = 15105570, 10181046, 3066993, 9807270, 15158332, 15844367
