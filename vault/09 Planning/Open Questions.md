@@ -13,11 +13,14 @@ Earl said these while commenting on the draft [[Game Blueprint]]. They are not d
 - [ ] **Summoning:** players should do millions of summons a week, and filling the Index should take a lot of summoning.
 - [ ] **Gear and traits:** Earl wants both eventually.
 
+## Master plan, 2026-12-17
+- [ ] 21 questions for Earl are in Part 9 of the [master plan](https://claude.ai/artifact/Ht3VrSgLWxmbEGxFvg9NDS). The biggest is how long the campaign should last.
+
 ## Phase 0
 - [x] Switch hero art to uploaded images. Approved 2026-12-17, see [[D-129 Uploaded Hero Art]].
 
 ## Stage 1: Vision
-- [ ] Final name: "Riftfall" is taken by another Roblox game. Decide before release.
+- [x] Final name? Riftfall stays. → [[D-150 Keep the Name Riftfall]]
 
 ## Stage 2: Core loop and combat
 - [ ] Pre-battle tactics (orders per hero) as a later unlock?
