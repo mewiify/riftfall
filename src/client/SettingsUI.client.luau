@@ -40,27 +40,22 @@ local stage = UIKit.stage(gui)
 local window = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromScale(0.42, 0.56),
+	Size = UDim2.fromScale(0.5, 0.6),
 	BackgroundColor3 = COLORS.panel,
 	Active = true, -- taps inside the window don't reach the cover
 }, { UIKit.corner(0.06), UIKit.outline(3) })
 make("UISizeConstraint", { MinSize = Vector2.new(300, 240) }).Parent = window
 window.Parent = stage
 
-UIKit.label({
-	Text = "Settings",
-	Position = UDim2.fromScale(0.05, 0.03),
-	Size = UDim2.fromScale(0.9, 0.13),
-	MaxText = 34,
-}).Parent = window
+UIKit.panel(window)
+UIKit.heading(window,"Settings","Settings",0.17)
 
 local closeButton = UIKit.button({
 	AnchorPoint = Vector2.new(1, 0),
 	Position = UDim2.fromScale(0.97, 0.03),
-	Size = UDim2.fromScale(0.12, 0.12),
-	Text = "X",
-	BackgroundColor3 = COLORS.red,
-	MaxText = 26,
+	Size = UDim2.fromScale(0.19, 0.112),
+	Text = "Close",
+	MaxText = 19,
 })
 closeButton.Parent = window
 
@@ -89,6 +84,7 @@ local function row(index: number, name: string): Frame
 		Size = UDim2.fromScale(0.36, 0.7),
 		MaxText = 24,
 	}).Parent = r
+	UIKit.trim(r, COLORS.muted, 0.78)
 	r.Parent = window
 	return r
 end
@@ -114,7 +110,7 @@ local function slider(index: number, name: string, key: string, preview: string)
 	grab.Parent = r
 	local fill = make("Frame", {
 		Size = UDim2.fromScale(Settings.get(key), 1),
-		BackgroundColor3 = COLORS.yellow,
+		BackgroundColor3 = COLORS.active,
 	}, { UIKit.corner(1) })
 	fill.Parent = bar
 	local knob = make("Frame", {

@@ -41,10 +41,11 @@ function Results.show(message: { [string]: any }, text: string, delay: number, a
 		BackgroundColor3 = COLORS.panel,
 		ZIndex = 2,
 	}, { UIKit.corner(0.04), UIKit.outline(4), UIKit.shade(0.75) })
+	UIKit.panel(panel)
 	panel.Parent = UIKit.stage(gui)
 
 	local won = message.result == "win"
-	label({ Position = UDim2.fromScale(0.05, 0.02), Size = UDim2.fromScale(0.9, 0.12), Text = if won then "Victory" else "Defeat", TextColor3 = if won then COLORS.active else COLORS.red, MaxText = 52 }).Parent = panel
+	label({ Position = UDim2.fromScale(0.05, 0.02), Size = UDim2.fromScale(0.9, 0.12), Font = Enum.Font.Merriweather, Outline = false, Text = if won then "Victory" else "Defeat", TextColor3 = if won then COLORS.active else Color3.fromHex("FF9993"), MaxText = 52 }).Parent = panel
 	label({ Position = UDim2.fromScale(0.05, 0.14), Size = UDim2.fromScale(0.9, 0.07), Text = (string.gsub(text, "^Defeat%. ", "")), MaxText = 22 }).Parent = panel
 
 	local rows = {}
