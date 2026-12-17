@@ -6,4 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl's Claude | `earl/loading-screen` | Loading screen from the Roblox join screen to the hub | New: `src/first/`, `art/LoadingScreen/`. Edits: `src/client/HubUI.client.luau` (startup block at the end only), `src/client/HubView/init.luau` (top banner only), `default.project.json` (adds ReplicatedFirst) | 2026-12-17 |
+| Earl's Claude | `earl/loading-screen` | Loading screen from the Roblox join screen to the hub | New: `src/first/`, `art/LoadingScreen/`. Edits: `src/client/HubUI.client.luau` (startup block at the end only), `src/client/HubView/init.luau` (top banner only), `src/client/RewardsUI.client.luau` (one wait, so the calendar never pops up over the loading screen), `default.project.json` (adds ReplicatedFirst) | 2026-12-17 |
