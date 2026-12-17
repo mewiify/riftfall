@@ -381,17 +381,6 @@ local function maybePopUp()
 		open("calendar")
 	end
 end
-battleEvent.OnClientEvent:Connect(function(message: any)
-	if typeof(message) ~= "table" then
-		return
-	end
-	if message.type == "start" then
-		fighting = true
-	elseif message.type == "end" then
-		fighting = false
-		task.delay(3, maybePopUp) -- after the result has shown
-	end
-end)
 local function check()
 	while busy do
 		task.wait()
@@ -402,6 +391,17 @@ local function check()
 		redraw()
 	end
 end
+battleEvent.OnClientEvent:Connect(function(message: any)
+	if typeof(message) ~= "table" then
+		return
+	end
+	if message.type == "start" then
+		fighting = true
+	elseif message.type == "end" then
+		fighting = false
+		task.delay(3, check) -- after the result has shown
+	end
+end)
 battleGui:GetAttributeChangedSignal("Tutorial"):Connect(function()
 	if battleGui:GetAttribute("Tutorial") ~= true then
 		check() -- right after the guided first battle, not up to a minute later
