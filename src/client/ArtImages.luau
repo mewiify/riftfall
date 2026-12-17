@@ -22,6 +22,20 @@ local IDS: { [string]: { [string]: number } } = {
 	Warden = { Parts = 138840237168591, Icons = 87184163136130 },
 }
 
+-- Start downloading at once so heroes don't pop in late. The first battle's characters go first.
+task.spawn(function()
+	local first, rest = {}, {}
+	for hero, sheets in IDS do
+		local list = if hero == "Guard" or hero == "Herbalist" or hero == "Stoker" or hero == "Grunt" then first else rest
+		for _, id in sheets do
+			table.insert(list, "rbxassetid://" .. id)
+		end
+	end
+	local provider = game:GetService("ContentProvider")
+	provider:PreloadAsync(first)
+	provider:PreloadAsync(rest)
+end)
+
 local ArtImages = {}
 
 function ArtImages.content(hero: string, sheet: string): Content
