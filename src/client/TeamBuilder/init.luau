@@ -292,7 +292,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 				c.modal("Star up " .. d.name .. "?", h.dupes .. " / " .. h.starCost .. " duplicate copies available.", "Star up", function()
 					c.change(key, id)
 				end)
-			elseif key == "reset" then
+			else
 				c.modal(
 					"Reset " .. d.name .. " to level 1?",
 					"You get back " .. ui.num(h.refundGold) .. " Gold and " .. (h.refundCores or 0) .. " Rift Cores. Stars stay the same.",
@@ -301,11 +301,6 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 						c.change(key, id)
 					end
 				)
-			else
-				local cores = if h.levelCores > 0 then " + " .. h.levelCores .. " Rift Cores" else ""
-				c.modal("Level up " .. d.name .. "?", ui.num(h.levelGold) .. " Gold" .. cores .. " for level " .. (h.level + 1) .. ".", "Level up", function()
-					c.change(key, id)
-				end)
 			end
 		end
 		local function ask(key: string, allowed: any): (() -> ())?
@@ -315,7 +310,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		end
 		ui.action(p, "StarUp", if h.starCost then "Star up" else "Max stars", "StarUp", 41, 591, 204, 75, ask("starUp", h.starCost))
 		ui.action(p, "Reset", "Reset", "Reset", 252, 591, 169, 75, ask("reset", h.level > 1))
-		ui.action(p, "LevelUp", if h.levelGold then "Level up" else "Max level", "LevelUp", 429, 591, 258, 75, ask("levelUp", h.levelGold), "Gold")
+		c.levelButton(p, 591, id)
 		local row = if table.find(c.draft.Front, id) then "Front" elseif table.find(c.draft.Back, id) then "Back" else nil
 		for i, key in { "Front", "Back" } do
 			ui.action(p, key, key .. " row", key .. "Row", 40 + (i - 1) * 222, 673, 217, 74, function()

@@ -514,6 +514,29 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   return true
  end
+ -- Levels up on every tap, without a question: the button itself shows the next level and the price.
+ local leveling=false
+ local function levelButton(p,y,id)
+  local h=owned[id]
+  if not h.levelGold then action(p,"LevelUp","Max level","LevelUp",429,y,258,75) return end
+  local cores=h.levelCores>0
+  local enough=state.gold>=h.levelGold and state.cores>=h.levelCores
+  local b=action(p,"LevelUp","","LevelUp",429,y,258,75,if enough then function()
+   if leveling then return end
+   leveling=true
+   local res=dispatch("levelUp",id)
+   leveling=false
+   if res and not res.ok then modal("Unable to level up",res.message or "Try again in a moment.") end
+  end else nil,"Gold")
+  local c=if enough then ink else white
+  label(b,"Level "..h.level.." → "..(h.level+1),76,8,168,27,c)
+  icon(b,"Gold",if cores then 78 else 108,37,25)
+  label(b,num(h.levelGold),if cores then 106 else 137,39,if cores then 66 else 90,22,c,true)
+  if cores then
+   icon(b,"Cores",178,37,25)
+   label(b,h.levelCores,206,39,34,22,c,true)
+  end
+ end
  local function selectHero(id,list)
   fromList=list
   detail=id
@@ -860,7 +883,7 @@ function View.new(player,dispatch,battleGui,legacy)
   function(id) selectHero(id,rowList(draft)) end)
  local function team(l,r)
   builder.paint(l,r,portrait,{state=state,owned=owned,which=which,draft=draft,dirty=dirty,detail=detail,list=fromList,all=all,filter=filter,scroll=scroll,
-   select=selectHero,heading=function(n) heading=n end,place=place,change=change,modal=modal,nav=nav,back=back,
+   select=selectHero,heading=function(n) heading=n end,place=place,change=change,levelButton=levelButton,modal=modal,nav=nav,back=back,
    filterBy=function(key) filter=key scroll=0 draw() end,
    toggleAll=function() all=not all scroll=0 draw() end,
    scrolled=function(y) scroll=y end,
@@ -938,15 +961,13 @@ function View.new(player,dispatch,battleGui,legacy)
   local function promote(key)
    if key=="starUp" then
     modal("Star up "..d.name.."?",h.dupes.." / "..h.starCost.." duplicate copies available.","Star up",function() change(key,id) end)
-   elseif key=="reset" then
-    modal("Reset "..d.name.." to level 1?","You get back "..num(h.refundGold).." Gold and "..(h.refundCores or 0).." Rift Cores. Stars stay the same.","Reset",function() change(key,id) end)
    else
-    modal("Level up "..d.name.."?",num(h.levelGold).." Gold"..(if h.levelCores>0 then " + "..h.levelCores.." Rift Cores" else "").." for level "..(h.level+1)..".","Level up",function() change(key,id) end)
+    modal("Reset "..d.name.." to level 1?","You get back "..num(h.refundGold).." Gold and "..(h.refundCores or 0).." Rift Cores. Stars stay the same.","Reset",function() change(key,id) end)
    end
   end
   action(r,"StarUp",if h.starCost then "Star up" else "Max stars","StarUp",41,557,204,75,if h.starCost then function() promote("starUp") end else nil)
   action(r,"Reset","Reset","Reset",252,557,169,75,if h.level>1 then function() promote("reset") end else nil)
-  action(r,"LevelUp",if h.levelGold then "Level up" else "Max level","LevelUp",429,557,258,75,if h.levelGold then function() promote("levelUp") end else nil,"Gold")
+  levelButton(r,557,id)
   action(r,"EditParty","Edit party","EditTeam",189,644,349,76,function() nav("units") end)
  end
  local function event(l,r)

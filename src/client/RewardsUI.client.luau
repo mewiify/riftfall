@@ -367,18 +367,29 @@ gui.Parent = playerGui
 
 -- Keeps the red dot fresh, and opens the calendar once a day, never during the guided first battle.
 local battleGui = playerGui:WaitForChild("RiftfallGui")
+local function check()
+	while busy do
+		task.wait()
+	end
+	local res = ask("get")
+	if res and state then
+		if not state.calReady then
+			poppedToday = false -- claimed: the next new day may pop up again
+		elseif state.tutorialDone and battleGui:GetAttribute("Tutorial") ~= true and not poppedToday then
+			poppedToday = true
+			open("calendar")
+		end
+		redraw()
+	end
+end
+battleGui:GetAttributeChangedSignal("Tutorial"):Connect(function()
+	if battleGui:GetAttribute("Tutorial") ~= true then
+		check() -- right after the guided first battle, not up to a minute later
+	end
+end)
 task.spawn(function()
 	while true do
-		local res = ask("get")
-		if res and state then
-			if not state.calReady then
-				poppedToday = false -- claimed: the next new day may pop up again
-			elseif state.tutorialDone and battleGui:GetAttribute("Tutorial") ~= true and not poppedToday then
-				poppedToday = true
-				open("calendar")
-			end
-			redraw()
-		end
+		check()
 		task.wait(60)
 	end
 end)
