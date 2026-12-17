@@ -50,6 +50,7 @@ end
 local Rules=require(Shared.Progression.Rules)
 local Campaign=require(Shared.Progression.Campaign)
 local BossChallenge=require(Shared.Progression.BossChallenge)
+local Story=require(Shared.Progression.Story)
 local Fields=require(script.Parent:WaitForChild("Battlefields"))
 local Enemies=require(Shared.Combat.EnemyData)
 local rewards=require(script.Parent.SummonResults)
@@ -631,8 +632,9 @@ function View.new(player,dispatch,battleGui,legacy)
   local size=math.min(106,(w-14*(#list-1))/#list)
   for i,id in list do
    local d=Enemies[id]
+   local name=if id=="Boss" and st.name then Story.bossName(stage) or d.name else d.name
    local b=hit(p,"Enemy"..i,x+(i-1)*(size+14),y,size,size+42,function()
-    modal(d.name,math.floor(d.hp*(st.hpScale or st.scale)).." HP      "..math.floor(d.atk*st.scale).." ATK      "..d.spd.." SPD")
+    modal(name,math.floor(d.hp*(st.hpScale or st.scale)).." HP      "..math.floor(d.atk*st.scale).." ATK      "..d.spd.." SPD")
    end)
    if index.Rects["Enemy"..id] then picture(b,"Enemy"..id,0,0,size,size,1)
    else
@@ -640,7 +642,7 @@ function View.new(player,dispatch,battleGui,legacy)
     tile.ImageColor3=(d.color or ink):Lerp(white,.55)
     icon(b,({Mender="Heal",Shieldbearer="Shield",Brute="ATK",Lurker="JumpToBack",Spitter="Poison",Boss="BossChallenge"})[id] or "Attack",7,7,size-14)
    end
-   label(b,d.name,0,size+7,size,24)
+   label(b,name,0,size+7,size,24)
   end
  end
  local function chooseStage(i)
@@ -658,10 +660,9 @@ function View.new(player,dispatch,battleGui,legacy)
   local msg=label(l,if result=="" then "Select a hero to view their skills." else result,310,657,510,81,white,true)
   msg.TextScaled=false msg.TextSize=23 msg.TextWrapped=true msg.Font=Enum.Font.GothamMedium msg.RichText=true
   picture(r,"Stage_panel",34,18,668,738,1)
-  local scene=Fields.scenes[Fields.chapter(stage)]
-  label(r,"CHAPTER "..st.name:match("^%d+").."   /   "..(scene and scene.name or "Campaign"),115,60,505,28,gold)
+  label(r,"CHAPTER "..st.name:match("^%d+").."   /   "..(Story.place(Fields.chapter(stage)) or "Campaign"),115,60,505,28,gold)
   arrow(r,"PreviousStage",79,93,false,function() chooseStage(stage-1) end)
-  label(r,"Stage "..st.name,157,101,419,59,white,false,true)
+  label(r,Story.stageTitle(stage),157,101,419,59,white,false,true)
   hit(r,"Stages",155,52,420,126,function() dialog={chapter=Fields.chapter(stage)} draw() end)
   arrow(r,"NextStage",575,93,true,function() chooseStage(stage+1) end)
   section(r,"Enemies",94,198,545)
@@ -882,7 +883,7 @@ function View.new(player,dispatch,battleGui,legacy)
   arrow(p,"PreviousChapter",26,22,false,function() turn(-1) end)
   arrow(p,"NextChapter",735,22,true,function() turn(1) end)
   label(p,"CHAPTER "..n.."  /  "..#Fields.scenes,130,24,580,23,gold)
-  label(p,Fields.scenes[n].name,110,55,620,46,white,false,true)
+  label(p,Story.place(n) or Fields.scenes[n].name,110,55,620,46,white,false,true)
   if art then
    local field=make("ImageLabel",p,"BattlefieldPreview",3,{
     Position=pos(36,123),Size=pos(768,432),ImageContent=art,ScaleType=Enum.ScaleType.Fit

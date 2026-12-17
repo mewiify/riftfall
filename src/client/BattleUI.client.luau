@@ -16,6 +16,7 @@ local Combat = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Combat")
 local Effects = require(Combat:WaitForChild("Effects"))
 local HeroData = require(Combat:WaitForChild("HeroData"))
 local EnemyData = require(Combat:WaitForChild("EnemyData"))
+local Story = require(Combat.Parent:WaitForChild("Progression"):WaitForChild("Story"))
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
@@ -393,7 +394,7 @@ local function showCard(defId: string, unit: { [string]: any }?)
 		lines,
 		string.format(
 			'<b>%s</b>  <font color="#%s">%s</font>',
-			def.name,
+			if unit then unit.name else def.name,
 			rarityColor:ToHex(),
 			def.rarity
 		)
@@ -1300,6 +1301,7 @@ applyTopbar()
 
 -- A new server state supersedes a pending impact if the client falls behind.
 local revision = 0
+local bossName: string? = nil -- this chapter's name for its boss
 battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	if message.type == "auto" then -- auto replay turned Auto on
 		autoOn = message.auto
@@ -1335,12 +1337,22 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	local currentRevision = revision
 	local kind = message.type
 	if kind == "start" then
+		bossName = if message.mode == "campaign" then Story.bossName(message.fight) else nil
+	end
+	if bossName and message.state then
+		for _, u in message.state.units do
+			if u.defId == "Boss" then
+				u.name = bossName
+			end
+		end
+	end
+	if kind == "start" then
 		fighting = true
 		Fields.battle(message.mode, message.fight)
 		if message.mode == "tutorial" then
 			gui:SetAttribute("Tutorial", true)
 		end
-		stageName.Text = message.name
+		stageName.Text = if message.mode == "campaign" then Story.stageTitle(message.fight) else message.name
 		fightNote = message.info or ""
 		you = if message.mode == "duo" then message.you else nil
 		partnerName = message.partner or ""

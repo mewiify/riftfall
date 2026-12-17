@@ -45,6 +45,8 @@ local Config = require(Shared.Progression:WaitForChild("Config"))
 local Tower = require(Shared.Progression:WaitForChild("Tower"))
 local DuoTower = require(Shared.Progression:WaitForChild("DuoTower"))
 local BossChallenge = require(Shared.Progression:WaitForChild("BossChallenge"))
+local Story = require(Shared.Progression:WaitForChild("Story"))
+local StoryScene = require(script.Parent:WaitForChild("StoryScene"))
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
@@ -494,7 +496,7 @@ local function drawCampaign()
 	local stage = Campaign[selectedStage]
 	local r = stage.rewards
 	local firstTime = selectedStage == view.stage and not view.campaignDone
-	stageTitle.Text = "Stage " .. stage.name
+	stageTitle.Text = Story.stageTitle(selectedStage)
 	clear(rewardRow)
 	drawEnemies(enemyRow, stage)
 	drawTeam(teamRow, teamTitle, "team")
@@ -1564,14 +1566,25 @@ climbButton.Activated:Connect(function()
 		battleAction:FireServer("startTower")
 	end
 end)
+-- The story plays the first time the player enters a stage, then the fight starts.
+local function startStage()
+	if not view or StoryScene.playing() or #view.team.Front + #view.team.Back == 0 then
+		return
+	end
+	local index = selectedStage
+	lastResult = ""
+	if index == view.stage and not view.campaignDone then
+		StoryScene.play(index, "before", view.team)
+	end
+	battleAction:FireServer("start", index)
+end
 unitsBack.Activated:Connect(goBack)
 summonBack.Activated:Connect(goBack)
 fightButton.Activated:Connect(function()
 	if inBattle then
 		goBack()
-	elseif view and #view.team.Front + #view.team.Back > 0 then
-		lastResult = ""
-		battleAction:FireServer("start", selectedStage)
+	else
+		startStage()
 	end
 end)
 autoFillButton.Activated:Connect(function()
@@ -1790,6 +1803,12 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		else
 			task.wait(if message.result == "quit" then 0.4 else 1.6)
 		end
+		if message.mode == "campaign" and message.firstClear and view then
+			while busy do
+				task.wait() -- a summon may be on screen
+			end
+			StoryScene.play(message.fight, "after", view.team)
+		end
 		inBattle = false
 		if not panelOpen() then
 			current = if boss then "boss" elseif duo then "duo" elseif tower then "tower" else "campaign"
@@ -1839,9 +1858,8 @@ do
 			redraw()
 		elseif key == "fight" then
 			if inBattle then goBack()
-			elseif view and #view.team.Front + #view.team.Back > 0 then
-				lastResult = ""
-				battleAction:FireServer("start", selectedStage)
+			else
+				startStage()
 			end
 		elseif key == "save" then
 			return request(SET_TEAM[editing], arg)
