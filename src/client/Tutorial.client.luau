@@ -84,14 +84,15 @@ end
 -- The art faces right, so Guard is flipped to face the middle of the screen.
 local guard = chibi("Guard", 0.85, true)
 local pyre = chibi("Pyre", 0.16, false)
-local bubble = make("Frame", { Size = UDim2.fromScale(0.3, 0.13), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 4 }, { UIKit.corner(0.2), UIKit.outline(3) })
+local bubble = make("Frame", { Size = UDim2.fromScale(0.3, 0.13), BackgroundColor3 = COLORS.panel, ZIndex = 4 }, { UIKit.corner(0.2), UIKit.outline(3) })
+UIKit.panel(bubble)
 bubble.Parent = stage
-local speaker = UIKit.label({ Size = UDim2.fromScale(0.24, 0.34), Text = "", BackgroundTransparency = 0, BackgroundColor3 = COLORS.purple, MaxText = 20, ZIndex = 6 })
+local speaker = UIKit.label({ Size = UDim2.fromScale(0.24, 0.34), Text = "", BackgroundTransparency = 0, BackgroundColor3 = COLORS.panelLight, TextColor3 = COLORS.active, Outline = false, MaxText = 20, ZIndex = 6 })
 UIKit.corner(0.4).Parent = speaker
 speaker.Parent = bubble
-local line = UIKit.label({ Position = UDim2.fromScale(0.04, 0.08), Size = UDim2.fromScale(0.92, 0.62), Text = "", TextColor3 = COLORS.outline, Outline = false, TextWrapped = true, MaxText = 28, ZIndex = 5 })
+local line = UIKit.label({ Position = UDim2.fromScale(0.04, 0.08), Size = UDim2.fromScale(0.92, 0.62), Text = "", TextColor3 = COLORS.text, Outline = false, TextWrapped = true, MaxText = 28, ZIndex = 5 })
 line.Parent = bubble
-local hint = UIKit.label({ Position = UDim2.fromScale(0.04, 0.72), Size = UDim2.fromScale(0.92, 0.22), Text = "Tap to go on", TextColor3 = COLORS.purple, Outline = false, MaxText = 18, ZIndex = 5 })
+local hint = UIKit.label({ Position = UDim2.fromScale(0.04, 0.72), Size = UDim2.fromScale(0.92, 0.22), Text = "Tap to go on", TextColor3 = COLORS.active, Outline = false, MaxText = 18, ZIndex = 5 })
 hint.Parent = bubble
 local skip = UIKit.button({ Position = UDim2.fromScale(0.5475, 0.905), Size = UDim2.fromScale(0.085, 0.07), Text = "Skip", ZIndex = 4 })
 skip.Parent = stage

@@ -72,9 +72,9 @@ Played with a maxed test team: 3-5, 4-8, 5-7 and 5-10 at PC size, and 3-8, 4-5, 
 ## Campaign story (2026-12-17)
 Earl chose "Full story now": stage names, boss names, lines before and after stages with the hero-or-Guard rule, a bell mark at chapter ends, and the 5-10 Tomorrow reveal.
 
-- Built in [PR 44](https://github.com/mewiify/riftfall/pull/44), not merged yet.
+- Built in [PR 44](https://github.com/mewiify/riftfall/pull/44), merged into main on 2026-12-17 as `f78990e`.
 - A scene plays the first time a player enters a stage and the first time they clear it. Every scene has Skip. Nothing plays in the tutorial, Tower or Boss Challenge.
-- Checked in Studio at PC and iPhone size before the last merge of main. The version merged with Expeditions still needs one Play test.
+- Checked in Studio: the merged game at PC size. iPhone size was checked with Expeditions and Settings in, but not since the results screen, menu animations and team builder.
 - Not in the game: six spoken tutorial lines, and art for Morrow, the boy, The Memory and the goggle.
 - Seen scenes are not saved, so the opening of an unbeaten stage plays again after rejoining.
 - Some boss lines mention powers the fights do not have (Icebreaker, Assembly Line, First Mistake).

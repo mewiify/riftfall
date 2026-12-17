@@ -2,6 +2,9 @@
 -- The heroes built so far (working labels, placeholder stats). Full list: Roster Plan in the vault.
 -- Each hero: stats, one passive, 0-3 abilities, a suggested row with a personal row buff (D-027, D-061).
 
+local Effects = require(script.Parent.Effects)
+local BURN = string.format("%.0f%%", Effects.BURN_RATIO * 100)
+
 export type Ability = {
 	id: string,
 	name: string,
@@ -19,6 +22,7 @@ export type UnitDef = {
 	id: string,
 	name: string,
 	rarity: string,
+	class: string?, -- "DPS", "Tank", "Support" or "Healer"; set from CLASSES below, enemies have none
 	hp: number,
 	atk: number,
 	spd: number,
@@ -28,6 +32,7 @@ export type UnitDef = {
 	passive: { id: string, text: string, value: number?, turns: number?, ambush: Ambush? },
 	abilities: { Ability },
 	color: Color3,
+	event: boolean?, -- limited event hero: only from its event banner, never from normal summons
 }
 
 -- Fills {v} in from the value next to it, so the text can never disagree with the rules.
@@ -38,7 +43,6 @@ local function fill(entry: any)
 	if entry.ambush and entry.ambush.value then
 		entry.text = string.gsub(entry.text, "{a}", tostring(math.floor(entry.ambush.value * 100 + 0.5)))
 	end
-	return entry
 end
 
 local ROW_BUFFS: { [string]: any } = {
@@ -63,9 +67,6 @@ local function hero(
 	abilities: { any },
 	name: string?
 ): UnitDef
-	for _, ability in abilities do
-		fill(ability)
-	end
 	return {
 		id = id,
 		name = name or id,
@@ -76,7 +77,7 @@ local function hero(
 		row = if row == "Either" then "Front" else row,
 		rowBuff = ROW_BUFFS[row].buff,
 		rowBuffText = ROW_BUFFS[row].text,
-		passive = fill(passive),
+		passive = passive,
 		abilities = abilities,
 		color = Color3.fromRGB(rgb[1], rgb[2], rgb[3]),
 	}
@@ -123,7 +124,7 @@ local HeroData: { [string]: UnitDef } = {
 		row = "Back",
 		rowBuff = { Back = { atk = 0.15 } },
 		rowBuffText = "Back row: +15% attack",
-		passive = { id = "BurnAndDouble", text = "My attacks Burn the target. I deal double damage to Burning enemies." },
+		passive = { id = "BurnAndDouble", text = `My attacks Burn the target for {Effects.BURN_TICKS} turns, {BURN} of my attack each turn. I deal double damage to Burning enemies.` },
 		abilities = {},
 		color = Color3.fromRGB(200, 70, 50),
 	},
@@ -139,7 +140,7 @@ local HeroData: { [string]: UnitDef } = {
 		rowBuffText = "Back row: +15% attack",
 		passive = { id = "PoisonAndMark", text = "My hits Poison and Mark the target." },
 		abilities = {
-			{ id = "Volley", name = "Volley", cooldown = 2, text = "Light hit on all enemies." },
+			{ id = "Volley", name = "Volley", cooldown = 2, value = 0.5, text = "Hit every enemy for {v}% of my attack." },
 		},
 		color = Color3.fromRGB(90, 170, 90),
 	},
@@ -175,14 +176,15 @@ local HeroData: { [string]: UnitDef } = {
 		row = "Back",
 		rowBuff = { Back = { atk = 0.15 }, Front = { hp = 0.2 } },
 		rowBuffText = "Back row: +15% attack. Front row: +20% health.",
-		passive = { id = "LongBurnOnAttack", text = "Attacks apply a Burn over 3 turns." },
+		passive = { id = "LongBurnOnAttack", text = `My attacks Burn the target for {Effects.PYRE_ATTACK_BURN_TICKS} turns, {BURN} of my attack each turn.` },
 		abilities = {
-			{ id = "Flare", name = "Flare", cooldown = 3, text = "Apply a Burn to all enemies on the map for 2 turns." },
+			{ id = "Flare", name = "Flare", cooldown = 3, text = `Burn every enemy for {Effects.FLARE_BURN_TICKS} turns, {BURN} of my attack each turn.` },
 			{
 				id = "Detonate",
 				name = "Detonate",
 				cooldown = 4,
-				text = "Ends all Burn stacks on an enemy and deals the remaining damage.",
+				value = 0.5,
+				text = "End all Burn on the enemy with the most and deal its remaining damage at once, at least {v}% of my attack.",
 			},
 		},
 		color = Color3.fromRGB(255, 170, 40),
@@ -237,9 +239,9 @@ local HeroData: { [string]: UnitDef } = {
 		{ id = "FreshBread", name = "Fresh Bread", cooldown = 3, value = 0.12, text = "Heal the whole team for {v}% of their max health and give them Regen." },
 	}),
 	Bellringer = hero("Bellringer", "Rare", "Back", 1050, 125, 101, { 215, 175, 95 }, {
-		id = "CleanseOnTurn", text = "At the start of my turn, clear every bad effect from one ally.",
+		id = "CleanseOnTurn", text = "At the start of my turn, clear every debuff from one ally.",
 	}, {
-		{ id = "GreatBell", name = "Great Bell", cooldown = 3, value = 0.8, text = "Clear every bad effect from the team and hit every enemy for {v}% of my attack." },
+		{ id = "GreatBell", name = "Great Bell", cooldown = 3, value = 0.8, text = "Clear every debuff from the team and hit every enemy for {v}% of my attack." },
 	}),
 	Lancer = hero("Lancer", "Rare", "Front", 1250, 110, 96, { 140, 150, 215 }, {
 		id = "Pierce",
@@ -252,10 +254,10 @@ local HeroData: { [string]: UnitDef } = {
 
 	-- Epic --------------------------------------------------------------------
 	StormCaller = hero("StormCaller", "Epic", "Back", 900, 110, 106, { 130, 120, 245 }, {
-		id = "ChainLightning", value = 0.35, text = "After I attack, lightning hits every other enemy that has a bad effect for {v}% of my attack.",
+		id = "ChainLightning", value = 0.35, text = "After I attack, lightning hits every other enemy that has a debuff for {v}% of my attack.",
 	}, {
 		{ id = "StaticField", name = "Static Field", cooldown = 4, value = 0.3, text = "Hit every enemy for {v}% of my attack and Mark them." },
-		{ id = "Thunderclap", name = "Thunderclap", cooldown = 3, value = 0.4, text = "Hit every enemy for {v}% of my attack. Enemies with a bad effect take double." },
+		{ id = "Thunderclap", name = "Thunderclap", cooldown = 3, value = 0.4, text = "Hit every enemy for {v}% of my attack. Enemies with a debuff take double." },
 	}, "Storm Caller"),
 	Duelist = hero("Duelist", "Epic", "Front", 1250, 105, 109, { 190, 60, 90 }, {
 		id = "StrikeBack", value = 0.5, text = "When an enemy hits me, I strike back for {v}% of my attack.",
@@ -264,10 +266,10 @@ local HeroData: { [string]: UnitDef } = {
 		{ id = "Flurry", name = "Flurry", cooldown = 3, value = 0.55, text = "Hit an enemy 3 times for {v}% of my attack each." },
 	}),
 	Puppeteer = hero("Puppeteer", "Epic", "Back", 950, 125, 99, { 170, 110, 130 }, {
-		id = "CopyEffects", text = "My attacks copy the target's bad effects to another enemy.",
+		id = "CopyEffects", text = "My attacks copy the target's debuffs to another enemy.",
 	}, {
 		{ id = "PullStrings", name = "Pull Strings", cooldown = 3, value = 1.3, text = "Make the enemy with the highest attack hit one of its own allies for {v}% of its attack." },
-		{ id = "Tangle", name = "Tangle", cooldown = 4, text = "Copy the bad effects of the enemy with the most onto every other enemy." },
+		{ id = "Tangle", name = "Tangle", cooldown = 4, text = "Copy the debuffs of the enemy with the most onto every other enemy." },
 	}),
 	Sniper = hero("Sniper", "Epic", "Back", 850, 115, 103, { 120, 140, 110 }, {
 		id = "HuntWeakest", text = "I always target the enemy with the least health. Once per round, I act again after defeating a Marked enemy.",
@@ -286,7 +288,7 @@ local HeroData: { [string]: UnitDef } = {
 	Alchemist = hero("Alchemist", "Legendary", "Back", 950, 125, 107, { 120, 200, 60 }, {
 		id = "PoisonOnAttack", text = "My attacks Poison the target.",
 	}, {
-		{ id = "Catalyst", name = "Catalyst", cooldown = 4, value = 0.5, text = "Set off all Poison on every enemy at once. The team shares healing equal to {v}% of the damage dealt." },
+		{ id = "Catalyst", name = "Catalyst", cooldown = 4, value = 0.5, text = "Deal all the remaining Poison damage on every enemy at once. The team shares healing equal to {v}% of the damage dealt." },
 		{ id = "ToxicCloud", name = "Toxic Cloud", cooldown = 3, value = 0.4, text = "Hit every enemy for {v}% of my attack and Poison them." },
 	}),
 	FrostKnight = hero("FrostKnight", "Legendary", "Either", 1150, 120, 100, { 90, 190, 225 }, {
@@ -304,7 +306,7 @@ local HeroData: { [string]: UnitDef } = {
 
 	-- Mythic ------------------------------------------------------------------
 	Riftwalker = hero("Riftwalker", "Mythic", "Either", 1050, 110, 105, { 180, 70, 235 }, {
-		id = "RiftPower", value = 0.08, text = "I deal {v}% more damage for every bad effect across the whole enemy team.",
+		id = "RiftPower", value = 0.08, text = "I deal {v}% more damage for every debuff across the whole enemy team.",
 	}, {
 		{ id = "Unravel", name = "Unravel", cooldown = 4, value = 0.8, text = "Hit an enemy for {v}% of my attack, then Burn, Poison and Chill it." },
 		{ id = "RiftTear", name = "Rift Tear", cooldown = 3, value = 0.45, text = "Hit every enemy for {v}% of my attack." },
@@ -317,6 +319,42 @@ local HeroData: { [string]: UnitDef } = {
 		{ id = "Rewind", name = "Rewind", cooldown = 4, text = "Reset the cooldowns of every other ally." },
 		{ id = "SlowTime", name = "Slow Time", cooldown = 4, value = 0.5, text = "Hit every enemy for {v}% of my attack and Chill them." },
 	}),
+
+	-- Event --------------------------------------------------------------------
+	-- Limited winter Mythic, only from the Winter Tower banner (event = true, set below).
+	SnowglobeKeeper = hero("SnowglobeKeeper", "Mythic", "Back", 1000, 115, 108, { 200, 235, 255 }, {
+		id = "GlobeShatter",
+		value = 1,
+		text = "When a trapped enemy breaks out, its globe shatters: every enemy is Chilled and the freed enemy takes {v}% of my attack.",
+	}, {
+		{ id = "Snowglobe", name = "Snowglobe", cooldown = 4, text = "Trap the enemy with the highest attack for 2 turns. It can't act or be hit. Only one globe at a time. Bosses are Chilled instead." },
+		{ id = "FlurryShake", name = "Flurry Shake", cooldown = 3, value = 0.4, text = "Hit every enemy for {v}% of my attack and Chill them." },
+		{ id = "Keepsake", name = "Keepsake", cooldown = 5, value = 0.25, text = "Trap the weakest ally for 1 turn. They can't be hit and heal {v}% of their max health." },
+	}, "Snowglobe Keeper"),
 }
+HeroData.SnowglobeKeeper.event = true
+
+for _, def in HeroData do
+	fill(def.passive)
+	for _, ability in def.abilities do
+		fill(ability)
+	end
+end
+
+-- What each hero is for. Shown as a tag, and auto-fill builds a team from these.
+local CLASSES: { [string]: { string } } = {
+	Tank = { "Guard", "Warden", "Mason", "Brawler", "Duelist", "FrostKnight" },
+	DPS = {
+		"Stoker", "Tracker", "Pyre", "Skater", "Falconer", "Acrobat", "Beekeeper", "Lancer",
+		"StormCaller", "Sniper", "Alchemist", "Riftwalker",
+	},
+	Support = { "Brewer", "Drummer", "IceFisher", "Bellringer", "Puppeteer", "Conductor", "Timekeeper", "SnowglobeKeeper" },
+	Healer = { "Herbalist", "Baker", "Lamplighter" },
+}
+for class, ids in CLASSES do
+	for _, id in ids do
+		HeroData[id].class = class
+	end
+end
 
 return HeroData

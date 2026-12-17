@@ -4,10 +4,13 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Afk = require(Shared.Progression.Afk)
 local BattleEngine = require(Shared.Combat.BattleEngine)
+local BattleStats = require(Shared.Combat.BattleStats)
 local Campaign = require(Shared.Progression.Campaign)
 local Config = require(Shared.Progression.Config)
 local DuoTower = require(Shared.Progression.DuoTower)
 local Effects = require(Shared.Combat.Effects)
+local Expeditions = require(Shared.Progression.Expeditions)
+local HeroData = require(Shared.Combat.HeroData)
 local Rules = require(Shared.Progression.Rules)
 
 -- Getting heroes
@@ -25,7 +28,8 @@ local function valid(front: any, back: any, slots: number?): boolean
 	return Rules.validTeam({ Front = front, Back = back }, heroes, slots or 5)
 end
 assert(valid({ "Guard" }, { "Herbalist", "Stoker" }))
-assert(not valid({}, {}), "empty team")
+assert(not valid({}, {}), "an empty team cannot fight")
+assert(Rules.validTeam({ Front = {}, Back = {} }, heroes, 5, true), "an empty team can be saved")
 assert(not valid({ "Guard", "Guard" }, {}), "same hero twice")
 assert(not valid({ "Guard" }, { "Guard" }), "same hero in both rows")
 assert(not valid({ "Guard", "Warden", "Pyre" }, {}), "front row too long")
@@ -38,8 +42,37 @@ assert(not valid({ [1] = "Guard", [3] = "Warden" }, {}), "list with a gap")
 assert(not valid("Guard", {}), "row is not a list")
 assert(not Rules.validTeam(nil, heroes, 5), "no team")
 for slots = 1, 5 do
-	assert(Rules.validTeam(Rules.autoFill(heroes, slots), heroes, slots), "auto-fill must be legal")
+	local team = Rules.autoFill(heroes, slots)
+	assert(Rules.validTeam(team, heroes, slots) and Rules.teamSize(team) == slots, "auto-fill must be legal and full")
 end
+local function classes(team: any): { [string]: number }
+	local count = { DPS = 0, Tank = 0, Support = 0, Healer = 0 }
+	for _, row in { team.Front, team.Back } do
+		for _, id in row do
+			count[HeroData[id].class] += 1
+		end
+	end
+	return count
+end
+local everyone = {}
+for id, def in HeroData do
+	assert(({ DPS = true, Tank = true, Support = true, Healer = true })[def.class], id .. " needs a class in HeroData")
+	everyone[id] = Rules.newHero()
+end
+local count = classes(Rules.autoFill(everyone, 5))
+assert(count.DPS == 2 and count.Tank == 2 and count.Support == 1, "auto-fill builds 2 DPS, 2 tanks and a support")
+count = classes(Rules.autoFill({ Guard = Rules.newHero(), Herbalist = Rules.newHero(), Stoker = Rules.newHero() }, 3))
+assert(count.DPS == 1 and count.Tank == 1 and count.Healer == 1, "a healer stands in for a missing support")
+assert(Rules.teamSize(Rules.autoFill({ Stoker = Rules.newHero(), Pyre = Rules.newHero() }, 5)) == 2, "only two heroes owned")
+local strong = { Guard = Rules.newHero(), Skater = Rules.newHero(), Stoker = Rules.newHero() }
+strong.Skater.level = 20
+assert(table.find(Rules.autoFill(strong, 2).Back, "Skater"), "power comes first")
+
+local weak = { Bellringer = Rules.newHero(), IceFisher = Rules.newHero(), FrostKnight = Rules.newHero(), Skater = Rules.newHero() }
+weak.Bellringer.level = 12
+assert(table.find(Rules.autoFill(weak, 3).Back, "Bellringer"), "a synergy never beats a much stronger hero")
+weak.Bellringer.level = 1
+assert(table.find(Rules.autoFill(weak, 3).Back, "IceFisher"), "between equals, the one that fits the team wins")
 
 -- AFK pay
 local save = { stage = 1, clear = 30, bonus = 0 }
@@ -59,6 +92,49 @@ assert(floor == 61 and rounds == 23)
 -- Effect texts follow the numbers
 assert(Effects.Info.Poison.text == "Deals 15% of the applying unit's attack as damage every turn for 3 turns. A Poisoned unit deals 10% less damage.")
 assert(Effects.Info.Chill.text:sub(1, 26) == "40% less speed for 2 turns")
+
+-- Every move shows its number, and Expeditions still finds the same effects in the texts
+assert(HeroData.Tracker.abilities[1].text == "Hit every enemy for 50% of my attack.")
+for id, def in HeroData do
+	local texts = { def.passive.text }
+	for _, ability in def.abilities do
+		table.insert(texts, ability.text)
+	end
+	assert(not string.find(table.concat(texts), "[{}]"), id .. " has a text with an unfilled number")
+end
+for id, effects in {
+	Tracker = { "Poison", "Mark" }, Stoker = { "Burn" }, Pyre = { "Burn" }, Guard = { "Shield" }, Alchemist = { "Poison" },
+} do
+	local found = 0
+	for _ in Expeditions.effectsOf(id) do
+		found += 1
+	end
+	assert(found == #effects, id .. " uses other effects than before")
+	for _, effect in effects do
+		assert(Expeditions.effectsOf(id)[effect], id .. " should use " .. effect)
+	end
+end
+
+-- Fight stats: Guard shields himself or a friend, Herbalist heals
+local battle = BattleEngine.new({ Front = { "Guard" }, Back = { "Herbalist", "Lamplighter" } }, Campaign[1].enemies)
+local stats = BattleStats.new(battle)
+local over: string? = nil
+while not over do
+	local events, canAct = battle:startTurn()
+	stats:record(events)
+	if canAct then
+		stats:record(battle:resolveAction(nil))
+	end
+	over = battle:endTurn()
+end
+local healed, healedSelf, blocked = 0, 0, 0
+for _, row in stats:summary() do
+	assert(row.healedSelf <= row.healing and row.blocked >= 0)
+	if row.side == "P" then
+		healed, healedSelf, blocked = healed + row.healing, healedSelf + row.healedSelf, blocked + row.blocked
+	end
+end
+assert(healed > healedSelf and blocked > 0, "healing and blocking must show up in the stats")
 
 -- A whole fight on auto
 local result, turns = BattleEngine.simulateAuto({ Front = { "Guard", "Warden" }, Back = { "Herbalist", "Stoker", "Pyre" } }, Campaign[1].enemies)

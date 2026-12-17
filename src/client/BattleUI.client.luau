@@ -14,14 +14,21 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local Combat = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Combat")
 local Effects = require(Combat:WaitForChild("Effects"))
+-- Equipped shop looks (effect colors, name color, card frame). They only change colors on this screen.
+local Looks = require(script.Parent:WaitForChild("Shop"):WaitForChild("Looks"))
+local function effectColor(name: string): Color3
+	return Looks.effectColor(name, Effects.Info[name].color)
+end
 local HeroData = require(Combat:WaitForChild("HeroData"))
 local EnemyData = require(Combat:WaitForChild("EnemyData"))
+local Story = require(Combat.Parent:WaitForChild("Progression"):WaitForChild("Story"))
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
 local battleAction = remotes:WaitForChild("BattleAction") :: RemoteEvent
 
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local FloatText = require(script.Parent:WaitForChild("FloatText"))
 local Fields = require(script.Parent:WaitForChild("Battlefields"))
 local HeroArt = require(script.Parent:WaitForChild("HeroArt"))
 local visuals = table.clone(HeroArt)
@@ -274,7 +281,7 @@ local autoButton = button({ Position = UDim2.fromScale(0.765, 0.895), Size = UDi
 autoButton.Parent = root
 local speedButton = button({ Position = UDim2.fromScale(0.88, 0.895), Size = UDim2.fromScale(0.105, 0.085), Text = "Speed: 1x", Icon = "Speed", IconSide = "Left" })
 speedButton.Parent = root
-local endButton = button({ Position = UDim2.fromScale(0.88, 0.795), Size = UDim2.fromScale(0.105, 0.085), Text = "End Battle", Icon = "End", IconSide = "Left", Visible = false })
+local endButton = button({ Position = UDim2.fromScale(0.88, 0.795), Size = UDim2.fromScale(0.105, 0.085), Text = "Surrender", Icon = "End", IconSide = "Left", Visible = false })
 endButton.Parent = root
 
 -- In the guided first battle (Tutorial.client.luau) Guard fills the right side, so the side buttons
@@ -399,10 +406,11 @@ local function showCard(defId: string, unit: { [string]: any }?)
 	table.insert(
 		lines,
 		string.format(
-			'<b>%s</b>  <font color="#%s">%s</font>',
-			def.name,
+			'<b>%s</b>  <font color="#%s">%s</font>%s',
+			if unit then unit.name else def.name,
 			rarityColor:ToHex(),
-			def.rarity
+			def.rarity,
+			if def.class then "  " .. def.class else ""
 		)
 	)
 	if unit then
@@ -411,6 +419,7 @@ local function showCard(defId: string, unit: { [string]: any }?)
 		table.insert(lines, string.format("Health %d   Attack %d   Speed %d", def.hp, def.atk, def.spd))
 	end
 	table.insert(lines, "")
+	table.insert(lines, "<b>Attack:</b> Hit an enemy for 100% of my attack.")
 	table.insert(lines, "<b>Passive:</b> " .. Keywords.mark(def.passive.text))
 	for i, ability in def.abilities do
 		local cd = if unit and unit.cooldowns[i] and unit.cooldowns[i] > 0 then string.format(" (ready in %d)", unit.cooldowns[i]) elseif unit and unit.blocked and unit.blocked[i] then " (no use right now)" else " (ready)"
@@ -431,6 +440,10 @@ local function showCard(defId: string, unit: { [string]: any }?)
 	cardText.Size = UDim2.fromScale(if withArt then 0.6 else 0.9, 0.82)
 	cardText.Text = table.concat(lines, "\n")
 	UIKit.skillStrip(cardPopup, if HeroData[defId] then def else nil, UDim2.fromScale(0.02, 0.87), UDim2.fromScale(0.30, 0.10), 32)
+	local border = cardPopup:FindFirstChild("Outline") :: UIStroke
+	local frameColor = if unit and unit.side == "P" then Looks.frameColor() else nil -- equipped card frame
+	border.Color = frameColor or COLORS.outline
+	border.Thickness = UIKit.px(if frameColor then 7 else 4)
 	gui:SetAttribute("Center", "card")
 end
 
@@ -524,6 +537,9 @@ local function badge(parent: Instance, name: string, color: Color3, order: numbe
 		UIKit.icon(name, {Name = "Effect", ZIndex = 2}).Parent = b
 		label({Name = "EffectText", Text = "", TextColor3 = Color3.new(0,0,0), MaxText = 14, Outline = false, ZIndex = 3}).Parent = b
 	end
+	Keywords.hint(b, function()
+		return if b.Text == "Frozen" then "Frozen" else name -- one badge shows both Chill and Frozen
+	end)
 	b.Parent = parent
 	return b
 end
@@ -578,7 +594,7 @@ local function buildCards(state: { [string]: any })
 		})
 		ring.Parent = frame
 		body.Parent = frame
-		local token = if hasArt(u.defId) then nil else UIKit.token(def, { Size = UDim2.fromScale(1, 0.98) })
+		local token = if hasArt(u.defId) then nil else UIKit.token({ name = u.name, color = def.color }, { Size = UDim2.fromScale(1, 0.98) })
 		if token then
 			token.Parent = body
 		end
@@ -611,6 +627,8 @@ local function buildCards(state: { [string]: any })
 		local nameLabel = label({ Size = UDim2.fromScale(1, 0.14), Position = UDim2.fromScale(0, 0.6), Text = u.name, MaxText = 18 })
 		if you and u.side == "P" and u.owner ~= you then
 			nameLabel.TextColor3 = COLORS.muted -- the partner's heroes: shown, but not ours to control
+		elseif u.side == "P" and Looks.nameColor() then
+			nameLabel.TextColor3 = Looks.nameColor() :: Color3 -- equipped name color
 		end
 		nameLabel.Parent = info
 		local hpBack = make("Frame", {
@@ -627,7 +645,7 @@ local function buildCards(state: { [string]: any })
 		local shieldFill = make("Frame", {
 			Size = UDim2.fromScale(0, 0.5),
 			Position = UDim2.fromScale(0, -0.6),
-			BackgroundColor3 = Effects.Info.Shield.color,
+			BackgroundColor3 = effectColor("Shield"),
 		}, { corner(0.5) })
 		shieldFill.Parent = hpBack
 		local badges = make("Frame", {
@@ -643,14 +661,14 @@ local function buildCards(state: { [string]: any })
 			}),
 		})
 		badges.Parent = info
-		local burnBadge = badge(badges, "Burn", Effects.Info.Burn.color, 1)
-		local poisonBadge = badge(badges, "Poison", Effects.Info.Poison.color, 5)
-		local regenBadge = badge(badges, "Regen", Effects.Info.Regen.color, 6)
-		local chillBadge = badge(badges, "Chill", Effects.Info.Chill.color, 7)
-		local rallyBadge = badge(badges, "Rally", Effects.Info.Rally.color, 8)
-		local shieldBadge = badge(badges, "Shield", Effects.Info.Shield.color, 2)
-		local markBadge = badge(badges, "Mark", Effects.Info.Mark.color, 3)
-		local tauntBadge = badge(badges, "Taunt", Effects.Info.Taunt.color, 4)
+		local burnBadge = badge(badges, "Burn", effectColor("Burn"), 1)
+		local poisonBadge = badge(badges, "Poison", effectColor("Poison"), 5)
+		local regenBadge = badge(badges, "Regen", effectColor("Regen"), 6)
+		local chillBadge = badge(badges, "Chill", effectColor("Chill"), 7)
+		local rallyBadge = badge(badges, "Rally", effectColor("Rally"), 8)
+		local shieldBadge = badge(badges, "Shield", effectColor("Shield"), 2)
+		local markBadge = badge(badges, "Mark", effectColor("Mark"), 3)
+		local tauntBadge = badge(badges, "Taunt", effectColor("Taunt"), 4)
 		local function fitInfo()
 			local small = isSmallScreen()
 			nameLabel.Position = UDim2.fromScale(0, if small then 0.56 else 0.6)
@@ -747,7 +765,7 @@ local function buildPortraits(state: { [string]: any })
 		if hasArt(u.defId) then
 			visuals[u.defId].icon(face,0,1.15)
 		else
-			UIKit.token(def).Parent = face
+			UIKit.token({ name = u.name, color = def.color }).Parent = face
 		end
 		local nameLabel = label({ Size = UDim2.fromScale(1, 0.17), Position = UDim2.fromScale(0, 0.47), Text = u.name, MaxText = 18 })
 		nameLabel.Parent = frame
@@ -915,43 +933,14 @@ end
 
 -- Animations --------------------------------------------------------------------------
 
--- Floating numbers queue up per unit so they never sit on top of each other.
 local speed = 1
-local floatQueue: { [string]: number } = {} -- time the next float on this unit may start
+local showFloat = FloatText.new(battlefield)
 
 local function floatText(id: string, text: string, color: Color3)
 	local card = cards[id]
-	if not card then
-		return
+	if card then
+		showFloat(id, card.frame, text, color, speed, 0.07)
 	end
-	local gap = 0.28 / speed
-	local now = os.clock()
-	local startAt = math.max(now, floatQueue[id] or 0)
-	floatQueue[id] = startAt + gap
-	task.delay(startAt - now, function()
-		if not card.frame.Parent then
-			return
-		end
-		local pos = card.frame.Position
-		local t = label({
-			Text = text,
-			TextColor3 = color,
-			Size = UDim2.fromScale(0.16, 0.07),
-			Position = UDim2.new(pos.X.Scale - 0.015, 0, pos.Y.Scale + 0.02, 0),
-			ZIndex = 10,
-			MaxText = 34,
-		})
-		t.Parent = battlefield
-		local tween = TweenService:Create(t, TweenInfo.new(0.9 / speed, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Position = UDim2.new(pos.X.Scale - 0.015, 0, math.max(0, pos.Y.Scale - 0.12), 0),
-			TextTransparency = 1,
-		})
-		TweenService:Create(t:FindFirstChild("TextOutline") :: UIStroke, TweenInfo.new(0.9 / speed), { Transparency = 1 }):Play()
-		tween:Play()
-		tween.Completed:Once(function()
-			t:Destroy()
-		end)
-	end)
 end
 
 local function lunge(id: string)
@@ -1143,29 +1132,29 @@ local function playEvents(events: { any })
 			if not (cards[e.source] and cards[e.source].actor) then lunge(e.source) end
 		elseif e.type == "damage" then
 			if e.amount > 0 then
-				local color = if e.kind == "burn" then Effects.Info.Burn.color elseif e.kind == "poison" then Effects.Info.Poison.color else COLORS.damage
+				local color = if e.kind == "burn" then effectColor("Burn") elseif e.kind == "poison" then effectColor("Poison") else COLORS.damage
 				floatText(e.target, "-" .. e.amount, color)
 				flash(e.target, Color3.fromRGB(255, 80, 80))
 			end
 			if e.absorbed > 0 then
-				floatText(e.target, "Blocked " .. e.absorbed, Effects.Info.Shield.color)
+				floatText(e.target, "Blocked " .. e.absorbed, effectColor("Shield"))
 			end
 		elseif e.type == "heal" and e.amount > 0 then
 			floatText(e.target, "+" .. e.amount, COLORS.heal)
 		elseif e.type == "burnApplied" then
-			floatText(e.target, "Burn!", Effects.Info.Burn.color)
+			floatText(e.target, "Burn!", effectColor("Burn"))
 		elseif e.type == "poisonApplied" then
-			floatText(e.target, "Poison!", Effects.Info.Poison.color)
+			floatText(e.target, "Poison!", effectColor("Poison"))
 		elseif e.type == "regenGain" then
-			floatText(e.target, "Regen!", Effects.Info.Regen.color)
+			floatText(e.target, "Regen!", effectColor("Regen"))
 		elseif e.type == "chillApplied" then
-			floatText(e.target, "Chill!", Effects.Info.Chill.color)
+			floatText(e.target, "Chill!", effectColor("Chill"))
 		elseif e.type == "frozen" then
-			floatText(e.target, "Frozen!", Effects.Info.Chill.color)
+			floatText(e.target, "Frozen!", effectColor("Chill"))
 		elseif e.type == "skipped" then
-			floatText(e.target, "Skips turn", Effects.Info.Chill.color)
+			floatText(e.target, "Skips turn", effectColor("Chill"))
 		elseif e.type == "rallyGain" then
-			floatText(e.target, "Rally!", Effects.Info.Rally.color)
+			floatText(e.target, "Rally!", effectColor("Rally"))
 		elseif e.type == "rule" then
 			floatText(e.target, e.text, COLORS.ready)
 		elseif e.type == "cleanse" then
@@ -1175,11 +1164,11 @@ local function playEvents(events: { any })
 		elseif e.type == "extraTurn" then
 			floatText(e.target, "Extra turn!", COLORS.ready)
 		elseif e.type == "marked" then
-			floatText(e.target, "Marked!", Effects.Info.Mark.color)
+			floatText(e.target, "Marked!", effectColor("Mark"))
 		elseif e.type == "shieldGain" then
-			floatText(e.target, "Shield!", Effects.Info.Shield.color)
+			floatText(e.target, "Shield!", effectColor("Shield"))
 		elseif e.type == "taunt" then
-			floatText(e.target, "Taunt!", Effects.Info.Taunt.color)
+			floatText(e.target, "Taunt!", effectColor("Taunt"))
 		elseif e.type == "combo" then
 			floatText(e.target, "Combo!", COLORS.ready)
 		end
@@ -1202,10 +1191,12 @@ end)
 local function showSpeed()
 	gui:SetAttribute("BattleSpeed", speed)
 	speedButton.Text = string.format("Speed: %dx", speed)
-	speedButton.BackgroundColor3 = if speed == 2 then Color3.fromRGB(60, 100, 150) else COLORS.panelLight
+	speedButton.BackgroundColor3 = if speed == 3 then Color3.fromRGB(150, 110, 40) elseif speed == 2 then Color3.fromRGB(60, 100, 150) else COLORS.panelLight
 end
 local function toggleSpeed()
-	speed = if speed == 1 then 2 else 1
+	-- Rift Pass owners also get 3x (set by ShopService). The server checks it too.
+	local top = if player:GetAttribute("RiftPass") == true then 3 else 2
+	speed = if speed >= top then 1 else speed + 1
 	showSpeed()
 	battleAction:FireServer("setSpeed", speed)
 end
@@ -1240,12 +1231,12 @@ do
 	showAuto()
 end
 
--- End Battle asks for a second tap, so a stray tap never throws a fight away.
+-- Surrender asks for a second tap, so a stray tap never throws a fight away.
 local endConfirm = 0 -- 0 = not asking; otherwise the id of the current question
 local endAsked = 0
 local function resetEndButton()
 	endConfirm = 0
-	endButton.Text = "End Battle"
+	endButton.Text = "Surrender"
 	endButton.BackgroundColor3 = COLORS.panelLight
 end
 endButton.Activated:Connect(function()
@@ -1265,7 +1256,7 @@ endButton.Activated:Connect(function()
 		endButton.Visible = false
 		attackButton.Visible = false
 		awaitingUnit = nil
-		logLabel.Text = "Ending battle..."
+		logLabel.Text = "Surrendering..."
 		battleAction:FireServer("endBattle")
 	end
 end)
@@ -1312,6 +1303,7 @@ applyTopbar()
 
 -- A new server state supersedes a pending impact if the client falls behind.
 local revision = 0
+local bossName: string? = nil -- this chapter's name for its boss
 battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	if message.type == "auto" then -- auto replay turned Auto on
 		autoOn = message.auto
@@ -1327,6 +1319,9 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	end
 	if string.sub(message.type, 1, 3) == "duo" then
 		return -- the hub's Duo Tower screen handles these
+	end
+	if string.sub(message.type, 1, 4) == "echo" then
+		return -- EchoDuelsUI.client.luau handles these
 	end
 	if message.type == "partnerTurn" then -- Duo Tower: the partner is picking a move
 		timerToken += 1
@@ -1347,12 +1342,22 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	local currentRevision = revision
 	local kind = message.type
 	if kind == "start" then
+		bossName = if message.mode == "campaign" then Story.bossName(message.fight) else nil
+	end
+	if bossName and message.state then
+		for _, u in message.state.units do
+			if u.defId == "Boss" then
+				u.name = bossName
+			end
+		end
+	end
+	if kind == "start" then
 		fighting = true
 		Fields.battle(message.mode, message.fight)
 		if message.mode == "tutorial" then
 			gui:SetAttribute("Tutorial", true)
 		end
-		stageName.Text = message.name
+		stageName.Text = if message.mode == "campaign" then Story.stageTitle(message.fight) else message.name
 		fightNote = message.info or ""
 		you = if message.mode == "duo" then message.you else nil
 		partnerName = message.partner or ""
@@ -1425,7 +1430,10 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		attackButton.Visible = false
 		resetEndButton()
 		endButton.Visible = false
-		logLabel.Text = if message.result == "win" then "Victory!" elseif message.result == "quit" then "Battle ended" else "Defeat"
+		logLabel.Text = if message.result == "win" then "Victory!"
+			elseif message.result == "quit" then "Battle ended"
+			elseif message.result == "draw" then "Draw"
+			else "Defeat"
 		fighting = false
 		if gui:GetAttribute("Center") == "card" then
 			gui:SetAttribute("Center", "battle")
