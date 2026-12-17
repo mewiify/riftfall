@@ -677,5 +677,19 @@ toggleAction.Pressed:Connect(function()
 end)
 context.Parent = gui
 
+-- The button stays away during the tutorial, where it could cover the hero bar. F2 still works.
+task.spawn(function()
+	local battleGui = playerGui:WaitForChild("RiftfallGui")
+	local function update()
+		local show = not window.Visible and battleGui:GetAttribute("Tutorial") ~= true
+		if opener.Visible ~= show then
+			opener.Visible = show
+		end
+	end
+	battleGui:GetAttributeChangedSignal("Tutorial"):Connect(update)
+	opener:GetPropertyChangedSignal("Visible"):Connect(update)
+	update()
+end)
+
 fit()
 gui.Parent = playerGui
