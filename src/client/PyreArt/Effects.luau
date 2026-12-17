@@ -78,18 +78,27 @@ local function frameAt(times, t)
 end
 
 -- A layer that effects draw into. Pieces are kept between frames and hidden when unused.
+-- How far, as a share of the battlefield height, effects may reach above and below it.
+local REACH = 0.4
 local Canvas = {}
 Canvas.__index = Canvas
 local function canvas(field, z)
 	local frame = Instance.new("Frame")
 	frame.Name = "PyreEffect"
 	frame.BackgroundTransparency = 1
-	frame.Size = UDim2.fromScale(1, 1)
+	-- Clip at the battlefield's left and right edges so fire never spills over the side menus.
+	-- The layer reaches past the top and bottom, so rising flames still have room.
+	frame.Position = UDim2.fromScale(0, -REACH)
+	frame.Size = UDim2.fromScale(1, 1 + 2 * REACH)
+	frame.ClipsDescendants = true
 	frame.ZIndex = z
 	frame.Parent = field
-	return setmetatable({ frame = frame, pool = {}, used = 0, bars = {}, barsUsed = 0 }, Canvas)
+	return setmetatable({ frame = frame, field = field, dy = 0, pool = {}, used = 0, bars = {}, barsUsed = 0 }, Canvas)
 end
-function Canvas:begin() self.used, self.barsUsed = 0, 0 end
+function Canvas:begin()
+	self.used, self.barsUsed = 0, 0
+	self.dy = self.field.AbsoluteSize.Y * REACH
+end
 function Canvas:finish()
 	for i = self.used + 1, #self.pool do self.pool[i].Visible = false end
 	for i = self.barsUsed + 1, #self.bars do self.bars[i].Visible = false end
@@ -113,7 +122,7 @@ function Canvas:put(name, x, y, w, h, angle, alpha, color, frame)
 	view.ImageContent = sheets[art[1]]
 	view.ImageRectOffset = Vector2.new(art[2] + index % art[6] * art[4] + 1, art[3] + index // art[6] * art[5] + 1)
 	view.ImageRectSize = Vector2.new(art[4] - 2, art[5] - 2)
-	view.Position = UDim2.fromOffset(x, y)
+	view.Position = UDim2.fromOffset(x, y + self.dy)
 	view.Size = UDim2.fromOffset(w, h)
 	view.Rotation = math.deg(angle or 0)
 	view.ImageTransparency = 1 - (alpha or 1)
@@ -132,7 +141,7 @@ function Canvas:bar(x, y, w, h, angle, color)
 		self.bars[self.barsUsed] = view
 	end
 	view.BackgroundColor3 = color
-	view.Position = UDim2.fromOffset(x, y)
+	view.Position = UDim2.fromOffset(x, y + self.dy)
 	view.Size = UDim2.fromOffset(w, h)
 	view.Rotation = math.deg(angle)
 	view.Visible = true
