@@ -75,6 +75,7 @@ findButton.Parent = panel
 
 local on, queued, fighting = false, false, false
 local DEFAULT_INFO = info.Text
+local lastResult: string? = nil -- the last duel's result stays up until the player queues again
 
 local function refresh(note: string?)
 	gui.Enabled = on and not fighting and panel.Visible
@@ -83,7 +84,7 @@ local function refresh(note: string?)
 	if note then
 		info.Text = note
 	elseif not queued then
-		info.Text = DEFAULT_INFO
+		info.Text = lastResult or DEFAULT_INFO
 	end
 end
 
@@ -97,11 +98,13 @@ openEvent.Event:Connect(function()
 end)
 
 closeButton.Activated:Connect(function()
+	lastResult = nil
 	panel.Visible = false
 	refresh()
 end)
 
 findButton.Activated:Connect(function()
+	lastResult = nil
 	battleAction:FireServer(if queued then "echoLeave" else "echoJoin")
 end)
 
@@ -125,6 +128,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			if message.forfeit then
 				text ..= if message.result == "win" then " Your opponent gave up." else " You gave up."
 			end
+			lastResult = text
 			panel.Visible = true -- show the result in the window
 			refresh(text)
 		else
