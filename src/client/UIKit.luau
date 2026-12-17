@@ -41,6 +41,13 @@ UIKit.RARITY_COLORS = {
 	Mythic = Color3.fromRGB(255, 80, 120),
 }
 
+UIKit.CLASS_COLORS = {
+	DPS = Color3.fromRGB(226, 78, 66),
+	Tank = Color3.fromRGB(62, 130, 226),
+	Support = Color3.fromRGB(206, 146, 30),
+	Healer = Color3.fromRGB(58, 160, 84),
+}
+
 -- The middle of the screen. The battlefield, hero cards and every tab share this exact spot,
 -- and only one of them shows at a time, so they can never overlap.
 UIKit.CENTER_POSITION = UDim2.fromScale(0.13, 0.165)
@@ -239,6 +246,18 @@ function UIKit.ribbon(parent: Instance, name: string, at: UDim2, size: UDim2, co
 		end
 	end
 	return panel
+end
+
+-- The small colored tag that says what a hero is for.
+function UIKit.classTag(class: string, props: { [string]: any }): TextLabel
+	props.Name = "Class"
+	props.Text = class
+	props.BackgroundTransparency = 0
+	props.BackgroundColor3 = UIKit.CLASS_COLORS[class]
+	props.MaxText = props.MaxText or 18
+	local tag = UIKit.label(props)
+	UIKit.corner(0.35).Parent = tag
+	return tag
 end
 
 local menuKeys: {[string]:boolean} = {Modes=true, Social=true, Units=true, Events=true, Campaign=true, Summon=true, Rewards=true}

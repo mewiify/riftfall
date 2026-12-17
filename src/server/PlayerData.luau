@@ -204,6 +204,7 @@ local function updateRoster(data: any)
 			data.heroes[id] = hero
 		end
 	end
+	local before = Rules.teamSize(data.team)
 	for _, row in { data.team.Front, data.team.Back, data.towerTeam.Front, data.towerTeam.Back, data.bossTeam.Front, data.bossTeam.Back, data.duoTeam.Front, data.duoTeam.Back } do
 		for i = #row, 1, -1 do
 			if not HeroData[row[i]] then
@@ -211,7 +212,8 @@ local function updateRoster(data: any)
 			end
 		end
 	end
-	if Rules.teamSize(data.team) == 0 then
+	-- A team the player emptied on purpose stays empty.
+	if before > 0 and Rules.teamSize(data.team) == 0 then
 		data.team = Rules.autoFill(data.heroes, Config.teamSlots(Rules.playerLevel(data.xp)))
 	end
 end

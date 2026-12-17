@@ -4,6 +4,7 @@ local ids={deep=9114344217,bell=9120288444,boom=9125402735,crack=9125403433,
 return function(container,plan)
 	local output=Instance.new("AudioDeviceOutput",container)
 	output.Player=game.Players.LocalPlayer
+	local volume=require(script.Parent.Parent.Audio).volume("Sound")
 	local cues={}
 	local pulse
 	if not plan.reduced then
@@ -53,7 +54,7 @@ return function(container,plan)
 			if v.active and (muted or seek or dt>=v.len or dt<0) then p:Stop() v.active=false end
 			if muted or dt<0 or dt>=v.len then continue end
 			if v.hit and pulse and last<v.t and not seek then pcall(function() pulse:Play() end) end
-			p.Volume=v.gain*math.clamp((v.len-dt)/.11,0,1)
+			p.Volume=volume*v.gain*math.clamp((v.len-dt)/.11,0,1)
 			if not v.active and p.IsReady then
 				p.TimePosition=math.min(v.offset+dt*p.PlaybackSpeed,p.TimeLength)
 				p:Play(now)

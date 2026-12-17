@@ -42,6 +42,18 @@ function Keywords.mark(text: string): string
 	return text
 end
 
+-- The same text with the meaning of every keyword in it written underneath, for windows with room.
+function Keywords.explain(text: string): string
+	local out = Keywords.mark(text)
+	for _, key in ORDER do
+		if string.find(text, "%f[%a]" .. key) then
+			local info = Effects.Info[key]
+			out ..= string.format('\n\n<font color="#%s"><b>%s</b></font>: %s', hex(info.color), info.name, info.text)
+		end
+	end
+	return out
+end
+
 local function keyFor(word: string): string?
 	for _, key in ORDER do
 		if string.sub(word, 1, #key) == key then
@@ -295,7 +307,15 @@ end
 
 local cache: { [Instance]: { text: string, size: Vector2, boxes: { Box } } } = setmetatable({}, { __mode = "k" }) :: any
 
+-- Labels that are one keyword as a whole, like the effect badges in battle: what they stand for now.
+local whole: { [Instance]: () -> string } = setmetatable({}, { __mode = "k" }) :: any
+
 local function keyAt(target: any, point: Vector2, pad: number): string?
+	if whole[target] then
+		local at, size = point - target.AbsolutePosition, target.AbsoluteSize
+		local inside = at.X >= -pad and at.Y >= -pad and at.X <= size.X + pad and at.Y <= size.Y + pad
+		return if inside then whole[target]() else nil
+	end
 	local entry = cache[target]
 	if not entry or entry.text ~= target.Text or entry.size ~= target.AbsoluteSize then
 		entry = { text = target.Text, size = target.AbsoluteSize, boxes = Keywords.regions(target) }
@@ -468,6 +488,12 @@ function Keywords.attach(target: GuiObject)
 			hide()
 		end
 	end)
+end
+
+-- Call once on a label that stands for one effect. key returns its name in Effects.Info.
+function Keywords.hint(target: GuiObject, key: () -> string)
+	whole[target] = key
+	Keywords.attach(target)
 end
 
 return Keywords

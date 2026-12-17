@@ -2,6 +2,9 @@
 -- The heroes built so far (working labels, placeholder stats). Full list: Roster Plan in the vault.
 -- Each hero: stats, one passive, 0-3 abilities, a suggested row with a personal row buff (D-027, D-061).
 
+local Effects = require(script.Parent.Effects)
+local BURN = string.format("%.0f%%", Effects.BURN_RATIO * 100)
+
 export type Ability = {
 	id: string,
 	name: string,
@@ -39,7 +42,6 @@ local function fill(entry: any)
 	if entry.ambush and entry.ambush.value then
 		entry.text = string.gsub(entry.text, "{a}", tostring(math.floor(entry.ambush.value * 100 + 0.5)))
 	end
-	return entry
 end
 
 local ROW_BUFFS: { [string]: any } = {
@@ -64,9 +66,6 @@ local function hero(
 	abilities: { any },
 	name: string?
 ): UnitDef
-	for _, ability in abilities do
-		fill(ability)
-	end
 	return {
 		id = id,
 		name = name or id,
@@ -77,7 +76,7 @@ local function hero(
 		row = if row == "Either" then "Front" else row,
 		rowBuff = ROW_BUFFS[row].buff,
 		rowBuffText = ROW_BUFFS[row].text,
-		passive = fill(passive),
+		passive = passive,
 		abilities = abilities,
 		color = Color3.fromRGB(rgb[1], rgb[2], rgb[3]),
 	}
@@ -124,7 +123,7 @@ local HeroData: { [string]: UnitDef } = {
 		row = "Back",
 		rowBuff = { Back = { atk = 0.15 } },
 		rowBuffText = "Back row: +15% attack",
-		passive = { id = "BurnAndDouble", text = "My attacks Burn the target. I deal double damage to Burning enemies." },
+		passive = { id = "BurnAndDouble", text = `My attacks Burn the target for {Effects.BURN_TICKS} turns, {BURN} of my attack each turn. I deal double damage to Burning enemies.` },
 		abilities = {},
 		color = Color3.fromRGB(200, 70, 50),
 	},
@@ -140,7 +139,7 @@ local HeroData: { [string]: UnitDef } = {
 		rowBuffText = "Back row: +15% attack",
 		passive = { id = "PoisonAndMark", text = "My hits Poison and Mark the target." },
 		abilities = {
-			{ id = "Volley", name = "Volley", cooldown = 2, text = "Light hit on all enemies." },
+			{ id = "Volley", name = "Volley", cooldown = 2, value = 0.5, text = "Hit every enemy for {v}% of my attack." },
 		},
 		color = Color3.fromRGB(90, 170, 90),
 	},
@@ -176,14 +175,15 @@ local HeroData: { [string]: UnitDef } = {
 		row = "Back",
 		rowBuff = { Back = { atk = 0.15 }, Front = { hp = 0.2 } },
 		rowBuffText = "Back row: +15% attack. Front row: +20% health.",
-		passive = { id = "LongBurnOnAttack", text = "Attacks apply a Burn over 3 turns." },
+		passive = { id = "LongBurnOnAttack", text = `My attacks Burn the target for {Effects.PYRE_ATTACK_BURN_TICKS} turns, {BURN} of my attack each turn.` },
 		abilities = {
-			{ id = "Flare", name = "Flare", cooldown = 3, text = "Apply a Burn to all enemies on the map for 2 turns." },
+			{ id = "Flare", name = "Flare", cooldown = 3, text = `Burn every enemy for {Effects.FLARE_BURN_TICKS} turns, {BURN} of my attack each turn.` },
 			{
 				id = "Detonate",
 				name = "Detonate",
 				cooldown = 4,
-				text = "Ends all Burn stacks on an enemy and deals the remaining damage.",
+				value = 0.5,
+				text = "End all Burn on the enemy with the most and deal its remaining damage at once, at least {v}% of my attack.",
 			},
 		},
 		color = Color3.fromRGB(255, 170, 40),
@@ -287,7 +287,7 @@ local HeroData: { [string]: UnitDef } = {
 	Alchemist = hero("Alchemist", "Legendary", "Back", 950, 125, 107, { 120, 200, 60 }, {
 		id = "PoisonOnAttack", text = "My attacks Poison the target.",
 	}, {
-		{ id = "Catalyst", name = "Catalyst", cooldown = 4, value = 0.5, text = "Set off all Poison on every enemy at once. The team shares healing equal to {v}% of the damage dealt." },
+		{ id = "Catalyst", name = "Catalyst", cooldown = 4, value = 0.5, text = "Deal all the remaining Poison damage on every enemy at once. The team shares healing equal to {v}% of the damage dealt." },
 		{ id = "ToxicCloud", name = "Toxic Cloud", cooldown = 3, value = 0.4, text = "Hit every enemy for {v}% of my attack and Poison them." },
 	}),
 	FrostKnight = hero("FrostKnight", "Legendary", "Either", 1150, 120, 100, { 90, 190, 225 }, {
@@ -319,6 +319,13 @@ local HeroData: { [string]: UnitDef } = {
 		{ id = "SlowTime", name = "Slow Time", cooldown = 4, value = 0.5, text = "Hit every enemy for {v}% of my attack and Chill them." },
 	}),
 }
+
+for _, def in HeroData do
+	fill(def.passive)
+	for _, ability in def.abilities do
+		fill(ability)
+	end
+end
 
 -- What each hero is for. Shown as a tag, and auto-fill builds a team from these.
 local CLASSES: { [string]: { string } } = {

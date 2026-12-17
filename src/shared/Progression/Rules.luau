@@ -265,7 +265,7 @@ function Rules.autoFill(owned: { [string]: HeroSave }, slots: number): Layout
 	end
 	local pools: { [string]: { string } } = { DPS = {}, Tank = {}, Support = {}, Healer = {} }
 	for _, id in list do
-		table.insert(pools[HeroData[id].class :: string], id)
+		table.insert(pools[HeroData[id].class or "DPS"], id)
 	end
 	if #pools.Support == 0 then
 		pools.Support = pools.Healer -- a healer is the next best thing
