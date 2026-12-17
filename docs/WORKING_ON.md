@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude, battle layout thread) | `earl/menu-label-dev-tab` | Campaign label colour and Dev button during the tutorial | one line in `src/client/HubUI.client.luau`, end of `src/client/DevUI.client.luau` | 2026-12-17 |
