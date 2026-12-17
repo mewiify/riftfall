@@ -2,7 +2,7 @@
 -- Combat-test battle screen, laid out from Earl's sketch (D-059, D-060):
 --   stage name + info on top, settings top-left, Modes/Units/Social on the left,
 --   Events on the right, battlefield in the middle, heroes + ability dots along the bottom.
--- Pyre, Tracker, Warden, Stoker, Herbalist, Brawler, Skater, Sniper, Alchemist, Grunt and Guard use sprite art. Other units retain their prototype shapes. The server decides everything (D-069);
+-- Pyre, Tracker, Warden, Stoker, Herbalist, Brawler, Skater, Sniper, Alchemist, Frost Knight, Grunt and Guard use sprite art. Other units retain their prototype shapes. The server decides everything (D-069);
 -- this script only draws the fight and sends choices.
 
 local Players = game:GetService("Players")
@@ -26,6 +26,11 @@ local Fields = require(script.Parent:WaitForChild("Battlefields"))
 local Art = require(script.Parent:WaitForChild("PyreArt"))
 local Guard = require(script.Parent:WaitForChild("GuardArt"))
 local Grunt = require(script.Parent:WaitForChild("GruntArt"))
+local StormCaller = require(script.Parent:WaitForChild("StormCallerArt"))
+local Drummer = require(script.Parent:WaitForChild("DrummerArt"))
+local Beekeeper = require(script.Parent:WaitForChild("BeekeeperArt"))
+local Acrobat = require(script.Parent:WaitForChild("AcrobatArt"))
+local FrostKnight = require(script.Parent:WaitForChild("FrostKnightArt"))
 local Alchemist = require(script.Parent:WaitForChild("AlchemistArt"))
 local Sniper = require(script.Parent:WaitForChild("SniperArt"))
 local Skater = require(script.Parent:WaitForChild("SkaterArt"))
@@ -34,7 +39,7 @@ local Herbalist = require(script.Parent:WaitForChild("HerbalistArt"))
 local Stoker = require(script.Parent:WaitForChild("StokerArt"))
 local Warden = require(script.Parent:WaitForChild("WardenArt"))
 local Tracker = require(script.Parent:WaitForChild("TrackerArt"))
-local visuals: {[string]: any} = {Pyre = Art, Tracker = Tracker, Warden = Warden, Stoker = Stoker, Guard = Guard, Herbalist = Herbalist, Brawler = Brawler, Skater = Skater, Sniper = Sniper, Alchemist = Alchemist, Grunt = Grunt}
+local visuals: {[string]: any} = {Pyre = Art, Tracker = Tracker, Warden = Warden, Stoker = Stoker, Guard = Guard, Herbalist = Herbalist, Brawler = Brawler, Skater = Skater, Sniper = Sniper, StormCaller = StormCaller, Drummer = Drummer, Beekeeper = Beekeeper, Acrobat = Acrobat, FrostKnight = FrostKnight, Alchemist = Alchemist, Grunt = Grunt}
 local function hasArt(id: string): boolean
 	return visuals[id] ~= nil and visuals[id].ready
 end
@@ -765,7 +770,11 @@ local function buildPortraits(state: { [string]: any })
 			make("UIAspectRatioConstraint", { AspectRatio = 1 }).Parent = dot
 			dot.Parent = dotsRow
 			local skillKey = UIKit.abilityKey(ability.id)
-			if UIKit.hasIcon(skillKey) then
+			if u.defId == "StormCaller" and StormCaller.ready then
+				local glyph = StormCaller.icon(dot,i,.9)
+				glyph.Name = "SpellIcon"
+				glyph.ZIndex = 4
+			elseif UIKit.hasIcon(skillKey) then
 				UIKit.icon(skillKey, {Name = "SpellIcon", Position = UDim2.fromScale(0.05, 0.035),
 					Size = UDim2.fromScale(0.9, 0.9), ZIndex = 4}).Parent = dot
 			elseif hasArt(u.defId) then
@@ -996,8 +1005,21 @@ local function playAnimations(events: { any }): number
 	local impact = 0
 	local move = ""
 	local source: string? = nil
+	local rallied = {}
+	local primary: string? = nil
 	for _,event in events do
-		if event.type == "attack" or event.type == "ability" then
+		if event.type == "rallyGain" then
+			-- One flourish per performer and one note for each actual recipient.
+			local playerCard, ally = cards[event.source], cards[event.target]
+			if playerCard and playerCard.art == Drummer and playerCard.actor and ally then
+				local opening = if events[1] and events[1].unit == event.source then "Pickup" else "Rally"
+				if not rallied[event.source] then
+					playerCard.actor.play(opening,speed,true)
+					rallied[event.source] = true
+				end
+				Drummer.cast(battlefield,playerCard.body,ally.body,opening,speed)
+			end
+		elseif event.type == "attack" or event.type == "ability" then
 			local card = cards[event.source]
 			if card and card.actor then
 				move = event.name or "Attack"
@@ -1007,6 +1029,21 @@ local function playAnimations(events: { any }): number
 					card.actor.play(move, speed)
 				elseif card.art == Guard then
 					card.actor.play(move, speed)
+				elseif card.art == StormCaller then
+					primary = event.target
+					move = if move == "Static Field" then "StaticField" else move
+					card.actor.play(move,speed,true)
+				elseif card.art == Drummer or card.art == Beekeeper then
+					card.actor.play(move,speed,true)
+				elseif card.art == Acrobat then
+					move = if move == "Ribbon Dance" then "RibbonDance" else move
+					card.actor.play(move,speed)
+				elseif card.art == FrostKnight then
+					move = if move == "Glacier Cut" then "GlacierCut" elseif move == "Ice Armor" then "IceArmor" else move
+					card.actor.play(move,speed)
+					if move == "IceArmor" then
+						impact = FrostKnight.cast(battlefield,card.body,card.body,move,speed)
+					end
 				elseif card.art == Alchemist then
 					move = if move == "Toxic Cloud" then "ToxicCloud" else move
 					card.actor.play(move, speed)
@@ -1051,10 +1088,11 @@ local function playAnimations(events: { any }): number
 			end
 		elseif event.type == "damage" and event.amount > 0 then
 			local target = cards[event.target]
+			local isChain = source and cards[source].art == StormCaller and move == "Attack" and primary and event.target ~= primary
 			if target and target.actor then
-				if source and event.source == source and (cards[source].art == Art or cards[source].art == Tracker or cards[source].art == Stoker or cards[source].art == Herbalist or cards[source].art == Brawler or cards[source].art == Skater or cards[source].art == Sniper or cards[source].art == Alchemist or cards[source].art == Grunt or ((cards[source].art == Guard or cards[source].art == Warden) and move == "Attack")) then
+				if source and event.source == source and (cards[source].art == Art or cards[source].art == Tracker or cards[source].art == Stoker or cards[source].art == Herbalist or cards[source].art == Brawler or cards[source].art == Skater or cards[source].art == Sniper or cards[source].art == Alchemist or cards[source].art == StormCaller or cards[source].art == Drummer or cards[source].art == Beekeeper or cards[source].art == Acrobat or cards[source].art == FrostKnight or cards[source].art == Grunt or ((cards[source].art == Guard or cards[source].art == Warden) and move == "Attack")) then
 					-- Match the reaction to the actual impact, even at double speed.
-					local cue = if cards[source].art == Art or cards[source].art == Tracker or cards[source].art == Stoker or cards[source].art == Herbalist or cards[source].art == Brawler or cards[source].art == Skater or cards[source].art == Sniper or cards[source].art == Alchemist or cards[source].art == Grunt then cards[source].art.impact(move) else cards[source].art.attackCue
+					local cue = if cards[source].art == Art or cards[source].art == Tracker or cards[source].art == Stoker or cards[source].art == Herbalist or cards[source].art == Brawler or cards[source].art == Skater or cards[source].art == Sniper or cards[source].art == Alchemist or cards[source].art == StormCaller or cards[source].art == Drummer or cards[source].art == Beekeeper or cards[source].art == Acrobat or cards[source].art == FrostKnight or cards[source].art == Grunt then cards[source].art.impact(if isChain then "ChainLightning" else move) else cards[source].art.attackCue
 					local hitSpeed = speed
 					task.delay(cue/hitSpeed,function()
 						if cards[event.target] == target and target.body.Parent then target.actor.play("Hit",hitSpeed) end
@@ -1074,7 +1112,12 @@ local function playAnimations(events: { any }): number
 			elseif (move == "Protect" and event.type == "shieldGain")
 				or (move == "Flare" and event.type == "burnApplied")
 				or (move ~= "Flare" and event.type == "damage") then
-				impact = cards[source].art.cast(battlefield, cards[source].body, cards[event.target].body, move, speed)
+				if cards[source].art == Acrobat then cards[source].actor.target(cards[event.target].body) end
+				if cards[source].art == StormCaller and move == "Attack" and primary and cards[primary] and primary ~= event.target then
+					impact = math.max(impact,StormCaller.cast(battlefield,cards[primary].body,cards[event.target].body,"ChainLightning",speed))
+				else
+					impact = cards[source].art.cast(battlefield, cards[source].body, cards[event.target].body, move, speed)
+				end
 			end
 		end
 	end

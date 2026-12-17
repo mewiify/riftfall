@@ -1,144 +1,4 @@
 {
-  "CardGuard": [
-    "Party",
-    3,
-    2,
-    197,
-    402
-  ],
-  "TileGuard": [
-    "Party",
-    3,
-    813,
-    96,
-    104
-  ],
-  "CardHerbalist": [
-    "Party",
-    207,
-    2,
-    197,
-    402
-  ],
-  "TileHerbalist": [
-    "Party",
-    105,
-    813,
-    96,
-    104
-  ],
-  "CardStoker": [
-    "Party",
-    411,
-    2,
-    197,
-    402
-  ],
-  "TileStoker": [
-    "Party",
-    207,
-    813,
-    96,
-    104
-  ],
-  "CardTracker": [
-    "Party",
-    615,
-    2,
-    197,
-    402
-  ],
-  "TileTracker": [
-    "Party",
-    309,
-    813,
-    96,
-    104
-  ],
-  "CardWarden": [
-    "Party",
-    819,
-    2,
-    197,
-    402
-  ],
-  "TileWarden": [
-    "Party",
-    411,
-    813,
-    96,
-    104
-  ],
-  "CardPyre": [
-    "Party",
-    3,
-    408,
-    197,
-    402
-  ],
-  "TilePyre": [
-    "Party",
-    513,
-    813,
-    96,
-    104
-  ],
-  "CardSniper": [
-    "Party",
-    207,
-    408,
-    197,
-    402
-  ],
-  "TileSniper": [
-    "Party",
-    615,
-    813,
-    96,
-    104
-  ],
-  "CardSkater": [
-    "Party",
-    411,
-    408,
-    197,
-    402
-  ],
-  "TileSkater": [
-    "Party",
-    717,
-    813,
-    96,
-    104
-  ],
-  "CardAlchemist": [
-    "Party",
-    615,
-    408,
-    197,
-    402
-  ],
-  "TileAlchemist": [
-    "Party",
-    819,
-    813,
-    96,
-    104
-  ],
-  "CardBrawler": [
-    "Party",
-    819,
-    408,
-    197,
-    402
-  ],
-  "TileBrawler": [
-    "Party",
-    921,
-    813,
-    96,
-    104
-  ],
   "EnemyGrunt": [
     "Party",
     3,
@@ -405,13 +265,6 @@
     580,
     967
   ],
-  "PyreHero": [
-    "Album",
-    586,
-    2,
-    436,
-    693
-  ],
   "BlankCommon": [
     "Album",
     585,
@@ -481,5 +334,215 @@
     885,
     83,
     90
+  ],
+  "TileAcrobat": [
+    "Spotlight",
+    0,
+    522,
+    144,
+    156
+  ],
+  "CardAcrobat": [
+    "Spotlight",
+    0,
+    0,
+    256,
+    522
+  ],
+  "TileBeekeeper": [
+    "Spotlight",
+    144,
+    522,
+    144,
+    156
+  ],
+  "CardBeekeeper": [
+    "Spotlight",
+    256,
+    0,
+    256,
+    522
+  ],
+  "TileGuard": [
+    "Spotlight",
+    288,
+    522,
+    144,
+    156
+  ],
+  "CardGuard": [
+    "Spotlight",
+    512,
+    0,
+    256,
+    522
+  ],
+  "TileTracker": [
+    "Spotlight",
+    432,
+    522,
+    144,
+    156
+  ],
+  "CardTracker": [
+    "Spotlight",
+    768,
+    0,
+    256,
+    522
+  ],
+  "TileHerbalist": [
+    "SpotlightP1_",
+    0,
+    522,
+    144,
+    156
+  ],
+  "CardHerbalist": [
+    "SpotlightP1_",
+    0,
+    0,
+    256,
+    522
+  ],
+  "TileStoker": [
+    "SpotlightP1_",
+    144,
+    522,
+    144,
+    156
+  ],
+  "CardStoker": [
+    "SpotlightP1_",
+    256,
+    0,
+    256,
+    522
+  ],
+  "TileSkater": [
+    "SpotlightP1_",
+    288,
+    522,
+    144,
+    156
+  ],
+  "CardSkater": [
+    "SpotlightP1_",
+    512,
+    0,
+    256,
+    522
+  ],
+  "TileBrawler": [
+    "SpotlightP1_",
+    432,
+    522,
+    144,
+    156
+  ],
+  "CardBrawler": [
+    "SpotlightP1_",
+    768,
+    0,
+    256,
+    522
+  ],
+  "TileWarden": [
+    "SpotlightP2_",
+    0,
+    522,
+    144,
+    156
+  ],
+  "CardWarden": [
+    "SpotlightP2_",
+    0,
+    0,
+    256,
+    522
+  ],
+  "TileSniper": [
+    "SpotlightP2_",
+    144,
+    522,
+    144,
+    156
+  ],
+  "CardSniper": [
+    "SpotlightP2_",
+    256,
+    0,
+    256,
+    522
+  ],
+  "TilePyre": [
+    "SpotlightP2_",
+    288,
+    522,
+    144,
+    156
+  ],
+  "CardPyre": [
+    "SpotlightP2_",
+    512,
+    0,
+    256,
+    522
+  ],
+  "TileAlchemist": [
+    "SpotlightP2_",
+    432,
+    522,
+    144,
+    156
+  ],
+  "CardAlchemist": [
+    "SpotlightP2_",
+    768,
+    0,
+    256,
+    522
+  ],
+  "TileFrostKnight": [
+    "SpotlightP3_",
+    0,
+    522,
+    144,
+    156
+  ],
+  "CardFrostKnight": [
+    "SpotlightP3_",
+    0,
+    0,
+    256,
+    522
+  ],
+  "TileDrummer": [
+    "SpotlightP3_",
+    144,
+    522,
+    144,
+    156
+  ],
+  "CardDrummer": [
+    "SpotlightP3_",
+    256,
+    0,
+    256,
+    522
+  ],
+  "TileStormCaller": [
+    "SpotlightP3_",
+    288,
+    522,
+    144,
+    156
+  ],
+  "CardStormCaller": [
+    "SpotlightP3_",
+    512,
+    0,
+    256,
+    522
   ]
 }
