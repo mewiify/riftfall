@@ -11,11 +11,11 @@ Earl asked on 2026-12-15 for a full audit, backups and a pass through Phase 0 of
 
 | Task | State | What is left |
 |---|---|---|
-| Back up the art and interface work | Backed up, not merged | Move it from the backup branch into `main` once no thread is working in the game folder |
+| Back up the art and interface work | Done | Nothing |
 | Private test build | Not started | Earl publishes it privately under a new Roblox group (D-119) |
 | Ten save and rejoin tests | Blocked | Needs the private build, and the save name fixed first |
 | Older phone test | Blocked | Needs the private build and a real phone |
-| Phone-safe art delivery | Problem confirmed | Turn the setting on after the first private publish (D-117), then confirm the switch to uploaded images |
+| Phone-safe art delivery | Hero art uploaded (D-129), being tested | Finish the Studio test and merge it. Turn the D-117 setting on for the pictures that still use the old method |
 | Bring the vault up to date | Done | Nothing |
 
 ## Backups
@@ -43,7 +43,7 @@ Earl asked on 2026-12-15 for a full audit, backups and a pass through Phase 0 of
 - They also **fail by default in a published game** until "Allow Mesh / Image APIs" is turned on in Experience Settings. Without it, every hero falls back to a plain circle. Source: https://create.roblox.com/docs/reference/engine/classes/EditableImage
 - **Recommended:** upload each hero's picture sheet to Roblox as a normal image and load it by ID. The animation code can stay the same.
 - **✅ Approved by Earl, 2026-12-15 (D-117):** turn the setting on. It can only be done after the first private publish, so it is not on yet.
-- **Proposed with it, not confirmed:** load each hero only when needed, and switch to uploaded images before the public beta.
+- **Proposed with it, not confirmed:** load each hero only when needed. The switch to uploaded images was approved on 2026-12-17 ([[D-129 Uploaded Hero Art]]).
 
 ## Vault updates made
 - Added [[Game Blueprint]], this note and [[Build Checklist]]. Updated the [[Dashboard]], [[Roadmap]], [[Open Questions]], [[Technical Overview]] and [[Roblox Platform Notes]].
