@@ -255,6 +255,8 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		ZIndex = 21,
 	})
 	note.Parent = stage
+	local cover = make("Frame", { Name = "Cover", BackgroundColor3 = COLORS.bg, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 30 })
+	cover.Parent = stage
 
 	local cards: { [string]: any } = {}
 	local run = 0 -- goes up whenever the fight changes, which ends the older loop
@@ -653,6 +655,10 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 			end),
 		}
 		follow()
+		if not stage.Visible then -- fades in with the rest of the page
+			cover.BackgroundTransparency = 0
+			TweenService:Create(cover, TweenInfo.new(0.28), { BackgroundTransparency = 1 }):Play()
+		end
 		stage.Visible = true
 		fit()
 

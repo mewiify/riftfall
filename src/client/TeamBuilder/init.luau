@@ -91,6 +91,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 				c.modal(target[2] .. " locked", "Open Modes to see how to unlock this team.")
 				return
 			end
+			c.heading(step) -- which way the page slides
 			c.nav("units", target[1])
 		end
 		ui.picture(p, "Coin_bar", 23, y + 3, 193, 69, 2)
@@ -340,6 +341,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		if c.detail and #c.list > 1 then
 			local at = table.find(c.list, c.detail) or 1
 			local function step(n: number)
+				c.heading(n)
 				c.select(c.list[(at - 1 + n) % #c.list + 1], c.list)
 			end
 			ui.arrow(right, "PreviousHero", 420, 2, false, function()
