@@ -111,7 +111,7 @@ local LIST: { Path } = {
 	passive("IceFisher", "B", "Deep Freeze", "An enemy I freeze also takes 15% more damage until its next turn."),
 	passive("Baker", "A", "Second Batch", "Fresh Bread also gives a 10% Shield to anyone already at full health."),
 	passive("Baker", "B", "Warm Oven", "My starting Regen lasts 5 turns instead of 3.", { turns = 5 }),
-	passive("Bellringer", "A", "Toll", "Each debuff I clear deals 30% of my attack to a random enemy."),
+	passive("Bellringer", "A", "Toll", "Each debuff I clear deals 30% of my attack to the enemy with the least health."),
 	passive("Bellringer", "B", "Sanctuary", "An ally I cleanse also gets a 10% Shield."),
 	passive("Lancer", "A", "Long Reach", "My back-row hit rises to 80% of my attack.", { value = 0.8 }),
 	passive("Lancer", "B", "Impale", "My attacks Mark a front-row target."),
@@ -503,7 +503,7 @@ function Evolutions.onCleanse(b: any, u: any, ally: any, count: number, events: 
 			if #foes == 0 then
 				break
 			end
-			b:hit(u, foes[math.random(#foes)], u.atk * T.TOLL, true, events)
+			b:hit(u, leastHealth(foes) :: any, u.atk * T.TOLL, true, events) -- fixed rule, so fights stay repeatable
 		end
 	elseif has(u, "Bellringer.B") then
 		b:addShield(ally, math.max(ally.shield, math.floor(ally.maxHp * T.SANCTUARY)), u.id, events)
