@@ -17,7 +17,7 @@ Earl said these while commenting on the draft [[Game Blueprint]]. They are not d
 - [ ] 21 questions for Earl are in Part 9 of the [master plan](https://claude.ai/artifact/Ht3VrSgLWxmbEGxFvg9NDS). Campaign length is settled ([[D-158 Campaign Length Unchanged]]).
 
 ## Hero evolution, 2026-12-17
-- [ ] What did "start with every unit" mean: every hero can evolve at launch, or PvP players start with every hero? ([[D-154 Hero Evolution]])
+- [ ] What did "start with every unit" mean: every hero can evolve at launch, or PvP players start with every hero? ([[D-154 Hero Evolution]]) PvP questions wait for the PvP update ([[D-175 Later Work on Hold]]).
 - [ ] In PvP, can everyone use evolved heroes, or only players who evolved them?
 - [ ] Evolution costs and the two paths for each hero.
 
