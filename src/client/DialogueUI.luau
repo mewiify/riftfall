@@ -158,8 +158,21 @@ local function highlighted(text, key)
 end
 
 function Dialogue.new(stage, onSkip, tutorial)
-	local self = {history={}, modal=nil, burst=nil}
+	local self = {history={}, modal=nil, burst=nil, box=nil}
 	local card = frame(stage,"Dialogue",0,0,1,1,6)
+	-- A caller that knows where its speakers stand can give the box its own spot, so they never
+	-- cover each other: {x = width, y = height, top = top edge}, as shares of the stage, centred.
+	local function keep()
+		local box = self.box
+		if box then
+			card.Position = pos(.5 - box.x/2, box.top)
+			card.Size = pos(box.x, box.y)
+		end
+	end
+	function self.place(box)
+		self.box = box
+		keep()
+	end
 	local top = tutorial and .113 or .087
 	local title = frame(stage,"SceneTitle",.016,top,.205,.081,7)
 	surface(title,rgb("243A59"),rgb("0C1830"),rgb("BDA678"),.14)
@@ -239,6 +252,7 @@ function Dialogue.new(stage, onSkip, tutorial)
 		else
 			panel=moonfall(card,name,who,options.left,options.low)
 		end
+		keep()
 		local compact=kind=="FieldGuide"
 		local y=compact and .37 or .201
 		local line=label(panel,"Line","",compact and .216 or .057,y,compact and .745 or .884,
