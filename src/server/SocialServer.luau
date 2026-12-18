@@ -20,6 +20,7 @@ local TextService = game:GetService("TextService")
 
 local PlayerData = require(script.Parent.PlayerData)
 local Stores = require(script.Parent.SocialStores)
+local RateLimit = require(script.Parent.RateLimit)
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Social = require(Shared:WaitForChild("Social"):WaitForChild("Social"))
 local Rules = require(Shared:WaitForChild("Progression"):WaitForChild("Rules"))
@@ -782,21 +783,19 @@ actions.profile = function(player, arg)
 		return false, "Pick a player"
 	end
 	local other = Players:GetPlayerByUserId(target)
-	local result
+	local result, guildId
 	if other then
 		result = card(other)
+		guildId = if records[other] then records[other].guild else nil
 	else
 		local ok, record = pcall(Stores.getSocial, target)
-		result = if ok and record and record.card and record.card.name then record.card else nil
+		if ok and record then
+			result = if record.card and record.card.name then record.card else nil
+			guildId = record.guild
+		end
 	end
 	if not result then
 		return false, "No profile yet"
-	end
-	local record = if other then records[other] else nil
-	local guildId = if record then record.guild else nil
-	if not other then
-		local ok, r = pcall(Stores.getSocial, target)
-		guildId = if ok and r then r.guild else nil
 	end
 	local guild = if guildId then guilds[guildId] or loadGuild(guildId) else nil
 	result.userId = target
@@ -1346,6 +1345,8 @@ local event = Instance.new("RemoteEvent")
 event.Name = "SocialEvent"
 
 local busy: { [Player]: boolean } = {}
+-- Most actions read or write data stores, and the whole server shares one budget for those.
+local allow = RateLimit.new(30, 60)
 
 request.OnServerInvoke = function(player: Player, action: any, arg: any): any
 	if typeof(action) ~= "string" or not actions[action] then
@@ -1353,6 +1354,9 @@ request.OnServerInvoke = function(player: Player, action: any, arg: any): any
 	end
 	if not records[player] then
 		return { ok = false, message = "Still loading" }
+	end
+	if action ~= "state" and not allow(player) then
+		return { ok = false, message = "Slow down a little" }
 	end
 	while busy[player] do
 		task.wait()

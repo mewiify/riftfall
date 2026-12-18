@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local PlayerData = require(script.Parent.Parent:WaitForChild("PlayerData"))
+local RateLimit = require(script.Parent.Parent:WaitForChild("RateLimit"))
 local Shop = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("Shop"))
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
@@ -20,7 +21,7 @@ local shopRequest = Instance.new("RemoteFunction")
 shopRequest.Name = "ShopRequest"
 shopRequest.Parent = remotes
 
-local MAX_RECEIPTS = 50
+local allow = RateLimit.new(20, 1)
 
 -- Save entry -------------------------------------------------------------------------
 
@@ -143,37 +144,42 @@ MarketplaceService.ProcessReceipt = function(receipt: any)
 		return Enum.ProductPurchaseDecision.NotProcessedYet -- Roblox tries again on their next visit
 	end
 	local s = save(data)
-	if table.find(s.receipts, receipt.PurchaseId) then
-		return Enum.ProductPurchaseDecision.PurchaseGranted
-	end
-	local paid = false
+	local packs, looks = {}, {}
 	for _, pack in Shop.Packs do
 		if pack.productId ~= 0 and pack.productId == receipt.ProductId then
-			grantPack(data, pack)
-			paid = true
+			table.insert(packs, pack)
 		end
 	end
 	for _, c in Shop.Cosmetics do
 		if c.productId and c.productId ~= 0 and c.productId == receipt.ProductId then
-			s.owned[c.id] = true
-			paid = true
+			table.insert(looks, c.id)
 		end
 	end
-	if not paid then
+	if #packs == 0 and #looks == 0 then
 		warn("Shop: unknown product", receipt.ProductId)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
-	table.insert(s.receipts, receipt.PurchaseId)
-	while #s.receipts > MAX_RECEIPTS do
-		table.remove(s.receipts, 1)
+	if Shop.markPaid(s, receipt.PurchaseId) then
+		for _, pack in packs do
+			grantPack(data, pack)
+		end
+		for _, id in looks do
+			s.owned[id] = true
+		end
 	end
-	return Enum.ProductPurchaseDecision.PurchaseGranted
+	-- Tell Roblox only once the payout is saved. If the save fails, Roblox asks again and markPaid stops a second payout.
+	local saved = PlayerData.saveNow(player, function(last: any)
+		return typeof(last.shop) == "table" and table.find(last.shop.receipts, receipt.PurchaseId) ~= nil
+	end)
+	return if saved then Enum.ProductPurchaseDecision.PurchaseGranted else Enum.ProductPurchaseDecision.NotProcessedYet
 end
 
 MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, passId: number, bought: boolean)
 	local data = PlayerData.get(player)
 	if bought and passId == Shop.Pass.gamePassId and passId ~= 0 and data then
-		grantPass(player, save(data))
+		-- This visit only: each new visit asks Roblox, so a refunded pass stops working.
+		realPass[player] = true
+		publish(player, save(data))
 	end
 end)
 
@@ -271,6 +277,9 @@ end
 shopRequest.OnServerInvoke = function(player: Player, action: any, arg: any)
 	if typeof(action) ~= "string" or not handlers[action] then
 		return { ok = false, message = "Unknown request" }
+	end
+	if not allow(player) then
+		return { ok = false, message = "Slow down a little" }
 	end
 	local data = PlayerData.wait(player)
 	if not data then

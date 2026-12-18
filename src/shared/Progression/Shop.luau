@@ -133,4 +133,18 @@ function Shop.newSave()
 	}
 end
 
+local MAX_RECEIPTS = 50
+
+-- Notes a Robux receipt as paid. False if it was paid before, so Roblox's retries never pay twice.
+function Shop.markPaid(s: any, purchaseId: string): boolean
+	if table.find(s.receipts, purchaseId) then
+		return false
+	end
+	table.insert(s.receipts, purchaseId)
+	while #s.receipts > MAX_RECEIPTS do
+		table.remove(s.receipts, 1)
+	end
+	return true
+end
+
 return Shop

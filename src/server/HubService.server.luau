@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local PlayerData = require(script.Parent.PlayerData)
+local RateLimit = require(script.Parent.RateLimit)
 local DailyRewards = require(script.Parent.DailyRewards)
 local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -25,6 +26,7 @@ hubRequest.Name = "HubRequest"
 hubRequest.Parent = remotes
 
 local rng = Random.new()
+local allow = RateLimit.new(20, 1)
 
 local heroesByRarity: { [string]: { string } } = {}
 for id, def in HeroData do
@@ -343,6 +345,9 @@ end
 hubRequest.OnServerInvoke = function(player: Player, action: any, arg: any)
 	if typeof(action) ~= "string" or not handlers[action] then
 		return { ok = false, message = "Unknown request" }
+	end
+	if not allow(player) then
+		return { ok = false, message = "Slow down a little" }
 	end
 	local data = PlayerData.wait(player)
 	if not data then
