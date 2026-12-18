@@ -102,7 +102,7 @@ tags: [story, campaign, script]
 **Morrow:** How do you know that?
 **Guard:** ...I don't.
 **Morrow:** Well, I'm the expert. We go right.
-*(A beat. A Mess creature waddles out from the right-hand street.)*
+*(A beat. A Stray waddles out from the right-hand street.)*
 **Morrow:** We go left.
 
 **[Deep]** Guard's déjà vu, moved here from chapter 1.
@@ -176,7 +176,7 @@ tags: [story, campaign, script]
 ## 3-10: Edge of the Ice (boss)
 
 ### Before
-*A huge Mess creature with a battering-ram head, built from broken ice-breaker ships, smashes through the frozen harbor wall.*
+*A huge Stray with a battering-ram head, built from broken ice-breaker ships, smashes through the frozen harbor wall.*
 
 **Morrow:** The Icebreaker. Keep it cold. It hates the cold.
 **Skater** *(if on team):* Everything here is cold!

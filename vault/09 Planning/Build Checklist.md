@@ -14,8 +14,8 @@ Every task left to build Riftfall, with an effort score and what counts as finis
 > The task list comes from a proposed blueprint. Earl still approves each design first. Approved rules are in the [[Decision Log]].
 
 ## Where it stands on 2026-12-17
-- Full launch: 32% done (258 of 812 effort points)
-- Public beta: 45% done (218 of 484 effort points)
+- Full launch: 32% done (258 of 810 effort points)
+- Public beta: 45% done (218 of 482 effort points)
 - 18 tasks from the [master plan](https://claude.ai/artifact/Ht3VrSgLWxmbEGxFvg9NDS) were added on 2026-12-17.
 - `evolution` and `evolution-paths` (33 points) are only in this note so far, not on the live page.
 - For time estimates, see the live page.
@@ -77,8 +77,7 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [ ] **Battle log and statistics** (4 pts): Damage, healing and effects can be reviewed after a fight `battle-log`
 - [ ] **Rebalance all 28 heroes by rarity** (8 pts): Simulator scores fall inside the blueprint's bands for each rarity `rebalance`
 - [ ] **Test the new combat with ten new players** (4 pts): Eight of ten can name a combo and explain a loss, recorded in the vault `fun-test`
-- [ ] **Set the campaign length with the hero level cost** (2 pts): Earl picks a target length and the day sim shows a 20-minute-a-day player clears 5-10 in that time `level-curve`
-- [ ] **Give Rift Cores a real job** (3 pts): Earl picks a use for Cores and it is in the game (replays stay unlimited) `cores-job`
+- [ ] **Give Rift Cores a real job** (3 pts): Rift Cores can buy copies of owned heroes for stars ([[D-159 Rift Cores Buy Hero Copies]]), with prices Earl approved `cores-job`
 
 ## Phase 2: Make the beta complete
 

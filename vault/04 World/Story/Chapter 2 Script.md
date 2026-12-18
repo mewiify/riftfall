@@ -55,7 +55,7 @@ tags: [story, campaign, script]
 **Morrow:** ...We'll get to that.
 
 ### After
-**Guard:** New plan. We clear out the Mess. Then we wake these people.
+**Guard:** New plan. We clear out the Strays. Then we wake these people.
 **Morrow:** That's not the plan. The plan is the Rift.
 **Guard:** It's *my* plan.
 
@@ -64,7 +64,7 @@ tags: [story, campaign, script]
 ## 2-3: The Mender's Lane
 
 ### Before
-*A small Mess creature with patchwork hands is wrapping a bandage around a Brute's leg.*
+*A small Stray with patchwork hands is wrapping a bandage around a Brute's leg.*
 
 **Herbalist** *(if on team, otherwise Guard):* Look. It's bandaging its friend.
 **Herbalist:** Like a dad does.
@@ -84,7 +84,7 @@ tags: [story, campaign, script]
 ## 2-4: Windy Gate
 
 ### Before
-*A wide, flat Mess creature braces a shield against the wind, in front of the others.*
+*A wide, flat Stray braces a shield against the wind, in front of the others.*
 
 **Guard:** That one's like me.
 **Morrow:** It's a Shieldbearer. It's nothing like you. It's much better made.
@@ -95,7 +95,7 @@ tags: [story, campaign, script]
 ## 2-5: Cherry Orchard
 
 ### Before
-*A round Mess creature spits something small and red. It plinks off Guard's shield.*
+*A round Stray spits something small and red. It plinks off Guard's shield.*
 
 **Guard:** Is it... spitting cherry pits?
 **Morrow:** *Poison* cherry pits. I was very thorough.
@@ -117,7 +117,7 @@ tags: [story, campaign, script]
 **Tracker** *(if on team):* Found you.
 *(Without Tracker, Guard says: "Gotcha.")*
 
-*A small grey Mess creature freezes. For one second it looks happy, like a kid who was finally found. Then it attacks.*
+*A small grey Stray freezes. For one second it looks happy, like a kid who was finally found. Then it attacks.*
 
 ### After
 **Morrow:** Lurkers. Sneaky. They go for the back.
@@ -180,7 +180,7 @@ tags: [story, campaign, script]
 ## 2-10: The Spill's Heart (boss)
 
 ### Before
-*A huge Mender, as big as a house, made of patches and bandages. It's surrounded by smaller Mess, healing all of them.*
+*A huge Mender, as big as a house, made of patches and bandages. It's surrounded by smaller Stray, healing all of them.*
 
 **Morrow:** That's the Caretaker. It takes care of all the others.
 **Guard:** Then we take out the helpers first.
@@ -218,5 +218,5 @@ tags: [story, campaign, script]
 **What was weak, and what changed**
 1. **Morrow's first answer at 2-9 was "It was only one moment. He had hundreds."** That made him cold and confirmed too much too early. *Changed:* he dodges ("We should keep moving"). The players see the guilt without hearing a confession, which saves that for chapter 5.
 2. **Secret 1 is now nearly confirmed by chapter 2.** That's acceptable at the surface (monsters are made of people's moments), as long as the Rift-feeding half stays hidden until chapter 5. Keep "Recycling" as Morrow's only answer about where the specks go.
-3. **The Caretaker's music box raises a rules question:** why is a moment of *Morrow's own* inside a Mess creature? Answer, now in the Laws: the moments Morrow paid with didn't vanish. Some of them became Leftovers too, which means part of the Mess is made of Morrow. Added to the bible as a note on Law 2.
+3. **The Caretaker's music box raises a rules question:** why is a moment of *Morrow's own* inside a Stray? Answer, now in the Laws: the moments Morrow paid with didn't vanish. Some of them became Leftovers too, which means some of the Strays are made of Morrow. Added to the bible as a note on Law 2.
 4. **Rare-hero lines (Tracker, Falconer) only play for players who own them.** Fallbacks exist, so nobody misses the plot; owners get a bonus. That's the intended reward for collecting.
