@@ -26,7 +26,6 @@ local state: any = nil
 local profile: any = nil -- a profile card being shown
 local guildList: { any }? = nil -- browse or search results
 local chat: { any } = {}
-local chatBlocked = false
 local chatLoaded = false
 local chatGuild: string? = nil -- the guild the loaded chat belongs to
 local armed: string? = nil -- a button that needs a second tap
@@ -746,7 +745,7 @@ local function addChatLine(s: ScrollingFrame, m: any)
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		RichText = false,
-		Text = `{m.n}: {m.t}`,
+		Text = `{m.n}: {Social.chatPreset(m.p) or ""}`,
 		TextSize = 16,
 		TextWrapped = true,
 		TextTruncate = Enum.TextTruncate.None,
@@ -780,7 +779,6 @@ local function drawChat()
 			local reply = call("chatHistory", nil, true)
 			if reply and reply.ok then
 				chat = reply.result.messages or {}
-				chatBlocked = reply.result.blocked == true
 				chatLoaded = true
 				chatGuild = state.guild and state.guild.id
 				draw()
@@ -788,12 +786,11 @@ local function drawChat()
 		end)
 		return
 	end
-	if chatBlocked then
-		local s = scroller(10)
-		note(s, "Chat is turned off for your account in your Roblox settings.")
-		return
-	end
-	local s = scroller(10, 56)
+	-- Tap a line to send it (preset lines only, Earl 2026-12-18). Four rows of four buttons.
+	local PER_ROW, ROW_H, GAP = 4, 34, 6
+	local rows = math.ceil(#Social.ChatPresets / PER_ROW)
+	local pad = rows * (ROW_H + GAP) + 14
+	local s = scroller(10, pad)
 	chatScroller = s
 	if #chat == 0 then
 		note(s, "No messages yet. Say hi to your guild!")
@@ -802,29 +799,30 @@ local function drawChat()
 		addChatLine(s, m)
 	end
 	scrollToEnd(s)
-	local input = box("Message your guild", 560, Social.ChatMax)
-	input.AnchorPoint = Vector2.new(0, 1)
-	input.Position = UDim2.new(0, 10, 1, -10)
-	input.Size = UDim2.new(1, -120, 0, 36)
-	input.Parent = body
-	local send = button("Send", COLORS.green, 90)
-	send.AnchorPoint = Vector2.new(1, 1)
-	send.Position = UDim2.new(1, -10, 1, -10)
-	send.Parent = body
-	local function go()
-		local message = input.Text
-		if message == "" then
-			return
-		end
-		input.Text = ""
-		task.spawn(call, "chat", message, true)
+	local grid = make("Frame", {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 10, 1, -8),
+		Size = UDim2.new(1, -20, 0, rows * (ROW_H + GAP) - GAP),
+		BackgroundTransparency = 1,
+	}, {
+		make("UIGridLayout", {
+			CellSize = UDim2.new(1 / PER_ROW, -GAP, 0, ROW_H),
+			CellPadding = UDim2.fromOffset(GAP, GAP),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	grid.Parent = body
+	for i, preset in Social.ChatPresets do
+		local b = button(preset.text, COLORS.panelLight, 100)
+		b.LayoutOrder = i
+		b.TextSize = 15
+		b.TextScaled = false
+		b.TextTruncate = Enum.TextTruncate.AtEnd
+		b.Parent = grid
+		b.Activated:Connect(function()
+			task.spawn(call, "chat", preset.id, true)
+		end)
 	end
-	send.Activated:Connect(go)
-	input.FocusLost:Connect(function(enter)
-		if enter then
-			go()
-		end
-	end)
 end
 
 -- Shop tab ------------------------------------------------------------------------------------
