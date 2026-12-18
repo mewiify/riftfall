@@ -1,0 +1,205 @@
+{
+  "unit": "Brewer",
+  "design": "Bubble Tea",
+  "canvas": 1440,
+  "anchor": [
+    720,
+    1340
+  ],
+  "motionScale": 4,
+  "eye": [
+    202,
+    123,
+    119
+  ],
+  "hip": [
+    180,
+    212
+  ],
+  "origin": [
+    243,
+    161
+  ],
+  "layers": [
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "role": "Root",
+      "pivot": [
+        359,
+        308
+      ],
+      "hinge": [
+        180,
+        212
+      ],
+      "left": 361,
+      "top": 540,
+      "width": 728,
+      "height": 864,
+      "z": 0
+    },
+    {
+      "name": "BootR",
+      "file": "Parts/BootR.png",
+      "role": "Step",
+      "pivot": [
+        95,
+        32
+      ],
+      "hinge": [
+        212,
+        295
+      ],
+      "left": 753,
+      "top": 1148,
+      "width": 277,
+      "height": 188,
+      "z": 1
+    },
+    {
+      "name": "BootL",
+      "file": "Parts/BootL.png",
+      "role": "Foot",
+      "pivot": [
+        196,
+        43
+      ],
+      "hinge": [
+        159,
+        294
+      ],
+      "left": 440,
+      "top": 1133,
+      "width": 319,
+      "height": 257,
+      "z": 2
+    },
+    {
+      "name": "Coat",
+      "file": "Parts/Coat.png",
+      "role": "Tail",
+      "pivot": [
+        315,
+        0
+      ],
+      "hinge": [
+        213,
+        210
+      ],
+      "left": 537,
+      "top": 840,
+      "width": 530,
+      "height": 383,
+      "z": 3
+    },
+    {
+      "name": "Vials",
+      "file": "Parts/Vials.png",
+      "role": "Charm",
+      "pivot": [
+        72,
+        32
+      ],
+      "hinge": [
+        199,
+        208
+      ],
+      "left": 724,
+      "top": 800,
+      "width": 108,
+      "height": 204,
+      "z": 4
+    },
+    {
+      "name": "Ribbon",
+      "file": "Parts/Ribbon.png",
+      "role": "Tail",
+      "pivot": [
+        140,
+        14
+      ],
+      "hinge": [
+        144,
+        241
+      ],
+      "left": 436,
+      "top": 950,
+      "width": 141,
+      "height": 285,
+      "z": 5
+    },
+    {
+      "name": "Boiler",
+      "file": "Parts/Boiler.png",
+      "role": "Gear",
+      "pivot": [
+        264,
+        107
+      ],
+      "hinge": [
+        159,
+        177
+      ],
+      "left": 372,
+      "top": 601,
+      "width": 297,
+      "height": 394,
+      "z": 6
+    },
+    {
+      "name": "Sleeve",
+      "file": "Parts/Sleeve.png",
+      "role": "Arm",
+      "pivot": [
+        216,
+        44
+      ],
+      "hinge": [
+        176,
+        172
+      ],
+      "left": 488,
+      "top": 644,
+      "width": 276,
+      "height": 420,
+      "z": 7
+    },
+    {
+      "name": "Globe",
+      "file": "Parts/Globe.png",
+      "role": "Head",
+      "pivot": [
+        327,
+        536
+      ],
+      "hinge": [
+        188,
+        152
+      ],
+      "left": 425,
+      "top": 72,
+      "width": 613,
+      "height": 571,
+      "z": 8
+    },
+    {
+      "name": "Whisper",
+      "file": "Parts/Whisper.png",
+      "role": "Core",
+      "pivot": [
+        68,
+        171
+      ],
+      "hinge": [
+        222,
+        182
+      ],
+      "left": 820,
+      "top": 557,
+      "width": 205,
+      "height": 262,
+      "z": 9
+    }
+  ]
+}

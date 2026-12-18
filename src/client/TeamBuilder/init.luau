@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Progression.Config) :: any
 local Rules = require(Shared.Progression.Rules) :: any
 local Heroes = require(Shared.Combat.HeroData) :: { [string]: any }
+local Shortlist = require(script.Parent:WaitForChild("ShortlistArt"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Keywords = require(script.Parent:WaitForChild("Keywords"))
 local Backstory = require(script.Parent:WaitForChild("Backstory"))
@@ -396,7 +397,14 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		ui.picture(p, "Hero_panel", 0, 0, 729, 768, 1)
 
 		local face = ui.frame(p, "Portrait", 42, 34, 148, 159, 2)
-		if ui.hasPicture("Tile" .. id) then
+		if (Shortlist.heroes[id] or id == "Duelist") and ui.hasPicture("Card" .. id) then
+			-- Keep the eyes and upper body within the compact details frame.
+			ui.picture(face, "Token" .. d.rarity, 0, 0, 148, 159, 1)
+			local inset = ui.picture(face, "Card" .. id, 8, 8, 132, 143, 2)
+			inset.ImageRectOffset = Vector2.new(8, 103)
+			inset.ImageRectSize = Vector2.new(240, 260)
+			Instance.new("UICorner", inset).CornerRadius = UDim.new(0.085, 0)
+		elseif ui.hasPicture("Tile" .. id) then
 			ui.picture(face, "Tile" .. id, 0, 0, 148, 159, 1)
 		else
 			ui.picture(face, "Token" .. d.rarity, 0, 0, 148, 159, 1)

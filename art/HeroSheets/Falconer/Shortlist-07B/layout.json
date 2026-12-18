@@ -1,0 +1,205 @@
+{
+  "unit": "Falconer",
+  "design": "Whistler",
+  "canvas": 1440,
+  "anchor": [
+    720,
+    1340
+  ],
+  "motionScale": 4,
+  "eye": [
+    208,
+    119,
+    113
+  ],
+  "hip": [
+    185,
+    226
+  ],
+  "origin": [
+    250,
+    140
+  ],
+  "layers": [
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "role": "Root",
+      "pivot": [
+        412,
+        854
+      ],
+      "hinge": [
+        185,
+        226
+      ],
+      "left": 328,
+      "top": 50,
+      "width": 746,
+      "height": 1344,
+      "z": 0
+    },
+    {
+      "name": "BootR",
+      "file": "Parts/BootR.png",
+      "role": "Step",
+      "pivot": [
+        82,
+        116
+      ],
+      "hinge": [
+        216,
+        285
+      ],
+      "left": 782,
+      "top": 1024,
+      "width": 217,
+      "height": 302,
+      "z": 1
+    },
+    {
+      "name": "BootL",
+      "file": "Parts/BootL.png",
+      "role": "Foot",
+      "pivot": [
+        283,
+        174
+      ],
+      "hinge": [
+        166,
+        285
+      ],
+      "left": 381,
+      "top": 966,
+      "width": 423,
+      "height": 421,
+      "z": 2
+    },
+    {
+      "name": "Gauntlet",
+      "file": "Parts/Gauntlet.png",
+      "role": "Off",
+      "pivot": [
+        80,
+        94
+      ],
+      "hinge": [
+        160,
+        175
+      ],
+      "left": 560,
+      "top": 606,
+      "width": 157,
+      "height": 406,
+      "z": 3
+    },
+    {
+      "name": "Sling",
+      "file": "Parts/Sling.png",
+      "role": "Gear",
+      "pivot": [
+        135,
+        40
+      ],
+      "hinge": [
+        191,
+        160
+      ],
+      "left": 629,
+      "top": 600,
+      "width": 401,
+      "height": 372,
+      "z": 4
+    },
+    {
+      "name": "Owl",
+      "file": "Parts/Owl.png",
+      "role": "Charm",
+      "pivot": [
+        76,
+        124
+      ],
+      "hinge": [
+        211,
+        184
+      ],
+      "left": 768,
+      "top": 612,
+      "width": 172,
+      "height": 208,
+      "z": 5
+    },
+    {
+      "name": "ScarfEnd",
+      "file": "Parts/ScarfEnd.png",
+      "role": "Tail",
+      "pivot": [
+        251,
+        20
+      ],
+      "hinge": [
+        153,
+        182
+      ],
+      "left": 361,
+      "top": 708,
+      "width": 299,
+      "height": 451,
+      "z": 6
+    },
+    {
+      "name": "Braid",
+      "file": "Parts/Braid.png",
+      "role": "Hair",
+      "pivot": [
+        273,
+        70
+      ],
+      "hinge": [
+        156,
+        128
+      ],
+      "left": 351,
+      "top": 442,
+      "width": 309,
+      "height": 446,
+      "z": 7
+    },
+    {
+      "name": "Head",
+      "file": "Parts/Head.png",
+      "role": "Head",
+      "pivot": [
+        353,
+        508
+      ],
+      "hinge": [
+        191,
+        144
+      ],
+      "left": 411,
+      "top": 68,
+      "width": 670,
+      "height": 503,
+      "z": 8
+    },
+    {
+      "name": "Whistle",
+      "file": "Parts/Whistle.png",
+      "role": "Arm",
+      "pivot": [
+        100,
+        248
+      ],
+      "hinge": [
+        254,
+        185
+      ],
+      "left": 916,
+      "top": 492,
+      "width": 176,
+      "height": 293,
+      "z": 9
+    }
+  ]
+}
