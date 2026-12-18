@@ -88,7 +88,7 @@ local EnemyData: { [string]: HeroData.UnitDef } = {
 	}),
 	-- Covers the others with Shields.
 	Shieldbearer = enemy("Shieldbearer", "Front", 1200, 130, 94, { 80, 110, 160 }, NO_PASSIVE, {
-		{ id = "Protect", name = "Cover", cooldown = 2, text = "Give the weakest ally a 15% Shield." },
+		{ id = "Protect", name = "Cover", cooldown = 2, text = "Give the weakest ally a 17% Shield." },
 	}),
 	-- Wears the team down with Poison.
 	Spitter = enemy("Spitter", "Back", 600, 150, 106, { 130, 165, 60 }, {
