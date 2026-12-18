@@ -49,6 +49,33 @@ function Rules.starCost(hero: HeroSave): number?
 	return Config.DuplicatesPerStar * hero.stars
 end
 
+-- Gold for the next star (paid with the copies): 0 below Config.StarGoldFrom, nil at max stars.
+function Rules.starGoldCost(hero: HeroSave): number?
+	if hero.stars >= Config.MaxStars then
+		return nil
+	end
+	if hero.stars + 1 < Config.StarGoldFrom then
+		return 0
+	end
+	return Config.StarGoldPerStar * (hero.stars + 1)
+end
+
+-- Why this hero can't star up now, or nil if it can.
+function Rules.starProblem(hero: HeroSave, gold: number): string?
+	local copies = Rules.starCost(hero)
+	if not copies then
+		return "Already max stars"
+	end
+	if hero.dupes < copies then
+		return string.format("Needs %d duplicate(s)", copies)
+	end
+	local price = Rules.starGoldCost(hero) :: number
+	if gold < price then
+		return string.format("Needs %d %s", price, Config.CurrencyNames.gold)
+	end
+	return nil
+end
+
 -- Rift Cores for one copy of a hero, or nil and the reason it can't be bought.
 function Rules.copyCost(id: string): (number?, string?)
 	local def = HeroData[id]

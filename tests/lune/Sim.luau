@@ -69,9 +69,32 @@ local function upgrade(p)
 		tenPull(p, if p.firstTen then nil else Config.FirstTenGuarantee)
 		p.firstTen = true
 	end
+	-- Star-ups that cost gold are bought the way a sensible player would: only for team heroes, and only
+	-- when the stat gain per gold beats the best level-up the team can buy right now (levels are far
+	-- cheaper per stat, so gold stars mostly wait until levels run out or are blocked by Rift Cores).
+	local inTeam, levelValue = {}, 0
+	for _, row in if p.team then { p.team.Front, p.team.Back } else {} do
+		for _, id in row do
+			local h = p.heroes[id]
+			inTeam[h] = true
+			local gold, cores = Rules.levelCost(h)
+			if gold and p.cores >= cores then
+				local gain = Config.statMultiplier(h.level + 1, h.stars) / Config.statMultiplier(h.level, h.stars) - 1
+				levelValue = math.max(levelValue, gain / gold)
+			end
+		end
+	end
 	for _, h in if p.noStars then {} else p.heroes do
 		local cost = Rules.starCost(h)
 		while cost and h.dupes >= cost do
+			local price = Rules.starGoldCost(h) :: number
+			if price > 0 then
+				local gain = Config.statMultiplier(h.level, h.stars + 1) / Config.statMultiplier(h.level, h.stars) - 1
+				if p.gold < price or not inTeam[h] or gain / price < levelValue then
+					break
+				end
+			end
+			p.gold -= price
 			h.dupes -= cost
 			h.stars += 1
 			cost = Rules.starCost(h)
