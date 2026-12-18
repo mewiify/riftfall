@@ -2,7 +2,7 @@
 -- Daily tasks (D-016, Earl's pick A1) and the 28-day login calendar (Earl's pick, 2026-12-17).
 -- Pure rules: the server keeps the save and pays. Every number here is a placeholder until playtests.
 --
--- Daily tasks: 3 a day, any mode, 20 gems each, one free swap a day. Not banked: unfinished
+-- Daily tasks: 3 a day, any mode, 1,335 gems each, one free swap a day. Not banked: unfinished
 -- tasks are gone at the reset (banked dailies were rejected).
 -- Login calendar: one claim per day you log in, 28 days, then it starts over. Missed days are
 -- not lost: the calendar only moves when you claim. Every 7th day pays more.
@@ -12,7 +12,7 @@ local Dailies = {}
 
 Dailies.RESET_HOUR_UTC = 5 -- 05:00 UTC = midnight US Eastern (1 AM in summer)
 Dailies.TASKS_PER_DAY = 3
-Dailies.TASK_GEMS = 20
+Dailies.TASK_GEMS = 1335 -- Earl 2026-12-18: daily tasks worth about 40 summons a day (3 x 1,335)
 Dailies.SWAPS_PER_DAY = 1
 
 export type TaskDef = {
@@ -47,14 +47,14 @@ export type Reward = { gems: number, cores: number }
 -- 28 login days. Every 7th day is the big one.
 Dailies.CALENDAR_DAYS = 28
 local BIG_DAYS: { [number]: Reward } = {
-	[7] = { gems = 300, cores = 0 },
-	[14] = { gems = 200, cores = 5 },
-	[21] = { gems = 300, cores = 0 },
-	[28] = { gems = 500, cores = 0 },
+	[7] = { gems = 2000, cores = 0 },
+	[14] = { gems = 1800, cores = 5 },
+	[21] = { gems = 2000, cores = 0 },
+	[28] = { gems = 3000, cores = 0 },
 }
 local CALENDAR: { Reward } = {}
 for day = 1, Dailies.CALENDAR_DAYS do
-	CALENDAR[day] = BIG_DAYS[day] or { gems = 40, cores = 0 }
+	CALENDAR[day] = BIG_DAYS[day] or { gems = 800, cores = 0 } -- Earl 2026-12-18: about 10 summons a login day on average
 end
 Dailies.CALENDAR = CALENDAR
 
