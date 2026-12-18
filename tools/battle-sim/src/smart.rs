@@ -8,7 +8,7 @@ use crate::engine::{Battle, Id, Outcome};
 /// Two spare battles, reused for every decision so no memory is allocated per move.
 pub struct Scratch<'a> { bufs: [Battle<'a>; 2], before: Before, dots_after: [f64; 64] }
 impl<'a> Scratch<'a> {
-    pub fn new(b: &Battle<'a>) -> Scratch<'a> { Scratch { bufs: [b.clone(), b.clone()], before: Before { foe_max: 0.0, foe_atk: 0.0, ally_max: 0.0, dots: [0.0; 64], bad: [0; 64], stopped: [false; 64], ours: 0.0 }, dots_after: [0.0; 64] } }
+    pub fn new(b: &Battle<'a>) -> Scratch<'a> { Scratch { bufs: [b.clone(), b.clone()], before: Before { foe_max: 0.0, foe_atk: 0.0, ally_max: 0.0, dots: [0.0; 64], bad: [0; 64], stopped: [false; 64], ours: 0.0, n: 0, units: [Snap::default(); 64] }, dots_after: [0.0; 64] } }
 }
 
 #[inline] fn bad(u: &crate::engine::Unit) -> i32 {
@@ -24,7 +24,10 @@ impl<'a> Scratch<'a> {
 fn ours(b: &Battle, side: u8) -> f64 { b.queue.iter().filter(|&&q| b.units[q as usize].side == side).count() as f64 }
 
 /// What the score needs from the battle before the move (the same for every option).
-struct Before { foe_max: f64, foe_atk: f64, ally_max: f64, dots: [f64; 64], bad: [i32; 64], stopped: [bool; 64], ours: f64 }
+struct Before { foe_max: f64, foe_atk: f64, ally_max: f64, dots: [f64; 64], bad: [i32; 64], stopped: [bool; 64], ours: f64, n: usize, units: [Snap; 64] }
+/// The parts of a unit the score compares before and after the move.
+#[derive(Clone, Copy, Default)]
+struct Snap { alive: bool, side: u8, ncd: u8, regen: bool, rally: i32, hp: f64, max_hp: f64, shield: f64, atk: f64, cds: [i32; 4] }
 fn before(b: &Battle, side: u8, p: &mut Before) {
     let (mut foe_max, mut foe_atk, mut ally_max) = (0.0f64, 0.0f64, 0.0f64);
     for u in &b.units {
@@ -32,33 +35,43 @@ fn before(b: &Battle, side: u8, p: &mut Before) {
     }
     p.foe_max = foe_max.max(1.0); p.foe_atk = foe_atk.max(1.0); p.ally_max = ally_max.max(1.0); p.ours = ours(b, side);
     dot_totals(b, &mut p.dots);
-    for (i, u) in b.units.iter().enumerate() { p.bad[i] = bad(u); p.stopped[i] = stopped(u); }
+    p.n = b.units.len();
+    for (i, u) in b.units.iter().enumerate() {
+        p.bad[i] = bad(u);
+        p.stopped[i] = stopped(u);
+        p.units[i] = Snap { alive: u.alive, side: u.side, ncd: u.ncd, regen: u.regen.is_some(), rally: u.rally, hp: u.hp, max_hp: u.max_hp, shield: u.shield, atk: u.atk, cds: u.cds };
+    }
 }
 
 /// SmartAuto.measure + SmartAuto.score.
-fn score(before: &Battle, p: &Before, after: &Battle, side: u8, cooldown: i32, w: &Weights, dots_after: &mut [f64; 64]) -> f64 {
+fn score(p: &Before, after: &Battle, side: u8, cooldown: i32, w: &Weights, dots_after: &mut [f64; 64]) -> f64 {
     let (foe_max, foe_atk, ally_max) = (p.foe_max, p.foe_atk, p.ally_max);
     let (mut damage, mut kill, mut heal, mut shield, mut loss, mut dots, mut debuff, mut buff, mut control, mut cds) =
         (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64);
     dot_totals(after, dots_after);
-    for (i, u) in before.units.iter().enumerate() {
+    for (i, u) in p.units[..p.n].iter().enumerate() {
         let Some(v) = after.units.get(i) else { continue };
         if !u.alive { continue; }
+        // Terms that are zero are skipped: adding 0 to a sum changes nothing (most units are untouched by
+        // one move, so this saves most of the divisions).
         if u.side == side {
             let gained = v.hp - u.hp;
-            if gained > 0.0 { heal += gained / ally_max; } else { loss += -gained / ally_max; }
+            if gained > 0.0 { heal += gained / ally_max; } else if gained < 0.0 { loss += -gained / ally_max; }
             let added = (v.shield - u.shield).max(0.0);
-            shield += added * (1.25 - u.hp / u.max_hp) / ally_max;
-            buff += (if v.rally > u.rally { 1.0 } else { 0.0 }) + (if v.regen.is_some() && u.regen.is_none() { 1.0 } else { 0.0 });
-            for (k, &left) in u.cds().iter().enumerate() {
+            if added > 0.0 { shield += added * (1.25 - u.hp / u.max_hp) / ally_max; }
+            if v.rally > u.rally { buff += 1.0; }
+            if v.regen.is_some() && !u.regen { buff += 1.0; }
+            for (k, &left) in u.cds[..u.ncd as usize].iter().enumerate() {
                 let now = v.cds().get(k).copied().unwrap_or(left);
-                cds += (left - now).max(0) as f64;
+                if left > now { cds += (left - now) as f64; }
             }
         } else {
-            damage += (u.hp - v.hp) / foe_max;
+            if u.hp != v.hp { damage += (u.hp - v.hp) / foe_max; }
             if !v.alive { kill += u.atk / foe_atk; }
-            dots += (dots_after[i] - p.dots[i]).max(0.0) / foe_max;
-            debuff += (bad(v) - p.bad[i]).max(0) as f64;
+            let gain = dots_after[i] - p.dots[i];
+            if gain > 0.0 { dots += gain / foe_max; }
+            let b = bad(v) - p.bad[i];
+            if b > 0 { debuff += b as f64; }
             if v.alive && stopped(v) && !p.stopped[i] { control += u.atk / foe_atk; }
         }
     }
@@ -92,14 +105,32 @@ pub fn play<'a>(b: &mut Battle<'a>, sc: &mut Scratch<'a>) -> Option<usize> {
     assert!(b.units.len() <= 64, "more than 64 units");
     before(b, side, &mut sc.before);
     let mut t = 0usize; // bufs[t] is the scratch copy for the next option; bufs[1 - t] holds the best so far
-    for &option in &options {
+    let last = options.len() - 1;
+    for (k, &option) in options.iter().enumerate() {
+        let cooldown = if option > 0 { b.units[ui as usize].def.abilities[option - 1].cooldown } else { 0 };
+        if k == last && found {
+            // The last option can be played on the battle itself (saves a copy): everything the score
+            // compares against was saved in `before`, and a better earlier option is swapped back in.
+            let (smart, weights) = (b.smart_auto, b.weights);
+            b.smart_auto = false;
+            b.combos = 0;
+            b.resolve_pick(ui, option);
+            let s = score(&sc.before, b, side, cooldown, w, &mut sc.dots_after);
+            if s > best_score + 1e-9 {
+                best = option;
+            } else {
+                std::mem::swap(b, &mut sc.bufs[1 - t]);
+            }
+            b.smart_auto = smart;
+            b.weights = weights;
+            return Some(best);
+        }
         let tr = &mut sc.bufs[t];
         tr.clone_from(b);
         tr.smart_auto = false;
         tr.combos = 0;
         tr.resolve_pick(ui, option);
-        let cooldown = if option > 0 { b.units[ui as usize].def.abilities[option - 1].cooldown } else { 0 };
-        let s = score(b, &sc.before, &sc.bufs[t], side, cooldown, w, &mut sc.dots_after);
+        let s = score(&sc.before, &sc.bufs[t], side, cooldown, w, &mut sc.dots_after);
         if s > best_score + 1e-9 {
             best = option;
             best_score = s;

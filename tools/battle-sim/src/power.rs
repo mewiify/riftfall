@@ -79,12 +79,19 @@ pub fn wins<'a>(d: &'a Data, s: &Setup, team: &Layout, foe: &Foe, scale: f64, sc
     smart::run(&mut b, sc) == Outcome::Win
 }
 
-/// One team against one opponent: the binary search.
+/// One team against one opponent: the binary search. The pairing is built once and rescaled for each step
+/// (Battle::rescale_side gives exactly the battle a fresh build would).
 pub fn measure<'a>(d: &'a Data, s: &Setup, team: &Layout, foe: &Foe, sc: &mut Option<Scratch<'a>>) -> f64 {
+    let template = foe_battle(d, s, team, foe, 1.0);
+    let sc = sc.get_or_insert_with(|| Scratch::new(&template));
+    let mut b = template.clone();
     let (mut low, mut high) = (foe.low.ln(), foe.high.ln());
     for _ in 0..d.team_power.steps {
         let mid = (low + high) / 2.0;
-        if wins(d, s, team, foe, mid.exp(), sc) { low = mid; } else { high = mid; }
+        let scale = mid.exp();
+        b.clone_from(&template);
+        b.rescale_side(E, if foe.group == Group::Pvp { s.level * scale } else { scale });
+        if smart::run(&mut b, sc) == Outcome::Win { low = mid; } else { high = mid; }
     }
     (low + high) / 2.0
 }

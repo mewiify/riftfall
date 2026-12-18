@@ -2492,7 +2492,7 @@ Exp.wireEvents()
 local IDLE_REJOIN = 13 * 60
 local idleSent = false
 player.Idled:Connect(function(seconds)
-	if replayOn and seconds >= IDLE_REJOIN then
+	if (replayOn or player:GetAttribute("AutoReplay") == true or player:GetAttribute("AutoNext") == true) and seconds >= IDLE_REJOIN then
 		idleSent = true
 		battleAction:FireServer("idle", true)
 	end
@@ -2538,10 +2538,14 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	end
 	if message.type == "start" and message.again then
 		inBattle = true -- auto replay: leave the player on whatever tab they are using
+		if message.mode == "campaign" and typeof(message.fight) == "number" and message.fight ~= selectedStage then
+			selectedStage = message.fight -- auto next stage moved on: the stage card follows
+			redraw()
+		end
 	elseif message.type == "replayStopped" then
 		inBattle = false
 		if not panelOpen() then
-			current = "boss"
+			current = if message.mode == "campaign" then "campaign" else "boss"
 			setCenter("panel")
 		end
 		redraw()
@@ -2691,16 +2695,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		if jump and jump.hero and styled and styled.focus then
 			styled.focus(jump.hero)
 		end
-		-- Rift Pass auto-next (switched on in the shop's Pass page): go straight on to the next campaign stage.
-		if res and view and message.result == "win" and message.firstClear and not (boss or duo or tower)
-			and player:GetAttribute("RiftPass") == true and player:GetAttribute("AutoNext") == true
-			and not view.campaignDone and current == "campaign" then
-			task.wait(1.2)
-			if not inBattle and current == "campaign" and player:GetAttribute("AutoNext") == true then
-				lastResult = ""
-				battleAction:FireServer("start", selectedStage)
-			end
-		end
+		-- Auto next stage and auto replay are run by the server now (CampaignAuto.client.luau, free for everyone).
 	end
 end)
 

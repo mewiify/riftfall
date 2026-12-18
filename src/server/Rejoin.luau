@@ -7,7 +7,8 @@ local TeleportService = game:GetService("TeleportService")
 
 local Rejoin = {}
 
-export type Farm = { speed: number, wins: number }
+-- wins counts boss replay wins. stage and chain are set for campaign auto replay ("replay") or auto next stage ("next").
+export type Farm = { speed: number, wins: number, stage: number?, chain: string? }
 
 local LEAVE_WAIT = 25 -- seconds to wait for the teleport before giving up
 
@@ -51,7 +52,14 @@ function Rejoin.arrived(player: Player): Farm?
 		return nil
 	end
 	local wins = if typeof(farm.wins) == "number" and farm.wins == farm.wins then math.clamp(math.floor(farm.wins), 0, 1e6) else 0
-	return { speed = if farm.speed == 2 then 2 else 1, wins = wins }
+	local stage = if typeof(farm.stage) == "number" and farm.stage == farm.stage then math.clamp(math.floor(farm.stage), 1, 1e6) else nil
+	local chain = if farm.chain == "replay" or farm.chain == "next" then farm.chain else nil
+	return {
+		speed = if farm.speed == 2 then 2 else 1,
+		wins = wins,
+		stage = if chain then stage else nil, -- BattleService also checks the stage is unlocked
+		chain = if stage then chain else nil,
+	}
 end
 
 return Rejoin
