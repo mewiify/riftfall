@@ -1,6 +1,8 @@
 --!strict
 -- The Tower: an endless climb with the same floors for everyone (D-047).
--- Heroes start every floor at full health and can be used on every floor. Each floor pays once.
+-- Heroes start every floor at full health and can be used on every floor.
+-- Seasons (Earl, 2026-12-18): the Tower uses the Duo Tower's 4-week season calendar. Each season everyone
+-- climbs from floor 1 again, and every floor pays its gems again on its first clear that season.
 -- All numbers are placeholders to tune in playtests.
 
 local HeroData = require(script.Parent.Parent.Combat.HeroData)
@@ -160,6 +162,9 @@ local BOSS_GROUPS: { Layout } = {
 local FIRST_SCALE = 1.1
 local SCALE_PER_FLOOR = 0.06
 local BOSS_SCALE = 0.55 -- the boss is already much tougher than other enemies
+-- Extra strength for single floors (Earl chose the "middle ground", then also floors 31-35, 2026-12-16).
+-- Without it, players who beat floor 30 walk straight on to floor 40.
+local FLOOR_SCALE: { [number]: number } = { [31] = 1.1, [32] = 1.12, [33] = 1.28, [34] = 1.36, [35] = 1.38 }
 
 local function groupFor(n: number): Layout
 	if n % Tower.BOSS_EVERY == 0 then
@@ -174,7 +179,7 @@ function Tower.floor(n: number): Floor
 	local boss = n % Tower.BOSS_EVERY == 0
 	local rules = rulesFor(n)
 	local hasRule = #rules > 0
-	local scale = FIRST_SCALE + SCALE_PER_FLOOR * (n - 1)
+	local scale = (FIRST_SCALE + SCALE_PER_FLOOR * (n - 1)) * (FLOOR_SCALE[n] or 1)
 	if boss then
 		scale *= BOSS_SCALE
 	end
@@ -187,7 +192,7 @@ function Tower.floor(n: number): Floor
 		boss = boss,
 		rewards = {
 			gold = 150 + 20 * n,
-			gems = if boss then 400 elseif hasRule then 300 else 120,
+			gems = if boss then 400 elseif hasRule then 300 else 120, -- paid again on the first clear each season
 			xp = 0,
 			cores = if boss then 3 elseif hasRule then 1 else 0,
 		},
