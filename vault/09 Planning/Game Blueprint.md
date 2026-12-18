@@ -47,7 +47,7 @@ Most of this plan builds on approved decisions. These are the places where it ch
 
 Riftfall is a 2D chibi auto-battler RPG on Roblox. Players collect original heroes pulled from other worlds, build teams of five, and watch them fight in a visible turn order while choosing the moments that matter.
 
-The story gives the collecting a reason. A villain's creations, the Mess, broke loose. He tore open a rift to summon heroes who can clean up for him, and every victory secretly feeds that rift (D-044).
+The story gives the collecting a reason. A villain's creations, the Strays (first called the Mess, [[D-156 The Mess Renamed the Strays]]), broke loose. He tore open a rift to summon heroes who can clean up for him, and every victory secretly feeds that rift (D-044).
 
 ### Core identity: set it up, pay it off
 

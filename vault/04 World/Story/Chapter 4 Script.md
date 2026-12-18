@@ -22,7 +22,7 @@ tags: [story, campaign, script]
 | Stage | Name | Note |
 |---|---|---|
 | 4-1 | **T**ick Hall | Hundreds of clocks |
-| 4-2 | **O**il Stairs | Half-built Mess |
+| 4-2 | **O**il Stairs | Half-built Strays |
 | 4-3 | **B**elt Nine | Duelist's challenge |
 | 4-4 | **I**dle Yard | Sniper knows the way |
 | 4-5 | **N**ursery | The bedroom |
@@ -42,14 +42,14 @@ tags: [story, campaign, script]
 **Morrow:** Welcome to the Clockworks! My old workshop. Well, my old *factory*. Well, my old—don't touch anything.
 **Guard:** This is where you made them.
 **Morrow:** This is where I *built* them. Very different. Building is much more respectable.
-**Morrow:** Shut down the big spring at the end, and no more Mess. Easy!
+**Morrow:** Shut down the big spring at the end, and no more Strays. Easy!
 
 ---
 
 ## 4-2: Oil Stairs
 
 ### Before
-*Half-built Mess creatures sit on a stopped conveyor belt: a body with no arms, a head with one eye. One of them twitches.*
+*Half-built Strays sit on a stopped conveyor belt: a body with no arms, a head with one eye. One of them twitches.*
 
 **Puppeteer** *(if on team):* They're not finished.
 **Puppeteer:** Nobody finished them. They don't even know what they're for.
@@ -147,7 +147,7 @@ tags: [story, campaign, script]
 
 *The labels can be read up close:* "Tuesday, 2 o'clock, nothing much." "Boy skipping stones." "Piano up the hill." "Hide-and-seek, never found."
 
-**Herbalist** *(if on team):* These are the Mess. Every jar. These are what they were.
+**Herbalist** *(if on team):* These are the Strays. Every jar. These are what they were.
 *Without Herbalist:*
 **Guard:** He kept them in jars. Like jam.
 
@@ -189,7 +189,7 @@ tags: [story, campaign, script]
 ## 4-10: Spring Room (boss)
 
 ### Before
-*The factory's heart: a giant coiled spring, and a huge machine of belts and arms that builds Mess creatures as fast as you can blink.*
+*The factory's heart: a giant coiled spring, and a huge machine of belts and arms that builds Strays as fast as you can blink.*
 
 **Morrow:** The Assembly Line. It rebuilds the others. Break it, and the factory's done for good.
 **Guard:** You're sure? You want it gone?
