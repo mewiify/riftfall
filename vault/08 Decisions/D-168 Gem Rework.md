@@ -30,5 +30,5 @@ In the master plan thread Earl set gem income by **summons per hour** (Auto at 2
 ## Consequences
 - About 50 summons a day from logging in and daily tasks, and about 1,500 a month before any farming.
 - Gems are very easy to farm. The biggest gem pack equals about 2 hours of farming, so gem packs lose most of their value and sales lean on passes and cosmetics. Earl was told before saying "go".
-- Replaces the 350 first clear in [[]], the 25-gem combo in [[D-142 Codex and Backstories]] and the calendar and task gems in [[D-141 Daily Tasks and Login Calendar]].
+- Replaces the 350 first clear in D-087, the 25-gem combo in [[D-142 Codex and Backstories]] and the calendar and task gems in [[D-141 Daily Tasks and Login Calendar]].
 - Each area thread builds its part.
