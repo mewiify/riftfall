@@ -15,6 +15,7 @@ local Config = require(Shared.Progression.Config)
 local Rules = require(Shared.Progression.Rules)
 local Tower = require(Shared.Progression.Tower)
 local Campaign = require(Shared.Progression.Campaign)
+local StageStars = require(Shared.Progression.StageStars)
 local Expeditions = require(Shared.Progression.Expeditions)
 local WinterTower = require(Shared.Progression.WinterTower)
 local DuoTower = require(Shared.Progression.DuoTower)
@@ -282,6 +283,32 @@ handlers.claimOffline = function(player, data)
 	data.lastOfflineClaim = os.time()
 	DailyRewards.record(player, "collect")
 	return true, { gold = gold, xp = pay.xp, minutes = pay.minutes, joined = joined }
+end
+
+-- Chapter chests: arg = { chapter = 2, chest = 1 }. Each opens once, after enough stage stars in that chapter.
+handlers.claimChest = function(_player, data, arg)
+	if typeof(arg) ~= "table" or typeof(arg.chapter) ~= "number" or typeof(arg.chest) ~= "number" then
+		return false, "Bad chest"
+	end
+	local chapter, chest = arg.chapter, arg.chest
+	local chests = StageStars.CHESTS[chapter]
+	local pay = chests and chests[chest]
+	if not pay then
+		return false, "Bad chest"
+	end
+	local key = StageStars.chestKey(chapter, chest)
+	if data.stageStars.chests[key] then
+		return false, "Already opened"
+	end
+	local need = StageStars.CHEST_STARS[chest]
+	if StageStars.inChapter(data.stageStars.stages, chapter, #Campaign) < need then
+		return false, string.format("Earn %d stars in this chapter first", need)
+	end
+	data.stageStars.chests[key] = true
+	data.gems += pay.gems
+	data.gold += pay.gold
+	data.cores += pay.cores
+	return true, { gems = pay.gems, gold = pay.gold, cores = pay.cores }
 end
 
 -- Expeditions: send up to 3 heroes on one of today's missions. They can still fight while away.

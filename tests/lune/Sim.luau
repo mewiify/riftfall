@@ -192,7 +192,11 @@ function Sim.fight(p, stage, skill)
 		end
 		local result = b:endTurn()
 		if result then
-			return result == "win", b.round
+			local lost = 0 -- heroes down at the end (stage stars: 2 stars need none)
+			for _, u in b.units do
+				lost += if u.side == "P" and not u.alive then 1 else 0
+			end
+			return result == "win", b.round, lost
 		end
 	end
 end
@@ -227,7 +231,7 @@ function Sim.career(opts, seed)
 	for _, id in Config.StarterHeroes do
 		p.heroes[id] = Rules.newHero()
 	end
-	local out = { losses = {}, replays = {}, levels = {}, pulls = {}, quit = nil }
+	local out = { losses = {}, replays = {}, levels = {}, pulls = {}, rounds = {}, lost = {}, quit = nil }
 	local function pay(r, gems)
 		p.gold += r.gold
 		p.xp += r.xp
@@ -238,7 +242,10 @@ function Sim.career(opts, seed)
 		out.losses[i], out.replays[i] = 0, 0
 		while true do
 			upgrade(p)
-			if Sim.fight(p, stageOf(opts, i), opts.skill) then
+			local won, rounds, lost = Sim.fight(p, stageOf(opts, i), opts.skill)
+			if won then
+				out.lost[i] = lost
+				out.rounds[i] = rounds -- rounds the winning fight took (stage stars use this)
 				break
 			end
 			out.losses[i] += 1
