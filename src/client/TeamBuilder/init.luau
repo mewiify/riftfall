@@ -430,7 +430,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 
 		local function promote(key: string)
 			if key == "starUp" then
-				c.modal("Star up " .. d.name .. "?", h.dupes .. " / " .. h.starCost .. " duplicate copies available.", "Star up", function()
+				c.modal("Star up " .. d.name .. "?", "Uses " .. h.starCost .. " of your " .. h.dupes .. " duplicate copies and " .. ui.num(Rules.starGoldCost(h) or 0) .. " Gold.", "Star up", function()
 					c.change(key, id)
 				end)
 			else
@@ -468,7 +468,20 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			ui.label(p, why or "Can't be bought", 45, 530, 376, 30, MIST, true)
 		end
 		ui.label(p, if h.starCost then "Copies: " .. h.dupes .. " / " .. h.starCost .. " for next star" else "Copies: " .. h.dupes, 436, 530, 252, 30, GOLD, true)
-		ui.action(p, "StarUp", if h.starCost then "Star up" else "Max stars", "StarUp", 41, 591, 204, 75, ask("starUp", h.starCost))
+		-- Star up costs copies and gold (Rules.starGoldCost); the button shows the gold and greys out when short.
+		local starGold = Rules.starGoldCost(h)
+		if h.starCost and starGold then
+			local gold = (c.state and c.state.gold) or 0
+			local richEnough = gold >= starGold
+			local ready = richEnough and h.dupes >= h.starCost
+			local star = ui.action(p, "StarUp", "", "StarUp", 41, 591, 204, 75, ask("starUp", ready), "Gold")
+			local ink = if ready then Color3.fromHex("101933") else WHITE
+			ui.label(star, if richEnough then "Star up" else "Needs gold", 76, 6, 120, 28, ink, true)
+			ui.icon(star, "Gold", 74, 35, 30)
+			ui.label(star, ui.num(starGold), 106, 36, 92, 28, ink, true)
+		else
+			ui.action(p, "StarUp", "Max stars", "StarUp", 41, 591, 204, 75, nil)
+		end
 		ui.action(p, "Reset", "Reset", "Reset", 252, 591, 169, 75, ask("reset", h.level > 1))
 		c.levelButton(p, 591, id)
 		local row = if table.find(c.draft.Front, id) then "Front" elseif table.find(c.draft.Back, id) then "Back" else nil

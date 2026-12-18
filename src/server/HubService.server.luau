@@ -183,14 +183,12 @@ handlers.starUp = function(_player, data, heroId)
 	if not hero then
 		return false, "Unknown hero"
 	end
-	local cost = Rules.starCost(hero)
-	if not cost then
-		return false, "Already max stars"
+	local problem = Rules.starProblem(hero, data.gold)
+	if problem then
+		return false, problem
 	end
-	if hero.dupes < cost then
-		return false, string.format("Needs %d duplicate(s)", cost)
-	end
-	hero.dupes -= cost -- D-037: duplicates are never refunded
+	hero.dupes -= Rules.starCost(hero) :: number -- D-037: duplicates are never refunded
+	data.gold -= Rules.starGoldCost(hero) :: number -- star gold is never refunded either (resets give back level costs only)
 	hero.stars += 1
 	return true, nil
 end

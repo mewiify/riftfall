@@ -71,7 +71,8 @@ local function upgrade(p)
 	end
 	for _, h in if p.noStars then {} else p.heroes do
 		local cost = Rules.starCost(h)
-		while cost and h.dupes >= cost do
+		while cost and h.dupes >= cost and p.gold >= (Rules.starGoldCost(h) :: number) do
+			p.gold -= Rules.starGoldCost(h) :: number
 			h.dupes -= cost
 			h.stars += 1
 			cost = Rules.starCost(h)
