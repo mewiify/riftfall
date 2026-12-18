@@ -72,3 +72,7 @@ $order="return { ChibiMain = $main, ChibiExtra = $sub, Extra = {"+[Environment]:
 $order+=($names | ForEach-Object { '    "'+$_+'",' }) -join [Environment]::NewLine
 $order+=[Environment]::NewLine+'} }'
 [IO.File]::WriteAllText("$out/ChibiIndex.luau",$order.Replace([Environment]::NewLine,[string][char]10))
+
+# Paint Astra's Moonfall icons over the chibi cells listed in Moonfall/Map.csv.
+node ./Moonfall/Overlay.cjs
+if($LASTEXITCODE -ne 0){throw 'Moonfall overlay failed'}
