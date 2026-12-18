@@ -123,4 +123,51 @@ function TeamPower.set(changes)
 	end
 end
 
+-- Hero and enemy data, rule numbers and opponents as plain text for the fast C simulator (tools/balance/fast.c).
+function TeamPower.export()
+	local EnemyData = require(Shared.Combat.EnemyData)
+	local out = {}
+	local function row(...)
+		local t = { ... }
+		for i, v in t do
+			t[i] = if type(v) == "number" then string.format("%.17g", v) else tostring(v)
+		end
+		table.insert(out, table.concat(t, " "))
+	end
+	for kind, data in { H = HeroData :: any, E = EnemyData :: any } do
+		local ids = {}
+		for id in data do
+			table.insert(ids, id)
+		end
+		table.sort(ids)
+		for _, id in ids do
+			local d = data[id]
+			local front, back = d.rowBuff.Front, d.rowBuff.Back
+			local p = d.passive
+			row("unit", kind, id, string.gsub(d.rarity, " ", ""), d.class or "-", d.hp, d.atk, d.spd, front and front.hp or 0, back and back.atk or 0,
+				p.id, p.value or 0, p.team or 0, p.turns or 0, p.ambush and p.ambush.kind or "-", p.ambush and p.ambush.value or 0, #d.abilities)
+			for _, a in d.abilities do
+				row("ability", a.id, a.cooldown, a.value or 0)
+			end
+		end
+	end
+	for key, v in Effects do
+		if type(v) == "number" then
+			row("const", "Effects." .. key, v)
+		end
+	end
+	for key, v in BattleEngine.Tuning do
+		row("const", "Tuning." .. key, v)
+	end
+	for key, v in require(Shared.Combat.SmartAuto).WEIGHTS do
+		row("const", "SmartAuto." .. key, v)
+	end
+	for _, g in GROUPS do
+		for _, foe in g[2] :: any do
+			row("foe", g[1], g[3], g[4], #foe.Front, #foe.Back, table.concat(foe.Front, " "), table.concat(foe.Back, " "))
+		end
+	end
+	return table.concat(out, "\n")
+end
+
 return TeamPower
