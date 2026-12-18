@@ -55,7 +55,7 @@ Lore.COMBOS = {
 	{ name = "Second Verse", hero = "Conductor", setup = "An ally uses an ability", payoff = "Conductor repeats it" },
 	{ name = "Comeback", hero = "Brawler", setup = "Timekeeper saves Brawler", payoff = "Brawler attacks while badly hurt" },
 }
-Lore.COMBO_GEMS = 25 -- paid once, the first time a combo is found (Earl, 2026-12-17)
+Lore.COMBO_GEMS = 60 -- paid once, the first time a combo is found (Earl: 25 on 2026-12-17, 60 in the gem rework 2026-12-18)
 
 -- Battle events name a Codex combo by its exact name: { type = "codex", combo = "Set It Off", ... }.
 local byName: { [string]: Combo } = {}
