@@ -1,0 +1,205 @@
+{
+  "unit": "Puppeteer",
+  "design": "Recital",
+  "canvas": 1440,
+  "anchor": [
+    720,
+    1340
+  ],
+  "motionScale": 4,
+  "eye": [
+    190,
+    110,
+    108
+  ],
+  "hip": [
+    188,
+    186
+  ],
+  "origin": [
+    248,
+    212
+  ],
+  "layers": [
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "role": "Root",
+      "pivot": [
+        359,
+        681
+      ],
+      "hinge": [
+        188,
+        186
+      ],
+      "left": 393,
+      "top": 63,
+      "width": 695,
+      "height": 1243,
+      "z": 0
+    },
+    {
+      "name": "BootR",
+      "file": "Parts/BootR.png",
+      "role": "Step",
+      "pivot": [
+        98,
+        59
+      ],
+      "hinge": [
+        193,
+        275
+      ],
+      "left": 674,
+      "top": 1041,
+      "width": 217,
+      "height": 302,
+      "z": 1
+    },
+    {
+      "name": "BootL",
+      "file": "Parts/BootL.png",
+      "role": "Foot",
+      "pivot": [
+        89,
+        42
+      ],
+      "hinge": [
+        157,
+        284
+      ],
+      "left": 539,
+      "top": 1094,
+      "width": 173,
+      "height": 243,
+      "z": 2
+    },
+    {
+      "name": "Skirt",
+      "file": "Parts/Skirt.png",
+      "role": "Tail",
+      "pivot": [
+        440,
+        51
+      ],
+      "hinge": [
+        191,
+        182
+      ],
+      "left": 324,
+      "top": 677,
+      "width": 731,
+      "height": 545,
+      "z": 3
+    },
+    {
+      "name": "Reach",
+      "file": "Parts/Reach.png",
+      "role": "Off",
+      "pivot": [
+        279,
+        68
+      ],
+      "hinge": [
+        164,
+        158
+      ],
+      "left": 377,
+      "top": 564,
+      "width": 335,
+      "height": 247,
+      "z": 4
+    },
+    {
+      "name": "CurlR",
+      "file": "Parts/CurlR.png",
+      "role": "Hair",
+      "pivot": [
+        -6,
+        102
+      ],
+      "hinge": [
+        210,
+        73
+      ],
+      "left": 846,
+      "top": 190,
+      "width": 185,
+      "height": 318,
+      "z": 5
+    },
+    {
+      "name": "Curls",
+      "file": "Parts/Curls.png",
+      "role": "Hair",
+      "pivot": [
+        215,
+        88
+      ],
+      "hinge": [
+        133,
+        85
+      ],
+      "left": 317,
+      "top": 252,
+      "width": 261,
+      "height": 440,
+      "z": 6
+    },
+    {
+      "name": "Head",
+      "file": "Parts/Head.png",
+      "role": "Head",
+      "pivot": [
+        256,
+        422
+      ],
+      "hinge": [
+        183,
+        130
+      ],
+      "left": 476,
+      "top": 98,
+      "width": 428,
+      "height": 462,
+      "z": 7
+    },
+    {
+      "name": "Doll",
+      "file": "Parts/Doll.png",
+      "role": "Pendant",
+      "pivot": [
+        120,
+        -20
+      ],
+      "hinge": [
+        245,
+        151
+      ],
+      "left": 860,
+      "top": 624,
+      "width": 261,
+      "height": 433,
+      "z": 8
+    },
+    {
+      "name": "Controller",
+      "file": "Parts/Controller.png",
+      "role": "Arm",
+      "pivot": [
+        45,
+        136
+      ],
+      "hinge": [
+        220,
+        138
+      ],
+      "left": 835,
+      "top": 416,
+      "width": 273,
+      "height": 240,
+      "z": 9
+    }
+  ]
+}

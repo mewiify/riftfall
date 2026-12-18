@@ -32,11 +32,15 @@ local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local FloatText = require(script.Parent:WaitForChild("FloatText"))
 local Fields = require(script.Parent:WaitForChild("Battlefields"))
 local HeroArt = require(script.Parent:WaitForChild("HeroArt"))
+local Shortlist = require(script.Parent:WaitForChild("ShortlistArt"))
 local visuals = table.clone(HeroArt)
+for id,art in Shortlist.enemies do visuals[id]=art end
 visuals.Grunt = require(script.Parent:WaitForChild("GruntArt")) -- enemy art is only used in battle
 -- Heroes whose moves need special handling below.
 local Pyre = HeroArt.Pyre
 local Guard = HeroArt.Guard
+local Duelist = HeroArt.Duelist
+local Riftwalker = HeroArt.Riftwalker
 local StormCaller = HeroArt.StormCaller
 local Drummer = HeroArt.Drummer
 local Beekeeper = HeroArt.Beekeeper
@@ -223,7 +227,7 @@ end
 local function drawTurn(i: number, unit: {[string]: any}, count: number)
 	local first = i == 1
 	local ally = unit.side == "P"
-	local key = unit.defId .. ":" .. unit.side .. ":" .. unit.name
+	local key = unit.defId .. ":" .. unit.side .. ":" .. unit.name .. ":" .. tostring(unit.slot)
 	local slot = slots[i]
 	if not slot or slot:GetAttribute("Occupant") ~= key then
 		if slot then slot:Destroy() end
@@ -245,7 +249,7 @@ local function drawTurn(i: number, unit: {[string]: any}, count: number)
 			Position = UDim2.fromScale(0.078, 0.046), Size = UDim2.fromScale(0.844, 0.754),
 		})
 		face.Parent = slot
-		local portrait = if hasArt(unit.defId) then visuals[unit.defId].icon(face, 0, 1.1) else nil
+		local portrait = if hasArt(unit.defId) then (Shortlist.forUnit(unit) or visuals[unit.defId]).icon(face, 0, 1.1) else nil
 		if not portrait then
 			label({ Name = "UnitName", Text = unit.name, Size = UDim2.fromScale(1, 1),
 				TextWrapped = true, MaxText = 16 }).Parent = face
@@ -575,12 +579,26 @@ local function showCard(defId: string, unit: { [string]: any }?)
 	end
 	local withArt = hasArt(defId)
 	cardArt:ClearAllChildren()
-	if withArt then visuals[defId].actor(cardArt,1.12) end
+	if withArt then
+		local art=if unit then (Shortlist.forUnit(unit) or visuals[defId]) else visuals[defId]
+		art.actor(cardArt,1.12)
+	end
 	cardArt.Visible = withArt
 	cardText.Position = UDim2.fromScale(if withArt then 0.36 else 0.05, 0.04)
 	cardText.Size = UDim2.fromScale(if withArt then 0.6 else 0.9, 0.82)
 	cardText.Text = table.concat(lines, "\n")
 	UIKit.skillStrip(cardPopup, if HeroData[defId] then def else nil, UDim2.fromScale(0.02, 0.87), UDim2.fromScale(0.30, 0.10), 32)
+	local strip=cardPopup:FindFirstChild("SkillStrip")
+	local hero=Shortlist.heroes[defId]
+	if strip and hero then
+		strip:ClearAllChildren()
+		for i,n in hero.iconKeys do
+			local glyph=hero.icon(strip,n)
+			glyph.Position=UDim2.fromScale(.5+(i-(#hero.iconKeys+1)/2)*.25,.5)
+			glyph.Size=UDim2.fromScale(.24,1)
+			glyph.ZIndex=32
+		end
+	end
 	local border = cardPopup:FindFirstChild("Outline") :: UIStroke
 	local frameColor = if unit and unit.side == "P" then Looks.frameColor() else nil -- equipped card frame
 	border.Color = frameColor or COLORS.outline
@@ -742,7 +760,7 @@ local function buildCards(state: { [string]: any })
 		local actor: any = nil
 		if hasArt(u.defId) then
 			-- 50% larger than the first pass (1.39). She grows upward so her feet stay put.
-			actor = visuals[u.defId].actor(body, PYRE_BATTLE_SCALE)
+			actor = (Shortlist.forUnit(u) or visuals[u.defId]).actor(body, PYRE_BATTLE_SCALE)
 			local stage = body:FindFirstChild(u.defId)
 			if stage and stage:IsA("GuiObject") then
 				stage.Position = UDim2.fromScale(0.5, 0.5 - (PYRE_BATTLE_SCALE - 1.39) / 2)
@@ -835,7 +853,7 @@ local function buildCards(state: { [string]: any })
 			ring = ring,
 			token = token,
 			actor = actor,
-			art = visuals[u.defId],
+			art = Shortlist.forUnit(u) or visuals[u.defId],
 			hpFill = hpFill,
 			shieldFill = shieldFill,
 			burnBadge = burnBadge,
@@ -904,7 +922,8 @@ local function buildPortraits(state: { [string]: any })
 		})
 		face.Parent = frame
 		if hasArt(u.defId) then
-			visuals[u.defId].icon(face,0,1.15)
+			local view=Shortlist.forUnit(u) or visuals[u.defId]
+			view.icon(face,0,1.15)
 		else
 			UIKit.token({ name = u.name, color = def.color }).Parent = face
 		end
@@ -936,8 +955,8 @@ local function buildPortraits(state: { [string]: any })
 			make("UIAspectRatioConstraint", { AspectRatio = 1 }).Parent = dot
 			dot.Parent = dotsRow
 			local skillKey = UIKit.abilityKey(ability.id)
-			if u.defId == "StormCaller" and StormCaller.ready then
-				local glyph = StormCaller.icon(dot,i,.9)
+			if ((visuals[u.defId] and visuals[u.defId].shortlist) or u.defId == "StormCaller" or u.defId == "Riftwalker" or u.defId == "Duelist") and hasArt(u.defId) then
+				local glyph = visuals[u.defId].icon(dot,i,.9)
 				glyph.Name = "SpellIcon"
 				glyph.ZIndex = 4
 			elseif UIKit.hasIcon(skillKey) then
@@ -1126,13 +1145,47 @@ local function describe(e: { [string]: any }): string?
 	return nil
 end
 
-local function playAnimations(events: { any }): number
+-- Riftwalker steps out of a seam in the battlefield when he first appears.
+local function riftEntrance(ids: { [string]: boolean }?)
+	if not (Riftwalker and Riftwalker.perform) then return end
+	for id, card in cards do
+		if card.art == Riftwalker and card.actor and (ids == nil or ids[id]) then
+			Riftwalker.perform(battlefield, card.body, "BattleEnter", speed)
+		end
+	end
+end
+
+local function damageFeedback(e: any)
+	if e.amount > 0 then
+		local color = if e.kind == "burn" then effectColor("Burn") elseif e.kind == "poison" then effectColor("Poison") else COLORS.damage
+		floatText(e.target, "-" .. e.amount, color)
+		flash(e.target, Color3.fromRGB(255, 80, 80))
+	end
+	if e.absorbed > 0 then
+		floatText(e.target, "Blocked " .. e.absorbed, effectColor("Shield"))
+	end
+end
+
+local function playAnimations(events: { any }, timed: { [any]: boolean }): number
+	local function onContact(event: any, delayTime: number)
+		local card = cards[event.target]
+		timed[event] = true
+		task.delay(delayTime,function()
+			if card and cards[event.target] == card and card.body.Parent then damageFeedback(event) end
+		end)
+	end
 	local impact = 0
 	local move = ""
 	local source: string? = nil
 	local rallied = {}
 	local primary: string? = nil
+	local flurryHit = 0
+	local attackerId: string? = nil
+	local hexed = {} -- enemies that just got a debuff, for Riftwalker's passive
 	for _,event in events do
+		if event.type == "burnApplied" or event.type == "poisonApplied" or event.type == "chillApplied" then
+			table.insert(hexed, event.target)
+		end
 		if event.type == "rallyGain" then
 			-- One flourish per performer and one note for each actual recipient.
 			local playerCard, ally = cards[event.source], cards[event.target]
@@ -1145,18 +1198,32 @@ local function playAnimations(events: { any }): number
 				Drummer.cast(battlefield,playerCard.body,ally.body,opening,speed)
 			end
 		elseif event.type == "attack" or event.type == "ability" then
+			attackerId = event.source
 			local card = cards[event.source]
 			if card and card.actor then
 				move = event.name or "Attack"
 				source = event.source
 				local big = move == "Volley"
-				if card.art == Pyre then
+				if card.art.shortlist then
+					move = string.gsub(move,"%s+","")
+					primary = event.target
+					if card.art == Skater and snapshot then
+						for _,prior in snapshot.units do
+							if prior.id==event.target and prior.chill then move="Glide" break end
+						end
+					end
+					card.actor.play(move,speed,true)
+					if move=="Rewind" then impact=card.art.cast(battlefield,card.body,card.body,move,speed) end
+				elseif card.art == Pyre then
 					card.actor.play(move, speed)
 				elseif card.art == Guard then
 					card.actor.play(move, speed)
-				elseif card.art == StormCaller then
-					primary = event.target
-					move = if move == "Static Field" then "StaticField" else move
+				elseif card.art == Duelist then
+					move = if move == "En Garde" then "EnGarde" else move
+					flurryHit = 0
+					card.actor.play(move,speed,true)
+				elseif card.art == Riftwalker then
+					move = if move == "Rift Tear" then "RiftTear" elseif move == "Void Step" then "VoidStep" else move
 					card.actor.play(move,speed,true)
 				elseif card.art == Drummer or card.art == Beekeeper then
 					card.actor.play(move,speed,true)
@@ -1172,19 +1239,6 @@ local function playAnimations(events: { any }): number
 				elseif card.art == Alchemist then
 					move = if move == "Toxic Cloud" then "ToxicCloud" else move
 					card.actor.play(move, speed)
-				elseif card.art == Sniper then
-					move = if move == "Line Up" then "LineUp" elseif move == "Long Shot" then "LongShot" else move
-					card.actor.play(move, speed)
-				elseif card.art == Skater then
-					-- Use the previous state so a fresh Chill does not count as a refresh.
-					local before = snapshot
-					move = "Attack"
-					if before then
-						for _, prior in before.units do
-							if prior.id == event.target and prior.chill then move = "Glide" break end
-						end
-					end
-					card.actor.play(move,speed)
 				elseif card.art == Brawler then
 					local u = unitById[event.source]
 					move = if u then Brawler.variant(u.hp,u.maxHp) else "Attack"
@@ -1204,22 +1258,40 @@ local function playAnimations(events: { any }): number
 						card.forgeNext = not card.forgeNext
 					end
 					card.actor.play(move,speed)
-				elseif card.art == Warden and (move == "Taunt" or move == "Bulwark") then
-					card.actor.play(move, speed)
-					impact = Warden.cast(battlefield, card.body, card.body, move, speed)
 				else
 					card.actor.play(if big then "Ability" else "Attack", speed)
 				end
 			end
-		elseif event.type == "damage" and event.amount > 0 then
+		elseif event.type == "damage" then
 			local target = cards[event.target]
+			if source and event.source == source and cards[source].art == Duelist and move == "Flurry" then
+				flurryHit += 1
+			end
 			local isChain = source and cards[source].art == StormCaller and move == "Attack" and primary and event.target ~= primary
-			if target and target.actor then
+			-- Strike Back is a reverse damage event, without a separate attack event.
+			local counter = cards[event.source]
+			if attackerId and event.target == attackerId and event.source ~= attackerId
+				and counter and counter.art == Duelist and counter.actor and target then
+				local rate, defender, attacker = speed, event.source, event.target
+				local delayTime = impact + .09/rate
+				onContact(event, delayTime + Duelist.impact("StrikeBack")/rate)
+				task.delay(delayTime,function()
+					if cards[defender] ~= counter or cards[attacker] ~= target then return end
+					if not counter.body.Parent or not target.body.Parent then return end
+					counter.actor.play("StrikeBack",rate,true)
+					local cue = Duelist.cast(battlefield,counter.body,target.body,"StrikeBack",rate)
+					if target.actor and event.amount > 0 then
+						task.delay(cue,function()
+							if cards[attacker] == target and target.body.Parent then target.actor.play("Hit",rate) end
+						end)
+					end
+				end)
+			elseif event.amount > 0 and target and target.actor then
 				local art = if source and event.source == source then cards[source].art else nil
 				-- Guard and Warden only have a cue for their normal attack.
 				if art and (art.impact or move == "Attack") then
 					-- Match the reaction to the actual impact, even at double speed.
-					local cue = if art.impact then art.impact(if isChain then "ChainLightning" else move) else art.attackCue
+					local cue = if art == Duelist then Duelist.impact(move,flurryHit) elseif art.impact then art.impact(if isChain then "ChainLightning" else move) else art.attackCue
 					local hitSpeed = speed
 					task.delay(cue/hitSpeed,function()
 						if cards[event.target] == target and target.body.Parent then target.actor.play("Hit",hitSpeed) end
@@ -1228,6 +1300,12 @@ local function playAnimations(events: { any }): number
 					target.actor.play("Hit",speed)
 				end
 			end
+		end
+		local sender = cards[event.source]
+		local recipient = cards[event.target]
+		impact = math.max(impact,Shortlist.support(event,sender,recipient,battlefield,if source and event.source==source then move else nil,speed))
+		if move=="PullStrings" and source and sender and event.type=="damage" and event.source~=source then
+			impact=math.max(impact,cards[source].art.cast(battlefield,cards[source].body,sender.body,move,speed))
 		end
 		if source and event.source == source and event.target and cards[event.target] then
 			if cards[source].art == Alchemist and move == "Catalyst" and event.type == "heal" and (event.amount or 0) > 0 then
@@ -1242,29 +1320,41 @@ local function playAnimations(events: { any }): number
 				if cards[source].art == Acrobat then cards[source].actor.target(cards[event.target].body) end
 				if cards[source].art == StormCaller and move == "Attack" and primary and cards[primary] and primary ~= event.target then
 					impact = math.max(impact,StormCaller.cast(battlefield,cards[primary].body,cards[event.target].body,"ChainLightning",speed))
+				elseif cards[source].art == Duelist then
+					impact = Duelist.cast(battlefield,cards[source].body,cards[event.target].body,move,speed,flurryHit)
+					if move == "Flurry" then onContact(event,impact) end
 				else
 					impact = cards[source].art.cast(battlefield, cards[source].body, cards[event.target].body, move, speed)
 				end
 			end
 		end
 	end
+	-- Rift Power: each new debuff flies to every Riftwalker on the other side as a thread.
+	if #hexed > 0 and Riftwalker and Riftwalker.passive then
+		for id, card in cards do
+			local u = unitById[id]
+			if card.art == Riftwalker and card.actor and u and u.hp > 0 then
+				local bodies = {}
+				for _, target in hexed do
+					local t, c = unitById[target], cards[target]
+					if t and c and t.side ~= u.side and #bodies < 3 and not table.find(bodies, c.body) then
+						table.insert(bodies, c.body)
+					end
+				end
+				if #bodies > 0 then Riftwalker.passive(battlefield, card.body, bodies, speed) end
+			end
+		end
+	end
 	return impact
 end
 
-local function playEvents(events: { any })
+local function playEvents(events: { any }, timed: { [any]: boolean })
 	local lines = {}
 	for _, e in events do
 		if e.type == "attack" or e.type == "ability" then
 			if not (cards[e.source] and cards[e.source].actor) then lunge(e.source) end
 		elseif e.type == "damage" then
-			if e.amount > 0 then
-				local color = if e.kind == "burn" then effectColor("Burn") elseif e.kind == "poison" then effectColor("Poison") else COLORS.damage
-				floatText(e.target, "-" .. e.amount, color)
-				flash(e.target, Color3.fromRGB(255, 80, 80))
-			end
-			if e.absorbed > 0 then
-				floatText(e.target, "Blocked " .. e.absorbed, effectColor("Shield"))
-			end
+			if not timed[e] then damageFeedback(e) end
 		elseif e.type == "heal" and e.amount > 0 then
 			floatText(e.target, "+" .. e.amount, COLORS.heal)
 		elseif e.type == "burnApplied" then
@@ -1539,6 +1629,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		buildPortraits(message.state)
 		bottomBar.Visible = true
 		render(message.state)
+		riftEntrance()
 	elseif kind == "join" then -- a new teammate runs in from the left, and the others make room
 		local from = {}
 		for id, card in cards do
@@ -1555,6 +1646,11 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			card.frame.Position = from[id] or UDim2.fromScale(-0.3, to.Y.Scale)
 			TweenService:Create(card.frame, TweenInfo.new(0.6, Enum.EasingStyle.Quad), { Position = to }):Play()
 		end
+		local joined = {}
+		for id in cards do
+			if not from[id] then joined[id] = true end
+		end
+		riftEntrance(joined)
 	elseif kind == "turn" or kind == "action" then
 		-- In Duo Tower the timer may have picked for us, or the partner chose early: the prompt and countdown are over.
 		timerToken += 1
@@ -1563,12 +1659,13 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		for _, u in message.state.units do
 			unitById[u.id] = u
 		end
-		local impact = playAnimations(message.events)
+		local timed = {}
+		local impact = playAnimations(message.events, timed)
 		if impact > 0 then
 			task.wait(impact)
 			if currentRevision ~= revision then return end
 		end
-		playEvents(message.events)
+		playEvents(message.events, timed)
 		render(message.state)
 	elseif kind == "await" then
 		awaitingUnit = message.unit
@@ -1597,6 +1694,14 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		attackButton.Visible = false
 		resetEndButton()
 		endButton.Visible = false
+		if message.result == "win" and Riftwalker and Riftwalker.perform then
+			for id, card in cards do
+				local u = unitById[id]
+				if card.art == Riftwalker and card.actor and u and u.side == "P" and u.hp > 0 then
+					Riftwalker.perform(battlefield, card.body, "Victory", 1)
+				end
+			end
+		end
 		logLabel.Text = if message.result == "win" then "Victory!"
 			elseif message.result == "quit" then "Battle ended"
 			elseif message.result == "draw" then "Draw"
