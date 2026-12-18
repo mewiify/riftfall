@@ -792,7 +792,7 @@ function View.new(player,dispatch,battleGui,legacy)
   if portrait then controls(screen,429,1951,211,84)
   else controls(screen,1576,1072,233,102) end
   if mode=="campaign" then
-   if portrait then repeats(screen,429,1855,211,84)
+   if portrait then repeats(screen,4,1951,203,84) -- left of Auto, below the page ribbon
    else repeats(screen,1078,1072,233,102) end
   end
   if not legacy[mode] and (folio or mode~="units") then
