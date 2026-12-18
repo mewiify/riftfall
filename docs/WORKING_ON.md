@@ -7,3 +7,4 @@ that person first.
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
 | Earl (Claude, Campaign thread) | `earl/campaign-strays` | Morrow's new 1-1 lines about the hired swords | `src/shared/Progression/Story.luau` (the 1-1 opening scene only) | 2026-12-18 |
+| Earl (Claude, battle layout thread) | `earl/core-copies` | Buy a hero copy with Rift Cores | `src/shared/Progression/Config.luau`, `src/shared/Progression/Rules.luau`, `src/server/HubService.server.luau`, `src/client/TeamBuilder*`, `tests/rules.luau` | 2026-12-18 |
