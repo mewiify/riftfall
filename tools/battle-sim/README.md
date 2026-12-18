@@ -100,7 +100,11 @@ results, so trying a change to one hero only replays the fights that hero is in.
 `riftfall-sim` is a window app on top of the same engine. Tabs: **Hero balance** (every hero's strength
 over 2,000 random teams, sortable), **Best teams** (the best random teams, plus a hill-climbing search that
 keeps making the single hero swap or row swap that helps most; must-include / leave-out filters; rank by
-overall, campaign, PvP or bosses; every number an exact measurement), **Try changes** (change any hero, effect, tuning or Smart Auto number
+overall, campaign, PvP or bosses; every number an exact measurement), **Timed run** (fresh random teams on
+every core for as many minutes as you pick, with live charts: hero strength over time, hero strength now with
+95% margins, fights per second, and how strong the teams are; plus a live table split by campaign / PvP / bosses,
+Mythic pairs and the strongest teams so far; `cargo test --features app --bin riftfall-sim` checks its running
+totals give the same numbers as the Hero balance report), **Try changes** (change any hero, effect, tuning or Smart Auto number
 and see every hero before and after), **Team tester** (one team vs the same opponents, and how many random
 teams it beats), **Watch a fight** (one fight turn by turn with health bars and effects), **Updates**.
 Evolution (none, all A, all B) applies to every tab.
