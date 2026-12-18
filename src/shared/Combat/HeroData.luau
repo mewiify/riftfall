@@ -113,7 +113,7 @@ local HeroData: { [string]: UnitDef } = {
 		rowBuffText = "Front row: +20% health",
 		passive = { id = "DamageReduction", text = "Takes 10% less damage." },
 		abilities = {
-			{ id = "Protect", name = "Protect", cooldown = 2, text = "Give the weakest ally a 15% Shield." },
+			{ id = "Protect", name = "Protect", cooldown = 2, text = "Give the weakest ally a 17% Shield." },
 		},
 		color = Color3.fromRGB(120, 150, 190),
 	},
