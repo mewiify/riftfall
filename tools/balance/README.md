@@ -8,7 +8,8 @@ It plays Auto battles only: heroes use Smart Auto, enemies use the old Auto. Two
   About 180,000 fights a second per CPU thread.
 - **Exact** (`EXACT=1`): plays the real Smart Auto and gives exactly the same results as the game code. `check.py`
   proves it and uses this mode. About 85,000 fights a second per CPU thread. Use it to confirm a final decision.
-Windows only.
+Builds on Windows, Linux and macOS. CI runs `check.py` on pull requests that change the fight rules
+(`.github/workflows/balance-parity.yml`).
 
 ## Set up once
 
@@ -16,6 +17,8 @@ Windows only.
 pip install ziglang
 python -m ziglang cc -O3 -march=native -o tools/balance/fast.exe tools/balance/fast.c
 ```
+
+On Linux or macOS: `cc -O3 -march=native -o tools/balance/fast.exe tools/balance/fast.c -lm -lpthread`.
 
 ## Every time the game code changes
 
