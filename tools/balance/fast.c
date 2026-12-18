@@ -16,7 +16,7 @@
 #include <string.h>
 #define MAXD 256
 enum { FRONT = 1, BACK = 3 };
-#define PASSIVES X(None) X(RegenOnAttack) X(DamageReduction) X(BurnAndDouble) X(PoisonAndMark) X(FrontShieldAtStart) X(LongBurnOnAttack) X(RallyOnAttack) X(ChillOnAttack) X(RallyFrontAtStart) X(MarkAndHunt) X(StrongWhileShielded) X(StrongWhileHurt) X(JumpToBack) X(SpreadPoison) X(FreezeChilled) X(RegenTeamAtStart) X(CleanseOnTurn) X(Pierce) X(ChainLightning) X(StrikeBack) X(CopyEffects) X(HuntWeakest) X(OverhealToShield) X(PoisonOnAttack) X(FrostStance) X(RallyTeamAtStart) X(RiftPower) X(UndoDefeat) X(GlobeShatter) X(ShieldEvery3) X(WindUp)
+#define PASSIVES X(None) X(RegenOnAttack) X(DamageReduction) X(BurnAndDouble) X(PoisonAndMark) X(FrontShieldAtStart) X(LongBurnOnAttack) X(RallyOnAttack) X(ChillOnAttack) X(RallyFrontAtStart) X(MarkAndHunt) X(StrongWhileShielded) X(StrongWhileHurt) X(JumpToBack) X(SpreadPoison) X(FreezeChilled) X(RegenTeamAtStart) X(CleanseOnTurn) X(Pierce) X(ChainLightning) X(StrikeBack) X(CopyEffects) X(HuntWeakest) X(OverhealToShield) X(PoisonOnAttack) X(FrostStance) X(RallyTeamAtStart) X(RiftPower) X(UndoDefeat) X(GlobeShatter) X(ShieldEvery3) X(WindUp) X(Snowfall)
 #define ABILITIES X(Volley) X(Protect) X(Taunt) X(Bulwark) X(Flare) X(Detonate) X(RibbonDance) X(VoidStep) X(Swarm) X(ToxicCloud) X(IceHook) X(GlacierCut) X(FreshBread) X(GreatBell) X(Charge) X(StaticField) X(Thunderclap) X(EnGarde) X(Flurry) X(PullStrings) X(Tangle) X(LineUp) X(LongShot) X(TimeBreak) X(WarmLight) X(Mend) X(Fireflies) X(Catalyst) X(IceArmor) X(Crescendo) X(Encore) X(Unravel) X(RiftTear) X(SlowTime) X(FastForward) X(Rewind) X(Snowglobe) X(FlurryShake) X(Keepsake) X(Smash)
 #define X(n) P_##n,
 enum { PASSIVES };
@@ -64,7 +64,7 @@ typedef struct {
 	Dot *b, *p; // point into the battle's own dot store; kept last so copying a unit's header (up to b) never copies them
 } Unit;
 // Header first, so a Smart Auto copy can take it in one go (see cloneBattle).
-typedef struct Battle { int n, nq, round, cur, started, tie, pvp, limit, all[2], combos; unsigned live[2], trapM[2]; unsigned short pm[64]; double hpSum[2], atkSum[2]; /* live/trapM: bit i = unit i alive / trapped, per side; pm[p]: units with passive p; hpSum/atkSum: max HP and attack of living units, per side */ const Ability *last[2]; struct Battle *scratch, *scratch2; int q[256]; Unit u[12]; Dot dots[12][2][MAXD]; } Battle; // dots kept apart so the 12 units sit close together in memory
+typedef struct Battle { int n, nq, round, cur, started, tie, pvp, limit, all[2], combos; unsigned live[2], trapM[2]; unsigned short pm[64]; int snow[2]; double hpSum[2], atkSum[2]; /* live/trapM: bit i = unit i alive / trapped, per side; pm[p]: units with passive p; hpSum/atkSum: max HP and attack of living units, per side */ const Ability *last[2]; struct Battle *scratch, *scratch2; int q[256]; Unit u[12]; Dot dots[12][2][MAXD]; } Battle; // dots kept apart so the 12 units sit close together in memory
 typedef unsigned List; // bit i = unit i
 static volatile LONG overflow;
 #define EACH(L) for (unsigned _m = (L), k; _m && (k = __builtin_ctz(_m), 1); _m &= _m - 1) // k = unit index, ascending
@@ -163,6 +163,12 @@ static void addChill(Battle *B, int t, int s) {
 		for (int i = 0; i < B->nq; i++) if (before(u, &B->u[B->q[i]], B->tie)) { spot = i; break; }
 		memmove(B->q + spot + 1, B->q + spot, sizeof(int) * (B->nq - spot)); B->q[spot] = t; B->nq++;
 		break;
+	}
+	// Snowfall (Snowglobe Keeper): every Chill the team lands on an enemy adds snow; enough snow is a blizzard on every enemy.
+	int sd = B->u[s].side;
+	if (sd != u->side) for (unsigned m = B->live[sd] & B->pm[P_Snowfall]; m; m = 0) {
+		const Unit *k0 = &B->u[__builtin_ctz(m)];
+		if (++B->snow[sd] >= k0->d->turns) { B->snow[sd] = 0; double d = floor(k0->atk * k0->d->value); List l = hittable(B, u->side); EACH(l) applyDamage(B, k, d); }
 	}
 }
 static void addRally(Battle *B, int t, int ticks) { Unit *u = &B->u[t]; if (u->alive && ticks > u->rally) u->rally = ticks; }
@@ -492,7 +498,7 @@ static int fight(Battle *B, const Team *P, const Team *E, double scaleP, double 
 		for (int j = 0; j < B->n; j++) others += j != i && B->u[j].side == u->side && B->u[j].d->rarity == 4;
 		if (others) { u->atk = floor(u->atk * (1 - CLASH * others)); u->maxHp = floor(u->maxHp * (1 - CLASH * others)); u->hp = u->maxHp; }
 	}
-	B->hpSum[0] = B->hpSum[1] = B->atkSum[0] = B->atkSum[1] = 0;
+	B->hpSum[0] = B->hpSum[1] = B->atkSum[0] = B->atkSum[1] = 0; B->snow[0] = B->snow[1] = 0;
 	for (int i = 0; i < B->n; i++) { B->hpSum[B->u[i].side] += B->u[i].maxHp; B->atkSum[B->u[i].side] += B->u[i].atk; }
 	for (;;) {
 		if (startTurn(B)) {
