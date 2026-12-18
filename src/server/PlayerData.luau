@@ -78,6 +78,9 @@ local TEMPLATE = {
 	-- Stage stars (Earl OK'd this save entry 2026-12-18; old saves start at 0 stars). stages = best stars per
 	-- campaign stage, keyed by stage number as text ("12"); chests = chapter chests claimed, "chapter-chest" ("2-1").
 	stageStars = { stages = {} :: { [string]: number }, chests = {} :: { [string]: boolean } },
+	-- First-time tips already shown, by tip id from Shared/Progression/Tips (TipsService). Old saves start empty.
+	-- Earl OK'd this save entry 2026-12-18.
+	tips = {} :: { [string]: boolean },
 }
 
 local store = ProfileStore.New("RiftfallPlayers_v1", TEMPLATE)
