@@ -140,7 +140,14 @@ local function present(id: string, tip: TipData.Tip)
 
 	local done = Instance.new("BindableEvent")
 	-- A tap meant for whatever was on screen before (a story line, a button) must not close the tip unread.
-	local readyAt = os.clock() + 0.6
+	-- Got it stays dimmed until it accepts taps, so the wait is visible.
+	local readyAt = os.clock() + 1.2
+	ok.BackgroundColor3 = COLORS.cooling
+	task.delay(1.2, function()
+		if ok.Parent then
+			ok.BackgroundColor3 = COLORS.yellow
+		end
+	end)
 	ok.Activated:Connect(function()
 		if os.clock() >= readyAt then
 			done:Fire()
