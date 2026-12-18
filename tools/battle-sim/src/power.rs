@@ -186,147 +186,19 @@ fn layout_key(d: &Data, t: &Layout, h: &mut DefaultHasher) {
     }
 }
 
-// ---- the search grid -----------------------------------------------------------------------------
-// TeamPower's search halves [ln low, ln high] `steps` times, so every answer is the middle of one of
-// 2^steps cells and every enemy strength it ever tries is a cell edge. These give the exact same numbers
-// the halving computes (the same additions and halvings in the same order).
-
-/// Edge j (0..=2^steps) of the grid; 0 and 2^steps are the ends of the range (never fought).
-pub fn grid_edge(lo0: f64, hi0: f64, steps: u32, j: u32) -> f64 {
-    let n = 1u32 << steps;
-    if j == 0 { return lo0; }
-    if j == n { return hi0; }
-    let (mut lo, mut hi, mut a, mut b) = (lo0, hi0, 0u32, n);
-    loop {
-        let mid = (lo + hi) / 2.0;
-        let m = (a + b) / 2;
-        if j == m { return mid; }
-        if j < m { hi = mid; b = m; } else { lo = mid; a = m; }
-    }
-}
-/// Which cell an answer of the search is the middle of.
-pub fn grid_cell(lo0: f64, hi0: f64, steps: u32, r: f64) -> u32 {
-    let (mut lo, mut hi, mut a, mut b) = (lo0, hi0, 0u32, 1u32 << steps);
-    for _ in 0..steps {
-        let mid = (lo + hi) / 2.0;
-        let m = (a + b) / 2;
-        if r > mid { lo = mid; a = m; } else { hi = mid; b = m; }
-    }
-    a
-}
-
-/// measure(), counting fights, optionally starting from an earlier answer for the same pairing
-/// (`warm`): test the two edges of that answer's cell and step one cell at a time while the result
-/// says the answer moved. When winning only gets harder as the enemy gets stronger this is exactly the
-/// halving search's answer, in about 2-3 fights instead of 7 (the tries comparison checks it).
-pub fn measure_from<'a>(d: &'a Data, s: &Setup, team: &Layout, foe: &Foe, sc: &mut Option<Scratch<'a>>, warm: Option<f64>) -> (f64, usize) {
-    let template = foe_battle(d, s, team, foe, 1.0);
-    let sc = sc.get_or_insert_with(|| Scratch::new(&template));
-    let mut b = template.clone();
-    let mut fights = 0usize;
-    let mut win = |x: f64, b: &mut Battle<'a>| -> bool {
-        fights += 1;
-        let scale = x.exp();
-        b.clone_from(&template);
-        b.rescale_side(E, if foe.group == Group::Pvp { s.level * scale } else { scale });
-        smart::run(b, sc) == Outcome::Win
-    };
-    let (lo0, hi0, steps) = (foe.low.ln(), foe.high.ln(), d.team_power.steps);
-    let r = match warm {
-        None => {
-            let (mut low, mut high) = (lo0, hi0);
-            for _ in 0..steps {
-                let mid = (low + high) / 2.0;
-                if win(mid, &mut b) { low = mid; } else { high = mid; }
-            }
-            (low + high) / 2.0
-        }
-        Some(prev) => {
-            let n = 1u32 << steps;
-            let mut k = grid_cell(lo0, hi0, steps, prev);
-            let mut known: Vec<Option<bool>> = vec![None; n as usize + 1];
-            let mut test = |j: u32, b: &mut Battle<'a>, win: &mut dyn FnMut(f64, &mut Battle<'a>) -> bool| -> bool {
-                if let Some(w) = known[j as usize] { return w; }
-                let w = win(grid_edge(lo0, hi0, steps, j), b);
-                known[j as usize] = Some(w);
-                w
-            };
-            loop {
-                if k > 0 && !test(k, &mut b, &mut win) { k -= 1; continue; }
-                if k + 1 < n && test(k + 1, &mut b, &mut win) { k += 1; continue; }
-                break;
-            }
-            (grid_edge(lo0, hi0, steps, k) + grid_edge(lo0, hi0, steps, k + 1)) / 2.0
-        }
-    };
-    (r, fights)
-}
-
-/// Changes whenever the fight code changes, so saved results from older rules are never reused.
-pub fn rules_version() -> u64 {
-    let mut h = DefaultHasher::new();
-    for src in [include_str!("engine.rs"), include_str!("smart.rs"), include_str!("power.rs"), include_str!("data.rs")] { src.hash(&mut h); }
-    h.finish()
-}
-
-fn data_keys(d: &Data) -> (u64, Vec<u64>) {
-    let mut h = DefaultHasher::new();
-    format!("{:?}{:?}{}{}", d.c, d.weights, d.team_power.level, d.team_power.steps).hash(&mut h);
-    let defs = d.defs.iter().map(|x| { let mut h = DefaultHasher::new(); format!("{x:?}").hash(&mut h); h.finish() }).collect();
-    (h.finish(), defs)
-}
-fn layout_key_full(d: &Data, defs: &[u64], t: &Layout, h: &mut DefaultHasher) {
-    for row in &t.rows {
-        for id in row {
-            id.hash(h);
-            if let Some(&i) = d.heroes.get(id) {
-                defs[i].hash(h);
-                if let Some(paths) = d.evo_index.get(id) { for p in paths.iter().flatten() { defs[*p].hash(h); } }
-            }
-            if let Some(&i) = d.enemies.get(id) { defs[i].hash(h); }
-        }
-        0xFFu8.hash(h);
-    }
-}
-
-/// How the Evaluator saves work. OLD=1 in the environment gives the way it worked before (last two
-/// results per pairing, full search every time), for side-by-side checks.
-#[derive(Clone, Copy, Debug)]
-pub struct Speedups { pub warm: bool, pub table: bool }
-impl Speedups {
-    pub fn from_env() -> Speedups {
-        let off = |k: &str| std::env::var(k).map_or(false, |v| v == "0");
-        if std::env::var("OLD").map_or(false, |v| v == "1") { return Speedups { warm: false, table: false }; }
-        // Warm start is off unless WARM=1: winning is not always monotonic in enemy strength (a team can
-        // lose at one strength and win one step above it), so it can land on a different crossing than
-        // the halving search does.
-        Speedups { warm: std::env::var("WARM").map_or(false, |v| v == "1"), table: !off("TABLE") }
-    }
-}
-
 /// Measures a fixed list of teams again and again with changed numbers, reusing every result it has seen:
-/// asking again with one hero changed only replays the fights that hero is in (`serve`, `tries` and the
-/// desktop app). With the speed-ups on it also keeps every result ever measured (saved to a file between
-/// runs) and starts each new search from the pairing's last answer.
+/// asking again with one hero changed only replays the fights that hero is in (`serve` and the desktop app).
 pub struct Evaluator {
     pub base: Data,
     pub list: Vec<Layout>,
     pub threads: usize,
-    pub speed: Speedups,
-    pub fought: std::sync::atomic::AtomicU64,
-    pub raw: Vec<f64>, // every (team, foe) answer from the last call, team by team
     nf: usize,
     cache: Vec<[(u64, f64); 2]>,
-    table: std::collections::HashMap<u64, f64>,
-    version: u64,
 }
 impl Evaluator {
     pub fn new(base: Data, list: Vec<Layout>, threads: usize) -> Evaluator {
         let nf = foes(&base).len();
-        Evaluator {
-            cache: vec![[(0, 0.0); 2]; list.len() * nf], base, list, threads: threads.max(1), nf, speed: Speedups::from_env(),
-            fought: std::sync::atomic::AtomicU64::new(0), raw: Vec::new(), table: std::collections::HashMap::new(), version: rules_version(),
-        }
+        Evaluator { cache: vec![[(0, 0.0); 2]; list.len() * nf], base, list, threads: threads.max(1), nf }
     }
     /// The data with changes applied (keys as in `Data::set`).
     pub fn data_with(&self, changes: &[(String, f64)]) -> Data {
@@ -334,77 +206,38 @@ impl Evaluator {
         for (k, v) in changes { d.set(k, *v); }
         d
     }
-    pub fn saved_results(&self) -> usize { self.table.len() }
-    /// Loads saved results (ignored if they came from other fight rules). Returns how many were loaded.
-    pub fn load(&mut self, path: &std::path::Path) -> usize {
-        let Ok(bytes) = std::fs::read(path) else { return 0 };
-        if bytes.len() < 24 || &bytes[..8] != b"RSIMTAB1" { return 0; }
-        let rd = |i: usize| u64::from_le_bytes(bytes[i..i + 8].try_into().unwrap());
-        if rd(8) != self.version { return 0; }
-        let n = rd(16) as usize;
-        if bytes.len() < 24 + n * 16 { return 0; }
-        for i in 0..n { self.table.insert(rd(24 + 16 * i), f64::from_bits(rd(32 + 16 * i))); }
-        n
-    }
-    pub fn save(&self, path: &std::path::Path) -> std::io::Result<()> {
-        let mut out = Vec::with_capacity(24 + self.table.len() * 16);
-        out.extend_from_slice(b"RSIMTAB1");
-        out.extend_from_slice(&self.version.to_le_bytes());
-        out.extend_from_slice(&(self.table.len() as u64).to_le_bytes());
-        for (k, v) in &self.table { out.extend_from_slice(&k.to_le_bytes()); out.extend_from_slice(&v.to_bits().to_le_bytes()); }
-        let tmp = path.with_extension("tmp");
-        std::fs::write(&tmp, out)?;
-        std::fs::rename(&tmp, path)
-    }
     /// Strength of every team (campaign, PvP, boss). `done` counts finished teams, for a progress bar.
     pub fn strengths(&mut self, changes: &[(String, f64)], evo: Option<String>, done: Option<&AtomicUsize>) -> Vec<[f64; 3]> {
         let d = self.data_with(changes);
         let nf = self.nf;
         let foes = foes(&d);
         let s = Setup::new(&d, evo.clone());
-        let (ck, defs) = if self.speed.table { data_keys(&d) } else { (consts_key(&d), Vec::new()) };
-        let ck = ck ^ evo.as_ref().map_or(0, |e| { let mut h = DefaultHasher::new(); e.hash(&mut h); h.finish() }) ^ self.version;
-        let lk = |t: &Layout, h: &mut DefaultHasher| if self.speed.table { layout_key_full(&d, &defs, t, h) } else { layout_key(&d, t, h) };
-        let team_keys: Vec<u64> = self.list.iter().map(|t| { let mut h = DefaultHasher::new(); ck.hash(&mut h); lk(t, &mut h); h.finish() }).collect();
-        let foe_keys: Vec<u64> = foes.iter().map(|f| { let mut h = DefaultHasher::new(); lk(&f.team, &mut h); (f.group as u8, f.tie, f.low.to_bits(), f.high.to_bits()).hash(&mut h); h.finish() }).collect();
-        let (dref, cache_ref, table, list, speed, fought) = (&d, &self.cache, &self.table, &self.list, self.speed, &self.fought);
-        let res: Vec<(Vec<(usize, u64, f64)>, Vec<f64>, [f64; 3])> = parallel(list.len(), self.threads, |t| {
+        let ck = consts_key(&d) ^ evo.as_ref().map_or(0, |e| { let mut h = DefaultHasher::new(); e.hash(&mut h); h.finish() });
+        let team_keys: Vec<u64> = self.list.iter().map(|t| { let mut h = DefaultHasher::new(); ck.hash(&mut h); layout_key(&d, t, &mut h); h.finish() }).collect();
+        let foe_keys: Vec<u64> = foes.iter().map(|f| { let mut h = DefaultHasher::new(); layout_key(&d, &f.team, &mut h); (f.group as u8, f.tie, f.low.to_bits(), f.high.to_bits()).hash(&mut h); h.finish() }).collect();
+        let (dref, cache_ref, list) = (&d, &self.cache, &self.list);
+        let res: Vec<(Vec<(usize, u64, f64)>, [f64; 3])> = parallel(list.len(), self.threads, |t| {
             let mut sc = None;
             let mut sum = [0.0; 3];
             let mut n = [0usize; 3];
             let mut fresh = Vec::new();
-            let mut raw = Vec::with_capacity(nf);
             for (fi, f) in foes.iter().enumerate() {
                 let key = (team_keys[t] ^ foe_keys[fi].rotate_left(17)) | 1;
                 let c = &cache_ref[t * nf + fi];
-                let known = if c[0].0 == key { Some(c[0].1) } else if c[1].0 == key { Some(c[1].1) } else if speed.table { table.get(&key).copied() } else { None };
-                let r = match known {
-                    Some(r) => r,
-                    None => {
-                        let warm = if speed.warm && c[0].0 != 0 { Some(c[0].1) } else { None };
-                        let (r, k) = measure_from(dref, &s, &list[t], f, &mut sc, warm);
-                        fought.fetch_add(k as u64, Ordering::Relaxed);
-                        fresh.push((fi, key, r));
-                        r
-                    }
+                let r = if c[0].0 == key { c[0].1 } else if c[1].0 == key { c[1].1 } else {
+                    let r = measure(dref, &s, &list[t], f, &mut sc);
+                    fresh.push((fi, key, r));
+                    r
                 };
-                raw.push(r);
                 sum[f.group as usize] += r;
                 n[f.group as usize] += 1;
             }
             if let Some(c) = done { c.fetch_add(1, Ordering::Relaxed); }
-            (fresh, raw, [sum[0] / n[0] as f64, sum[1] / n[1] as f64, sum[2] / n[2] as f64])
+            (fresh, [sum[0] / n[0] as f64, sum[1] / n[1] as f64, sum[2] / n[2] as f64])
         });
         let mut strengths = Vec::with_capacity(self.list.len());
-        self.raw.clear();
-        for (t, (fresh, raw, st)) in res.into_iter().enumerate() {
-            for (fi, key, r) in fresh {
-                let c = &mut self.cache[t * nf + fi];
-                c[1] = c[0];
-                c[0] = (key, r);
-                if self.speed.table { self.table.insert(key, r); }
-            }
-            self.raw.extend(raw);
+        for (t, (fresh, st)) in res.into_iter().enumerate() {
+            for (fi, key, r) in fresh { let c = &mut self.cache[t * nf + fi]; c[1] = c[0]; c[0] = (key, r); }
             strengths.push(st);
         }
         strengths
