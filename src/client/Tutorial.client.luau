@@ -87,7 +87,9 @@ glow.Parent = root
 -- at mid-thigh.
 local GUIDE_SIZE = 0.85
 local HIDDEN_Y = 1.6
-type Chibi = { hero: string, x: number, flip: boolean, frame: Frame, copies: { [ImageLabel]: ImageLabel }, face: string?, actor: any, regions: any, shown: boolean }
+local shownY = 0.8 -- the middle of a shown speaker; fitSpeakers changes it on an upright phone
+local tall = false
+type Chibi = { hero: string, x: number, home: number, flip: boolean, frame: Frame, copies: { [ImageLabel]: ImageLabel }, face: string?, actor: any, regions: any, shown: boolean }
 local function chibi(hero: string, x: number, flip: boolean): Chibi
 	local frame = make("Frame", {
 		Name = hero,
@@ -99,7 +101,7 @@ local function chibi(hero: string, x: number, flip: boolean): Chibi
 		ZIndex = 3,
 	})
 	frame.Parent = stage
-	return { hero = hero, x = x, flip = flip, frame = frame, copies = {}, face = nil, actor = nil, regions = nil, shown = false }
+	return { hero = hero, x = x, home = x, flip = flip, frame = frame, copies = {}, face = nil, actor = nil, regions = nil, shown = false }
 end
 -- The art faces right, so Guard is flipped to face the middle of the screen.
 local guard = chibi("Guard", 0.85, true)
@@ -197,8 +199,32 @@ local function setShown(who: Chibi, shown: boolean)
 		load(who)
 	end
 	local info = if shown then TweenInfo.new(0.45, Enum.EasingStyle.Back) else TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-	TweenService:Create(who.frame, info, { Position = UDim2.fromScale(who.x, if shown then 0.8 else HIDDEN_Y) }):Play()
+	TweenService:Create(who.frame, info, { Position = UDim2.fromScale(who.x, if shown then shownY else HIDDEN_Y) }):Play()
 end
+
+-- An upright phone has no room beside the speech box, so there the box spans the width and the
+-- speakers stand on top of it, smaller (Earl, 2026-12-18: nothing may overlap).
+local TALL = 1.2
+local BOX_TALL = { x = 0.92, y = 0.16, top = 0.72 }
+local function fitSpeakers()
+	-- The screen, not the stage: a hidden ScreenGui does not update its frames' sizes.
+	local size = workspace.CurrentCamera.ViewportSize
+	if size.Y <= 0 then
+		return
+	end
+	tall = size.X / size.Y < TALL
+	local scale = if tall then math.min(size.X * 0.6, size.Y * 0.42) / size.Y else GUIDE_SIZE
+	shownY = if tall then BOX_TALL.top - BOX_TALL.y * 0.18 - 4 / size.Y - scale / 2 else 0.8
+	for _, who in { guard, pyre, you } do
+		who.x = if tall then (if who == guard then 0.7 else 0.3) else who.home
+		who.frame.Size = UDim2.fromScale(scale, scale)
+		if who.shown then
+			who.frame.Position = UDim2.fromScale(who.x, shownY)
+		end
+	end
+end
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitSpeakers)
+fitSpeakers()
 
 local function close()
 	step = nil
@@ -224,8 +250,13 @@ local function show(name: string)
 	stepName = name
 	shownAt = os.clock()
 	gui.Enabled = true
+	fitSpeakers()
 	local talking = if new.who == "Pyre" then pyre elseif new.who == "Player" then you else guard
 	local compact = new.look ~= nil or new.open == true
+	-- On an upright phone a guided move or the summon tab needs the bottom of the screen, so the box
+	-- moves up and the speakers stay off screen; its name tag still says who is talking.
+	local up = tall and (compact or new.low == true)
+	dialogue.place(if tall then { x = BOX_TALL.x, y = BOX_TALL.y, top = if up then 0.31 else BOX_TALL.top } else nil)
 	local kind = if compact then "FieldGuide" elseif name == "pyre" then "Riftbreak" else "Moonfall"
 	local lesson = if new.low then "First summon" elseif compact then "Your move" else "First battle"
 	if name == "turns" then lesson = "Turn order" end
@@ -236,9 +267,9 @@ local function show(name: string)
 		chapter = "TUTORIAL", heading = lesson,
 	})
 	-- Keep the input area clear on guided moves. The compact card owns its portrait.
-	setShown(guard, not compact and talking == guard)
-	setShown(pyre, talking == pyre)
-	setShown(you, talking == you)
+	setShown(guard, not up and not compact and talking == guard)
+	setShown(pyre, not up and talking == pyre)
+	setShown(you, not up and talking == you)
 	talking.face = new.face
 	if talking == you then
 		guard.face = nil

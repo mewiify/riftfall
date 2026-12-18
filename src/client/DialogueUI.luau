@@ -107,6 +107,17 @@ local function fieldGuide(card, name, who, low)
 	ring.AnchorPoint = Vector2.new(.5,.5)
 	ring.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	surface(ring,rgb("436777"),rgb("192C47"),gold,.5)
+	-- On a narrow card (an upright phone) the portrait would run into the words: cap it at a fifth
+	-- of the card's width.
+	local function fitRing()
+		local size = panel.AbsoluteSize
+		if size.Y > 0 then
+			local s = math.min(.86, .19 * size.X / size.Y)
+			ring.Size = pos(s, s)
+		end
+	end
+	panel:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitRing)
+	fitRing()
 	local module = script.Parent:FindFirstChild(who.."Art")
 	local ok, portrait = pcall(function()
 		local art = module and require(module)
@@ -229,10 +240,24 @@ function Dialogue.new(stage, onSkip, tutorial)
 			end)
 		end
 	end
-	button(stage,"Log","Log",.809,top,.081,.073,function() open(true) end)
-	button(stage,"Skip","Skip",.902,top,.082,.073,function() open(false) end)
+	local log = button(stage,"Log","Log",.809,top,.081,.073,function() open(true) end)
+	local skip = button(stage,"Skip","Skip",.902,top,.082,.073,function() open(false) end)
+	-- An upright phone is too narrow for the wide-screen top bar: give the title and buttons more of
+	-- the width and less of the height there.
+	local function fitTop()
+		local size = stage.AbsoluteSize
+		if size.Y <= 0 then return end
+		local tall = size.X / size.Y < 1.2
+		local y = if tall then (if tutorial then .215 else .06) else top
+		title.Position, title.Size = pos(.016, y), if tall then pos(.56, .055) else pos(.205, .081)
+		log.Position, log.Size = if tall then pos(.6, y) else pos(.809, top), if tall then pos(.18, .05) else pos(.081, .073)
+		skip.Position, skip.Size = if tall then pos(.8, y) else pos(.902, top), if tall then pos(.184, .05) else pos(.082, .073)
+	end
+	stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitTop)
+	fitTop()
 
 	function self.show(options)
+		fitTop()
 		if self.burst then self.burst:Destroy() self.burst=nil end
 		card:ClearAllChildren()
 		local name,who=options.name,options.who
