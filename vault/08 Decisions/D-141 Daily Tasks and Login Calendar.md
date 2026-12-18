@@ -24,3 +24,5 @@ Earl: "a1 for b players should get gems every day they log in", then the 28-day 
 
 ## Status
 Built on a branch. Not tested in Studio or merged when this was written.
+
+> Update 2026-12-18: gem amounts changed in [[D-168 Gem Rework]].

@@ -1,0 +1,187 @@
+{
+  "unit": "StormCaller",
+  "design": "Storm Chaser",
+  "canvas": 1440,
+  "anchor": [
+    720,
+    1340
+  ],
+  "motionScale": 4,
+  "eye": [
+    212,
+    130,
+    111
+  ],
+  "hip": [
+    202,
+    209
+  ],
+  "origin": [
+    240,
+    190
+  ],
+  "layers": [
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "role": "Root",
+      "pivot": [
+        398,
+        735
+      ],
+      "hinge": [
+        202,
+        209
+      ],
+      "left": 410,
+      "top": 101,
+      "width": 636,
+      "height": 1252,
+      "z": 0
+    },
+    {
+      "name": "Boots",
+      "file": "Parts/Boots.png",
+      "role": "Step",
+      "pivot": [
+        104,
+        92
+      ],
+      "hinge": [
+        200,
+        264
+      ],
+      "left": 696,
+      "top": 964,
+      "width": 276,
+      "height": 379,
+      "z": 1
+    },
+    {
+      "name": "Train",
+      "file": "Parts/Train.png",
+      "role": "Tail",
+      "pivot": [
+        551,
+        151
+      ],
+      "hinge": [
+        211,
+        211
+      ],
+      "left": 293,
+      "top": 693,
+      "width": 631,
+      "height": 548,
+      "z": 2
+    },
+    {
+      "name": "Sash",
+      "file": "Parts/Sash.png",
+      "role": "Charm",
+      "pivot": [
+        24,
+        8
+      ],
+      "hinge": [
+        218,
+        198
+      ],
+      "left": 848,
+      "top": 784,
+      "width": 372,
+      "height": 467,
+      "z": 3
+    },
+    {
+      "name": "Wrist",
+      "file": "Parts/Wrist.png",
+      "role": "Gear",
+      "pivot": [
+        91,
+        28
+      ],
+      "hinge": [
+        175,
+        184
+      ],
+      "left": 609,
+      "top": 708,
+      "width": 135,
+      "height": 244,
+      "z": 4
+    },
+    {
+      "name": "Scarf",
+      "file": "Parts/Scarf.png",
+      "role": "Hair",
+      "pivot": [
+        311,
+        78
+      ],
+      "hinge": [
+        197,
+        167
+      ],
+      "left": 477,
+      "top": 590,
+      "width": 451,
+      "height": 222,
+      "z": 5
+    },
+    {
+      "name": "KiteR",
+      "file": "Parts/KiteR.png",
+      "role": "Arm",
+      "pivot": [
+        58,
+        535
+      ],
+      "hinge": [
+        232,
+        159
+      ],
+      "left": 870,
+      "top": 101,
+      "width": 350,
+      "height": 845,
+      "z": 6
+    },
+    {
+      "name": "KiteL",
+      "file": "Parts/KiteL.png",
+      "role": "Off",
+      "pivot": [
+        448,
+        566
+      ],
+      "hinge": [
+        167,
+        162
+      ],
+      "left": 220,
+      "top": 82,
+      "width": 523,
+      "height": 923,
+      "z": 7
+    },
+    {
+      "name": "Flame",
+      "file": "Parts/Flame.png",
+      "role": "Head",
+      "pivot": [
+        296,
+        400
+      ],
+      "hinge": [
+        209,
+        148
+      ],
+      "left": 540,
+      "top": 192,
+      "width": 488,
+      "height": 428,
+      "z": 8
+    }
+  ]
+}

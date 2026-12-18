@@ -1,0 +1,187 @@
+{
+  "unit": "Slinger",
+  "design": "Acorn Hunter",
+  "canvas": 1440,
+  "anchor": [
+    720,
+    1340
+  ],
+  "motionScale": 4,
+  "eye": [
+    147,
+    124,
+    99
+  ],
+  "hip": [
+    162,
+    222
+  ],
+  "origin": [
+    80,
+    183
+  ],
+  "layers": [
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "role": "Root",
+      "pivot": [
+        311,
+        882
+      ],
+      "hinge": [
+        162,
+        222
+      ],
+      "left": 337,
+      "top": 6,
+      "width": 859,
+      "height": 1423,
+      "z": 0
+    },
+    {
+      "name": "FootR",
+      "file": "Parts/FootR.png",
+      "role": "Foot",
+      "pivot": [
+        100,
+        67
+      ],
+      "hinge": [
+        201,
+        282
+      ],
+      "left": 704,
+      "top": 1061,
+      "width": 268,
+      "height": 285,
+      "z": 1
+    },
+    {
+      "name": "FootL",
+      "file": "Parts/FootL.png",
+      "role": "Step",
+      "pivot": [
+        201,
+        74
+      ],
+      "hinge": [
+        130,
+        282
+      ],
+      "left": 319,
+      "top": 1054,
+      "width": 325,
+      "height": 279,
+      "z": 2
+    },
+    {
+      "name": "Tunic",
+      "file": "Parts/Tunic.png",
+      "role": "Gear",
+      "pivot": [
+        349,
+        15
+      ],
+      "hinge": [
+        174,
+        220
+      ],
+      "left": 347,
+      "top": 865,
+      "width": 704,
+      "height": 247,
+      "z": 3
+    },
+    {
+      "name": "Pouch",
+      "file": "Parts/Pouch.png",
+      "role": "Charm",
+      "pivot": [
+        111,
+        56
+      ],
+      "hinge": [
+        205,
+        217
+      ],
+      "left": 709,
+      "top": 812,
+      "width": 295,
+      "height": 276,
+      "z": 4
+    },
+    {
+      "name": "Scarf",
+      "file": "Parts/Scarf.png",
+      "role": "Hair",
+      "pivot": [
+        147,
+        97
+      ],
+      "hinge": [
+        180,
+        158
+      ],
+      "left": 573,
+      "top": 535,
+      "width": 380,
+      "height": 278,
+      "z": 5
+    },
+    {
+      "name": "Tail",
+      "file": "Parts/Tail.png",
+      "role": "Tail",
+      "pivot": [
+        36,
+        692
+      ],
+      "hinge": [
+        219,
+        200
+      ],
+      "left": 840,
+      "top": 108,
+      "width": 381,
+      "height": 786,
+      "z": 6
+    },
+    {
+      "name": "Head",
+      "file": "Parts/Head.png",
+      "role": "Head",
+      "pivot": [
+        280,
+        572
+      ],
+      "hinge": [
+        162,
+        155
+      ],
+      "left": 368,
+      "top": 48,
+      "width": 540,
+      "height": 636,
+      "z": 7
+    },
+    {
+      "name": "Crossbow",
+      "file": "Parts/Crossbow.png",
+      "role": "Arm",
+      "pivot": [
+        543,
+        122
+      ],
+      "hinge": [
+        191,
+        191
+      ],
+      "left": 221,
+      "top": 642,
+      "width": 607,
+      "height": 228,
+      "z": 8
+    }
+  ]
+}

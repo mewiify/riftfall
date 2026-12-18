@@ -26,7 +26,7 @@ The weekly challenge built alongside it is a separate decision: [[D-145 Weekly C
 
 ## Still open
 - Pity: settled, there is none ([[D-163 Christmas Banner Without Pity]]).
-- When the event runs, and whether it returns each year.
+- When the event runs. Limited heroes don't return by default ([[D-170 Limited Heroes Do Not Return]]).
 - The final name. "Winterbell" was suggested.
 
 The hero belongs to the event collection ([[D-054 Event Collection]]). See [[D-053 Event Types]].
