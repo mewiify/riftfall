@@ -24,7 +24,7 @@ local gameGui = playerGui:WaitForChild("RiftfallGui") :: ScreenGui
 
 -- look = the control to light up. tap = the player taps anywhere to go on.
 -- Otherwise only the lit control works until it is used. open = the player fights freely.
--- who = the speaker, Guard unless it says Pyre. face = Guard's expression.
+-- who = the speaker, Guard unless it says Pyre or Player (the player's own avatar, on the left). face = Guard's expression.
 -- next = the step a tap leads to, for steps after the fight (the server is not involved in those).
 type Step = { text: string, look: string?, tap: boolean?, open: boolean?, move: string?, low: boolean?, who: string?, face: string?, next: string? }
 local pyreOdds = 0
@@ -34,7 +34,11 @@ for _, odds in Config.RarityOdds do
 	end
 end
 local STEPS: { [string]: Step } = {
-	hello = { text = "Hey, I'm Guard! Let me show you how to fight.", tap = true, move = "Protect" },
+	-- The player has just fallen into this fight (Earl, 2026-12-18). Draft words, waiting for Earl's OK.
+	fallen = { text = "You shouldn't be here. Where'd you come from?", tap = true, face = "Hit" },
+	reply = { text = "I... I don't know. There was a light, and then I was falling.", tap = true, who = "Player" },
+	easy = { text = "Easy. I've got you. Stand behind me.", tap = true, move = "Protect" },
+	hello = { text = "I'm Guard. Let me show you how to fight.", tap = true, face = "Smile" },
 	turns = { text = "This bar shows whose turn is next. The fastest go first.", look = "TurnOrder", tap = true },
 	attack = { text = "It's my turn! Tap Attack to hit the enemy.", look = "AttackButton" },
 	teams = { text = "Now for the best part: synergies! That's when heroes make each other stronger.", tap = true, face = "Smile" },
@@ -95,6 +99,27 @@ end
 -- The art faces right, so Guard is flipped to face the middle of the screen.
 local guard = chibi("Guard", 0.85, true)
 local pyre = chibi("Pyre", 0.16, false)
+-- The player answers from the left as their own avatar, in a framed portrait.
+local you = chibi("Player", 0.17, false)
+local function portrait()
+	local card = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.36),
+		Size = UDim2.fromScale(0.5, 0.5),
+		BackgroundColor3 = COLORS.panel,
+		ZIndex = 3,
+	}, { UIKit.corner(0.5), UIKit.outline(4, COLORS.active) })
+	local face = make("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 4 }, { UIKit.corner(0.5) })
+	face.Parent = card
+	card.Parent = you.frame
+	task.spawn(function()
+		local player = Players.LocalPlayer
+		local ok, image = pcall(Players.GetUserThumbnailAsync, Players, player.UserId, Enum.ThumbnailType.AvatarBust, Enum.ThumbnailSize.Size420x420)
+		if ok and face.Parent then
+			face.Image = image
+		end
+	end)
+end
 local bubble = make("Frame", { Size = UDim2.fromScale(0.3, 0.13), BackgroundColor3 = COLORS.panel, ZIndex = 4 }, { UIKit.corner(0.2), UIKit.outline(3) })
 UIKit.panel(bubble)
 bubble.Parent = stage
@@ -116,6 +141,11 @@ local shownAt = 0
 -- layers, flipped or with another face where needed.
 local function load(who: Chibi)
 	if who.actor then
+		return
+	end
+	if who == you then
+		portrait()
+		who.actor = { play = function() end }
 		return
 	end
 	local module = script.Parent:WaitForChild(who.hero .. "Art", 5)
@@ -178,7 +208,7 @@ local function close()
 	step = nil
 	stepName = ""
 	gui.Enabled = false
-	for _, who in { guard, pyre } do
+	for _, who in { guard, pyre, you } do
 		who.shown = false
 		who.copies = {}
 		who.actor = nil
@@ -202,13 +232,16 @@ local function show(name: string)
 	-- Above the hero bar during a fight; under the open tab at the end.
 	bubble.Position = if new.low then UDim2.fromScale(0.365, 0.745) else UDim2.fromScale(0.305, 0.65)
 	gui.Enabled = true
-	local talking = if new.who == "Pyre" then pyre else guard
-	speaker.Text = talking.hero
-	speaker.Position = if talking == pyre then UDim2.fromScale(0.04, -0.27) else UDim2.fromScale(0.4, -0.27)
+	local talking = if new.who == "Pyre" then pyre elseif new.who == "Player" then you else guard
+	speaker.Text = if talking == you then Players.LocalPlayer.DisplayName else talking.hero
+	speaker.Position = if talking ~= guard then UDim2.fromScale(0.04, -0.27) else UDim2.fromScale(0.4, -0.27)
 	setShown(guard, true)
 	setShown(pyre, talking == pyre)
+	setShown(you, talking == you)
 	talking.face = new.face
-	if talking == pyre then
+	if talking == you then
+		guard.face = nil
+	elseif talking == pyre then
 		guard.face = "Smile" -- glad to see her
 	end
 	if new.move then
@@ -294,8 +327,34 @@ skip.Activated:Connect(function()
 	close()
 end)
 
+-- The player falls into the fight: a crack of light opens, the screen flashes white and clears.
+local function fallIn()
+	local fall = make("ScreenGui", { Name = "FallIn", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 20, ScreenInsets = Enum.ScreenInsets.None })
+	local white = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, BorderSizePixel = 0 })
+	white.Parent = fall
+	local crack = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.004, 0), BackgroundColor3 = Color3.fromRGB(255, 248, 225), BorderSizePixel = 0 }, { UIKit.corner(1) })
+	crack.Parent = fall
+	local dark = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(4, 5, 20), BorderSizePixel = 0, ZIndex = 0 })
+	dark.Parent = fall
+	fall.Parent = playerGui
+	TweenService:Create(crack, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(0.012, 1.1) }):Play()
+	task.wait(0.4)
+	TweenService:Create(crack, TweenInfo.new(0.15), { Size = UDim2.fromScale(1.2, 1.1) }):Play()
+	task.wait(0.12)
+	dark:Destroy()
+	white.BackgroundTransparency = 0
+	crack.Visible = false
+	local clear = TweenService:Create(white, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 })
+	clear.Completed:Once(function()
+		fall:Destroy()
+	end)
+	clear:Play()
+end
+
 battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
-	if message.type == "guide" then
+	if message.type == "start" and message.mode == "tutorial" then
+		task.spawn(fallIn)
+	elseif message.type == "guide" then
 		show(message.step)
 	elseif message.type == "end" and message.mode == "tutorial" then
 		if message.result ~= "win" then
