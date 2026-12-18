@@ -274,7 +274,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 					.. (if gold > 0 then " and " .. ui.num(gold) .. " Gold" else "") .. ":\n" .. table.concat(names, ", ")
 				c.modal("Star up all?", text, "Star up all", function()
 					if c.change("starUp", { all = true }) then
-						c.modal("Starred up", text:gsub("^.-:\n", count .. (if count == 1 then " star-up: " else " star-ups: ")))
+						c.modal("Starred up", (text:gsub("^.-:\n", count .. (if count == 1 then " star-up: " else " star-ups: "))))
 					end
 				end)
 			end
