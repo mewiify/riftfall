@@ -544,5 +544,131 @@
     0,
     256,
     522
+  ],
+  "TileRiftwalker": [
+    "SpotlightP3_",
+    432,
+    522,
+    144,
+    156
+  ],
+  "CardRiftwalker": [
+    "SpotlightP3_",
+    768,
+    0,
+    256,
+    522
+  ],
+  "TileDuelist": [
+    "SpotlightP4_",
+    0,
+    522,
+    144,
+    156
+  ],
+  "CardDuelist": [
+    "SpotlightP4_",
+    0,
+    0,
+    256,
+    522
+  ],
+  "TileBrewer": [
+    "SpotlightP4_",
+    144,
+    522,
+    144,
+    156
+  ],
+  "CardBrewer": [
+    "SpotlightP4_",
+    256,
+    0,
+    256,
+    522
+  ],
+  "TileFalconer": [
+    "SpotlightP4_",
+    288,
+    522,
+    144,
+    156
+  ],
+  "CardFalconer": [
+    "SpotlightP4_",
+    512,
+    0,
+    256,
+    522
+  ],
+  "TileLancer": [
+    "SpotlightP4_",
+    432,
+    522,
+    144,
+    156
+  ],
+  "CardLancer": [
+    "SpotlightP4_",
+    768,
+    0,
+    256,
+    522
+  ],
+  "TileBellringer": [
+    "SpotlightP5_",
+    0,
+    522,
+    144,
+    156
+  ],
+  "CardBellringer": [
+    "SpotlightP5_",
+    0,
+    0,
+    256,
+    522
+  ],
+  "TileLamplighter": [
+    "SpotlightP5_",
+    144,
+    522,
+    144,
+    156
+  ],
+  "CardLamplighter": [
+    "SpotlightP5_",
+    256,
+    0,
+    256,
+    522
+  ],
+  "TilePuppeteer": [
+    "SpotlightP5_",
+    288,
+    522,
+    144,
+    156
+  ],
+  "CardPuppeteer": [
+    "SpotlightP5_",
+    512,
+    0,
+    256,
+    522
+  ],
+  "TileTimekeeper": [
+    "SpotlightP5_",
+    432,
+    522,
+    144,
+    156
+  ],
+  "CardTimekeeper": [
+    "SpotlightP5_",
+    768,
+    0,
+    256,
+    522
   ]
 }

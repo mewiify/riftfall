@@ -1,0 +1,169 @@
+{
+  "unit": "Lamplighter",
+  "design": "Moon Garden",
+  "canvas": 1440,
+  "anchor": [
+    720,
+    1340
+  ],
+  "motionScale": 4,
+  "eye": [
+    210,
+    104,
+    103
+  ],
+  "hip": [
+    191,
+    205
+  ],
+  "origin": [
+    260,
+    189
+  ],
+  "layers": [
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "role": "Root",
+      "pivot": [
+        511,
+        803
+      ],
+      "hinge": [
+        191,
+        205
+      ],
+      "left": 253,
+      "top": 17,
+      "width": 872,
+      "height": 1276,
+      "z": 0
+    },
+    {
+      "name": "BootR",
+      "file": "Parts/BootR.png",
+      "role": "Step",
+      "pivot": [
+        197,
+        141
+      ],
+      "hinge": [
+        226,
+        294
+      ],
+      "left": 707,
+      "top": 1035,
+      "width": 305,
+      "height": 303,
+      "z": 1
+    },
+    {
+      "name": "BootL",
+      "file": "Parts/BootL.png",
+      "role": "Foot",
+      "pivot": [
+        150,
+        178
+      ],
+      "hinge": [
+        146,
+        294
+      ],
+      "left": 434,
+      "top": 998,
+      "width": 337,
+      "height": 348,
+      "z": 2
+    },
+    {
+      "name": "Stole",
+      "file": "Parts/Stole.png",
+      "role": "Charm",
+      "pivot": [
+        128,
+        21
+      ],
+      "hinge": [
+        211,
+        202
+      ],
+      "left": 716,
+      "top": 787,
+      "width": 251,
+      "height": 381,
+      "z": 3
+    },
+    {
+      "name": "Cape",
+      "file": "Parts/Cape.png",
+      "role": "Tail",
+      "pivot": [
+        -19,
+        -162
+      ],
+      "hinge": [
+        243,
+        184
+      ],
+      "left": 991,
+      "top": 898,
+      "width": 193,
+      "height": 422,
+      "z": 4
+    },
+    {
+      "name": "Wing",
+      "file": "Parts/Wing.png",
+      "role": "Off",
+      "pivot": [
+        427,
+        159
+      ],
+      "hinge": [
+        170,
+        147
+      ],
+      "left": 253,
+      "top": 429,
+      "width": 479,
+      "height": 878,
+      "z": 5
+    },
+    {
+      "name": "Head",
+      "file": "Parts/Head.png",
+      "role": "Head",
+      "pivot": [
+        300,
+        489
+      ],
+      "hinge": [
+        198,
+        146
+      ],
+      "left": 492,
+      "top": 95,
+      "width": 483,
+      "height": 541,
+      "z": 6
+    },
+    {
+      "name": "Lamp",
+      "file": "Parts/Lamp.png",
+      "role": "Arm",
+      "pivot": [
+        112,
+        155
+      ],
+      "hinge": [
+        245,
+        146
+      ],
+      "left": 868,
+      "top": 429,
+      "width": 314,
+      "height": 663,
+      "z": 7
+    }
+  ]
+}

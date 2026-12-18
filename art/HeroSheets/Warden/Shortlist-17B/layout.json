@@ -1,0 +1,187 @@
+{
+  "unit": "Warden",
+  "design": "Longwinter",
+  "canvas": 1440,
+  "anchor": [
+    720,
+    1340
+  ],
+  "motionScale": 4,
+  "eye": [
+    193,
+    91,
+    99
+  ],
+  "hip": [
+    186,
+    185
+  ],
+  "origin": [
+    264,
+    168
+  ],
+  "layers": [
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "role": "Root",
+      "pivot": [
+        479,
+        739
+      ],
+      "hinge": [
+        186,
+        185
+      ],
+      "left": 265,
+      "top": 1,
+      "width": 885,
+      "height": 1439,
+      "z": 0
+    },
+    {
+      "name": "BootR",
+      "file": "Parts/BootR.png",
+      "role": "Step",
+      "pivot": [
+        173,
+        68
+      ],
+      "hinge": [
+        216,
+        287
+      ],
+      "left": 691,
+      "top": 1080,
+      "width": 368,
+      "height": 317,
+      "z": 1
+    },
+    {
+      "name": "BootL",
+      "file": "Parts/BootL.png",
+      "role": "Foot",
+      "pivot": [
+        156,
+        65
+      ],
+      "hinge": [
+        137,
+        277
+      ],
+      "left": 392,
+      "top": 1043,
+      "width": 321,
+      "height": 353,
+      "z": 2
+    },
+    {
+      "name": "Tabard",
+      "file": "Parts/Tabard.png",
+      "role": "Charm",
+      "pivot": [
+        209,
+        31
+      ],
+      "hinge": [
+        199,
+        199
+      ],
+      "left": 587,
+      "top": 765,
+      "width": 357,
+      "height": 375,
+      "z": 3
+    },
+    {
+      "name": "Pelt",
+      "file": "Parts/Pelt.png",
+      "role": "Tail",
+      "pivot": [
+        247,
+        -18
+      ],
+      "hinge": [
+        136,
+        225
+      ],
+      "left": 297,
+      "top": 918,
+      "width": 339,
+      "height": 258,
+      "z": 4
+    },
+    {
+      "name": "Fur",
+      "file": "Parts/Fur.png",
+      "role": "Gear",
+      "pivot": [
+        246,
+        153
+      ],
+      "hinge": [
+        132,
+        124
+      ],
+      "left": 282,
+      "top": 343,
+      "width": 493,
+      "height": 290,
+      "z": 5
+    },
+    {
+      "name": "Head",
+      "file": "Parts/Head.png",
+      "role": "Head",
+      "pivot": [
+        288,
+        397
+      ],
+      "hinge": [
+        187,
+        114
+      ],
+      "left": 460,
+      "top": 59,
+      "width": 501,
+      "height": 437,
+      "z": 6
+    },
+    {
+      "name": "ShieldR",
+      "file": "Parts/ShieldR.png",
+      "role": "Arm",
+      "pivot": [
+        104,
+        232
+      ],
+      "hinge": [
+        244,
+        189
+      ],
+      "left": 872,
+      "top": 524,
+      "width": 284,
+      "height": 460,
+      "z": 7
+    },
+    {
+      "name": "ShieldL",
+      "file": "Parts/ShieldL.png",
+      "role": "Off",
+      "pivot": [
+        213,
+        236
+      ],
+      "hinge": [
+        127,
+        187
+      ],
+      "left": 295,
+      "top": 512,
+      "width": 417,
+      "height": 480,
+      "z": 8
+    }
+  ]
+}

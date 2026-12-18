@@ -1,0 +1,187 @@
+{
+  "unit": "Lurker",
+  "design": "Batwing",
+  "canvas": 1440,
+  "anchor": [
+    720,
+    1340
+  ],
+  "motionScale": 4,
+  "eye": [
+    140,
+    109,
+    108
+  ],
+  "hip": [
+    154,
+    193
+  ],
+  "origin": [
+    80,
+    185
+  ],
+  "layers": [
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "role": "Root",
+      "pivot": [
+        338,
+        535
+      ],
+      "hinge": [
+        154,
+        193
+      ],
+      "left": 278,
+      "top": 237,
+      "width": 880,
+      "height": 1202,
+      "z": 0
+    },
+    {
+      "name": "BootR",
+      "file": "Parts/BootR.png",
+      "role": "Foot",
+      "pivot": [
+        80,
+        144
+      ],
+      "hinge": [
+        177,
+        276
+      ],
+      "left": 628,
+      "top": 960,
+      "width": 238,
+      "height": 342,
+      "z": 1
+    },
+    {
+      "name": "BootL",
+      "file": "Parts/BootL.png",
+      "role": "Step",
+      "pivot": [
+        212,
+        124
+      ],
+      "hinge": [
+        154,
+        275
+      ],
+      "left": 404,
+      "top": 976,
+      "width": 284,
+      "height": 387,
+      "z": 2
+    },
+    {
+      "name": "WingR",
+      "file": "Parts/WingR.png",
+      "role": "Gear",
+      "pivot": [
+        28,
+        14
+      ],
+      "hinge": [
+        190,
+        169
+      ],
+      "left": 732,
+      "top": 662,
+      "width": 445,
+      "height": 632,
+      "z": 3
+    },
+    {
+      "name": "WingL",
+      "file": "Parts/WingL.png",
+      "role": "Tail",
+      "pivot": [
+        240,
+        28
+      ],
+      "hinge": [
+        128,
+        174
+      ],
+      "left": 272,
+      "top": 668,
+      "width": 320,
+      "height": 576,
+      "z": 4
+    },
+    {
+      "name": "ClawR",
+      "file": "Parts/ClawR.png",
+      "role": "Off",
+      "pivot": [
+        48,
+        12
+      ],
+      "hinge": [
+        185,
+        151
+      ],
+      "left": 692,
+      "top": 592,
+      "width": 503,
+      "height": 268,
+      "z": 5
+    },
+    {
+      "name": "ClawL",
+      "file": "Parts/ClawL.png",
+      "role": "Arm",
+      "pivot": [
+        262,
+        99
+      ],
+      "hinge": [
+        129,
+        165
+      ],
+      "left": 254,
+      "top": 561,
+      "width": 310,
+      "height": 343,
+      "z": 6
+    },
+    {
+      "name": "Scarf",
+      "file": "Parts/Scarf.png",
+      "role": "Hair",
+      "pivot": [
+        66,
+        167
+      ],
+      "hinge": [
+        173,
+        146
+      ],
+      "left": 626,
+      "top": 417,
+      "width": 444,
+      "height": 251,
+      "z": 7
+    },
+    {
+      "name": "Head",
+      "file": "Parts/Head.png",
+      "role": "Head",
+      "pivot": [
+        272,
+        516
+      ],
+      "hinge": [
+        148,
+        144
+      ],
+      "left": 320,
+      "top": 60,
+      "width": 561,
+      "height": 544,
+      "z": 8
+    }
+  ]
+}
