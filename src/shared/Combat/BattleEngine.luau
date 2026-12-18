@@ -256,6 +256,7 @@ function BattleEngine.new(
 		loopedBy = nil :: string?,
 		pvp = if opts then opts.pvp else nil,
 		suddenDeathShown = 0,
+		snow = {} :: { [string]: number }, -- Snowfall: Chills landed per side since the last blizzard
 		usingAbility = nil,
 		noRescue = nil,
 		tieFirst = if opts and opts.tieFirst then opts.tieFirst elseif math.random(2) == 1 then "P" else "E",
@@ -874,6 +875,23 @@ function BattleEngine.addChill(self: Battle, target: Unit, source: Unit, events:
 		table.insert(self.queue, spot, target.id)
 	end
 	table.insert(events, { type = "chillApplied", target = target.id, source = source.id })
+	-- Snowglobe Keeper's Snowfall: every Chill the team lands on an enemy adds snow; enough snow is a blizzard.
+	if source.side ~= target.side then
+		for _, keeper in self:aliveOn(source.side) do
+			local passive = keeper.def.passive
+			if passive.id == "Snowfall" then
+				self.snow[source.side] = (self.snow[source.side] or 0) + 1
+				if self.snow[source.side] >= (passive.turns or math.huge) then
+					self.snow[source.side] = 0
+					table.insert(events, { type = "passive", source = keeper.id, text = "Snowfall! A blizzard hits every enemy." })
+					for _, foe in self:hittable(target.side) do
+						self:applyDamage(foe, math.floor(keeper.atk * (passive.value or 0)), keeper.id, "ability", events)
+					end
+				end
+				break
+			end
+		end
+	end
 end
 
 function BattleEngine.addRally(self: Battle, target: Unit, sourceId: string, events: { Event }, ticks: number?)

@@ -282,3 +282,22 @@ do
 end
 
 print("All rule tests passed")
+
+-- Snowfall (Snowglobe Keeper): every 4th Chill the team lands sets off a blizzard on every enemy.
+do
+	local b = BattleEngine.new({ Front = {}, Back = { "SnowglobeKeeper" } }, Campaign[1].enemies)
+	local keeper = b:aliveOn("P")[1]
+	local foes = b:aliveOn("E")
+	local before = foes[1].hp
+	for i = 1, 3 do
+		b:addChill(foes[1], keeper, {})
+	end
+	assert(foes[1].hp == before, "no blizzard before 4 snow")
+	local events = {}
+	b:addChill(foes[1], keeper, events)
+	for _, f in foes do
+		assert(not f.alive or f.hp < f.maxHp, "the blizzard hits every enemy")
+	end
+	assert(b.snow.P == 0, "snow resets after a blizzard")
+end
+print("Snowfall checks passed")

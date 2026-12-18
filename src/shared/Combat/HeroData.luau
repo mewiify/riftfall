@@ -326,9 +326,10 @@ local HeroData: { [string]: UnitDef } = {
 	-- Event --------------------------------------------------------------------
 	-- Limited winter Mythic, only from the Winter Tower banner (event = true, set below).
 	SnowglobeKeeper = hero("SnowglobeKeeper", "Mythic", "Back", 1000, 140, 108, { 200, 235, 255 }, {
-		id = "GlobeShatter",
-		value = 0.75,
-		text = "When a trapped enemy breaks out, its globe shatters: Chilled enemies take {v}% of my attack, then every enemy is Chilled.",
+		id = "Snowfall",
+		value = 0.6,
+		turns = 4,
+		text = "Every Chill my team lands adds snow. At 4 snow, a blizzard hits every enemy for {v}% of my attack.",
 	}, {
 		{ id = "Snowglobe", name = "Snowglobe", cooldown = 4, text = "Trap the enemy with the highest attack for 2 turns. It can't act or be hit. Only one globe at a time. Bosses are Chilled instead." },
 		{ id = "FlurryShake", name = "Flurry Shake", cooldown = 3, value = 0.4, text = "Hit every enemy for {v}% of my attack and Chill them." },
