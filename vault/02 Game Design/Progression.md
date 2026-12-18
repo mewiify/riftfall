@@ -24,6 +24,7 @@ updated: 2026-12-14
 - **Duplicates are never refunded.** ([[D-037 Duplicates Not Refunded]])
 - **Team slots 4 and 5** unlock at set player levels. ([[D-038 Team Slot Unlocks]])
 - **Evolution:** at 5 stars, any hero can evolve and pick one of two paths. ([[D-154 Hero Evolution]])
+- **Rift Cores** can buy copies of owned heroes for stars. ([[D-159 Rift Cores Buy Hero Copies]])
 
 
 

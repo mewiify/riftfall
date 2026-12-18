@@ -1,11 +1,11 @@
 ---
 type: art-catalog
 status: draft
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Models and Textures
 
-Shared inventory for Riftfall. [[Models and Textures#Pyre|Pyre]] · [[Models and Textures#Tracker|Tracker]] · [[Models and Textures#Warden|Warden]] · [[Models and Textures#Stoker|Stoker]] · [[Models and Textures#Guard|Guard]] · [[Models and Textures#Herbalist|Herbalist]] · [[Models and Textures#Brawler|Brawler]] · [[Models and Textures#Skater|Skater]] · [[Models and Textures#Sniper|Sniper]] · [[Models and Textures#Alchemist|Alchemist]] · [[Models and Textures#Frost Knight|Frost Knight]] · [[Models and Textures#Acrobat|Acrobat]] · [[Models and Textures#Beekeeper|Beekeeper]] · [[Models and Textures#Drummer|Drummer]] · [[Models and Textures#Storm Caller|Storm Caller]] · [[Models and Textures#Riftwalker|Riftwalker]] · [[Models and Textures#Duelist|Duelist]] · [[Models and Textures#Interface|Interface]] See [[Art Direction]] for the project's visual style.
+Shared inventory for Riftfall. [[Models and Textures#Shortlist 16|Shortlist 16]] · [[Models and Textures#Pyre|Pyre]] · [[Models and Textures#Tracker|Tracker]] · [[Models and Textures#Warden|Warden]] · [[Models and Textures#Stoker|Stoker]] · [[Models and Textures#Guard|Guard]] · [[Models and Textures#Herbalist|Herbalist]] · [[Models and Textures#Brawler|Brawler]] · [[Models and Textures#Skater|Skater]] · [[Models and Textures#Sniper|Sniper]] · [[Models and Textures#Alchemist|Alchemist]] · [[Models and Textures#Frost Knight|Frost Knight]] · [[Models and Textures#Acrobat|Acrobat]] · [[Models and Textures#Beekeeper|Beekeeper]] · [[Models and Textures#Drummer|Drummer]] · [[Models and Textures#Storm Caller|Storm Caller]] · [[Models and Textures#Riftwalker|Riftwalker]] · [[Models and Textures#Duelist|Duelist]] · [[Models and Textures#Interface|Interface]] See [[Art Direction]] for the project's visual style.
 
 ## Pyre
 
@@ -995,6 +995,37 @@ To rebuild, run this from the Interface folder: `perl Build/battlefield.pl > Rif
 Live code in `Riftfall Game/src/client`: `InterfaceArt` (packed pictures), `UIKit.luau` (colors, buttons, labels, icons, stand-in tokens), `BattleUI.client.luau`, `HubUI.client.luau`. Dated copy: `Assets/Interface/Source 2026-12-15`.
 
 Checked in Studio on 2026-12-15 at PC size and on a simulated iPhone 17 Pro.
+
+## Shortlist 16
+
+### Idle artwork for approval · 2026-12-18
+
+The [review gallery](Assets/Shortlist16/v1/Riftfall-16.html) compares each new drawing with the corresponding pick from Earl’s Riftfall-Shortlist-16.html. Use **Beside Guard** to check the silhouettes at battle size. The selection includes 11 heroes and 5 enemy studies across 4 enemy IDs. Both Brute options remain separate. Skater, Warden, Sniper and Storm Caller retain their existing live art until a replacement is approved.
+
+![[Assets/Shortlist16/v1/Riftfall-16.png|940]]
+
+| Pick | Unit | Variant | Full resolution | 1440 square |
+| --- | --- | --- | --- | --- |
+| 04C | Brewer | Bubble Tea | [Master](Assets/Shortlist16/v1/masters/04C-Brewer-BubbleTea.png) | [Idle](Assets/Shortlist16/v1/sprites/04C-Brewer-BubbleTea.png) |
+| 07B | Falconer | Whistler | [Master](Assets/Shortlist16/v1/masters/07B-Falconer-Whistler.png) | [Idle](Assets/Shortlist16/v1/sprites/07B-Falconer-Whistler.png) |
+| 05B | Skater | Slingshot | [Master](Assets/Shortlist16/v1/masters/05B-Skater-Slingshot.png) | [Idle](Assets/Shortlist16/v1/sprites/05B-Skater-Slingshot.png) |
+| 16A | Lancer | Spearpoint | [Master](Assets/Shortlist16/v1/masters/16A-Lancer-Spearpoint.png) | [Idle](Assets/Shortlist16/v1/sprites/16A-Lancer-Spearpoint.png) |
+| 15D | Bellringer | Resonance | [Master](Assets/Shortlist16/v1/masters/15D-Bellringer-Resonance.png) | [Idle](Assets/Shortlist16/v1/sprites/15D-Bellringer-Resonance.png) |
+| 17B | Warden | Longwinter | [Master](Assets/Shortlist16/v1/masters/17B-Warden-Longwinter.png) | [Idle](Assets/Shortlist16/v1/sprites/17B-Warden-Longwinter.png) |
+| 22C | Lamplighter | Moon Garden | [Master](Assets/Shortlist16/v1/masters/22C-Lamplighter-MoonGarden.png) | [Idle](Assets/Shortlist16/v1/sprites/22C-Lamplighter-MoonGarden.png) |
+| 21C | Sniper | Night Blind | [Master](Assets/Shortlist16/v1/masters/21C-Sniper-NightBlind.png) | [Idle](Assets/Shortlist16/v1/sprites/21C-Sniper-NightBlind.png) |
+| 20A | Puppeteer | Recital | [Master](Assets/Shortlist16/v1/masters/20A-Puppeteer-Recital.png) | [Idle](Assets/Shortlist16/v1/sprites/20A-Puppeteer-Recital.png) |
+| 18C | Storm Caller | Storm Chaser | [Master](Assets/Shortlist16/v1/masters/18C-StormCaller-StormChaser.png) | [Idle](Assets/Shortlist16/v1/sprites/18C-StormCaller-StormChaser.png) |
+| 31C | Slinger | Acorn Hunter | [Master](Assets/Shortlist16/v1/masters/31C-Slinger-AcornHunter.png) | [Idle](Assets/Shortlist16/v1/sprites/31C-Slinger-AcornHunter.png) |
+| 36B | Lurker | Batwing | [Master](Assets/Shortlist16/v1/masters/36B-Lurker-Batwing.png) | [Idle](Assets/Shortlist16/v1/sprites/36B-Lurker-Batwing.png) |
+| 32A | Brute | Knuckler | [Master](Assets/Shortlist16/v1/masters/32A-Brute-Knuckler.png) | [Idle](Assets/Shortlist16/v1/sprites/32A-Brute-Knuckler.png) |
+| 32B | Brute | Breaker | [Master](Assets/Shortlist16/v1/masters/32B-Brute-Breaker.png) | [Idle](Assets/Shortlist16/v1/sprites/32B-Brute-Breaker.png) |
+| 37D | Clock Boss | Eclipse | [Master](Assets/Shortlist16/v1/masters/37D-ClockBoss-Eclipse.png) | [Idle](Assets/Shortlist16/v1/sprites/37D-ClockBoss-Eclipse.png) |
+| 28C | Timekeeper | Sundial | [Master](Assets/Shortlist16/v1/masters/28C-Timekeeper-Sundial.png) | [Idle](Assets/Shortlist16/v1/sprites/28C-Timekeeper-Sundial.png) |
+
+[Guard comparison](Assets/Shortlist16/v1/Beside-Guard.png) · [Unit IDs and bounds](Assets/Shortlist16/v1/manifest.json) · [Source references](Assets/Shortlist16/v1/ref/) · [Prompts](Assets/Shortlist16/v1/prompts.json) · [Gallery builder](Assets/Shortlist16/v1/assemble.cjs) · [Sprite export](Assets/Shortlist16/v1/export.cjs)
+
+The comparison set uses a common anchor at (720, 1340). Floating units align by the lowest point of their silhouette. These drafts have no runtime bindings. Approval precedes rigging, animation, D-125 cards and integration in the main Riftfall place.
 
 ## Adding or updating an asset
 
