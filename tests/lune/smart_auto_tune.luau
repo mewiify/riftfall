@@ -49,6 +49,7 @@ local function fight(t, tie: string, weights): string
 	local opts: any = { tieFirst = tie }
 	if USE_EVO then
 		opts.heroEvo, opts.enemyEvo = t.evo, t.evo
+		opts.enemyHeroMult = 1 -- the Duo Tower enemy path is the one that applies enemyEvo outside Echo Duels
 	end
 	local b = BattleEngine.new(t.team, t.team, opts)
 	if weights == "off" then

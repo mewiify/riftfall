@@ -5,6 +5,7 @@
 --       Tower floors 5-95 (step 10), old Auto vs Smart Auto. Run several shards side by side to use more cores.
 --   lune run tests/lune/smart_auto_check pvp [teams]
 --       Echo Duels (both sides Smart Auto): mirror fights must flip with the round-1 tie, and the side split.
+--       Add "old" (before "evo") to play both sides with the old Auto rule instead, for comparison.
 -- Add "evo" as the last argument to give every hero a random evolution path (if evolutions exist).
 local process = require("@lune/process")
 local game = require("./roblox")("tests/lune/Game.luau")
@@ -14,6 +15,10 @@ local BattleEngine, HeroData, EnemyData, Campaign, Tower =
 local args = table.clone(process.args)
 local useEvo = args[#args] == "evo"
 if useEvo then
+	table.remove(args)
+end
+local oldAuto = args[#args] == "old" -- pvp only: both sides use the old Auto rule (for comparison)
+if oldAuto then
 	table.remove(args)
 end
 local MODE = args[1] or "pve"
@@ -150,6 +155,9 @@ elseif MODE == "pvp" then
 		local outcome = {}
 		for _, tie in { "P", "E" } do
 			local b = BattleEngine.new(t, t, opts(t, { tieFirst = tie, pvp = pvp }))
+			if oldAuto then
+				(b :: any).smartAuto = false
+			end
 			outcome[tie] = run(b)
 			if outcome[tie] ~= "draw" then
 				decided += 1
