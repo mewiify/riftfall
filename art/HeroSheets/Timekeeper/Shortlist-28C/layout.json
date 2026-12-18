@@ -1,0 +1,205 @@
+{
+  "unit": "Timekeeper",
+  "design": "Sundial",
+  "canvas": 1440,
+  "anchor": [
+    720,
+    1340
+  ],
+  "motionScale": 4,
+  "eye": [
+    175,
+    121,
+    100
+  ],
+  "hip": [
+    181,
+    209
+  ],
+  "origin": [
+    252,
+    79
+  ],
+  "layers": [
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "role": "Root",
+      "pivot": [
+        471,
+        745
+      ],
+      "hinge": [
+        181,
+        209
+      ],
+      "left": 253,
+      "top": 91,
+      "width": 900,
+      "height": 1300,
+      "z": 0
+    },
+    {
+      "name": "BootR",
+      "file": "Parts/BootR.png",
+      "role": "Step",
+      "pivot": [
+        71,
+        140
+      ],
+      "hinge": [
+        189,
+        295
+      ],
+      "left": 685,
+      "top": 1040,
+      "width": 186,
+      "height": 339,
+      "z": 1
+    },
+    {
+      "name": "BootL",
+      "file": "Parts/BootL.png",
+      "role": "Foot",
+      "pivot": [
+        90,
+        126
+      ],
+      "hinge": [
+        146,
+        288
+      ],
+      "left": 494,
+      "top": 1026,
+      "width": 199,
+      "height": 351,
+      "z": 2
+    },
+    {
+      "name": "Hem",
+      "file": "Parts/Hem.png",
+      "role": "Gear",
+      "pivot": [
+        228,
+        150
+      ],
+      "hinge": [
+        186,
+        232
+      ],
+      "left": 516,
+      "top": 778,
+      "width": 436,
+      "height": 338,
+      "z": 3
+    },
+    {
+      "name": "Cape",
+      "file": "Parts/Cape.png",
+      "role": "Tail",
+      "pivot": [
+        244,
+        -44
+      ],
+      "hinge": [
+        143,
+        223
+      ],
+      "left": 328,
+      "top": 936,
+      "width": 233,
+      "height": 380,
+      "z": 4
+    },
+    {
+      "name": "Sleeve",
+      "file": "Parts/Sleeve.png",
+      "role": "Off",
+      "pivot": [
+        224,
+        32
+      ],
+      "hinge": [
+        151,
+        183
+      ],
+      "left": 380,
+      "top": 700,
+      "width": 344,
+      "height": 308,
+      "z": 5
+    },
+    {
+      "name": "Hand",
+      "file": "Parts/Hand.png",
+      "role": "Arm",
+      "pivot": [
+        44,
+        140
+      ],
+      "hinge": [
+        208,
+        173
+      ],
+      "left": 788,
+      "top": 552,
+      "width": 324,
+      "height": 296,
+      "z": 6
+    },
+    {
+      "name": "Orbital",
+      "file": "Parts/Orbital.png",
+      "role": "Charm",
+      "pivot": [
+        108,
+        96
+      ],
+      "hinge": [
+        99,
+        146
+      ],
+      "left": 288,
+      "top": 488,
+      "width": 159,
+      "height": 347,
+      "z": 7
+    },
+    {
+      "name": "Head",
+      "file": "Parts/Head.png",
+      "role": "Head",
+      "pivot": [
+        410,
+        519
+      ],
+      "hinge": [
+        180,
+        158
+      ],
+      "left": 310,
+      "top": 113,
+      "width": 598,
+      "height": 559,
+      "z": 8
+    },
+    {
+      "name": "Sun",
+      "file": "Parts/Sun.png",
+      "role": "Weapon",
+      "pivot": [
+        238,
+        237
+      ],
+      "hinge": [
+        240,
+        82
+      ],
+      "left": 722,
+      "top": 91,
+      "width": 448,
+      "height": 449,
+      "z": 9
+    }
+  ]
+}

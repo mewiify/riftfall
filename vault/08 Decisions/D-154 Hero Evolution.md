@@ -26,8 +26,8 @@ Earl also wrote "start with every unit". The Characters thread reads it as every
 ## Consequences
 - Replaces "No evolution" in the [[Game Blueprint]], which was only a proposal.
 - **PvP:** [[D-049 PvP Timer and Equalized Stats]] sets every hero to the same stars, so bought duplicates give no edge. If only players who have evolved a hero can use its paths in PvP, that edge comes back. Letting everyone use evolved heroes in PvP would keep it fair. Earl has not chosen.
-- Gives Rift Cores a use, which the `cores-job` task asks for.
-- Competes with the proposed Rift Echoes (`echoes` task), which would also spend duplicates past 5 stars. Earl has not approved Echoes.
+- Rift Cores now also buy hero copies ([[D-159 Rift Cores Buy Hero Copies]]), and those prices are now set, so the evolution cost should take them into account.
+- Spare copies past 5 stars turn into Rift Cores, but copies a hero still needs to evolve are kept ([[D-172 Spare Copies Become Rift Cores]]).
 
 ## Status
 Not built. It waits on Gabr's passive rework, and the drafts need another pass after that.

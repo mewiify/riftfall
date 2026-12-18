@@ -308,7 +308,7 @@ local function drawPass(v: { [string]: any })
 		buyWithRobux(pass.id, pass.gamePassId, true)
 	end).Parent = head
 	local perks = strip("Perks", 2, 1)
-	local perkIcons = { "Speed", "AutoNext", "EditTeam", "VIP", "ProfileFrames" }
+	local perkIcons = { "Speed", "AutoNext", "EditTeam", "VIP", "ProfileFrames", "Gold" }
 	for i, perk in pass.perks do
 		local c = card(perks, i, COLORS.inset)
 		local key = perkIcons[i]
@@ -330,6 +330,22 @@ local function drawPass(v: { [string]: any })
 			draw()
 		end).Parent = r
 	end
+	-- Gold boosts (Earl, 2026-12-18). Bonuses add up; gold never goes past 4x.
+	local booster = Shop.GoldBooster
+	local b = row(30, 90, "Gold")
+	title(b, booster.name, "2x gold from battles and AFK, forever. Adds to the Rift Pass bonus.")
+	price(if v.goldBooster then "Owned" else string.format("%d Robux", booster.robux), COLORS.green, not v.goldBooster, function()
+		buyWithRobux(booster.id, booster.gamePassId, true)
+	end).Parent = b
+	local timed = Shop.GoldBoost24h
+	local left = math.max(0, (v.goldBoostUntil or 0) - (v.now or 0))
+	local t = row(31, 90, "Gold")
+	title(t, timed.name, if left > 0
+		then string.format("Active: %dh %dm left. Buying again adds 24 hours.", left // 3600, (left % 3600) // 60)
+		else "2x gold from battles and AFK for a day. Can be bought again.")
+	price(string.format("%d Robux", timed.robux), COLORS.green, true, function()
+		buyWithRobux(timed.id, timed.productId, false)
+	end).Parent = t
 end
 
 local KIND_NAMES = { frame = "Card frame", name = "Name color", effect = "Effect color", outfit = "Hero outfit" }
@@ -347,6 +363,7 @@ local function drawLooks(v: { [string]: any })
 		swatch.Parent = r
 		local where = if c.source == "pass" then "Comes with the Rift Pass"
 			elseif c.source == "track" then "Free track reward"
+			elseif c.source == "grant" then "Private test reward"
 			else KIND_NAMES[c.kind] .. (if c.effect then " for " .. c.effect else "")
 		local holder = make("Frame", { Position = UDim2.fromScale(0.06, 0), Size = UDim2.fromScale(0.94, 1), BackgroundTransparency = 1, ZIndex = 8 })
 		holder.Parent = r

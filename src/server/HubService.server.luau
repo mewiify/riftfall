@@ -6,13 +6,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local PlayerData = require(script.Parent.PlayerData)
+local RateLimit = require(script.Parent.RateLimit)
 local DailyRewards = require(script.Parent.DailyRewards)
 local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus
+local GoldBoost = require(script.Parent:WaitForChild("Shop"):WaitForChild("GoldBoost")) -- paid gold boosts
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Progression.Config)
 local Rules = require(Shared.Progression.Rules)
 local Tower = require(Shared.Progression.Tower)
 local Campaign = require(Shared.Progression.Campaign)
+local StageStars = require(Shared.Progression.StageStars)
 local Expeditions = require(Shared.Progression.Expeditions)
 local WinterTower = require(Shared.Progression.WinterTower)
 local DuoTower = require(Shared.Progression.DuoTower)
@@ -25,6 +28,7 @@ hubRequest.Name = "HubRequest"
 hubRequest.Parent = remotes
 
 local rng = Random.new()
+local allow = RateLimit.new(20, 1)
 
 local heroesByRarity: { [string]: { string } } = {}
 for id, def in HeroData do
@@ -193,6 +197,20 @@ handlers.starUp = function(_player, data, heroId)
 	return true, nil
 end
 
+-- Buy one copy of an owned hero with Rift Cores; it works like a summoned duplicate.
+handlers.buyCopy = function(_player, data, heroId)
+	if typeof(heroId) ~= "string" then
+		return false, "Unknown hero"
+	end
+	local problem = Rules.copyProblem(data.heroes, heroId, data.cores)
+	if problem then
+		return false, problem
+	end
+	data.cores -= (Rules.copyCost(heroId) :: number)
+	Rules.grantHero(data.heroes, heroId)
+	return true, nil
+end
+
 -- Hero evolution: the first pick pays duplicates and Rift Cores; swapping paths later is free.
 -- arg = { id = hero id, path = "A" or "B" }
 handlers.evolve = function(_player, data, arg)
@@ -238,7 +256,7 @@ for action, key in { setTeam = "team", setTowerTeam = "towerTeam", setBossTeam =
 		end
 		if key == "towerTeam" then
 			-- Some floor rules limit who may fight on the next floor.
-			local problem = Tower.saveProblem(Tower.floor(data.towerBest + 1), PlayerData.modeTeam(data, key), team)
+			local problem = Tower.saveProblem(Tower.floor(PlayerData.towerSeasonBest(data) + 1), PlayerData.modeTeam(data, key), team)
 			if problem then
 				return false, problem
 			end
@@ -258,13 +276,39 @@ handlers.claimOffline = function(player, data)
 	if pay.minutes < 1 then
 		return false, "Nothing to collect yet"
 	end
-	local gold = math.floor(pay.gold * (1 + SocialServer.goldBonus(player)))
+	local gold = math.floor(pay.gold * (1 + GoldBoost.total(player, SocialServer.goldBonus(player))))
 	data.gold += gold
 	local joined = Rules.addXp(data, pay.xp)
 	data.afk.bonus -= pay.bonusUsed
 	data.lastOfflineClaim = os.time()
 	DailyRewards.record(player, "collect")
 	return true, { gold = gold, xp = pay.xp, minutes = pay.minutes, joined = joined }
+end
+
+-- Chapter chests: arg = { chapter = 2, chest = 1 }. Each opens once, after enough stage stars in that chapter.
+handlers.claimChest = function(_player, data, arg)
+	if typeof(arg) ~= "table" or typeof(arg.chapter) ~= "number" or typeof(arg.chest) ~= "number" then
+		return false, "Bad chest"
+	end
+	local chapter, chest = arg.chapter, arg.chest
+	local chests = StageStars.CHESTS[chapter]
+	local pay = chests and chests[chest]
+	if not pay then
+		return false, "Bad chest"
+	end
+	local key = StageStars.chestKey(chapter, chest)
+	if data.stageStars.chests[key] then
+		return false, "Already opened"
+	end
+	local need = StageStars.CHEST_STARS[chest]
+	if StageStars.inChapter(data.stageStars.stages, chapter, #Campaign) < need then
+		return false, string.format("Earn %d stars in this chapter first", need)
+	end
+	data.stageStars.chests[key] = true
+	data.gems += pay.gems
+	data.gold += pay.gold
+	data.cores += pay.cores
+	return true, { gems = pay.gems, gold = pay.gold, cores = pay.cores }
 end
 
 -- Expeditions: send up to 3 heroes on one of today's missions. They can still fight while away.
@@ -323,6 +367,7 @@ if RunService:IsStudio() then
 		data.stage = math.max(data.stage, Tower.UNLOCK_STAGE + 1)
 		data.xp = math.max(data.xp, Config.PlayerXpPerLevel * (Config.SlotUnlocks[5] - 1))
 		data.towerBest = math.max(0, arg.floor // 1 - 1)
+		data.towerSeason.season, data.towerSeason.best = DuoTower.season(os.time()), data.towerBest
 		data.duoBest = math.max(0, (arg.duoFloor or arg.floor) // 1 - 1)
 		data.duoSeason.season, data.duoSeason.best = DuoTower.season(os.time()), data.duoBest
 		return true, nil
@@ -343,6 +388,9 @@ end
 hubRequest.OnServerInvoke = function(player: Player, action: any, arg: any)
 	if typeof(action) ~= "string" or not handlers[action] then
 		return { ok = false, message = "Unknown request" }
+	end
+	if not allow(player) then
+		return { ok = false, message = "Slow down a little" }
 	end
 	local data = PlayerData.wait(player)
 	if not data then

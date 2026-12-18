@@ -32,12 +32,27 @@ Shop.Pass = {
 		"Extra saved teams",
 		"VIP name badge",
 		"Gold card frame",
+		"+50% gold from battles and AFK",
 	},
 	gives = { "frameGold", "nameVip" }, -- cosmetics that come with the pass
 }
 
+-- Gold boosts (Earl, 2026-12-18: all three approved, bonuses ADD UP, never more than 4x gold in total).
+-- They raise gold from battles and AFK only. PvP stays equalized. PLACEHOLDER prices.
+Shop.GoldBooster = { id = "goldBooster", name = "Gold Booster", robux = 499, gamePassId = 0, bonus = 1.0 } -- forever, 2x
+Shop.GoldBoost24h = { id = "goldBoost24h", name = "2x Gold for 24 hours", robux = 99, productId = 0, bonus = 1.0, hours = 24 }
+Shop.RiftPassGoldBonus = 0.5
+Shop.MaxGoldMultiplier = 4
+
+-- The extra share of gold from boosts (1.0 = +100%). Added to other bonuses like the guild's.
+function Shop.goldBonus(riftPass: boolean, booster: boolean, timedActive: boolean): number
+	return (if riftPass then Shop.RiftPassGoldBonus else 0)
+		+ (if booster then Shop.GoldBooster.bonus else 0)
+		+ (if timedActive then Shop.GoldBoost24h.bonus else 0)
+end
+
 -- Cosmetics. kind: "frame" (hero card frame), "name" (name color), "effect" (effect color), "outfit" (hero skin).
--- price: gems, or robux with a productId (outfits only). source: "shop", "pass" or "track" (earned, not sold).
+-- price: gems, or robux with a productId (outfits only). source: "shop", "pass", "track" (earned) or "grant" (given out, e.g. Founder; never sold).
 -- ready = false: the look is not drawn yet, so it can't be bought yet. Frames show on the battle hero card,
 -- name colors on your heroes' names in battle, effect colors on effect badges and numbers.
 export type Cosmetic = {
@@ -61,6 +76,8 @@ Shop.Cosmetics = {
 	{ id = "frameStarlit", kind = "frame", name = "Starlit Frame", color = Color3.fromRGB(180, 140, 255), source = "shop", gems = 600, ready = true },
 	{ id = "frameGold", kind = "frame", name = "Gold Frame", color = Color3.fromRGB(255, 200, 46), source = "pass", ready = true },
 	{ id = "framePathfinder", kind = "frame", name = "Pathfinder Frame", color = Color3.fromRGB(80, 220, 200), source = "track", ready = true },
+	-- Given to private testers before the public beta wipe (Earl, 2026-12-18). Never sold. Core gameplay grants it.
+	{ id = "frameFounder", kind = "frame", name = "Founder Frame", color = Color3.fromRGB(235, 90, 70), source = "grant", ready = true },
 	-- Name colors
 	{ id = "nameSunset", kind = "name", name = "Sunset Name", color = Color3.fromRGB(255, 150, 110), source = "shop", gems = 200, ready = true },
 	{ id = "nameMint", kind = "name", name = "Mint Name", color = Color3.fromRGB(130, 240, 190), source = "shop", gems = 200, ready = true },
@@ -127,10 +144,26 @@ function Shop.newSave()
 		owned = {} :: { [string]: boolean }, -- cosmetic ids
 		equipped = {} :: { [string]: string }, -- kind -> cosmetic id
 		pass = false, -- pretend pass from a Studio test (the real pass is checked with Roblox each visit)
+		goldPass = false, -- pretend Gold Booster from a Studio test
+		goldBoostUntil = 0, -- os.time() the 24-hour gold boost runs out
 		trackStartXp = -1, -- the player's XP when the track started for them; -1 = not started
 		trackClaimed = 0, -- highest tier claimed
 		receipts = {} :: { string }, -- the last Robux receipts already paid out, so none pays twice
 	}
+end
+
+local MAX_RECEIPTS = 50
+
+-- Notes a Robux receipt as paid. False if it was paid before, so Roblox's retries never pay twice.
+function Shop.markPaid(s: any, purchaseId: string): boolean
+	if table.find(s.receipts, purchaseId) then
+		return false
+	end
+	table.insert(s.receipts, purchaseId)
+	while #s.receipts > MAX_RECEIPTS do
+		table.remove(s.receipts, 1)
+	end
+	return true
 end
 
 return Shop

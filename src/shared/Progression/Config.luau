@@ -15,7 +15,7 @@ Config.CurrencyNames = {
 Config.StarterHeroes = { "Herbalist", "Guard", "Stoker" }
 Config.StartingGems = 1000 -- enough for one 10-summon
 Config.StartingGold = 500
-Config.ReplayGems = 20 -- for winning a cleared campaign stage again, so nobody gets stuck (Gabr, 2026-12-17)
+Config.ReplayGems = 42 -- for winning a cleared campaign stage again, so nobody gets stuck (Gabr, 2026-12-17; 42 from the gem rework, 2026-12-18)
 
 -- Summoning (D-031, D-032 pity per rarity). Odds must be shown before spending (Roblox paid random items rules).
 Config.SummonCost = 100 -- gems per summon
@@ -44,6 +44,9 @@ Config.LevelStatBonus = 0.08 -- +8% health and attack per level above 1
 Config.MaxStars = 5
 Config.StarStatBonus = 0.15 -- +15% health and attack per star above 1
 Config.DuplicatesPerStar = 1
+-- Rift Cores for one copy (duplicate) of an owned hero, by rarity. Approved by Earl ("Steep", 2026-12-18); numbers are placeholders like the rest.
+-- Shard heroes and event heroes can't be bought this way.
+Config.CoreCopyCost = { Common = 100, Rare = 300, Epic = 1000, Legendary = 3000, Mythic = 6000 } :: { [string]: number }
 Config.LevelRefundRatio = 0.8 -- D-035 suggested ~80%
 Config.CoreLevels = { [15] = 1, [20] = 2 } -- going past these levels also costs Rift Cores
 

@@ -257,5 +257,68 @@
     0,
     160,
     505
+  ],
+  "RevealRiftwalker": [
+    "SpotlightP2_",
+    480,
+    0,
+    160,
+    505
+  ],
+  "RevealDuelist": [
+    "SpotlightP2_",
+    640,
+    0,
+    160,
+    505
+  ],
+  "RevealBrewer": [
+    "SpotlightP2_",
+    800,
+    0,
+    160,
+    505
+  ],
+  "RevealFalconer": [
+    "SpotlightP3_",
+    0,
+    0,
+    160,
+    505
+  ],
+  "RevealLancer": [
+    "SpotlightP3_",
+    160,
+    0,
+    160,
+    505
+  ],
+  "RevealBellringer": [
+    "SpotlightP3_",
+    320,
+    0,
+    160,
+    505
+  ],
+  "RevealLamplighter": [
+    "SpotlightP3_",
+    480,
+    0,
+    160,
+    505
+  ],
+  "RevealPuppeteer": [
+    "SpotlightP3_",
+    640,
+    0,
+    160,
+    505
+  ],
+  "RevealTimekeeper": [
+    "SpotlightP3_",
+    800,
+    0,
+    160,
+    505
   ]
 }

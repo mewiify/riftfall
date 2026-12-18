@@ -1,0 +1,151 @@
+{
+  "unit": "Bellringer",
+  "design": "Resonance",
+  "canvas": 1440,
+  "anchor": [
+    720,
+    1340
+  ],
+  "motionScale": 4,
+  "eye": [
+    184,
+    136,
+    119
+  ],
+  "hip": [
+    189,
+    165
+  ],
+  "origin": [
+    192,
+    237
+  ],
+  "layers": [
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "role": "Root",
+      "pivot": [
+        463,
+        285
+      ],
+      "hinge": [
+        189,
+        165
+      ],
+      "left": 293,
+      "top": 375,
+      "width": 861,
+      "height": 1006,
+      "z": 0
+    },
+    {
+      "name": "SleeveR",
+      "file": "Parts/SleeveR.png",
+      "role": "Arm",
+      "pivot": [
+        -4,
+        83
+      ],
+      "hinge": [
+        222,
+        166
+      ],
+      "left": 892,
+      "top": 581,
+      "width": 281,
+      "height": 704,
+      "z": 1
+    },
+    {
+      "name": "SleeveL",
+      "file": "Parts/SleeveL.png",
+      "role": "Off",
+      "pivot": [
+        327,
+        78
+      ],
+      "hinge": [
+        152,
+        161
+      ],
+      "left": 281,
+      "top": 566,
+      "width": 387,
+      "height": 647,
+      "z": 2
+    },
+    {
+      "name": "Tassel",
+      "file": "Parts/Tassel.png",
+      "role": "Pendant",
+      "pivot": [
+        241,
+        38
+      ],
+      "hinge": [
+        191,
+        257
+      ],
+      "left": 523,
+      "top": 990,
+      "width": 363,
+      "height": 353,
+      "z": 3
+    },
+    {
+      "name": "Orb",
+      "file": "Parts/Orb.png",
+      "role": "Charm",
+      "pivot": [
+        136,
+        -11
+      ],
+      "hinge": [
+        191,
+        184
+      ],
+      "left": 628,
+      "top": 747,
+      "width": 268,
+      "height": 309,
+      "z": 4
+    },
+    {
+      "name": "Knot",
+      "file": "Parts/Knot.png",
+      "role": "Gear",
+      "pivot": [
+        171,
+        132
+      ],
+      "hinge": [
+        190,
+        175
+      ],
+      "left": 589,
+      "top": 568,
+      "width": 303,
+      "height": 228,
+      "z": 5
+    },
+    {
+      "name": "Bell",
+      "file": "Parts/Bell.png",
+      "role": "Head",
+      "pivot": [
+        411,
+        518
+      ],
+      "hinge": [
+        179,
+        154
+      ],
+      "left": 305,
+      "top": 98,
+      "width": 749,
+      "height": 538,
+      "z": 6
+    }
+  ]
+}

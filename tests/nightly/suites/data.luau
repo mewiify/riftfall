@@ -189,6 +189,10 @@ return {
 			for _, rule in floor.rules do
 				t.check(rule.id == "Humble" or rule.id == "Sealed" or knownToEngine(rule.id), "floor rule is used by BattleEngine", label .. " rule " .. rule.id)
 			end
+			if #floor.rules > 0 then
+				local hint = Tower.hint(floor)
+				t.check(hint ~= nil and #hint > 0, "rule floor has a counter hint", label)
+			end
 			local duo = DuoTower.floor(n)
 			layout(t, "Duo floor " .. n, duo.enemies, true)
 			rewards(t, "Duo floor " .. n, duo.rewards)
@@ -245,7 +249,7 @@ return {
 		for _, c in Shop.Cosmetics do
 			t.check(not ids[c.id], "shop ids are unique", c.id)
 			ids[c.id] = true
-			t.check(({ shop = true, pass = true, track = true })[c.source] == true, "cosmetic source is shop, pass or track", c.id)
+			t.check(({ shop = true, pass = true, track = true, grant = true })[c.source] == true, "cosmetic source is shop, pass, track or grant", c.id)
 			if c.source == "shop" then
 				t.check(posNumber(c.gems) or posNumber(c.robux), "shop cosmetics have a price", c.id)
 			end

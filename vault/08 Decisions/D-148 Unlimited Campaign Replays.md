@@ -12,4 +12,4 @@ Earl: "keep unlimited replay". Cleared campaign stages can be replayed as often 
 
 ## Consequences
 - A replay cap, which the [master plan](https://claude.ai/artifact/Ht3VrSgLWxmbEGxFvg9NDS) had raised, is off the table.
-- In simulations, a player on 20 minutes a day clears all 50 stages in about 3 days. Making the campaign last longer has to come from something else, such as hero level costs. Earl has not decided that.
+- In simulations, a player on 20 minutes a day clears all 50 stages in about 3 days. Earl later chose to keep the campaign length as it is ([[D-158 Campaign Length Unchanged]]).

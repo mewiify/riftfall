@@ -17,9 +17,9 @@ WeeklyChallenge.BOARD_SIZE = 50
 WeeklyChallenge.MAX_ROUNDS = 999
 
 -- Rewards, paid once when the week is over (placeholders).
-WeeklyChallenge.CLEAR_GEMS = 100 -- everyone who wins once
-WeeklyChallenge.TOP_HALF_GEMS = 100 -- extra for the better half of the players who won
-WeeklyChallenge.TOP_TENTH_GEMS = 200 -- extra for the best 10%
+WeeklyChallenge.CLEAR_GEMS = 250 -- everyone who wins once
+WeeklyChallenge.TOP_HALF_GEMS = 250 -- extra for the better half of the players who won
+WeeklyChallenge.TOP_TENTH_GEMS = 500 -- extra for the best 10%
 WeeklyChallenge.FRAME = "WeeklyTop50" -- profile frame for ranks 1 to 50
 
 export type Week = {

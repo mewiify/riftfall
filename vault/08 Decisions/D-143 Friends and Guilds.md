@@ -18,7 +18,7 @@ Earl took all of the thread's picks, then said "yes to both" to the new save sto
 
 **Guilds**
 - Up to 20 members. Free to create from player level 10. Open, or by request, with a leader and officers.
-- Guild chat works across servers, uses Roblox's text filter and keeps the last 50 messages.
+- Guild chat works across servers, uses Roblox's text filter and keeps the last 50 messages. At launch it uses preset messages only ([[D-160 Preset Guild Chat]]).
 - Daily play raises the guild's level, which gives gold and AFK gold bonuses up to 10%. Nothing affects combat.
 - Guild coins from activity are spent in a guild shop.
 

@@ -26,7 +26,6 @@ local state: any = nil
 local profile: any = nil -- a profile card being shown
 local guildList: { any }? = nil -- browse or search results
 local chat: { any } = {}
-local chatBlocked = false
 local chatLoaded = false
 local chatGuild: string? = nil -- the guild the loaded chat belongs to
 local armed: string? = nil -- a button that needs a second tap
@@ -71,14 +70,19 @@ local scale = make("UIScale", {})
 scale.Parent = window
 
 -- The same window everywhere: it shrinks to fit phones and grows on big monitors.
+-- It stays below Roblox's top bar, so the menu and chat buttons don't cover the title on phones.
+local GuiService = game:GetService("GuiService")
 local function fit()
 	local size = stage.AbsoluteSize
 	if size.X <= 0 then
 		return
 	end
-	scale.Scale = math.clamp(math.min((size.X - 16) / WIDTH, (size.Y - 16) / HEIGHT), 0.4, 2.2)
+	local top = GuiService.TopbarInset.Height
+	scale.Scale = math.clamp(math.min((size.X - 16) / WIDTH, (size.Y - 16 - top) / HEIGHT), 0.4, 2.2)
+	window.Position = UDim2.new(0.5, 0, 0.5, top / 2)
 end
 stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fit)
 fit()
 
 local function corner(pixels: number): UICorner
@@ -287,7 +291,7 @@ local function heading(parent: Instance, caption: string)
 	h.Parent = parent
 end
 
-local function note(parent: Instance, caption: string)
+local function note(parent: Instance, caption: string): TextLabel
 	order += 1
 	local n = text({
 		Size = UDim2.new(1, 0, 0, 0),
@@ -301,6 +305,7 @@ local function note(parent: Instance, caption: string)
 		LayoutOrder = order,
 	})
 	n.Parent = parent
+	return n
 end
 
 -- Buttons sit at the right end of a row, right to left.
@@ -740,13 +745,17 @@ end
 local chatScroller: ScrollingFrame? = nil
 
 local function addChatLine(s: ScrollingFrame, m: any)
+	local empty = s:FindFirstChild("EmptyNote")
+	if empty then
+		empty:Destroy()
+	end
 	order += 1
 	local mine = m.u == player.UserId
 	local line = text({
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		RichText = false,
-		Text = `{m.n}: {m.t}`,
+		Text = `{m.n}: {Social.chatPreset(m.p) or ""}`,
 		TextSize = 16,
 		TextWrapped = true,
 		TextTruncate = Enum.TextTruncate.None,
@@ -780,7 +789,6 @@ local function drawChat()
 			local reply = call("chatHistory", nil, true)
 			if reply and reply.ok then
 				chat = reply.result.messages or {}
-				chatBlocked = reply.result.blocked == true
 				chatLoaded = true
 				chatGuild = state.guild and state.guild.id
 				draw()
@@ -788,43 +796,43 @@ local function drawChat()
 		end)
 		return
 	end
-	if chatBlocked then
-		local s = scroller(10)
-		note(s, "Chat is turned off for your account in your Roblox settings.")
-		return
-	end
-	local s = scroller(10, 56)
+	-- Tap a line to send it (preset lines only, Earl 2026-12-18). Four rows of four buttons.
+	local PER_ROW, ROW_H, GAP = 4, 34, 6
+	local rows = math.ceil(#Social.ChatPresets / PER_ROW)
+	local pad = rows * (ROW_H + GAP) + 14
+	local s = scroller(10, pad)
 	chatScroller = s
 	if #chat == 0 then
-		note(s, "No messages yet. Say hi to your guild!")
+		note(s, "No messages yet. Say hi to your guild!").Name = "EmptyNote"
 	end
 	for _, m in chat do
 		addChatLine(s, m)
 	end
 	scrollToEnd(s)
-	local input = box("Message your guild", 560, Social.ChatMax)
-	input.AnchorPoint = Vector2.new(0, 1)
-	input.Position = UDim2.new(0, 10, 1, -10)
-	input.Size = UDim2.new(1, -120, 0, 36)
-	input.Parent = body
-	local send = button("Send", COLORS.green, 90)
-	send.AnchorPoint = Vector2.new(1, 1)
-	send.Position = UDim2.new(1, -10, 1, -10)
-	send.Parent = body
-	local function go()
-		local message = input.Text
-		if message == "" then
-			return
-		end
-		input.Text = ""
-		task.spawn(call, "chat", message, true)
+	local grid = make("Frame", {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 10, 1, -8),
+		Size = UDim2.new(1, -20, 0, rows * (ROW_H + GAP) - GAP),
+		BackgroundTransparency = 1,
+	}, {
+		make("UIGridLayout", {
+			CellSize = UDim2.new(1 / PER_ROW, -GAP, 0, ROW_H),
+			CellPadding = UDim2.fromOffset(GAP, GAP),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	grid.Parent = body
+	for i, preset in Social.ChatPresets do
+		local b = button(preset.text, COLORS.panelLight, 100)
+		b.LayoutOrder = i
+		b.TextSize = 15
+		b.TextScaled = false
+		b.TextTruncate = Enum.TextTruncate.AtEnd
+		b.Parent = grid
+		b.Activated:Connect(function()
+			task.spawn(call, "chat", preset.id, true)
+		end)
 	end
-	send.Activated:Connect(go)
-	input.FocusLost:Connect(function(enter)
-		if enter then
-			go()
-		end
-	end)
 end
 
 -- Shop tab ------------------------------------------------------------------------------------

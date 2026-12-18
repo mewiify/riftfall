@@ -1,0 +1,205 @@
+{
+  "unit": "Brute",
+  "design": "Breaker",
+  "canvas": 1440,
+  "anchor": [
+    720,
+    1340
+  ],
+  "motionScale": 4,
+  "eye": [
+    180,
+    106,
+    100
+  ],
+  "hip": [
+    178,
+    212
+  ],
+  "origin": [
+    108,
+    62
+  ],
+  "layers": [
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "role": "Root",
+      "pivot": [
+        439,
+        839
+      ],
+      "hinge": [
+        178,
+        212
+      ],
+      "left": 273,
+      "top": 9,
+      "width": 879,
+      "height": 1430,
+      "z": 0
+    },
+    {
+      "name": "LegR",
+      "file": "Parts/LegR.png",
+      "role": "Foot",
+      "pivot": [
+        113,
+        151
+      ],
+      "hinge": [
+        237,
+        290
+      ],
+      "left": 835,
+      "top": 1009,
+      "width": 259,
+      "height": 332,
+      "z": 1
+    },
+    {
+      "name": "LegL",
+      "file": "Parts/LegL.png",
+      "role": "Step",
+      "pivot": [
+        216,
+        144
+      ],
+      "hinge": [
+        145,
+        285
+      ],
+      "left": 364,
+      "top": 996,
+      "width": 323,
+      "height": 348,
+      "z": 2
+    },
+    {
+      "name": "TornSash",
+      "file": "Parts/TornSash.png",
+      "role": "Charm",
+      "pivot": [
+        80,
+        16
+      ],
+      "hinge": [
+        204,
+        206
+      ],
+      "left": 736,
+      "top": 808,
+      "width": 184,
+      "height": 468,
+      "z": 3
+    },
+    {
+      "name": "Cloak",
+      "file": "Parts/Cloak.png",
+      "role": "Tail",
+      "pivot": [
+        4,
+        -35
+      ],
+      "hinge": [
+        244,
+        169
+      ],
+      "left": 972,
+      "top": 711,
+      "width": 195,
+      "height": 480,
+      "z": 4
+    },
+    {
+      "name": "Fist",
+      "file": "Parts/Fist.png",
+      "role": "Off",
+      "pivot": [
+        154,
+        52
+      ],
+      "hinge": [
+        249,
+        174
+      ],
+      "left": 842,
+      "top": 644,
+      "width": 278,
+      "height": 404,
+      "z": 5
+    },
+    {
+      "name": "Armor",
+      "file": "Parts/Armor.png",
+      "role": "Gear",
+      "pivot": [
+        124,
+        123
+      ],
+      "hinge": [
+        226,
+        132
+      ],
+      "left": 780,
+      "top": 405,
+      "width": 375,
+      "height": 330,
+      "z": 6
+    },
+    {
+      "name": "Hood",
+      "file": "Parts/Hood.png",
+      "role": "Head",
+      "pivot": [
+        172,
+        405
+      ],
+      "hinge": [
+        188,
+        142
+      ],
+      "left": 580,
+      "top": 163,
+      "width": 424,
+      "height": 433,
+      "z": 7
+    },
+    {
+      "name": "Column",
+      "file": "Parts/Column.png",
+      "role": "Weapon",
+      "pivot": [
+        179,
+        548
+      ],
+      "hinge": [
+        113,
+        161
+      ],
+      "left": 273,
+      "top": 96,
+      "width": 387,
+      "height": 844,
+      "z": 8
+    },
+    {
+      "name": "Hand",
+      "file": "Parts/Hand.png",
+      "role": "Arm",
+      "pivot": [
+        86,
+        136
+      ],
+      "hinge": [
+        102,
+        169
+      ],
+      "left": 322,
+      "top": 540,
+      "width": 154,
+      "height": 285,
+      "z": 9
+    }
+  ]
+}

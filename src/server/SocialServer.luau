@@ -7,19 +7,19 @@
 --
 -- Friends: Roblox friends plus in-game friends added by request. Friends can send each other one
 -- gold gift a day, look at each other's profile and join each other's server.
--- Guilds: up to 20 members, leader / officers / members, open or by request, cross-server chat run
--- through Roblox's text filter, guild XP from check-ins and play, guild coins and a weekly shop.
+-- Guilds: up to 20 members, leader / officers / members, open or by request, cross-server
+-- preset-line chat, guild XP from check-ins and play, guild coins and a weekly shop.
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TeleportService = game:GetService("TeleportService")
-local TextChatService = game:GetService("TextChatService")
 local TextService = game:GetService("TextService")
 
 local PlayerData = require(script.Parent.PlayerData)
 local Stores = require(script.Parent.SocialStores)
+local RateLimit = require(script.Parent.RateLimit)
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Social = require(Shared:WaitForChild("Social"):WaitForChild("Social"))
 local Rules = require(Shared:WaitForChild("Progression"):WaitForChild("Rules"))
@@ -522,8 +522,13 @@ end
 
 local actions: { [string]: (Player, any) -> (boolean, any) } = {}
 
+-- Studio's test players (Test > Server and Clients) have user ids below zero, so allow those
+-- in Studio only, or nothing that picks a player from a list can be tested there.
 local function userIdArg(arg: any): number?
-	return if type(arg) == "number" and arg > 0 and arg == math.floor(arg) then arg else nil
+	if type(arg) ~= "number" or arg ~= math.floor(arg) or arg == 0 then
+		return nil
+	end
+	return if arg > 0 or RunService:IsStudio() then arg else nil
 end
 
 local function isRobloxFriend(player: Player, userId: number): boolean
@@ -557,6 +562,16 @@ end
 -- Sends a friend request, by user id (from a list) or by username (typed).
 actions.addFriend = function(player, arg)
 	local target = userIdArg(arg)
+	if not target and type(arg) == "string" and #arg >= 3 and #arg <= 20 then
+		-- Someone in this server with that name first: no web lookup, and it finds Studio's
+		-- test players, whose names belong to real accounts elsewhere.
+		for _, other in Players:GetPlayers() do
+			if string.lower(other.Name) == string.lower(arg) then
+				target = other.UserId
+				break
+			end
+		end
+	end
 	if not target and type(arg) == "string" and #arg >= 3 and #arg <= 20 then
 		local ok, id = pcall(function()
 			return Players:GetUserIdFromNameAsync(arg)
@@ -782,21 +797,19 @@ actions.profile = function(player, arg)
 		return false, "Pick a player"
 	end
 	local other = Players:GetPlayerByUserId(target)
-	local result
+	local result, guildId
 	if other then
 		result = card(other)
+		guildId = if records[other] then records[other].guild else nil
 	else
 		local ok, record = pcall(Stores.getSocial, target)
-		result = if ok and record and record.card and record.card.name then record.card else nil
+		if ok and record then
+			result = if record.card and record.card.name then record.card else nil
+			guildId = record.guild
+		end
 	end
 	if not result then
 		return false, "No profile yet"
-	end
-	local record = if other then records[other] else nil
-	local guildId = if record then record.guild else nil
-	if not other then
-		local ok, r = pcall(Stores.getSocial, target)
-		guildId = if ok and r then r.guild else nil
 	end
 	local guild = if guildId then guilds[guildId] or loadGuild(guildId) else nil
 	result.userId = target
@@ -835,22 +848,6 @@ local function filterText(text: string, userId: number): string?
 		return filtered:GetNonChatStringForBroadcastAsync()
 	end)
 	return if ok then result else nil
-end
-
-local chatAllowed: { [number]: { at: number, ok: boolean } } = {}
-
--- Roblox's per-account chat setting, checked at most every 5 minutes per player.
-local function canChat(userId: number): boolean
-	local cached = chatAllowed[userId]
-	if cached and now() - cached.at < 300 then
-		return cached.ok
-	end
-	local ok, result = pcall(function()
-		return TextChatService:CanUserChatAsync(userId)
-	end)
-	local allowed = if ok then result == true else RunService:IsStudio()
-	chatAllowed[userId] = { at = now(), ok = allowed }
-	return allowed
 end
 
 -- Puts the player in a guild: their record first (so they can't be in two), then the guild.
@@ -1298,11 +1295,15 @@ actions.chatHistory = function(player)
 	if not guild then
 		return false, "You're not in a guild"
 	end
-	if not canChat(player.UserId) then
-		return true, { blocked = true, messages = {} }
-	end
 	local ok, list = pcall(Stores.getChat, guild.id)
-	return true, { messages = if ok then list else {} }
+	-- Only preset lines are shown; anything else in an old history is dropped.
+	local shown = {}
+	for _, m in if ok then list else {} do
+		if type(m) == "table" and Social.chatPreset(m.p) then
+			table.insert(shown, m)
+		end
+	end
+	return true, { messages = shown }
 end
 
 actions.chat = function(player, arg)
@@ -1310,28 +1311,16 @@ actions.chat = function(player, arg)
 	if not guild then
 		return false, "You're not in a guild"
 	end
-	if type(arg) ~= "string" then
+	-- Preset lines only (Earl, 2026-12-18): arg is a preset id, never typed text.
+	local text = Social.chatPreset(arg)
+	if not text then
 		return false, nil
-	end
-	local text = string.gsub(string.gsub(arg, "^%s+", ""), "%s+$", "")
-	if text == "" then
-		return false, nil
-	end
-	if (utf8.len(text) or #text) > Social.ChatMax then
-		return false, `Messages can be {Social.ChatMax} letters long`
 	end
 	if os.clock() - (lastChat[player] or -100) < Social.ChatCooldown then
 		return false, "Slow down a little"
 	end
-	if not canChat(player.UserId) then
-		return false, "Chat is off for your account"
-	end
 	lastChat[player] = os.clock()
-	local filtered = filterText(text, player.UserId)
-	if not filtered then
-		return false, "Couldn't send, try again"
-	end
-	local message = { u = player.UserId, n = player.Name, t = filtered, at = now() }
+	local message = { u = player.UserId, n = player.Name, p = arg, t = text, at = now() }
 	pcall(Stores.addChat, guild.id, message, Social.ChatKeep)
 	Stores.broadcast({ k = "chat", g = guild.id, m = message })
 	return true, nil
@@ -1346,6 +1335,8 @@ local event = Instance.new("RemoteEvent")
 event.Name = "SocialEvent"
 
 local busy: { [Player]: boolean } = {}
+-- Most actions read or write data stores, and the whole server shares one budget for those.
+local allow = RateLimit.new(30, 60)
 
 request.OnServerInvoke = function(player: Player, action: any, arg: any): any
 	if typeof(action) ~= "string" or not actions[action] then
@@ -1353,6 +1344,9 @@ request.OnServerInvoke = function(player: Player, action: any, arg: any): any
 	end
 	if not records[player] then
 		return { ok = false, message = "Still loading" }
+	end
+	if action ~= "state" and not allow(player) then
+		return { ok = false, message = "Slow down a little" }
 	end
 	while busy[player] do
 		task.wait()
@@ -1412,11 +1406,9 @@ Stores.onMessage(function(data: any)
 	elseif data.k == "chat" then
 		for player, record in records do
 			if record.guild == data.g and player.Parent then
-				task.spawn(function()
-					if canChat(player.UserId) then
-						event:FireClient(player, "chat", data.m)
-					end
-				end)
+				if type(data.m) == "table" and Social.chatPreset(data.m.p) then
+					event:FireClient(player, "chat", data.m)
+				end
 			end
 		end
 	end
@@ -1502,7 +1494,6 @@ Players.PlayerRemoving:Connect(function(player)
 	lastChat[player] = nil
 	lastList[player] = nil
 	busy[player] = nil
-	chatAllowed[player.UserId] = nil
 	-- Drop guilds nobody here belongs to any more.
 	for id in guilds do
 		local used = false

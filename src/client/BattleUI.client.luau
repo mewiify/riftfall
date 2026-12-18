@@ -32,11 +32,15 @@ local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local FloatText = require(script.Parent:WaitForChild("FloatText"))
 local Fields = require(script.Parent:WaitForChild("Battlefields"))
 local HeroArt = require(script.Parent:WaitForChild("HeroArt"))
+local Shortlist = require(script.Parent:WaitForChild("ShortlistArt"))
 local visuals = table.clone(HeroArt)
+for id,art in Shortlist.enemies do visuals[id]=art end
 visuals.Grunt = require(script.Parent:WaitForChild("GruntArt")) -- enemy art is only used in battle
 -- Heroes whose moves need special handling below.
 local Pyre = HeroArt.Pyre
 local Guard = HeroArt.Guard
+local Duelist = HeroArt.Duelist
+local Riftwalker = HeroArt.Riftwalker
 local StormCaller = HeroArt.StormCaller
 local Drummer = HeroArt.Drummer
 local Beekeeper = HeroArt.Beekeeper
@@ -89,45 +93,177 @@ root.ZIndex = 2
 local dim = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = COLORS.bg, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = -4 })
 dim.Parent = backdrop
 
--- Top: stage name + info
+-- Moonfall battle banner. Text and portraits stay live over one shared decorative atlas.
+local fightNote = ""
 local banner = make("Frame", {
-	Position = UDim2.fromScale(0.25, 0.01),
-	Size = UDim2.fromScale(0.5, 0.085),
-	BackgroundColor3 = COLORS.panel,
-}, { corner(0.25), UIKit.outline(3), UIKit.shade(0.7) })
-banner.Parent = root
-local stageName = label({ Position = UDim2.fromScale(0, 0.06), Size = UDim2.fromScale(1, 0.52), Text = "Riftfall", MaxText = 32 })
-stageName.Parent = banner
-local stageInfo = label({
-	Position = UDim2.fromScale(0, 0.55),
-	Size = UDim2.fromScale(1, 0.4),
-	Text = "",
-	TextColor3 = COLORS.muted,
-	MaxText = 18,
+	Name = "BattleHeader", Visible = false, BackgroundTransparency = 1,
+	Position = UDim2.fromScale(0.255, 0.006), Size = UDim2.fromScale(0.49, 0.129),
 })
-stageInfo.Parent = banner
--- The title sits in the middle until there is a round to show under it.
-local function placeTitle()
-	stageName.Position = UDim2.fromScale(0, if stageInfo.Text == "" then 0.24 else 0.06)
-end
-stageInfo:GetPropertyChangedSignal("Text"):Connect(placeTitle)
-local fightNote = "" -- a Tower floor's rule, shown beside the round
-placeTitle()
+banner.Parent = root
 
--- Turn order strip under the banner (D-013: visible turn order)
+-- Use the same packed RGBA format as InterfaceArt. Keep gameplay legible if image memory is full.
+local function loadMoonfall(): Content
+	local encoding = game:GetService("EncodingService")
+	local source = assert(script.Parent:FindFirstChild("MoonfallAtlas")) :: ModuleScript
+	local data = encoding:Base64Decode(buffer.fromstring(require(source)))
+	local pixels = encoding:DecompressBuffer(data, Enum.CompressionAlgorithm.Zstd)
+	local size = Vector2.new(1024, 208)
+	local image = assert(game:GetService("AssetService"):CreateEditableImage({ Size = size }))
+	image:WritePixelsBuffer(Vector2.zero, size, pixels)
+	return Content.fromObject(image)
+end
+local hasTrim, trim = pcall(loadMoonfall)
+local function decoration(parent: Frame, name: string, x: number, y: number, w: number, h: number): ImageLabel
+	local art = make("ImageLabel", {
+		Name = name, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1),
+		ImageContent = trim, ImageRectOffset = Vector2.new(x, y), ImageRectSize = Vector2.new(w, h),
+	})
+	art.Parent = parent
+	return art
+end
+
+local crown = make("Frame", {
+	Name = "Crown", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 0.55), ZIndex = 2,
+})
+crown.Parent = banner
+if hasTrim then
+	decoration(crown, "Canopy", 0, 0, 1024, 92)
+	local crest = decoration(crown, "Moonfall", 646, 98, 200, 70)
+	crest.AnchorPoint = Vector2.new(0.5, 0)
+	crest.Position = UDim2.fromScale(0.5, -0.025)
+	crest.Size = UDim2.fromScale(0.24, 0.47)
+	crest.ScaleType = Enum.ScaleType.Fit
+else
+	crown.BackgroundTransparency = 0
+	corner(0.15).Parent = crown
+	UIKit.panel(crown)
+end
+
+local stageName = label({
+	Name = "StageName", Text = "Riftfall", Font = Enum.Font.Merriweather, Outline = false,
+	Position = UDim2.fromScale(0.237, 0.435), Size = UDim2.fromScale(0.526, 0.455),
+	TextColor3 = COLORS.text, MaxText = 29, ZIndex = 3,
+})
+stageName.Parent = crown
+local stageInfo = label({
+	Name = "Round", Text = "", TextColor3 = COLORS.active, Outline = false,
+	Position = UDim2.fromScale(0.792, 0.5), Size = UDim2.fromScale(0.155, 0.364),
+	Font = Enum.Font.Merriweather, MaxText = 21, ZIndex = 3,
+})
+stageInfo.Parent = crown
+local modifier = label({
+	Name = "FightRule", Text = "", TextColor3 = COLORS.text, MaxText = 17, Outline = false,
+	Position = UDim2.fromScale(0.038, 0.437), Size = UDim2.fromScale(0.924, 0.155),
+	BackgroundColor3 = COLORS.inset, BackgroundTransparency = 0, BorderSizePixel = 0, Visible = false,
+})
+modifier.Parent = banner
 local turnStrip = make("Frame", {
-	Name = "TurnOrder",
-	Position = UDim2.fromScale(0.25, 0.1),
-	Size = UDim2.fromScale(0.5, 0.05),
-	BackgroundTransparency = 1,
+	Name = "TurnOrder", BackgroundTransparency = 1,
+	Position = UDim2.fromScale(0.034, 0.495), Size = UDim2.fromScale(0.932, 0.505),
 }, {
 	make("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		Padding = UDim.new(0.01, 0),
+		FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Top,
 	}),
 })
-turnStrip.Parent = root
+turnStrip.Parent = banner
+
+local function diamond(parent: GuiObject, x: number, y: number, size: number): Frame
+	local gem = make("Frame", {
+		Name = "Diamond", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY, Size = UDim2.fromScale(size, size),
+		Rotation = 45, BackgroundColor3 = COLORS.active, BorderSizePixel = 0, ZIndex = 4,
+	})
+	gem.Parent = parent
+	return gem
+end
+
+do
+	local function rule(): Frame
+		local line = make("Frame", {
+			Name = "GoldRule", BackgroundColor3 = COLORS.active, BackgroundTransparency = 0.25,
+			BorderSizePixel = 0, ZIndex = 3,
+		})
+		line.Parent = crown
+		return line
+	end
+	local left, right = rule(), rule()
+	local a, b = diamond(crown, 0, 0.67, 0.093), diamond(crown, 1, 0.67, 0.093)
+	local function fit()
+		local width = crown.AbsoluteSize.X
+		local inset = stageName.TextBounds.X * 0.5 + width * 0.029
+		local x1, x2 = width * 0.5 - inset, width * 0.5 + inset
+		local stop = width * 0.846 - stageInfo.TextBounds.X * 0.5
+		local y = 0.67
+		left.Position = UDim2.new(0.061, 0, y, 0)
+		left.Size = UDim2.fromOffset(math.max(0, x1 - width * 0.061), UIKit.px(1.6))
+		right.Position = UDim2.new(0, x2, y, 0)
+		right.Size = UDim2.fromOffset(math.max(0, stop - x2), UIKit.px(1.6))
+		a.Position, b.Position = UDim2.new(0, x1, y, 0), right.Position
+	end
+	stageName:GetPropertyChangedSignal("TextBounds"):Connect(fit)
+	stageInfo:GetPropertyChangedSignal("TextBounds"):Connect(fit)
+	crown:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+end
+
+local function setRound(round: number)
+	banner.Visible = true
+	local hasRule = fightNote ~= ""
+	banner.Size = UDim2.fromScale(0.49, if hasRule then 0.149 else 0.129)
+	crown.Size = UDim2.fromScale(1, if hasRule then 0.469 else 0.55)
+	stageInfo.Text = string.format("Round %d", math.max(1, round))
+	modifier.Text, modifier.Visible = fightNote, hasRule
+	turnStrip.Position = UDim2.fromScale(0.034, if hasRule then 0.592 else 0.495)
+	turnStrip.Size = UDim2.fromScale(0.932, if hasRule then 0.408 else 0.505)
+end
+
+local slots: {Frame} = {}
+local function clearTurns()
+	for _, slot in slots do slot:Destroy() end
+	table.clear(slots)
+end
+
+local function drawTurn(i: number, unit: {[string]: any}, count: number)
+	local first = i == 1
+	local ally = unit.side == "P"
+	local key = unit.defId .. ":" .. unit.side .. ":" .. unit.name .. ":" .. tostring(unit.slot)
+	local slot = slots[i]
+	if not slot or slot:GetAttribute("Occupant") ~= key then
+		if slot then slot:Destroy() end
+		slot = make("Frame", {
+			Name = "Turn" .. i, LayoutOrder = i, BackgroundTransparency = 1, BorderSizePixel = 0,
+		})
+		if hasTrim then
+			local column = (if first then 2 else 0) + (if ally then 0 else 1)
+			decoration(slot, "Shield", column * 160, 96, 160, 112)
+		else
+			slot.BackgroundTransparency = 0
+			slot.BackgroundColor3 = if ally then Color3.fromHex("264371") else Color3.fromHex("743346")
+			corner(0.12).Parent = slot
+			UIKit.outline(if first then 3 else 1, COLORS.active).Parent = slot
+		end
+		slot:SetAttribute("Occupant", key)
+		local face = make("Frame", {
+			Name = "Portrait", BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 2,
+			Position = UDim2.fromScale(0.078, 0.046), Size = UDim2.fromScale(0.844, 0.754),
+		})
+		face.Parent = slot
+		local portrait = if hasArt(unit.defId) then (Shortlist.forUnit(unit) or visuals[unit.defId]).icon(face, 0, 1.1) else nil
+		if not portrait then
+			label({ Name = "UnitName", Text = unit.name, Size = UDim2.fromScale(1, 1),
+				TextWrapped = true, MaxText = 16 }).Parent = face
+		end
+		if first then
+			local active = diamond(slot, 0.5, 0.854, 0.191)
+			UIKit.outline(1.8, COLORS.outline).Parent = active
+			diamond(active, 0.5, 0.5, 0.61).BackgroundColor3 = COLORS.panel
+		end
+		slot.Parent = turnStrip
+		slots[i] = slot
+	end
+	slot.Size = UDim2.fromScale(1 / math.max(8, count), 1)
+end
 
 -- Top-left settings
 local settingsButton = button({ Position = UDim2.fromScale(0.01, 0.015), Size = UDim2.fromScale(0.07, 0.06), Text = "", Icon = "Settings", IconSide = "Only" })
@@ -373,11 +509,8 @@ local function clearBattle()
 		p.frame:Destroy()
 	end
 	portraits = {}
-	for _, child in turnStrip:GetChildren() do
-		if child:IsA("TextLabel") then
-			child:Destroy()
-		end
-	end
+	clearTurns()
+	banner.Visible = false
 	cardArt:ClearAllChildren()
 	bottomBar.Visible = false
 	snapshot = nil
@@ -446,12 +579,26 @@ local function showCard(defId: string, unit: { [string]: any }?)
 	end
 	local withArt = hasArt(defId)
 	cardArt:ClearAllChildren()
-	if withArt then visuals[defId].actor(cardArt,1.12) end
+	if withArt then
+		local art=if unit then (Shortlist.forUnit(unit) or visuals[defId]) else visuals[defId]
+		art.actor(cardArt,1.12)
+	end
 	cardArt.Visible = withArt
 	cardText.Position = UDim2.fromScale(if withArt then 0.36 else 0.05, 0.04)
 	cardText.Size = UDim2.fromScale(if withArt then 0.6 else 0.9, 0.82)
 	cardText.Text = table.concat(lines, "\n")
 	UIKit.skillStrip(cardPopup, if HeroData[defId] then def else nil, UDim2.fromScale(0.02, 0.87), UDim2.fromScale(0.30, 0.10), 32)
+	local strip=cardPopup:FindFirstChild("SkillStrip")
+	local hero=Shortlist.heroes[defId]
+	if strip and hero then
+		strip:ClearAllChildren()
+		for i,n in hero.iconKeys do
+			local glyph=hero.icon(strip,n)
+			glyph.Position=UDim2.fromScale(.5+(i-(#hero.iconKeys+1)/2)*.25,.5)
+			glyph.Size=UDim2.fromScale(.24,1)
+			glyph.ZIndex=32
+		end
+	end
 	local border = cardPopup:FindFirstChild("Outline") :: UIStroke
 	local frameColor = if unit and unit.side == "P" then Looks.frameColor() else nil -- equipped card frame
 	border.Color = frameColor or COLORS.outline
@@ -613,7 +760,7 @@ local function buildCards(state: { [string]: any })
 		local actor: any = nil
 		if hasArt(u.defId) then
 			-- 50% larger than the first pass (1.39). She grows upward so her feet stay put.
-			actor = visuals[u.defId].actor(body, PYRE_BATTLE_SCALE)
+			actor = (Shortlist.forUnit(u) or visuals[u.defId]).actor(body, PYRE_BATTLE_SCALE)
 			local stage = body:FindFirstChild(u.defId)
 			if stage and stage:IsA("GuiObject") then
 				stage.Position = UDim2.fromScale(0.5, 0.5 - (PYRE_BATTLE_SCALE - 1.39) / 2)
@@ -706,7 +853,7 @@ local function buildCards(state: { [string]: any })
 			ring = ring,
 			token = token,
 			actor = actor,
-			art = visuals[u.defId],
+			art = Shortlist.forUnit(u) or visuals[u.defId],
 			hpFill = hpFill,
 			shieldFill = shieldFill,
 			burnBadge = burnBadge,
@@ -775,7 +922,8 @@ local function buildPortraits(state: { [string]: any })
 		})
 		face.Parent = frame
 		if hasArt(u.defId) then
-			visuals[u.defId].icon(face,0,1.15)
+			local view=Shortlist.forUnit(u) or visuals[u.defId]
+			view.icon(face,0,1.15)
 		else
 			UIKit.token({ name = u.name, color = def.color }).Parent = face
 		end
@@ -807,8 +955,8 @@ local function buildPortraits(state: { [string]: any })
 			make("UIAspectRatioConstraint", { AspectRatio = 1 }).Parent = dot
 			dot.Parent = dotsRow
 			local skillKey = UIKit.abilityKey(ability.id)
-			if u.defId == "StormCaller" and StormCaller.ready then
-				local glyph = StormCaller.icon(dot,i,.9)
+			if ((visuals[u.defId] and visuals[u.defId].shortlist) or u.defId == "StormCaller" or u.defId == "Riftwalker" or u.defId == "Duelist") and hasArt(u.defId) then
+				local glyph = visuals[u.defId].icon(dot,i,.9)
 				glyph.Name = "SpellIcon"
 				glyph.ZIndex = 4
 			elseif UIKit.hasIcon(skillKey) then
@@ -915,32 +1063,20 @@ local function render(state: { [string]: any })
 		end
 	end
 
-	for _, child in turnStrip:GetChildren() do
-		if child:IsA("TextLabel") then
-			child:Destroy()
+	local count = #state.upcoming
+	local shown = 0
+	for _, id in state.upcoming do
+		local unit = unitById[id]
+		if unit then
+			shown += 1
+			drawTurn(shown, unit, count)
 		end
 	end
-	for i, id in state.upcoming do
-		local u = unitById[id]
-		if u then
-			local chip = label({
-				Size = UDim2.fromScale(0.11, 1),
-				Text = u.name,
-				LayoutOrder = i,
-				BackgroundTransparency = 0,
-				BackgroundColor3 = if u.side == "P" then Color3.fromRGB(44, 108, 190) else Color3.fromRGB(176, 46, 62),
-				MaxText = 16,
-			})
-			corner(0.3).Parent = chip
-			UIKit.outline(if i == 1 then 3 else 2, if i == 1 then COLORS.active else nil).Parent = chip
-			if hasArt(u.defId) then
-				chip.Text = ""
-				visuals[u.defId].icon(chip, 0, 1)
-			end
-			chip.Parent = turnStrip
-		end
+	for i = #slots, shown + 1, -1 do
+		slots[i]:Destroy()
+		table.remove(slots, i)
 	end
-	stageInfo.Text = string.format("Round %d", math.max(1, state.round)) .. (if fightNote ~= "" then "   " .. fightNote else "")
+	setRound(state.round)
 end
 
 -- Animations --------------------------------------------------------------------------
@@ -1009,13 +1145,47 @@ local function describe(e: { [string]: any }): string?
 	return nil
 end
 
-local function playAnimations(events: { any }): number
+-- Riftwalker steps out of a seam in the battlefield when he first appears.
+local function riftEntrance(ids: { [string]: boolean }?)
+	if not (Riftwalker and Riftwalker.perform) then return end
+	for id, card in cards do
+		if card.art == Riftwalker and card.actor and (ids == nil or ids[id]) then
+			Riftwalker.perform(battlefield, card.body, "BattleEnter", speed)
+		end
+	end
+end
+
+local function damageFeedback(e: any)
+	if e.amount > 0 then
+		local color = if e.kind == "burn" then effectColor("Burn") elseif e.kind == "poison" then effectColor("Poison") else COLORS.damage
+		floatText(e.target, "-" .. e.amount, color)
+		flash(e.target, Color3.fromRGB(255, 80, 80))
+	end
+	if e.absorbed > 0 then
+		floatText(e.target, "Blocked " .. e.absorbed, effectColor("Shield"))
+	end
+end
+
+local function playAnimations(events: { any }, timed: { [any]: boolean }): number
+	local function onContact(event: any, delayTime: number)
+		local card = cards[event.target]
+		timed[event] = true
+		task.delay(delayTime,function()
+			if card and cards[event.target] == card and card.body.Parent then damageFeedback(event) end
+		end)
+	end
 	local impact = 0
 	local move = ""
 	local source: string? = nil
 	local rallied = {}
 	local primary: string? = nil
+	local flurryHit = 0
+	local attackerId: string? = nil
+	local hexed = {} -- enemies that just got a debuff, for Riftwalker's passive
 	for _,event in events do
+		if event.type == "burnApplied" or event.type == "poisonApplied" or event.type == "chillApplied" then
+			table.insert(hexed, event.target)
+		end
 		if event.type == "rallyGain" then
 			-- One flourish per performer and one note for each actual recipient.
 			local playerCard, ally = cards[event.source], cards[event.target]
@@ -1028,18 +1198,32 @@ local function playAnimations(events: { any }): number
 				Drummer.cast(battlefield,playerCard.body,ally.body,opening,speed)
 			end
 		elseif event.type == "attack" or event.type == "ability" then
+			attackerId = event.source
 			local card = cards[event.source]
 			if card and card.actor then
 				move = event.name or "Attack"
 				source = event.source
 				local big = move == "Volley"
-				if card.art == Pyre then
+				if card.art.shortlist then
+					move = string.gsub(move,"%s+","")
+					primary = event.target
+					if card.art == Skater and snapshot then
+						for _,prior in snapshot.units do
+							if prior.id==event.target and prior.chill then move="Glide" break end
+						end
+					end
+					card.actor.play(move,speed,true)
+					if move=="Rewind" then impact=card.art.cast(battlefield,card.body,card.body,move,speed) end
+				elseif card.art == Pyre then
 					card.actor.play(move, speed)
 				elseif card.art == Guard then
 					card.actor.play(move, speed)
-				elseif card.art == StormCaller then
-					primary = event.target
-					move = if move == "Static Field" then "StaticField" else move
+				elseif card.art == Duelist then
+					move = if move == "En Garde" then "EnGarde" else move
+					flurryHit = 0
+					card.actor.play(move,speed,true)
+				elseif card.art == Riftwalker then
+					move = if move == "Rift Tear" then "RiftTear" elseif move == "Void Step" then "VoidStep" else move
 					card.actor.play(move,speed,true)
 				elseif card.art == Drummer or card.art == Beekeeper then
 					card.actor.play(move,speed,true)
@@ -1055,19 +1239,6 @@ local function playAnimations(events: { any }): number
 				elseif card.art == Alchemist then
 					move = if move == "Toxic Cloud" then "ToxicCloud" else move
 					card.actor.play(move, speed)
-				elseif card.art == Sniper then
-					move = if move == "Line Up" then "LineUp" elseif move == "Long Shot" then "LongShot" else move
-					card.actor.play(move, speed)
-				elseif card.art == Skater then
-					-- Use the previous state so a fresh Chill does not count as a refresh.
-					local before = snapshot
-					move = "Attack"
-					if before then
-						for _, prior in before.units do
-							if prior.id == event.target and prior.chill then move = "Glide" break end
-						end
-					end
-					card.actor.play(move,speed)
 				elseif card.art == Brawler then
 					local u = unitById[event.source]
 					move = if u then Brawler.variant(u.hp,u.maxHp) else "Attack"
@@ -1087,22 +1258,40 @@ local function playAnimations(events: { any }): number
 						card.forgeNext = not card.forgeNext
 					end
 					card.actor.play(move,speed)
-				elseif card.art == Warden and (move == "Taunt" or move == "Bulwark") then
-					card.actor.play(move, speed)
-					impact = Warden.cast(battlefield, card.body, card.body, move, speed)
 				else
 					card.actor.play(if big then "Ability" else "Attack", speed)
 				end
 			end
-		elseif event.type == "damage" and event.amount > 0 then
+		elseif event.type == "damage" then
 			local target = cards[event.target]
+			if source and event.source == source and cards[source].art == Duelist and move == "Flurry" then
+				flurryHit += 1
+			end
 			local isChain = source and cards[source].art == StormCaller and move == "Attack" and primary and event.target ~= primary
-			if target and target.actor then
+			-- Strike Back is a reverse damage event, without a separate attack event.
+			local counter = cards[event.source]
+			if attackerId and event.target == attackerId and event.source ~= attackerId
+				and counter and counter.art == Duelist and counter.actor and target then
+				local rate, defender, attacker = speed, event.source, event.target
+				local delayTime = impact + .09/rate
+				onContact(event, delayTime + Duelist.impact("StrikeBack")/rate)
+				task.delay(delayTime,function()
+					if cards[defender] ~= counter or cards[attacker] ~= target then return end
+					if not counter.body.Parent or not target.body.Parent then return end
+					counter.actor.play("StrikeBack",rate,true)
+					local cue = Duelist.cast(battlefield,counter.body,target.body,"StrikeBack",rate)
+					if target.actor and event.amount > 0 then
+						task.delay(cue,function()
+							if cards[attacker] == target and target.body.Parent then target.actor.play("Hit",rate) end
+						end)
+					end
+				end)
+			elseif event.amount > 0 and target and target.actor then
 				local art = if source and event.source == source then cards[source].art else nil
 				-- Guard and Warden only have a cue for their normal attack.
 				if art and (art.impact or move == "Attack") then
 					-- Match the reaction to the actual impact, even at double speed.
-					local cue = if art.impact then art.impact(if isChain then "ChainLightning" else move) else art.attackCue
+					local cue = if art == Duelist then Duelist.impact(move,flurryHit) elseif art.impact then art.impact(if isChain then "ChainLightning" else move) else art.attackCue
 					local hitSpeed = speed
 					task.delay(cue/hitSpeed,function()
 						if cards[event.target] == target and target.body.Parent then target.actor.play("Hit",hitSpeed) end
@@ -1111,6 +1300,12 @@ local function playAnimations(events: { any }): number
 					target.actor.play("Hit",speed)
 				end
 			end
+		end
+		local sender = cards[event.source]
+		local recipient = cards[event.target]
+		impact = math.max(impact,Shortlist.support(event,sender,recipient,battlefield,if source and event.source==source then move else nil,speed))
+		if move=="PullStrings" and source and sender and event.type=="damage" and event.source~=source then
+			impact=math.max(impact,cards[source].art.cast(battlefield,cards[source].body,sender.body,move,speed))
 		end
 		if source and event.source == source and event.target and cards[event.target] then
 			if cards[source].art == Alchemist and move == "Catalyst" and event.type == "heal" and (event.amount or 0) > 0 then
@@ -1125,29 +1320,41 @@ local function playAnimations(events: { any }): number
 				if cards[source].art == Acrobat then cards[source].actor.target(cards[event.target].body) end
 				if cards[source].art == StormCaller and move == "Attack" and primary and cards[primary] and primary ~= event.target then
 					impact = math.max(impact,StormCaller.cast(battlefield,cards[primary].body,cards[event.target].body,"ChainLightning",speed))
+				elseif cards[source].art == Duelist then
+					impact = Duelist.cast(battlefield,cards[source].body,cards[event.target].body,move,speed,flurryHit)
+					if move == "Flurry" then onContact(event,impact) end
 				else
 					impact = cards[source].art.cast(battlefield, cards[source].body, cards[event.target].body, move, speed)
 				end
 			end
 		end
 	end
+	-- Rift Power: each new debuff flies to every Riftwalker on the other side as a thread.
+	if #hexed > 0 and Riftwalker and Riftwalker.passive then
+		for id, card in cards do
+			local u = unitById[id]
+			if card.art == Riftwalker and card.actor and u and u.hp > 0 then
+				local bodies = {}
+				for _, target in hexed do
+					local t, c = unitById[target], cards[target]
+					if t and c and t.side ~= u.side and #bodies < 3 and not table.find(bodies, c.body) then
+						table.insert(bodies, c.body)
+					end
+				end
+				if #bodies > 0 then Riftwalker.passive(battlefield, card.body, bodies, speed) end
+			end
+		end
+	end
 	return impact
 end
 
-local function playEvents(events: { any })
+local function playEvents(events: { any }, timed: { [any]: boolean })
 	local lines = {}
 	for _, e in events do
 		if e.type == "attack" or e.type == "ability" then
 			if not (cards[e.source] and cards[e.source].actor) then lunge(e.source) end
 		elseif e.type == "damage" then
-			if e.amount > 0 then
-				local color = if e.kind == "burn" then effectColor("Burn") elseif e.kind == "poison" then effectColor("Poison") else COLORS.damage
-				floatText(e.target, "-" .. e.amount, color)
-				flash(e.target, Color3.fromRGB(255, 80, 80))
-			end
-			if e.absorbed > 0 then
-				floatText(e.target, "Blocked " .. e.absorbed, effectColor("Shield"))
-			end
+			if not timed[e] then damageFeedback(e) end
 		elseif e.type == "heal" and e.amount > 0 then
 			floatText(e.target, "+" .. e.amount, COLORS.heal)
 		elseif e.type == "burnApplied" then
@@ -1422,6 +1629,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		buildPortraits(message.state)
 		bottomBar.Visible = true
 		render(message.state)
+		riftEntrance()
 	elseif kind == "join" then -- a new teammate runs in from the left, and the others make room
 		local from = {}
 		for id, card in cards do
@@ -1438,6 +1646,11 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			card.frame.Position = from[id] or UDim2.fromScale(-0.3, to.Y.Scale)
 			TweenService:Create(card.frame, TweenInfo.new(0.6, Enum.EasingStyle.Quad), { Position = to }):Play()
 		end
+		local joined = {}
+		for id in cards do
+			if not from[id] then joined[id] = true end
+		end
+		riftEntrance(joined)
 	elseif kind == "turn" or kind == "action" then
 		-- In Duo Tower the timer may have picked for us, or the partner chose early: the prompt and countdown are over.
 		timerToken += 1
@@ -1446,12 +1659,13 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		for _, u in message.state.units do
 			unitById[u.id] = u
 		end
-		local impact = playAnimations(message.events)
+		local timed = {}
+		local impact = playAnimations(message.events, timed)
 		if impact > 0 then
 			task.wait(impact)
 			if currentRevision ~= revision then return end
 		end
-		playEvents(message.events)
+		playEvents(message.events, timed)
 		render(message.state)
 	elseif kind == "await" then
 		awaitingUnit = message.unit
@@ -1480,6 +1694,14 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		attackButton.Visible = false
 		resetEndButton()
 		endButton.Visible = false
+		if message.result == "win" and Riftwalker and Riftwalker.perform then
+			for id, card in cards do
+				local u = unitById[id]
+				if card.art == Riftwalker and card.actor and u and u.side == "P" and u.hp > 0 then
+					Riftwalker.perform(battlefield, card.body, "Victory", 1)
+				end
+			end
+		end
 		logLabel.Text = if message.result == "win" then "Victory!"
 			elseif message.result == "quit" then "Battle ended"
 			elseif message.result == "draw" then "Draw"

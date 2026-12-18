@@ -1,11 +1,11 @@
 ---
 type: art-catalog
 status: draft
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Models and Textures
 
-Shared inventory for Riftfall. [[Models and Textures#Pyre|Pyre]] · [[Models and Textures#Tracker|Tracker]] · [[Models and Textures#Warden|Warden]] · [[Models and Textures#Stoker|Stoker]] · [[Models and Textures#Guard|Guard]] · [[Models and Textures#Herbalist|Herbalist]] · [[Models and Textures#Brawler|Brawler]] · [[Models and Textures#Skater|Skater]] · [[Models and Textures#Sniper|Sniper]] · [[Models and Textures#Alchemist|Alchemist]] · [[Models and Textures#Frost Knight|Frost Knight]] · [[Models and Textures#Acrobat|Acrobat]] · [[Models and Textures#Beekeeper|Beekeeper]] · [[Models and Textures#Drummer|Drummer]] · [[Models and Textures#Storm Caller|Storm Caller]] · [[Models and Textures#Riftwalker|Riftwalker]] · [[Models and Textures#Interface|Interface]] See [[Art Direction]] for the project's visual style.
+Shared inventory for Riftfall. [[Models and Textures#Shortlist 16|Shortlist 16]] · [[Models and Textures#Pyre|Pyre]] · [[Models and Textures#Tracker|Tracker]] · [[Models and Textures#Warden|Warden]] · [[Models and Textures#Stoker|Stoker]] · [[Models and Textures#Guard|Guard]] · [[Models and Textures#Herbalist|Herbalist]] · [[Models and Textures#Brawler|Brawler]] · [[Models and Textures#Skater|Skater]] · [[Models and Textures#Sniper|Sniper]] · [[Models and Textures#Alchemist|Alchemist]] · [[Models and Textures#Frost Knight|Frost Knight]] · [[Models and Textures#Acrobat|Acrobat]] · [[Models and Textures#Beekeeper|Beekeeper]] · [[Models and Textures#Drummer|Drummer]] · [[Models and Textures#Storm Caller|Storm Caller]] · [[Models and Textures#Riftwalker|Riftwalker]] · [[Models and Textures#Duelist|Duelist]] · [[Models and Textures#Interface|Interface]] See [[Art Direction]] for the project's visual style.
 
 ## Pyre
 
@@ -894,6 +894,35 @@ The main Studio place passed local client checks with temporary party and battle
 
 [Battle](Assets/Riftwalker/v2/Battle.jpg) · [Party](Assets/Riftwalker/v2/Roster.jpg) · [Locked index](Assets/Riftwalker/v2/Index.jpg) · [Details](Assets/Riftwalker/v2/Showcase.jpg) · [Summon](Assets/Riftwalker/v2/Summon.jpg) · [Studio results](Assets/Riftwalker/v2/Studio-checks.json)
 
+## Duelist
+
+### Duelist v1 · Approved · 2026-12-17
+
+Earl approved the isolated front-row Duelist beside Guard. His swept black hair, crimson tips, rose at the throat, lined cape and thorned rapier carry through the portraits and motion. His forward thrust faces right. The hilt, blade and glove share a pivot. See [[D-157 Duelist v1]], [[D-095 Guard Art Standard]] and [[D-125 Hero Card Standard]].
+
+![[Assets/Duelist/v1/Duelist-v1-Sheet.png|880]]
+
+[Original reference](Assets/Duelist/v1/Concepts/reference.png) · [Approved master](Assets/Duelist/v1/Concepts/Duelist-v1.png) · [Guard, master and rig comparison](Assets/Duelist/v1/Rig-Comparison.png) · [Pose studies](Assets/Duelist/v1/Poses/) · [Six clips together](Assets/Duelist/v1/Duelist-v1-Motion.webp)
+
+[Layered PSD](Assets/Duelist/v1/Rig/Duelist-v1.psd) · [Assembled rig](Assets/Duelist/v1/Rig/Assembled.png) · [24 parts](Assets/Duelist/v1/Rig/Parts/) · [Face swaps](Assets/Duelist/v1/Rig/Faces/) · [Pivots](Assets/Duelist/v1/Rig/layout.json) · [Motion data](Assets/Duelist/v1/Rig/motion.json) · [Packed atlas](Assets/Duelist/v1/Rig/Atlas.png) · [Six effects](Assets/Duelist/v1/Spells/) · [Attack and skill icons](Assets/Duelist/v1/Icons/) · [Portraits](Assets/Duelist/v1/Portraits/)
+
+| Clip | Frames at 24 fps | Visual cue, counted from zero |
+| --- | ---: | --- |
+| [Idle](Assets/Duelist/v1/Animation/Idle.webp) | 48 | Planted stance with hair and cape sway |
+| [Attack](Assets/Duelist/v1/Animation/Attack.webp) | 36 | Thrust on frame 10 |
+| [En Garde](Assets/Duelist/v1/Animation/EnGarde.webp) | 48 | Upright blade and thorns on frame 16 |
+| [Flurry](Assets/Duelist/v1/Animation/Flurry.webp) | 48 | Separate hits on 9, 15 and 21 |
+| [Strike Back](Assets/Duelist/v1/Animation/StrikeBack.webp) | 24 | Counterthrust on frame 6 |
+| [Hit](Assets/Duelist/v1/Animation/Hit.webp) | 12 | Recoil and return |
+
+[216 transparent frames and sampled sheets](Assets/Duelist/v1/Animation/) · [Frame map](Assets/Duelist/v1/Animation/clips.json) · [Contact sheet](Assets/Duelist/v1/audit.png) · [Three card views beside Acrobat and Beekeeper](Assets/Duelist/v1/Duelist-Cards.png)
+
+**Main place review** · [Battle](Assets/Duelist/v1/Battle.jpg) · [Roster](Assets/Duelist/v1/Roster.jpg) · [Locked index](Assets/Duelist/v1/Index.jpg) · [Unit details](Assets/Duelist/v1/Unit.jpg) · [Moves](Assets/Duelist/v1/Showcase.jpg) · [Reveal](Assets/Duelist/v1/Reveal.jpg) · [Studio checks](Assets/Duelist/v1/Studio-checks.json)
+
+The main Riftfall Studio test used local sample teams and the existing battle engine. The normal hit, two-turn taunt, three Flurry contacts and counter returned to idle at 1×, 2× and 3×. The Units practice fight also plays the counter and separate Flurry effects. No changes to the existing Epic kit or combat values. The client uses the embedded parts atlas pending group asset registration. No upload or publication.
+
+**Live source** · Desktop/Auto Battler/Riftfall Game holds `art/HeroSheets/Duelist/Parts.png`, `art/UnitPortraits/{Duelist.png,Focus.json,Compose.cjs}`, and the packed Hub and Summon art. Under `src/client`, see `DuelistArt`, `HeroArt`, `BattleUI.client`, `HubUI.client`, `HubView`, `TeamBuilder`, `TeamBuilder/PracticeFight`, `PyreShowcase` and `SummonResults`. Use the [17 December source snapshot](Assets/Duelist/v1/Source%202026-12-17/), [build sources](Assets/Duelist/v1/Build/), [Godot scene and controller](Assets/Duelist/v1/Godot/art/heroes/duelist/) and [preview instructions](Assets/Duelist/v1/Start%20here.txt). The Godot project uses `res://art/heroes/duelist/Preview.tscn`.
+
 ## Grunt
 
 ### Grunt v1 · Approved enemy · 2026-12-15
@@ -923,6 +952,12 @@ Grunt alternates slash and lunge on his existing basic attack. Both take 36 fram
 Godot passed leftward impact, interruption and recovery checks at 1×, 2× and 3×. Studio used an isolated client battle screen with local BattleEngine events and server actions disabled. Guard and Pyre faced Grunt and Slinger. At each speed seven attacks produced seven correctly timed effects on the intended targets. All 11 art modules loaded. Physical phones and published servers remain untested.
 
 ## Interface
+
+### Duelist cards · 2026-12-17
+
+The shared builder adds Duelist to the Epic roster, upper-body cards and summon results. The compact Units panel shows the upper-body card inside its rarity frame. See [[Models and Textures#Duelist|Duelist]] for the full pack.
+
+[Comparison](Assets/Duelist/v1/Duelist-Cards.png) · [Roster](Assets/Duelist/v1/Roster.jpg) · [Unit details](Assets/Duelist/v1/Unit.jpg) · [Summon](Assets/Duelist/v1/Reveal.jpg) · [Dated source](Assets/Duelist/v1/Source%202026-12-17/)
 
 ### Hero card standard · 2026-12-16
 
@@ -960,6 +995,68 @@ To rebuild, run this from the Interface folder: `perl Build/battlefield.pl > Rif
 Live code in `Riftfall Game/src/client`: `InterfaceArt` (packed pictures), `UIKit.luau` (colors, buttons, labels, icons, stand-in tokens), `BattleUI.client.luau`, `HubUI.client.luau`. Dated copy: `Assets/Interface/Source 2026-12-15`.
 
 Checked in Studio on 2026-12-15 at PC size and on a simulated iPhone 17 Pro.
+
+## Shortlist 16
+
+### Approved production art · 2026-12-18
+
+Earl approved the 16 designs in [[D-161 Shortlist 16 artwork]]. Skater, Warden, Sniper and Storm Caller use the new artwork in the main source. The previous modules are retained. The 11 heroes follow [[D-125 Hero Card Standard]]. Four enemy IDs cover five appearances. Brute uses Knuckler in odd row slots and Breaker in even ones, including the turn strip and card pop-up. They share combat stats.
+
+[Motion library](Assets/Shortlist16/v1/Production/Riftfall-Motion.html) · [Source guide](Assets/Shortlist16/v1/Production/README.md) · [Manifest](Assets/Shortlist16/v1/Production/manifest.json) · [Playback code](Assets/Shortlist16/v1/Production/game/src/client/ShortlistArt/init.luau) · [Layer definitions](Assets/Shortlist16/v1/Production/Build/rig.js) · [Clip builder](Assets/Shortlist16/v1/Production/Build/motion.cjs) · [Portrait builder](Assets/Shortlist16/v1/Production/game/art/UnitPortraits/Compose.cjs)
+
+![[Assets/Shortlist16/v1/Production/Studio/Field16.jpg|940]]
+
+[All poses](Assets/Shortlist16/v1/Production/Review.png) · [Ability icons](Assets/Shortlist16/v1/Production/Icons.png) · [Card comparison](Assets/Shortlist16/v1/Production/Cards.png) · [Roster](Assets/Shortlist16/v1/Production/Studio/Album16.jpg) · [Details](Assets/Shortlist16/v1/Production/Studio/Card16.jpg) · [Summon](Assets/Shortlist16/v1/Production/Studio/Summoned16.jpg)
+
+The set contains 145 cutout layers, 16 layered PSDs, 64 pose paintings, 32 icons, 33 hero portraits and 97 preview clips. The client plays the layered poses at 24 fps and uses painted keys for attacks, specials, hits and rest. Several skills share a special painting. The event determines the timing, target and effect. Heavy and Victory are preview motions. Combat and progression definitions are unchanged.
+
+| Pick | Design | Rig and animation | Icon textures | D-125 cards |
+| --- | --- | --- | --- | --- |
+| 04C | Brewer · Bubble Tea | [Sheet](Assets/Shortlist16/v1/Production/units/04C/Sheet.png) · [PSD](Assets/Shortlist16/v1/Production/units/04C/Rig/Brewer.psd) · [Joints](Assets/Shortlist16/v1/Production/units/04C/Rig/layout.json) · [Atlas](Assets/Shortlist16/v1/Production/units/04C/Atlas.png) · [Clips](Assets/Shortlist16/v1/Production/units/04C/Animation/clips.json) · [Attack](Assets/Shortlist16/v1/Production/units/04C/Animation/Attack.webp) | [RallyOnAttack](Assets/Shortlist16/v1/Production/units/04C/Icons/RallyOnAttack.png) | [Tile](Assets/Shortlist16/v1/Production/units/04C/Portraits/Tile.png) · [Card](Assets/Shortlist16/v1/Production/units/04C/Portraits/Card.png) · [Reveal](Assets/Shortlist16/v1/Production/units/04C/Portraits/Reveal.png) |
+| 07B | Falconer · Whistler | [Sheet](Assets/Shortlist16/v1/Production/units/07B/Sheet.png) · [PSD](Assets/Shortlist16/v1/Production/units/07B/Rig/Falconer.psd) · [Joints](Assets/Shortlist16/v1/Production/units/07B/Rig/layout.json) · [Atlas](Assets/Shortlist16/v1/Production/units/07B/Atlas.png) · [Clips](Assets/Shortlist16/v1/Production/units/07B/Animation/clips.json) · [Attack](Assets/Shortlist16/v1/Production/units/07B/Animation/Attack.webp) | [MarkAndHunt](Assets/Shortlist16/v1/Production/units/07B/Icons/MarkAndHunt.png) | [Tile](Assets/Shortlist16/v1/Production/units/07B/Portraits/Tile.png) · [Card](Assets/Shortlist16/v1/Production/units/07B/Portraits/Card.png) · [Reveal](Assets/Shortlist16/v1/Production/units/07B/Portraits/Reveal.png) |
+| 05B | Skater · Slingshot | [Sheet](Assets/Shortlist16/v1/Production/units/05B/Sheet.png) · [PSD](Assets/Shortlist16/v1/Production/units/05B/Rig/Skater.psd) · [Joints](Assets/Shortlist16/v1/Production/units/05B/Rig/layout.json) · [Atlas](Assets/Shortlist16/v1/Production/units/05B/Atlas.png) · [Clips](Assets/Shortlist16/v1/Production/units/05B/Animation/clips.json) · [Attack](Assets/Shortlist16/v1/Production/units/05B/Animation/Attack.webp) | [ChillOnAttack](Assets/Shortlist16/v1/Production/units/05B/Icons/ChillOnAttack.png) | [Tile](Assets/Shortlist16/v1/Production/units/05B/Portraits/Tile.png) · [Card](Assets/Shortlist16/v1/Production/units/05B/Portraits/Card.png) · [Reveal](Assets/Shortlist16/v1/Production/units/05B/Portraits/Reveal.png) |
+| 16A | Lancer · Spearpoint | [Sheet](Assets/Shortlist16/v1/Production/units/16A/Sheet.png) · [PSD](Assets/Shortlist16/v1/Production/units/16A/Rig/Lancer.psd) · [Joints](Assets/Shortlist16/v1/Production/units/16A/Rig/layout.json) · [Atlas](Assets/Shortlist16/v1/Production/units/16A/Atlas.png) · [Clips](Assets/Shortlist16/v1/Production/units/16A/Animation/clips.json) · [Attack](Assets/Shortlist16/v1/Production/units/16A/Animation/Attack.webp) | [Charge](Assets/Shortlist16/v1/Production/units/16A/Icons/Charge.png) · [Pierce](Assets/Shortlist16/v1/Production/units/16A/Icons/Pierce.png) | [Tile](Assets/Shortlist16/v1/Production/units/16A/Portraits/Tile.png) · [Card](Assets/Shortlist16/v1/Production/units/16A/Portraits/Card.png) · [Reveal](Assets/Shortlist16/v1/Production/units/16A/Portraits/Reveal.png) |
+| 15D | Bellringer · Resonance | [Sheet](Assets/Shortlist16/v1/Production/units/15D/Sheet.png) · [PSD](Assets/Shortlist16/v1/Production/units/15D/Rig/Bellringer.psd) · [Joints](Assets/Shortlist16/v1/Production/units/15D/Rig/layout.json) · [Atlas](Assets/Shortlist16/v1/Production/units/15D/Atlas.png) · [Clips](Assets/Shortlist16/v1/Production/units/15D/Animation/clips.json) · [Attack](Assets/Shortlist16/v1/Production/units/15D/Animation/Attack.webp) | [CleanseOnTurn](Assets/Shortlist16/v1/Production/units/15D/Icons/CleanseOnTurn.png) · [GreatBell](Assets/Shortlist16/v1/Production/units/15D/Icons/GreatBell.png) | [Tile](Assets/Shortlist16/v1/Production/units/15D/Portraits/Tile.png) · [Card](Assets/Shortlist16/v1/Production/units/15D/Portraits/Card.png) · [Reveal](Assets/Shortlist16/v1/Production/units/15D/Portraits/Reveal.png) |
+| 17B | Warden · Longwinter | [Sheet](Assets/Shortlist16/v1/Production/units/17B/Sheet.png) · [PSD](Assets/Shortlist16/v1/Production/units/17B/Rig/Warden.psd) · [Joints](Assets/Shortlist16/v1/Production/units/17B/Rig/layout.json) · [Atlas](Assets/Shortlist16/v1/Production/units/17B/Atlas.png) · [Clips](Assets/Shortlist16/v1/Production/units/17B/Animation/clips.json) · [Attack](Assets/Shortlist16/v1/Production/units/17B/Animation/Attack.webp) | [Bulwark](Assets/Shortlist16/v1/Production/units/17B/Icons/Bulwark.png) · [FrontShieldAtStart](Assets/Shortlist16/v1/Production/units/17B/Icons/FrontShieldAtStart.png) · [Taunt](Assets/Shortlist16/v1/Production/units/17B/Icons/Taunt.png) | [Tile](Assets/Shortlist16/v1/Production/units/17B/Portraits/Tile.png) · [Card](Assets/Shortlist16/v1/Production/units/17B/Portraits/Card.png) · [Reveal](Assets/Shortlist16/v1/Production/units/17B/Portraits/Reveal.png) |
+| 22C | Lamplighter · Moon Garden | [Sheet](Assets/Shortlist16/v1/Production/units/22C/Sheet.png) · [PSD](Assets/Shortlist16/v1/Production/units/22C/Rig/Lamplighter.psd) · [Joints](Assets/Shortlist16/v1/Production/units/22C/Rig/layout.json) · [Atlas](Assets/Shortlist16/v1/Production/units/22C/Atlas.png) · [Clips](Assets/Shortlist16/v1/Production/units/22C/Animation/clips.json) · [Attack](Assets/Shortlist16/v1/Production/units/22C/Animation/Attack.webp) | [Fireflies](Assets/Shortlist16/v1/Production/units/22C/Icons/Fireflies.png) · [OverhealToShield](Assets/Shortlist16/v1/Production/units/22C/Icons/OverhealToShield.png) · [WarmLight](Assets/Shortlist16/v1/Production/units/22C/Icons/WarmLight.png) | [Tile](Assets/Shortlist16/v1/Production/units/22C/Portraits/Tile.png) · [Card](Assets/Shortlist16/v1/Production/units/22C/Portraits/Card.png) · [Reveal](Assets/Shortlist16/v1/Production/units/22C/Portraits/Reveal.png) |
+| 21C | Sniper · Night Blind | [Sheet](Assets/Shortlist16/v1/Production/units/21C/Sheet.png) · [PSD](Assets/Shortlist16/v1/Production/units/21C/Rig/Sniper.psd) · [Joints](Assets/Shortlist16/v1/Production/units/21C/Rig/layout.json) · [Atlas](Assets/Shortlist16/v1/Production/units/21C/Atlas.png) · [Clips](Assets/Shortlist16/v1/Production/units/21C/Animation/clips.json) · [Attack](Assets/Shortlist16/v1/Production/units/21C/Animation/Attack.webp) | [HuntWeakest](Assets/Shortlist16/v1/Production/units/21C/Icons/HuntWeakest.png) · [LineUp](Assets/Shortlist16/v1/Production/units/21C/Icons/LineUp.png) · [LongShot](Assets/Shortlist16/v1/Production/units/21C/Icons/LongShot.png) | [Tile](Assets/Shortlist16/v1/Production/units/21C/Portraits/Tile.png) · [Card](Assets/Shortlist16/v1/Production/units/21C/Portraits/Card.png) · [Reveal](Assets/Shortlist16/v1/Production/units/21C/Portraits/Reveal.png) |
+| 20A | Puppeteer · Recital | [Sheet](Assets/Shortlist16/v1/Production/units/20A/Sheet.png) · [PSD](Assets/Shortlist16/v1/Production/units/20A/Rig/Puppeteer.psd) · [Joints](Assets/Shortlist16/v1/Production/units/20A/Rig/layout.json) · [Atlas](Assets/Shortlist16/v1/Production/units/20A/Atlas.png) · [Clips](Assets/Shortlist16/v1/Production/units/20A/Animation/clips.json) · [Attack](Assets/Shortlist16/v1/Production/units/20A/Animation/Attack.webp) | [CopyEffects](Assets/Shortlist16/v1/Production/units/20A/Icons/CopyEffects.png) · [PullStrings](Assets/Shortlist16/v1/Production/units/20A/Icons/PullStrings.png) · [Tangle](Assets/Shortlist16/v1/Production/units/20A/Icons/Tangle.png) | [Tile](Assets/Shortlist16/v1/Production/units/20A/Portraits/Tile.png) · [Card](Assets/Shortlist16/v1/Production/units/20A/Portraits/Card.png) · [Reveal](Assets/Shortlist16/v1/Production/units/20A/Portraits/Reveal.png) |
+| 18C | StormCaller · Storm Chaser | [Sheet](Assets/Shortlist16/v1/Production/units/18C/Sheet.png) · [PSD](Assets/Shortlist16/v1/Production/units/18C/Rig/StormCaller.psd) · [Joints](Assets/Shortlist16/v1/Production/units/18C/Rig/layout.json) · [Atlas](Assets/Shortlist16/v1/Production/units/18C/Atlas.png) · [Clips](Assets/Shortlist16/v1/Production/units/18C/Animation/clips.json) · [Attack](Assets/Shortlist16/v1/Production/units/18C/Animation/Attack.webp) | [ChainLightning](Assets/Shortlist16/v1/Production/units/18C/Icons/ChainLightning.png) · [StaticField](Assets/Shortlist16/v1/Production/units/18C/Icons/StaticField.png) · [Thunderclap](Assets/Shortlist16/v1/Production/units/18C/Icons/Thunderclap.png) | [Tile](Assets/Shortlist16/v1/Production/units/18C/Portraits/Tile.png) · [Card](Assets/Shortlist16/v1/Production/units/18C/Portraits/Card.png) · [Reveal](Assets/Shortlist16/v1/Production/units/18C/Portraits/Reveal.png) |
+| 31C | Slinger · Acorn Hunter | [Sheet](Assets/Shortlist16/v1/Production/units/31C/Sheet.png) · [PSD](Assets/Shortlist16/v1/Production/units/31C/Rig/Slinger.psd) · [Joints](Assets/Shortlist16/v1/Production/units/31C/Rig/layout.json) · [Atlas](Assets/Shortlist16/v1/Production/units/31C/Atlas.png) · [Clips](Assets/Shortlist16/v1/Production/units/31C/Animation/clips.json) · [Attack](Assets/Shortlist16/v1/Production/units/31C/Animation/Attack.webp) | [Attack](Assets/Shortlist16/v1/Production/units/31C/Icons/Attack.png) | Enemy |
+| 36B | Lurker · Batwing | [Sheet](Assets/Shortlist16/v1/Production/units/36B/Sheet.png) · [PSD](Assets/Shortlist16/v1/Production/units/36B/Rig/Lurker.psd) · [Joints](Assets/Shortlist16/v1/Production/units/36B/Rig/layout.json) · [Atlas](Assets/Shortlist16/v1/Production/units/36B/Atlas.png) · [Clips](Assets/Shortlist16/v1/Production/units/36B/Animation/clips.json) · [Attack](Assets/Shortlist16/v1/Production/units/36B/Animation/Attack.webp) | [JumpToBack](Assets/Shortlist16/v1/Production/units/36B/Icons/JumpToBack.png) | Enemy |
+| 32A | Brute · Knuckler | [Sheet](Assets/Shortlist16/v1/Production/units/32A/Sheet.png) · [PSD](Assets/Shortlist16/v1/Production/units/32A/Rig/Brute.psd) · [Joints](Assets/Shortlist16/v1/Production/units/32A/Rig/layout.json) · [Atlas](Assets/Shortlist16/v1/Production/units/32A/Atlas.png) · [Clips](Assets/Shortlist16/v1/Production/units/32A/Animation/clips.json) · [Attack](Assets/Shortlist16/v1/Production/units/32A/Animation/Attack.webp) | [Attack](Assets/Shortlist16/v1/Production/units/32A/Icons/Attack.png) | Enemy |
+| 32B | Brute · Breaker | [Sheet](Assets/Shortlist16/v1/Production/units/32B/Sheet.png) · [PSD](Assets/Shortlist16/v1/Production/units/32B/Rig/Brute.psd) · [Joints](Assets/Shortlist16/v1/Production/units/32B/Rig/layout.json) · [Atlas](Assets/Shortlist16/v1/Production/units/32B/Atlas.png) · [Clips](Assets/Shortlist16/v1/Production/units/32B/Animation/clips.json) · [Attack](Assets/Shortlist16/v1/Production/units/32B/Animation/Attack.webp) | [Attack](Assets/Shortlist16/v1/Production/units/32B/Icons/Attack.png) | Enemy |
+| 37D | ClockBoss · Eclipse | [Sheet](Assets/Shortlist16/v1/Production/units/37D/Sheet.png) · [PSD](Assets/Shortlist16/v1/Production/units/37D/Rig/ClockBoss.psd) · [Joints](Assets/Shortlist16/v1/Production/units/37D/Rig/layout.json) · [Atlas](Assets/Shortlist16/v1/Production/units/37D/Atlas.png) · [Clips](Assets/Shortlist16/v1/Production/units/37D/Animation/clips.json) · [Attack](Assets/Shortlist16/v1/Production/units/37D/Animation/Attack.webp) | [TimeBreak](Assets/Shortlist16/v1/Production/units/37D/Icons/TimeBreak.png) · [WindUp](Assets/Shortlist16/v1/Production/units/37D/Icons/WindUp.png) | Enemy |
+| 28C | Timekeeper · Sundial | [Sheet](Assets/Shortlist16/v1/Production/units/28C/Sheet.png) · [PSD](Assets/Shortlist16/v1/Production/units/28C/Rig/Timekeeper.psd) · [Joints](Assets/Shortlist16/v1/Production/units/28C/Rig/layout.json) · [Atlas](Assets/Shortlist16/v1/Production/units/28C/Atlas.png) · [Clips](Assets/Shortlist16/v1/Production/units/28C/Animation/clips.json) · [Attack](Assets/Shortlist16/v1/Production/units/28C/Animation/Attack.webp) | [FastForward](Assets/Shortlist16/v1/Production/units/28C/Icons/FastForward.png) · [Rewind](Assets/Shortlist16/v1/Production/units/28C/Icons/Rewind.png) · [SlowTime](Assets/Shortlist16/v1/Production/units/28C/Icons/SlowTime.png) · [UndoDefeat](Assets/Shortlist16/v1/Production/units/28C/Icons/UndoDefeat.png) | [Tile](Assets/Shortlist16/v1/Production/units/28C/Portraits/Tile.png) · [Card](Assets/Shortlist16/v1/Production/units/28C/Portraits/Card.png) · [Reveal](Assets/Shortlist16/v1/Production/units/28C/Portraits/Reveal.png) |
+
+### Approved idle references · 2026-12-18
+
+The [review gallery](Assets/Shortlist16/v1/Riftfall-16.html) compares each new drawing with the corresponding pick from Earl’s Riftfall-Shortlist-16.html. Use **Beside Guard** to check the silhouettes at battle size. The selection includes 11 heroes and 5 enemy studies across 4 enemy IDs. Both Brute options remain separate. The production table above links to their active artwork.
+
+![[Assets/Shortlist16/v1/Riftfall-16.png|940]]
+
+| Pick | Unit | Variant | Full resolution | 1440 square |
+| --- | --- | --- | --- | --- |
+| 04C | Brewer | Bubble Tea | [Master](Assets/Shortlist16/v1/masters/04C-Brewer-BubbleTea.png) | [Idle](Assets/Shortlist16/v1/sprites/04C-Brewer-BubbleTea.png) |
+| 07B | Falconer | Whistler | [Master](Assets/Shortlist16/v1/masters/07B-Falconer-Whistler.png) | [Idle](Assets/Shortlist16/v1/sprites/07B-Falconer-Whistler.png) |
+| 05B | Skater | Slingshot | [Master](Assets/Shortlist16/v1/masters/05B-Skater-Slingshot.png) | [Idle](Assets/Shortlist16/v1/sprites/05B-Skater-Slingshot.png) |
+| 16A | Lancer | Spearpoint | [Master](Assets/Shortlist16/v1/masters/16A-Lancer-Spearpoint.png) | [Idle](Assets/Shortlist16/v1/sprites/16A-Lancer-Spearpoint.png) |
+| 15D | Bellringer | Resonance | [Master](Assets/Shortlist16/v1/masters/15D-Bellringer-Resonance.png) | [Idle](Assets/Shortlist16/v1/sprites/15D-Bellringer-Resonance.png) |
+| 17B | Warden | Longwinter | [Master](Assets/Shortlist16/v1/masters/17B-Warden-Longwinter.png) | [Idle](Assets/Shortlist16/v1/sprites/17B-Warden-Longwinter.png) |
+| 22C | Lamplighter | Moon Garden | [Master](Assets/Shortlist16/v1/masters/22C-Lamplighter-MoonGarden.png) | [Idle](Assets/Shortlist16/v1/sprites/22C-Lamplighter-MoonGarden.png) |
+| 21C | Sniper | Night Blind | [Master](Assets/Shortlist16/v1/masters/21C-Sniper-NightBlind.png) | [Idle](Assets/Shortlist16/v1/sprites/21C-Sniper-NightBlind.png) |
+| 20A | Puppeteer | Recital | [Master](Assets/Shortlist16/v1/masters/20A-Puppeteer-Recital.png) | [Idle](Assets/Shortlist16/v1/sprites/20A-Puppeteer-Recital.png) |
+| 18C | Storm Caller | Storm Chaser | [Master](Assets/Shortlist16/v1/masters/18C-StormCaller-StormChaser.png) | [Idle](Assets/Shortlist16/v1/sprites/18C-StormCaller-StormChaser.png) |
+| 31C | Slinger | Acorn Hunter | [Master](Assets/Shortlist16/v1/masters/31C-Slinger-AcornHunter.png) | [Idle](Assets/Shortlist16/v1/sprites/31C-Slinger-AcornHunter.png) |
+| 36B | Lurker | Batwing | [Master](Assets/Shortlist16/v1/masters/36B-Lurker-Batwing.png) | [Idle](Assets/Shortlist16/v1/sprites/36B-Lurker-Batwing.png) |
+| 32A | Brute | Knuckler | [Master](Assets/Shortlist16/v1/masters/32A-Brute-Knuckler.png) | [Idle](Assets/Shortlist16/v1/sprites/32A-Brute-Knuckler.png) |
+| 32B | Brute | Breaker | [Master](Assets/Shortlist16/v1/masters/32B-Brute-Breaker.png) | [Idle](Assets/Shortlist16/v1/sprites/32B-Brute-Breaker.png) |
+| 37D | Clock Boss | Eclipse | [Master](Assets/Shortlist16/v1/masters/37D-ClockBoss-Eclipse.png) | [Idle](Assets/Shortlist16/v1/sprites/37D-ClockBoss-Eclipse.png) |
+| 28C | Timekeeper | Sundial | [Master](Assets/Shortlist16/v1/masters/28C-Timekeeper-Sundial.png) | [Idle](Assets/Shortlist16/v1/sprites/28C-Timekeeper-Sundial.png) |
+
+[Guard comparison](Assets/Shortlist16/v1/Beside-Guard.png) · [Unit IDs and bounds](Assets/Shortlist16/v1/manifest.json) · [Source references](Assets/Shortlist16/v1/ref/) · [Prompts](Assets/Shortlist16/v1/prompts.json) · [Gallery builder](Assets/Shortlist16/v1/assemble.cjs) · [Sprite export](Assets/Shortlist16/v1/export.cjs)
+
+The comparison set uses a common anchor at (720, 1340). Floating units align by the lowest point of their silhouette. The new client bindings are in Riftfall Game/src/client/ShortlistArt.
 
 ## Adding or updating an asset
 

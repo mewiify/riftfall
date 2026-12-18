@@ -22,6 +22,7 @@ local Effects = require(script.Parent.Effects)
 local HeroData = require(script.Parent.HeroData)
 local EnemyData = require(script.Parent.EnemyData)
 local Evolutions = require(script.Parent.Evolutions) -- hero evolution paths (hooks marked "Evolution")
+local SmartAuto = require(script.Parent.SmartAuto)
 
 type UnitDef = HeroData.UnitDef
 
@@ -1664,6 +1665,9 @@ function BattleEngine.resolveAction(self: Battle, choice: number?): { Event }
 	local events: { Event } = {}
 	if not u or not u.alive then
 		return events
+	end
+	if choice == nil and SmartAuto.appliesTo(self, u) then
+		choice = SmartAuto.choose(self, (self :: any).smartWeights) -- Smart Auto picks for the player's heroes
 	end
 	local ready = self:readyAbilities(u)
 	local pick = choice

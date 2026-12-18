@@ -20,3 +20,5 @@ tags: [decision, story]
 - They give later story arcs a human-shaped enemy. No enemy design, art or game rules are approved.
 
 Builds on [[D-130 What Is Behind the Rift]]. The rest of the story was approved later the same day in [[D-132 Launch Story]].
+
+> Update 2026-12-18: Grunts are human sellswords the Grey Men hire. See [[D-155 Grunts Are Hired Swords]].

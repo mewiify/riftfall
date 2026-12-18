@@ -1,0 +1,204 @@
+--!strict
+-- Duo Tower matchmaking: "Find a partner from any server" (Earl, 2026-12-18; no AI partner).
+-- Built on the same MemoryStore queue idea as Echo Duels (EchoQueue.luau), but a Duo pair plays in a
+-- normal server (D-070), so nobody needs a reserved server:
+--   1. A player who queues is first matched with someone waiting in the same server.
+--   2. Otherwise their entry goes into a shared MemoryStore map. The player with the lower UserId of a
+--      pair claims the match: their server writes its own JobId into the other player's entry.
+--   3. The other server sees it and teleports its player to that server. On arrival, the partner who
+--      stayed has sent them an invite; tapping Join confirms the pair (and the season lock).
+-- Studio can't teleport, so there only step 1 is used.
+
+local Players = game:GetService("Players")
+local MemoryStoreService = game:GetService("MemoryStoreService")
+local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local DuoTower = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("DuoTower"))
+
+local DuoQueue = {}
+
+local QUEUE_MAP = "RiftfallDuoQueue_v1"
+
+local canCross = not RunService:IsStudio() and game.PlaceId ~= 0
+local queueMap = if canCross then MemoryStoreService:GetSortedMap(QUEUE_MAP) else nil
+
+local waiting: { Player } = {} -- players queued in this server, oldest first
+local expected: { [number]: { host: Player, at: number } } = {} -- players on their way here, by UserId
+-- match(host, guest): host stays, guest gets an invite from host. status(player, text): a note to show.
+local onMatch: ((Player, Player) -> ())? = nil
+local onStatus: ((Player, string) -> ())? = nil
+
+local function status(player: Player, text: string)
+	if onStatus then
+		onStatus(player, text)
+	end
+end
+
+function DuoQueue.setHandlers(match: (Player, Player) -> (), statusText: (Player, string) -> ())
+	onMatch, onStatus = match, statusText
+end
+
+function DuoQueue.isQueued(player: Player): boolean
+	return table.find(waiting, player) ~= nil
+end
+
+local function removeShared(player: Player)
+	local map = queueMap
+	if map then
+		pcall(function()
+			map:RemoveAsync(tostring(player.UserId))
+		end)
+	end
+end
+
+function DuoQueue.leave(player: Player)
+	local i = table.find(waiting, player)
+	if i then
+		table.remove(waiting, i)
+		task.spawn(removeShared, player)
+	end
+end
+
+function DuoQueue.join(player: Player)
+	if DuoQueue.isQueued(player) then
+		return
+	end
+	for i, other in waiting do
+		if other ~= player and other.Parent == Players then
+			table.remove(waiting, i)
+			task.spawn(removeShared, other)
+			if onMatch then
+				task.spawn(onMatch :: any, other, player)
+			end
+			return
+		end
+	end
+	table.insert(waiting, player)
+	status(player, if canCross then "Looking for a Duo partner in every server..." else "Looking for a Duo partner in this server...")
+end
+
+-- Called when a player joins this server: if they were matched with someone here, hand them over.
+function DuoQueue.arrived(player: Player)
+	local e = expected[player.UserId]
+	if not e then
+		return
+	end
+	expected[player.UserId] = nil
+	if e.host.Parent == Players and onMatch then
+		onMatch(e.host, player)
+	end
+end
+
+-- Cross-server ---------------------------------------------------------------
+
+local function travel(player: Player, job: string, hostId: number)
+	DuoQueue.leave(player)
+	status(player, "Partner found! Travelling to their server...")
+	local ok, err = pcall(function()
+		TeleportService:TeleportToPlaceInstance(game.PlaceId, job, player, nil, { duoMatch = hostId })
+	end)
+	if not ok then
+		warn("Duo queue teleport failed:", err)
+		status(player, "Couldn't reach your partner's server. Try again.")
+	end
+end
+
+-- Matches our player with another server's player, who will come here. Returns true if it worked.
+local function claim(player: Player, otherKey: string): boolean
+	local map = queueMap :: MemoryStoreSortedMap
+	local taken = false
+	local ok = pcall(function()
+		map:UpdateAsync(otherKey, function(old: any)
+			if typeof(old) ~= "table" or old.joinJob or os.time() - (old.at or 0) > DuoTower.QUEUE_ENTRY_TTL then
+				return nil -- gone, already matched, or stale
+			end
+			taken = true
+			old.joinJob, old.host = game.JobId, player.UserId
+			return old
+		end, DuoTower.QUEUE_ENTRY_TTL)
+	end)
+	if not ok or not taken then
+		return false
+	end
+	DuoQueue.leave(player)
+	local otherId = tonumber(otherKey) :: number
+	expected[otherId] = { host = player, at = os.time() }
+	status(player, "Partner found! They're on their way to this server...")
+	task.delay(DuoTower.MATCH_WAIT, function()
+		local e = expected[otherId]
+		if e and e.host == player then
+			expected[otherId] = nil
+			status(player, "Your partner didn't arrive. Tap Find a partner to look again.")
+		end
+	end)
+	return true
+end
+
+local function pollOnce()
+	local map = queueMap :: MemoryStoreSortedMap
+	local now = os.time()
+	-- Refresh our entries, and follow any match another server made for us.
+	for _, player in table.clone(waiting) do
+		local key = tostring(player.UserId)
+		local found: any = nil
+		pcall(function()
+			map:UpdateAsync(key, function(old: any)
+				if typeof(old) == "table" and old.joinJob then
+					found = old
+					return nil
+				end
+				return { job = game.JobId, at = now }
+			end, DuoTower.QUEUE_ENTRY_TTL)
+		end)
+		if found then
+			removeShared(player)
+			travel(player, found.joinJob, found.host)
+		end
+	end
+	if #waiting == 0 then
+		return
+	end
+	local okRange, entries = pcall(function()
+		return map:GetRangeAsync(Enum.SortDirection.Ascending, 50)
+	end)
+	if not okRange then
+		return
+	end
+	for _, player in table.clone(waiting) do
+		if not DuoQueue.isQueued(player) then
+			continue
+		end
+		for _, entry in entries :: any do
+			local v = entry.value
+			local otherId = tonumber(entry.key)
+			if typeof(v) == "table" and not v.joinJob and v.job ~= game.JobId and otherId and otherId > player.UserId
+				and now - (v.at or 0) <= DuoTower.QUEUE_ENTRY_TTL then
+				if claim(player, entry.key) then
+					break
+				end
+			end
+		end
+	end
+end
+
+function DuoQueue.start()
+	Players.PlayerRemoving:Connect(DuoQueue.leave)
+	if not canCross then
+		return
+	end
+	task.spawn(function()
+		while true do
+			task.wait(DuoTower.QUEUE_POLL)
+			if #waiting > 0 then
+				local ok, err = pcall(pollOnce)
+				if not ok then
+					warn("Duo queue:", err)
+				end
+			end
+		end
+	end)
+end
+
+return DuoQueue

@@ -3,9 +3,13 @@ local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Encoding = game:GetService("EncodingService")
 local CaptureService = game:GetService("CaptureService")
-local StormCaller = require(script.Parent:WaitForChild("StormCallerArt"))
+local Duelist = require(script.Parent:WaitForChild("DuelistArt"))
+local Riftwalker = require(script.Parent:WaitForChild("RiftwalkerArt"))
+local Shortlist = require(script.Parent:WaitForChild("ShortlistArt"))
+local StormCaller = Shortlist.heroes.StormCaller
 local Drummer = require(script.Parent:WaitForChild("DrummerArt"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local SketchCard = require(script.Parent:WaitForChild("SketchCard"))
 local Config = require(Shared.Progression.Config)
 local Heroes = require(Shared.Combat.HeroData)
 local index = require(script:WaitForChild("SheetIndex"))
@@ -85,10 +89,8 @@ local function card(root, result, position)
 	label(holder,string.upper(tier),9,23,116,16,3)
 	local passive = def.passive.id
 	local skill = def.abilities[1] and UIKit.abilityKey(def.abilities[1].id)
-	if not hasPortrait then
-		UIKit.icon(if UIKit.hasIcon(passive) then passive else "Passive",{
-			Position=UDim2.fromOffset(12,145),Size=UDim2.fromOffset(110,110),ZIndex=4
-		}).Parent=holder
+	if not hasPortrait then -- no art yet: a pencil sketch with an "Art coming" tag
+		SketchCard.draw(holder,tier,{x=9,y=50,w=116,h=268,z=3})
 	end
 	local title = label(holder,def.name,5,347,124,25,4)
 	if #def.name>10 and def.name:find(" ") then
@@ -97,8 +99,14 @@ local function card(root, result, position)
 		title.Size=UDim2.fromOffset(124,52)
 	end
 	picture(holder,"Seal"..tier,37,389,60,60,4)
-	if passive=="ChainLightning" and StormCaller.ready then
-		local mark=StormCaller.icon(holder,3)
+	local slot=Shortlist.skills[passive]
+	if slot then
+		local mark=slot[1].icon(holder,slot[2])
+		mark.Position=UDim2.fromOffset(67,419)
+		mark.Size=UDim2.fromOffset(42,42)
+		mark.ZIndex=5
+	elseif (passive=="StrikeBack" and Duelist.ready) or (passive=="ChainLightning" and StormCaller.ready) or (passive=="RiftPower" and Riftwalker.ready) then
+		local mark=if passive=="StrikeBack" then Duelist.icon(holder,3) elseif passive=="RiftPower" then Riftwalker.icon(holder,4) else StormCaller.icon(holder,3)
 		mark.Position=UDim2.fromOffset(67,419)
 		mark.Size=UDim2.fromOffset(42,42)
 		mark.ZIndex=5

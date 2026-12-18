@@ -1,0 +1,169 @@
+{
+  "unit": "ClockBoss",
+  "design": "Eclipse",
+  "canvas": 1440,
+  "anchor": [
+    720,
+    1340
+  ],
+  "motionScale": 4,
+  "eye": [
+    182,
+    158,
+    124
+  ],
+  "hip": [
+    182,
+    166
+  ],
+  "origin": [
+    180,
+    153
+  ],
+  "layers": [
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "role": "Root",
+      "pivot": [
+        414,
+        572
+      ],
+      "hinge": [
+        182,
+        166
+      ],
+      "left": 314,
+      "top": 92,
+      "width": 802,
+      "height": 1334,
+      "z": 0
+    },
+    {
+      "name": "RibbonR",
+      "file": "Parts/RibbonR.png",
+      "role": "Hair",
+      "pivot": [
+        87,
+        80
+      ],
+      "hinge": [
+        224,
+        219
+      ],
+      "left": 809,
+      "top": 796,
+      "width": 200,
+      "height": 562,
+      "z": 1
+    },
+    {
+      "name": "RibbonL",
+      "file": "Parts/RibbonL.png",
+      "role": "Tail",
+      "pivot": [
+        101,
+        -2
+      ],
+      "hinge": [
+        130,
+        215
+      ],
+      "left": 419,
+      "top": 862,
+      "width": 208,
+      "height": 443,
+      "z": 2
+    },
+    {
+      "name": "Drop",
+      "file": "Parts/Drop.png",
+      "role": "Charm",
+      "pivot": [
+        102,
+        28
+      ],
+      "hinge": [
+        182,
+        227
+      ],
+      "left": 626,
+      "top": 880,
+      "width": 246,
+      "height": 478,
+      "z": 3
+    },
+    {
+      "name": "Crescent",
+      "file": "Parts/Crescent.png",
+      "role": "Gear",
+      "pivot": [
+        183,
+        270
+      ],
+      "hinge": [
+        179,
+        92
+      ],
+      "left": 533,
+      "top": 98,
+      "width": 366,
+      "height": 278,
+      "z": 4
+    },
+    {
+      "name": "BladeR",
+      "file": "Parts/BladeR.png",
+      "role": "Off",
+      "pivot": [
+        84,
+        106
+      ],
+      "hinge": [
+        259,
+        166
+      ],
+      "left": 952,
+      "top": 558,
+      "width": 196,
+      "height": 773,
+      "z": 5
+    },
+    {
+      "name": "BladeL",
+      "file": "Parts/BladeL.png",
+      "role": "Arm",
+      "pivot": [
+        146,
+        80
+      ],
+      "hinge": [
+        106,
+        165
+      ],
+      "left": 278,
+      "top": 580,
+      "width": 234,
+      "height": 748,
+      "z": 6
+    },
+    {
+      "name": "Eye",
+      "file": "Parts/Eye.png",
+      "role": "Head",
+      "pivot": [
+        128,
+        100
+      ],
+      "hinge": [
+        183,
+        158
+      ],
+      "left": 604,
+      "top": 532,
+      "width": 243,
+      "height": 188,
+      "z": 7
+    }
+  ]
+}
