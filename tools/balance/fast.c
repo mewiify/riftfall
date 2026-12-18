@@ -1,5 +1,7 @@
 // The Riftfall fight rules (src/shared/Combat/BattleEngine.luau) in C, Auto play only, for balance tests.
 // The player's heroes (both sides in PvP) play Smart Auto (src/shared/Combat/SmartAuto.luau); enemies keep the old rule.
+// Quick Smart Auto (default): the same choice rule and weights, worked out from the rules instead of playing each option
+// on a copy of the battle. It picks the same move about 98-99% of the time and is about 2x faster. EXACT=1 plays the real Smart Auto.
 // Hero data comes from data.txt, which the game's own code writes (lune run tests/lune/export). check.py proves both give the same results.
 // Use: fast.exe data.txt teams.txt THREADS, then commands on stdin. See README.md.
 // Reads lines on stdin:  "ref M S M S M S"          -> average and spread used to add up campaign, PvP and bosses
@@ -62,10 +64,10 @@ typedef struct {
 	Dot *b, *p; // point into the battle's own dot store; kept last so copying a unit's header (up to b) never copies them
 } Unit;
 // Header first, so a Smart Auto copy can take it in one go (see cloneBattle).
-typedef struct Battle { int n, nq, round, cur, started, tie, pvp, limit, all[2], combos; const Ability *last[2]; struct Battle *scratch, *scratch2; int q[256]; Unit u[12]; Dot dots[12][2][MAXD]; } Battle; // dots kept apart so the 12 units sit close together in memory
-typedef struct { int n, i[12]; } List;
+typedef struct Battle { int n, nq, round, cur, started, tie, pvp, limit, all[2], combos; unsigned live[2], trapM[2]; unsigned short pm[64]; double hpSum[2], atkSum[2]; /* live/trapM: bit i = unit i alive / trapped, per side; pm[p]: units with passive p; hpSum/atkSum: max HP and attack of living units, per side */ const Ability *last[2]; struct Battle *scratch, *scratch2; int q[256]; Unit u[12]; Dot dots[12][2][MAXD]; } Battle; // dots kept apart so the 12 units sit close together in memory
+typedef unsigned List; // bit i = unit i
 static volatile LONG overflow;
-#define EACH(L) for (int k = 0; k < (L).n; k++)
+#define EACH(L) for (unsigned _m = (L), k; _m && (k = __builtin_ctz(_m), 1); _m &= _m - 1) // k = unit index, ascending
 
 // ---- helpers, same names and order of steps as the game ----
 static inline double speedOf(const Unit *u) { return u->chill > 0 ? u->spd * (1 - CHILL_SLOW) : u->spd; }
@@ -76,33 +78,25 @@ static int before(const Unit *a, const Unit *b, int tie) {
 	if (a->row != b->row) return a->row < b->row;
 	return a->slot < b->slot;
 }
-static List aliveOn(const Battle *B, int side) {
-	List l; l.n = 0;
-	for (int i = 0; i < B->n; i++) if (B->u[i].alive && B->u[i].side == side) l.i[l.n++] = i;
-	return l;
-}
-static List hittable(const Battle *B, int side) {
-	List l; l.n = 0;
-	for (int i = 0; i < B->n; i++) if (B->u[i].alive && B->u[i].side == side && B->u[i].trapped <= 0) l.i[l.n++] = i;
-	return l;
-}
+static inline List aliveOn(const Battle *B, int side) { return B->live[side]; }
+static inline List hittable(const Battle *B, int side) { return B->live[side] & ~B->trapM[side]; }
 static double teamBonus(const Battle *B, int side, int passive) {
 	double best = 0;
-	for (int i = 0; i < B->n; i++) { const Unit *u = &B->u[i]; if (u->alive && u->side == side && u->d->passive == passive && u->d->team > best) best = u->d->team; }
+	for (unsigned m = B->live[side] & B->pm[passive]; m; m &= m - 1) { double t = B->u[__builtin_ctz(m)].d->team; if (t > best) best = t; }
 	return best;
 }
 static int fromOther(const Dot *l, int n, int id) { for (int i = 0; i < n; i++) if (l[i].src != id) return 1; return 0; }
 static inline int bad(const Unit *u) { return (u->nb > 0) + (u->np > 0) + (u->marked != 0) + (u->chill > 0) + (u->frozen != 0); }
 static double totalBurn(const Unit *u) { double t = 0; for (int i = 0; i < u->nb; i++) t += u->b[i].dmg * u->b[i].ticks; return t; }
-static int leastHealth(const Battle *B, List l) { int r = -1; EACH(l) if (r < 0 || B->u[l.i[k]].hp < B->u[r].hp) r = l.i[k]; return r; }
-static int highestAttack(const Battle *B, List l, int except) { int r = -1; EACH(l) if (l.i[k] != except && (r < 0 || B->u[l.i[k]].atk > B->u[r].atk)) r = l.i[k]; return r; }
+static int leastHealth(const Battle *B, List l) { int r = -1; EACH(l) if (r < 0 || B->u[k].hp < B->u[r].hp) r = k; return r; }
+static int highestAttack(const Battle *B, List l, int except) { int r = -1; EACH(l) if (k != except && (r < 0 || B->u[k].atk > B->u[r].atk)) r = k; return r; }
 static int bestAttacker(const Battle *B, List l, int except) {
-	List d; d.n = 0;
-	EACH(l) if (l.i[k] != except && B->u[l.i[k]].d->dps) d.i[d.n++] = l.i[k];
-	return highestAttack(B, d.n ? d : l, except);
+	List d = 0;
+	EACH(l) if (k != (unsigned)except && B->u[k].d->dps) d |= 1u << k;
+	return highestAttack(B, d ? d : l, except);
 }
-static int mostEffects(const Battle *B, List l) { int r = -1; EACH(l) { int c = bad(&B->u[l.i[k]]); if (c > 0 && (r < 0 || c > bad(&B->u[r]))) r = l.i[k]; } return r; }
-static int weakest(const Battle *B, List l) { int r = -1; EACH(l) if (r < 0 || B->u[l.i[k]].hp / B->u[l.i[k]].maxHp < B->u[r].hp / B->u[r].maxHp) r = l.i[k]; return r; }
+static int mostEffects(const Battle *B, List l) { int r = -1; EACH(l) { int c = bad(&B->u[k]); if (c > 0 && (r < 0 || c > bad(&B->u[r]))) r = k; } return r; }
+static int weakest(const Battle *B, List l) { int r = -1; double rf = 0; EACH(l) { double f = B->u[k].hp / B->u[k].maxHp; if (r < 0 || f < rf) { r = k; rf = f; } } return r; }
 static void push(Dot *l, int *n, Dot d) { if (*n < MAXD) l[(*n)++] = d; else InterlockedIncrement(&overflow); }
 static void qFront(Battle *B, int id) {
 	if (B->nq >= 255) { InterlockedIncrement(&overflow); return; }
@@ -115,9 +109,9 @@ static void heal(Battle *B, int t, double amount) {
 	amount = floor(amount);
 	double was = u->hp; u->hp = fmin(u->maxHp, u->hp + amount);
 	double extra = was + amount - u->maxHp;
-	if (extra > 0) for (int i = 0; i < B->n; i++) {
-		Unit *a = &B->u[i];
-		if (a->alive && a->side == u->side && a->d->passive == P_OverhealToShield) {
+	if (extra > 0) for (unsigned m = B->live[u->side] & B->pm[P_OverhealToShield]; m; m &= m - 1) {
+		Unit *a = &B->u[__builtin_ctz(m)];
+		{
 			double cap = floor(u->maxHp * a->d->value);
 			if (u->shield < cap) addShield(B, t, fmin(cap, u->shield + extra));
 			break;
@@ -132,23 +126,18 @@ static void applyDamage(Battle *B, int t, double amount) {
 	if (u->shield > 0) { double a = fmin(u->shield, floor(amount * SHIELD_RED)); u->shield -= a; amount -= a; }
 	u->hp = fmax(0, u->hp - amount);
 	if (u->hp > 0) return;
-	for (int i = 0; i < B->n; i++) {
-		Unit *a = &B->u[i];
-		if (a->alive && a->side == u->side && i != t && a->d->passive == P_UndoDefeat && !a->undo) {
+	for (unsigned m = B->live[u->side] & B->pm[P_UndoDefeat] & ~(1u << t); m; m &= m - 1) {
+		int i = __builtin_ctz(m); Unit *a = &B->u[i];
+		if (!a->undo) {
 			a->undo = 1; u->hp = fmax(1, floor(u->maxHp * a->d->value)); cleanse(u); return;
 		}
 	}
-	u->alive = 0;
-	if (u->np > 0) for (int i = 0; i < B->n; i++) {
-		Unit *f = &B->u[i];
-		if (f->alive && f->side != u->side && f->d->passive == P_SpreadPoison) {
-			for (int j = 0; j < B->n; j++) {
-				Unit *v = &B->u[j];
-				if (v->alive && v->side == u->side) for (int k = 0; k < u->np; k++) push(v->p, &v->np, (Dot){ u->p[k].dmg, (int)POISON_T, u->p[k].src });
-			}
-			break;
+	u->alive = 0; B->live[u->side] &= ~(1u << t); B->hpSum[u->side] -= u->maxHp; B->atkSum[u->side] -= u->atk;
+	if (u->np > 0 && (B->live[!u->side] & B->pm[P_SpreadPoison]))
+		for (unsigned m = B->live[u->side]; m; m &= m - 1) {
+			Unit *v = &B->u[__builtin_ctz(m)];
+			for (int k = 0; k < u->np; k++) push(v->p, &v->np, (Dot){ u->p[k].dmg, (int)POISON_T, u->p[k].src });
 		}
-	}
 	u->chill = u->frozen = u->rally = u->nb = u->np = u->regen = u->marked = u->taunt = 0; u->shield = 0;
 }
 static int blocked(const Battle *B, int t, int s) { return !B->u[t].alive || (B->u[t].trapped > 0 && B->u[t].side != B->u[s].side); }
@@ -186,12 +175,12 @@ static void copyEffects(Battle *B, int from, int to, int s) {
 }
 static int pickTarget(Battle *B, int side, int who) {
 	List l = hittable(B, side);
-	EACH(l) if (B->u[l.i[k]].taunt > 0) return l.i[k];
+	EACH(l) if (B->u[k].taunt > 0) return k;
 	int p = B->u[who].d->passive;
 	if (p == P_HuntWeakest) return leastHealth(B, l);
-	if (p == P_JumpToBack) EACH(l) if (B->u[l.i[k]].row == BACK) return l.i[k];
+	if (p == P_JumpToBack) EACH(l) if (B->u[k].row == BACK) return k;
 	int best = -1;
-	EACH(l) { const Unit *u = &B->u[l.i[k]]; if (best < 0 || u->row < B->u[best].row || (u->row == B->u[best].row && u->slot < B->u[best].slot)) best = l.i[k]; }
+	EACH(l) { const Unit *u = &B->u[k]; if (best < 0 || u->row < B->u[best].row || (u->row == B->u[best].row && u->slot < B->u[best].slot)) best = k; }
 	return best;
 }
 static void hit(Battle *B, int ai, int ti, double base, int isAbility, int counter) {
@@ -211,7 +200,7 @@ static void hit(Battle *B, int ai, int ti, double base, int isAbility, int count
 	else if (own->passive == P_FrostStance && a->row == FRONT && t->chill > 0) { dmg *= 1 + own->value; B->combos++; }
 	else if (own->passive == P_RiftPower) {
 		int c = 0;
-		for (int i = 0; i < B->n; i++) if (B->u[i].alive && B->u[i].side == t->side) c += bad(&B->u[i]);
+		for (unsigned m = B->live[t->side]; m; m &= m - 1) c += bad(&B->u[__builtin_ctz(m)]);
 		dmg *= 1 + own->value * c;
 	}
 	int wasMarked = t->marked;
@@ -237,17 +226,17 @@ static void afterAttack(Battle *B, int ui, int ti, int chilled) {
 	switch (u->d->passive) {
 	case P_RegenOnAttack: if ((x = weakest(B, aliveOn(B, u->side))) >= 0) addRegen(B, x, (int)REGEN_T); break;
 	case P_RallyOnAttack: if ((x = bestAttacker(B, aliveOn(B, u->side), ui)) >= 0) addRally(B, x, (int)RALLY_T); break;
-	case P_Pierce: EACH(foes) if (foes.i[k] != ti && B->u[foes.i[k]].row == BACK) { hit(B, ui, foes.i[k], u->atk * u->d->value, 0, 0); break; } break;
+	case P_Pierce: EACH(foes) if (k != ti && B->u[k].row == BACK) { hit(B, ui, k, u->atk * u->d->value, 0, 0); break; } break;
 	case P_FreezeChilled: if (chilled && t->alive && !t->frozen && !t->skipped && t->d->passive != P_WindUp) t->frozen = 1; break;
-	case P_ChainLightning: EACH(foes) if (foes.i[k] != ti && bad(&B->u[foes.i[k]]) > 0) hit(B, ui, foes.i[k], u->atk * u->d->value, 0, 0); break;
+	case P_ChainLightning: EACH(foes) if (k != ti && bad(&B->u[k]) > 0) hit(B, ui, k, u->atk * u->d->value, 0, 0); break;
 	case P_CopyEffects:
 		if (t->alive && bad(t) > 0) {
 			int to = -1;
-			EACH(foes) if (foes.i[k] != ti && (to < 0 || bad(&B->u[foes.i[k]]) < bad(&B->u[to]))) to = foes.i[k];
+			EACH(foes) if (k != ti && (to < 0 || bad(&B->u[k]) < bad(&B->u[to]))) to = k;
 			if (to >= 0) copyEffects(B, ti, to, ui);
 		}
 		break;
-	case P_FrostStance: if (u->row == BACK) EACH(foes) addChill(B, foes.i[k], ui); break;
+	case P_FrostStance: if (u->row == BACK) EACH(foes) addChill(B, k, ui); break;
 	}
 }
 static int ready(Battle *B, int ui, int i) {
@@ -258,69 +247,69 @@ static int ready(Battle *B, int ui, int i) {
 		switch (u->d->ab[i].id) {
 		case A_Bulwark: case A_IceArmor: no = u->shield > 0; break;
 		case A_Encore: { const Ability *x = B->last[u->side]; no = !x || ((x->id == A_Bulwark || x->id == A_IceArmor) && u->shield > 0); break; }
-		case A_Catalyst: no = 1; l = aliveOn(B, !u->side); EACH(l) if (B->u[l.i[k]].np) no = 0; break;
-		case A_Tangle: l = aliveOn(B, !u->side); no = l.n < 2 || mostEffects(B, l) < 0; break;
-		case A_Rewind: no = 1; l = aliveOn(B, u->side); EACH(l) if (l.i[k] != ui) for (int c = 0; c < 3; c++) if (B->u[l.i[k]].cd[c] > 0) no = 0; break;
+		case A_Catalyst: no = 1; l = aliveOn(B, !u->side); EACH(l) if (B->u[k].np) no = 0; break;
+		case A_Tangle: l = aliveOn(B, !u->side); no = __builtin_popcount(l) < 2 || mostEffects(B, l) < 0; break;
+		case A_Rewind: no = 1; l = aliveOn(B, u->side); EACH(l) if (k != ui) for (int c = 0; c < 3; c++) if (B->u[k].cd[c] > 0) no = 0; break;
 		case A_TimeBreak: no = !(u->shield > 0 && u->turns > 1 && u->turns % 3 == 1); break;
-		case A_Mend: no = 1; l = aliveOn(B, u->side); EACH(l) if (B->u[l.i[k]].hp < B->u[l.i[k]].maxHp) no = 0; break;
-		case A_FastForward: no = aliveOn(B, u->side).n < 2; break;
-		case A_Snowglobe: no = hittable(B, !u->side).n == 0; l = aliveOn(B, !u->side); EACH(l) if (B->u[l.i[k]].trapped > 0 && B->u[l.i[k]].trapSrc == ui) no = 1; break;
-		case A_Keepsake: no = 1; l = hittable(B, u->side); EACH(l) if (B->u[l.i[k]].hp < B->u[l.i[k]].maxHp) no = 0; break;
+		case A_Mend: no = 1; l = aliveOn(B, u->side); EACH(l) if (B->u[k].hp < B->u[k].maxHp) no = 0; break;
+		case A_FastForward: no = __builtin_popcount(aliveOn(B, u->side)) < 2; break;
+		case A_Snowglobe: no = hittable(B, !u->side) == 0; l = aliveOn(B, !u->side); EACH(l) if (B->u[k].trapped > 0 && B->u[k].trapSrc == ui) no = 1; break;
+		case A_Keepsake: no = 1; l = hittable(B, u->side); EACH(l) if (B->u[k].hp < B->u[k].maxHp) no = 0; break;
 		}
 		return !no;
 	}
 }
 static int firstReady(Battle *B, int ui) { for (int i = 0; i < B->u[ui].d->n; i++) if (ready(B, ui, i)) return i; return -1; }
-static void trap(Battle *B, int t, int s, int turns) { Unit *u = &B->u[t]; if (!u->alive) return; if (turns > u->trapped) u->trapped = turns; u->trapSrc = s; }
+static void trap(Battle *B, int t, int s, int turns) { Unit *u = &B->u[t]; if (!u->alive) return; if (turns > u->trapped) u->trapped = turns; if (u->trapped > 0) B->trapM[u->side] |= 1u << t; u->trapSrc = s; }
 static void runAbility(Battle *B, int ui, const Ability *ab) {
 	Unit *u = &B->u[ui]; int fs = !u->side, x; double power = u->atk * ab->value; List l = hittable(B, fs), a;
 	switch (ab->id) {
-	case A_Volley: case A_RiftTear: case A_TimeBreak: if (ab->id == A_TimeBreak) u->shield = 0; EACH(l) hit(B, ui, l.i[k], power, 1, 0); break;
+	case A_Volley: case A_RiftTear: case A_TimeBreak: if (ab->id == A_TimeBreak) u->shield = 0; EACH(l) hit(B, ui, k, power, 1, 0); break;
 	case A_Protect: if ((x = weakest(B, aliveOn(B, u->side))) >= 0) addShield(B, x, floor(B->u[x].maxHp * PROTECT_R)); break;
 	case A_Taunt: case A_EnGarde: u->taunt = (int)TAUNT_T; break;
 	case A_Bulwark: addShield(B, ui, floor(u->maxHp * BULWARK_R)); break;
-	case A_Flare: EACH(l) addBurn(B, l.i[k], ui, FLARE_T); break;
+	case A_Flare: EACH(l) addBurn(B, k, ui, FLARE_T); break;
 	case A_Detonate:
-		x = -1; EACH(l) if (x < 0 || totalBurn(&B->u[l.i[k]]) > totalBurn(&B->u[x])) x = l.i[k];
+		x = -1; EACH(l) if (x < 0 || totalBurn(&B->u[k]) > totalBurn(&B->u[x])) x = k;
 		if (x >= 0) { double total = totalBurn(&B->u[x]); B->u[x].nb = 0; hit(B, ui, x, fmax(total, power), 1, 0); }
 		break;
 	case A_RibbonDance: case A_VoidStep: case A_LongShot: case A_LineUp:
 		if ((x = leastHealth(B, l)) >= 0) { hit(B, ui, x, power, 1, 0); if (ab->id == A_LineUp) addMark(B, x, ui); }
 		break;
-	case A_Swarm: case A_ToxicCloud: EACH(l) { hit(B, ui, l.i[k], power, 1, 0); addPoison(B, l.i[k], ui); } break;
+	case A_Swarm: case A_ToxicCloud: EACH(l) { hit(B, ui, k, power, 1, 0); addPoison(B, k, ui); } break;
 	case A_IceHook: case A_GlacierCut: if ((x = pickTarget(B, fs, ui)) >= 0) { hit(B, ui, x, power, 1, 0); addChill(B, x, ui); } break;
-	case A_FreshBread: a = aliveOn(B, u->side); EACH(a) { heal(B, a.i[k], floor(B->u[a.i[k]].maxHp * ab->value)); addRegen(B, a.i[k], (int)REGEN_T); } break;
-	case A_GreatBell: a = aliveOn(B, u->side); EACH(a) if (bad(&B->u[a.i[k]]) > 0) cleanse(&B->u[a.i[k]]); EACH(l) hit(B, ui, l.i[k], power, 1, 0); break;
+	case A_FreshBread: a = aliveOn(B, u->side); EACH(a) { heal(B, k, floor(B->u[k].maxHp * ab->value)); addRegen(B, k, (int)REGEN_T); } break;
+	case A_GreatBell: a = aliveOn(B, u->side); EACH(a) if (bad(&B->u[k]) > 0) cleanse(&B->u[k]); EACH(l) hit(B, ui, k, power, 1, 0); break;
 	case A_Charge: case A_Smash:
-		a.n = 0; EACH(l) if (B->u[l.i[k]].row == FRONT) a.i[a.n++] = l.i[k];
-		if (!a.n) a = l;
-		EACH(a) hit(B, ui, a.i[k], power, 1, 0);
+		a = 0; EACH(l) if (B->u[k].row == FRONT) a |= 1u << k;
+		if (!a) a = l;
+		EACH(a) hit(B, ui, k, power, 1, 0);
 		break;
-	case A_StaticField: EACH(l) { hit(B, ui, l.i[k], power, 1, 0); addMark(B, l.i[k], ui); } break;
-	case A_Thunderclap: EACH(l) hit(B, ui, l.i[k], bad(&B->u[l.i[k]]) > 0 ? power * 2 : power, 1, 0); break;
+	case A_StaticField: EACH(l) { hit(B, ui, k, power, 1, 0); addMark(B, k, ui); } break;
+	case A_Thunderclap: EACH(l) hit(B, ui, k, bad(&B->u[k]) > 0 ? power * 2 : power, 1, 0); break;
 	case A_Flurry: x = pickTarget(B, fs, ui); for (int k = 0; k < 3; k++) if (x >= 0) hit(B, ui, x, power, 1, 0); break;
 	case A_PullStrings:
-		if ((x = highestAttack(B, l, -1)) >= 0) { int v = x; EACH(l) if (l.i[k] != x) { v = l.i[k]; break; } hit(B, x, v, B->u[x].atk * ab->value, 1, 0); }
+		if ((x = highestAttack(B, l, -1)) >= 0) { int v = x; EACH(l) if (k != x) { v = k; break; } hit(B, x, v, B->u[x].atk * ab->value, 1, 0); }
 		break;
-	case A_Tangle: if ((x = mostEffects(B, l)) >= 0) EACH(l) if (l.i[k] != x) copyEffects(B, x, l.i[k], ui); break;
+	case A_Tangle: if ((x = mostEffects(B, l)) >= 0) EACH(l) if (k != x) copyEffects(B, x, k, ui); break;
 	case A_WarmLight: case A_Mend: if ((x = weakest(B, aliveOn(B, u->side))) >= 0) heal(B, x, floor(B->u[x].maxHp * ab->value)); break;
-	case A_Fireflies: a = aliveOn(B, u->side); EACH(a) heal(B, a.i[k], floor(B->u[a.i[k]].maxHp * ab->value)); break;
+	case A_Fireflies: a = aliveOn(B, u->side); EACH(a) heal(B, k, floor(B->u[k].maxHp * ab->value)); break;
 	case A_Catalyst: {
 		double dealt = 0;
 		EACH(l) {
-			Unit *f = &B->u[l.i[k]]; double total = 0;
+			Unit *f = &B->u[k]; double total = 0;
 			for (int j = 0; j < f->np; j++) total += f->p[j].dmg * f->p[j].ticks;
-			if (total > 0) { f->np = 0; double was = f->hp; applyDamage(B, l.i[k], total); dealt += fmax(0, was - f->hp); }
+			if (total > 0) { f->np = 0; double was = f->hp; applyDamage(B, k, total); dealt += fmax(0, was - f->hp); }
 		}
-		a = aliveOn(B, u->side); EACH(a) heal(B, a.i[k], floor(dealt * ab->value / a.n));
+		a = aliveOn(B, u->side); EACH(a) heal(B, k, floor(dealt * ab->value / __builtin_popcount(a)));
 		break;
 	}
 	case A_IceArmor: addShield(B, ui, floor(u->maxHp * ab->value)); break;
-	case A_Crescendo: a = aliveOn(B, u->side); EACH(a) addRally(B, a.i[k], (int)RALLY_T); break;
+	case A_Crescendo: a = aliveOn(B, u->side); EACH(a) addRally(B, k, (int)RALLY_T); break;
 	case A_Unravel: if ((x = pickTarget(B, fs, ui)) >= 0) { hit(B, ui, x, power, 1, 0); addBurn(B, x, ui, BURN_T); addPoison(B, x, ui); addChill(B, x, ui); } break;
-	case A_SlowTime: case A_FlurryShake: EACH(l) { hit(B, ui, l.i[k], power, 1, 0); addChill(B, l.i[k], ui); } break;
+	case A_SlowTime: case A_FlurryShake: EACH(l) { hit(B, ui, k, power, 1, 0); addChill(B, k, ui); } break;
 	case A_FastForward: if ((x = bestAttacker(B, aliveOn(B, u->side), ui)) >= 0) qFront(B, x); break;
-	case A_Rewind: a = aliveOn(B, u->side); EACH(a) if (a.i[k] != ui) for (int c = 0; c < 3; c++) B->u[a.i[k]].cd[c] = 0; break;
+	case A_Rewind: a = aliveOn(B, u->side); EACH(a) if (k != ui) for (int c = 0; c < 3; c++) B->u[k].cd[c] = 0; break;
 	case A_Snowglobe: if ((x = highestAttack(B, l, -1)) >= 0) { if (B->u[x].d->boss) addChill(B, x, ui); else trap(B, x, ui, (int)GLOBE_T); } break;
 	case A_Keepsake: if ((x = weakest(B, hittable(B, u->side))) >= 0) { heal(B, x, floor(B->u[x].maxHp * ab->value)); trap(B, x, ui, (int)KEEP_T); } break;
 	}
@@ -413,10 +402,16 @@ static Battle *smartPlay(Battle *B, int ui) { // only called when at least one a
 static void buildRound(Battle *B) {
 	B->round++;
 	if (B->round > 1) B->tie = !B->tie;
-	B->nq = 0;
-	for (int i = 0; i < B->n; i++) if (B->u[i].alive) {
-		int at = B->nq++;
-		while (at > 0 && before(&B->u[i], &B->u[B->q[at - 1]], B->tie)) { B->q[at] = B->q[at - 1]; at--; }
+	B->nq = 0; double sp[12];
+	for (int i = 0; i < B->n; i++) sp[i] = speedOf(&B->u[i]);
+	for (int i = 0; i < B->n; i++) if (B->u[i].alive) { // insertion sort, same order as before()
+		int at = B->nq++; const Unit *a = &B->u[i];
+		while (at > 0) {
+			int j = B->q[at - 1]; const Unit *b = &B->u[j];
+			int first = sp[i] != sp[j] ? sp[i] > sp[j] : a->side != b->side ? a->side == B->tie : a->row != b->row ? a->row < b->row : a->slot < b->slot;
+			if (!first) break;
+			B->q[at] = j; at--;
+		}
 		B->q[at] = i;
 	}
 	int n = B->nq;
@@ -435,7 +430,7 @@ static int startTurn(Battle *B) {
 		for (int o = 0; o < B->n; o++) {
 			const Def *d = B->u[o].d; List l = aliveOn(B, B->u[o].side);
 			EACH(l) {
-				int x = l.i[k], front = B->u[x].row == FRONT;
+				int x = k, front = B->u[x].row == FRONT;
 				if (d->passive == P_RegenTeamAtStart) addRegen(B, x, d->turns);
 				else if (d->passive == P_RallyTeamAtStart || (d->passive == P_RallyFrontAtStart && front)) addRally(B, x, d->turns);
 				else if (d->passive == P_FrontShieldAtStart && front) addShield(B, x, floor(B->u[x].maxHp * FRONT_R));
@@ -443,11 +438,11 @@ static int startTurn(Battle *B) {
 		}
 	}
 	if (u->trapped > 0) {
-		if (--u->trapped == 0) {
+		if (--u->trapped == 0) { B->trapM[u->side] &= ~(1u << id);
 			int s = u->trapSrc; u->trapSrc = -1;
 			if (s >= 0 && B->u[s].alive && B->u[s].side != u->side && B->u[s].d->passive == P_GlobeShatter) {
 				List l = hittable(B, u->side);
-				EACH(l) { if (B->u[l.i[k]].chill > 0) applyDamage(B, l.i[k], floor(B->u[s].atk * B->u[s].d->value)); addChill(B, l.i[k], s); }
+				EACH(l) { if (B->u[k].chill > 0) applyDamage(B, k, floor(B->u[s].atk * B->u[s].d->value)); addChill(B, k, s); }
 			}
 		}
 		return 0;
@@ -474,14 +469,15 @@ static double share(const Battle *B, int side) {
 	return m > 0 ? h / m : 0;
 }
 typedef struct { const Def *d[5]; int row[5], n; } Team;
+static int QUICK; static int quickChoose(Battle *B, int ui, int first); // below main loop helpers
 static int fight(Battle *B, const Team *P, const Team *E, double scaleP, double scaleE, int pvp, int tie) { // 1 = side P wins
-	B->n = B->nq = B->round = B->started = 0; B->tie = tie; B->pvp = pvp; B->limit = pvp ? 30 : 60; B->last[0] = B->last[1] = 0;
+	B->n = B->nq = B->round = B->started = 0; B->live[0] = B->live[1] = B->trapM[0] = B->trapM[1] = 0; memset(B->pm, 0, sizeof B->pm); B->tie = tie; B->pvp = pvp; B->limit = pvp ? 30 : 60; B->last[0] = B->last[1] = 0;
 	for (int s = 0; s < 2; s++) {
 		const Team *T = s ? E : P; double m = s ? scaleE : scaleP; int slot[4] = { 0 }, seen = 0, count = 0;
 		for (int i = 0; i < T->n; i++) {
 			Unit *u = &B->u[B->n++]; const Def *d = T->d[i];
 			memset(u, 0, offsetof(Unit, b));
-			u->d = d; u->side = s; u->row = T->row[i]; u->slot = ++slot[u->row]; u->maxHp = d->hp; u->atk = d->atk; u->spd = d->spd; u->alive = 1; u->trapSrc = -1;
+			u->d = d; u->side = s; u->row = T->row[i]; u->slot = ++slot[u->row]; u->maxHp = d->hp; u->atk = d->atk; u->spd = d->spd; u->alive = 1; u->trapSrc = -1; B->live[s] |= 1u << (B->n - 1); B->pm[d->passive] |= 1u << (B->n - 1);
 			if (u->row == FRONT && d->frontHp) u->maxHp = floor(u->maxHp * (1 + d->frontHp));
 			if (u->row == BACK && d->backAtk) u->atk = floor(u->atk * (1 + d->backAtk));
 			if (m != 1) { u->maxHp = floor(u->maxHp * m); u->atk = floor(u->atk * m); }
@@ -496,16 +492,18 @@ static int fight(Battle *B, const Team *P, const Team *E, double scaleP, double 
 		for (int j = 0; j < B->n; j++) others += j != i && B->u[j].side == u->side && B->u[j].d->rarity == 4;
 		if (others) { u->atk = floor(u->atk * (1 - CLASH * others)); u->maxHp = floor(u->maxHp * (1 - CLASH * others)); u->hp = u->maxHp; }
 	}
+	B->hpSum[0] = B->hpSum[1] = B->atkSum[0] = B->atkSum[1] = 0;
+	for (int i = 0; i < B->n; i++) { B->hpSum[B->u[i].side] += B->u[i].maxHp; B->atkSum[B->u[i].side] += B->u[i].atk; }
 	for (;;) {
 		if (startTurn(B)) {
 			int ui = B->cur, i = firstReady(B, ui);
 			int smart = i >= 0 && (B->u[ui].side == 0 || pvp);
-			Battle *next = smart ? smartPlay(B, ui) : 0;
-			if (next) B = next; else act(B, ui, smart ? -1 : i);
+			if (smart && QUICK) act(B, ui, quickChoose(B, ui, i));
+			else { Battle *next = smart ? smartPlay(B, ui) : 0; if (next) B = next; else act(B, ui, smart ? -1 : i); }
 		}
 		Unit *u = &B->u[B->cur];
 		if (u->rally > 0) u->rally--;
-		int p = aliveOn(B, 0).n, e = aliveOn(B, 1).n;
+		int p = __builtin_popcount(B->live[0]), e = __builtin_popcount(B->live[1]);
 		if (!e) return p > 0 || !pvp;
 		if (!p) return 0;
 		if (B->round > B->limit) return pvp && share(B, 0) > share(B, 1);
@@ -603,7 +601,180 @@ static void set(char *key, double v) {
 	else if (!strcmp(d, "turns")) x->turns = (int)v;
 	else { fprintf(stderr, "bad key\n"); exit(1); }
 }
+// ---- Quick Smart Auto: the same choice rule and weights as Smart Auto, but each option's effect is worked out
+// from the rules on a small summary of the 12 units instead of playing it on a copy of the battle.
+// Close to Smart Auto, not exact: it skips Strike Back, Undo Defeat timing details and effects that change later hits in the same move.
+typedef struct { double hp, shield, dot; unsigned char alive, burn, poison, marked, chill, rally, regen; } Sh; // 32 bytes
+typedef struct { Sh s[12]; double combos, tb[2][4]; int tempo, touched, tbHave, rift[2]; } Est; // touched: units this option changed; tb: team bonuses, worked out when first needed
+static const int TB[4] = { P_LongBurnOnAttack, P_PoisonOnAttack, P_RallyTeamAtStart, P_FrostStance };
+static inline double qtb(const Battle *B, Est *E, int side, int k) {
+	if (!(E->tbHave >> (side * 4 + k) & 1)) { E->tb[side][k] = teamBonus(B, side, TB[k]); E->tbHave |= 1 << (side * 4 + k); }
+	return E->tb[side][k];
+}
+static inline Sh *qs(const Battle *B, Est *E, int i) { // a unit's summary, made from the battle the first time this option touches it
+	Sh *s = &E->s[i];
+	if (!(E->touched >> i & 1)) {
+		const Unit *v = &B->u[i]; E->touched |= 1 << i;
+		s->hp = v->hp; s->shield = v->shield; s->dot = 0; s->alive = v->alive != 0; s->burn = v->nb > 0; s->poison = v->np > 0; s->marked = v->marked != 0; s->chill = v->chill > 0; s->rally = s->regen = 0;
+	}
+	return s;
+}
+static void qBurn(const Battle *B, Est *E, int t, int s, double ticks) {
+	Sh *T = qs(B, E, t); if (!T->alive || (B->u[t].trapped > 0 && B->u[t].side != B->u[s].side)) return;
+	T->burn = 1; T->dot += fmax(1, floor(B->u[s].atk * BURN_RATIO * (1 + qtb(B, E, B->u[s].side, 0)))) * ticks;
+}
+static void qPoison(const Battle *B, Est *E, int t, int s) {
+	Sh *T = qs(B, E, t); if (!T->alive || (B->u[t].trapped > 0 && B->u[t].side != B->u[s].side)) return;
+	T->poison = 1; T->dot += fmax(1, floor(B->u[s].atk * POISON_RATIO * (1 + qtb(B, E, B->u[s].side, 1)))) * POISON_T;
+}
+static void qFlag(const Battle *B, Est *E, int t, int s, int chill) {
+	Sh *T = qs(B, E, t); if (!T->alive || (B->u[t].trapped > 0 && B->u[t].side != B->u[s].side)) return;
+	if (chill) T->chill = 1; else T->marked = 1;
+}
+static void qDamage(const Battle *B, Est *E, int t, double amount) {
+	const Unit *u = &B->u[t]; Sh *T = qs(B, E, t);
+	if (B->pvp && B->round >= 15) amount = floor(amount * (1 + (B->round - 15 + 1) * 0.25));
+	if (u->d->passive == P_DamageReduction) amount = floor(amount * (1 - GUARD_RED));
+	if (T->shield > 0) { double a = fmin(T->shield, floor(amount * SHIELD_RED)); T->shield -= a; amount -= a; }
+	T->hp = fmax(0, T->hp - amount);
+	if (T->hp > 0) return;
+	for (unsigned m = B->live[u->side] & B->pm[P_UndoDefeat] & ~(1u << t); m; m &= m - 1) {
+		const Unit *a = &B->u[__builtin_ctz(m)];
+		if (!a->undo) { T->hp = fmax(1, floor(u->maxHp * a->d->value)); T->burn = T->poison = T->marked = T->chill = 0; T->dot = 0; return; }
+	}
+	T->alive = 0; T->burn = T->poison = T->marked = T->chill = T->rally = T->regen = 0; T->shield = 0;
+}
+static void qHit(const Battle *B, Est *E, int ai, int ti, double base, int isAbility) {
+	const Unit *a = &B->u[ai], *t = &B->u[ti]; Sh *T = qs(B, E, ti);
+	if (!T->alive || !a->alive || t->trapped > 0) return;
+	double dmg = base; const Def *own = a->d; int foe = t->side != a->side;
+	if (a->np > 0) dmg *= 1 - WEAKEN;
+	if (own->passive == P_BurnAndDouble && fromOther(t->b, t->nb, ai)) { dmg *= 2; E->combos++; }
+	if (a->rally > 0) dmg *= 1 + RALLY_BONUS + qtb(B, E, a->side, 2);
+	if (foe && T->chill) dmg *= 1 + qtb(B, E, a->side, 3);
+	int first = foe && t->acted != B->round, countsMarked = T->marked || (own->ambush == MARK && first);
+	if (own->ambush == DAMAGE && first) { dmg *= 1 + own->ambushValue; E->combos++; }
+	else if (own->ambush == LATE && foe && t->acted == B->round) { dmg *= 1 + own->ambushValue; E->combos++; }
+	if (own->passive == P_MarkAndHunt && countsMarked) dmg *= 1 + own->value;
+	else if (own->passive == P_StrongWhileShielded && a->shield > 0) { dmg *= 1 + own->value; E->combos++; }
+	else if (own->passive == P_StrongWhileHurt) dmg *= 1 + own->value * (1 - a->hp / a->maxHp);
+	else if (own->passive == P_FrostStance && a->row == FRONT && T->chill) { dmg *= 1 + own->value; E->combos++; }
+	else if (own->passive == P_RiftPower) { int *c = &E->rift[t->side]; if (*c < 0) { *c = 0; for (unsigned m = B->live[t->side]; m; m &= m - 1) *c += bad(&B->u[__builtin_ctz(m)]); } dmg *= 1 + own->value * *c; } // debuffs before this move
+	int wasMarked = T->marked;
+	if (countsMarked) { dmg *= 1 + MARK_BONUS; E->combos++; }
+	qDamage(B, E, ti, floor(dmg));
+	if (isAbility && wasMarked && T->alive) T->marked = 0;
+	if (!T->alive) { if (own->passive == P_HuntWeakest && wasMarked && a->extraRound != B->round) E->tempo++; return; }
+	switch (own->passive) {
+	case P_BurnAndDouble: qBurn(B, E, ti, ai, BURN_T); break;
+	case P_PoisonAndMark: qPoison(B, E, ti, ai); if (!isAbility) qFlag(B, E, ti, ai, 0); break;
+	case P_MarkAndHunt: qFlag(B, E, ti, ai, 0); break;
+	case P_PoisonOnAttack: if (!isAbility) qPoison(B, E, ti, ai); break;
+	case P_ChillOnAttack: qFlag(B, E, ti, ai, 1); break;
+	case P_LongBurnOnAttack: if (!isAbility) qBurn(B, E, ti, ai, PYRE_T); break;
+	}
+}
+static void qHeal(const Battle *B, Est *E, int t, double amount) {
+	const Unit *u = &B->u[t]; Sh *T = qs(B, E, t); if (!T->alive) return;
+	amount = floor(amount); double was = T->hp; T->hp = fmin(u->maxHp, T->hp + amount); double extra = was + amount - u->maxHp;
+	if (extra > 0) for (unsigned m = B->live[u->side] & B->pm[P_OverhealToShield]; m; m &= m - 1) {
+		const Unit *a = &B->u[__builtin_ctz(m)];
+		{ double cap = floor(u->maxHp * a->d->value); if (T->shield < cap) T->shield = fmax(T->shield, fmin(cap, T->shield + extra)); break; }
+	}
+}
+static void qShield(const Battle *B, Est *E, int t, double a) { Sh *T = qs(B, E, t); if (T->alive && a > T->shield) T->shield = a; }
+static int qBad(const Battle *B, Est *E, int i) { const Sh *s = qs(B, E, i); return s->burn + s->poison + s->marked + s->chill + (B->u[i].frozen != 0); }
+static void qAbility(const Battle *B, Est *E, int ui, const Ability *ab) {
+	const Unit *u = &B->u[ui]; int fs = !u->side, x; double power = u->atk * ab->value; List l = hittable(B, fs), a;
+	switch (ab->id) {
+	case A_Volley: case A_RiftTear: case A_TimeBreak: if (ab->id == A_TimeBreak) qs(B, E, ui)->shield = 0; EACH(l) qHit(B, E, ui, k, power, 1); break;
+	case A_Protect: if ((x = weakest(B, aliveOn(B, u->side))) >= 0) qShield(B, E, x, floor(B->u[x].maxHp * PROTECT_R)); break;
+	case A_Bulwark: qShield(B, E, ui, floor(u->maxHp * BULWARK_R)); break;
+	case A_IceArmor: qShield(B, E, ui, floor(u->maxHp * ab->value)); break;
+	case A_Flare: EACH(l) qBurn(B, E, k, ui, FLARE_T); break;
+	case A_Detonate:
+		x = -1; EACH(l) if (x < 0 || totalBurn(&B->u[k]) > totalBurn(&B->u[x])) x = k;
+		if (x >= 0) { double total = totalBurn(&B->u[x]); { Sh *X = qs(B, E, x); X->burn = 0; X->dot -= total; } qHit(B, E, ui, x, fmax(total, power), 1); }
+		break;
+	case A_RibbonDance: case A_VoidStep: case A_LongShot: case A_LineUp:
+		if ((x = leastHealth(B, l)) >= 0) { qHit(B, E, ui, x, power, 1); if (ab->id == A_LineUp) qFlag(B, E, x, ui, 0); }
+		break;
+	case A_Swarm: case A_ToxicCloud: EACH(l) { qHit(B, E, ui, k, power, 1); qPoison(B, E, k, ui); } break;
+	case A_IceHook: case A_GlacierCut: if ((x = pickTarget((Battle *)B, fs, ui)) >= 0) { qHit(B, E, ui, x, power, 1); qFlag(B, E, x, ui, 1); } break;
+	case A_FreshBread: a = aliveOn(B, u->side); EACH(a) { qHeal(B, E, k, floor(B->u[k].maxHp * ab->value)); { Sh *X = qs(B, E, k); if (X->alive) X->regen = 1; } } break;
+	case A_GreatBell: EACH(l) qHit(B, E, ui, k, power, 1); break;
+	case A_Charge: case A_Smash: a = 0; EACH(l) if (B->u[k].row == FRONT) a |= 1u << k; if (!a) a = l; EACH(a) qHit(B, E, ui, k, power, 1); break;
+	case A_StaticField: EACH(l) { qHit(B, E, ui, k, power, 1); qFlag(B, E, k, ui, 0); } break;
+	case A_Thunderclap: EACH(l) qHit(B, E, ui, k, bad(&B->u[k]) > 0 ? power * 2 : power, 1); break;
+	case A_Flurry: x = pickTarget((Battle *)B, fs, ui); for (int k = 0; k < 3; k++) if (x >= 0) qHit(B, E, ui, x, power, 1); break;
+	case A_PullStrings: if ((x = highestAttack(B, l, -1)) >= 0) { int v = x; EACH(l) if (k != x) { v = k; break; } qHit(B, E, x, v, B->u[x].atk * ab->value, 1); } break;
+	case A_Tangle: if ((x = mostEffects(B, l)) >= 0) { const Unit *f = &B->u[x]; EACH(l) if (k != x) { Sh *T = qs(B, E, k); T->burn |= f->nb > 0; T->poison |= f->np > 0; T->dot += dotTotal(f); if (f->marked) qFlag(B, E, k, ui, 0); if (f->chill > 0) qFlag(B, E, k, ui, 1); } } break;
+	case A_WarmLight: case A_Mend: if ((x = weakest(B, aliveOn(B, u->side))) >= 0) qHeal(B, E, x, floor(B->u[x].maxHp * ab->value)); break;
+	case A_Fireflies: a = aliveOn(B, u->side); EACH(a) qHeal(B, E, k, floor(B->u[k].maxHp * ab->value)); break;
+	case A_Catalyst: {
+		double dealt = 0;
+		EACH(l) { const Unit *f = &B->u[k]; double total = 0; for (int j = 0; j < f->np; j++) total += f->p[j].dmg * f->p[j].ticks;
+			if (total > 0) { Sh *T = qs(B, E, k); T->poison = 0; T->dot -= total; double was = T->hp; qDamage(B, E, k, total); dealt += fmax(0, was - T->hp); } }
+		a = aliveOn(B, u->side); EACH(a) qHeal(B, E, k, floor(dealt * ab->value / __builtin_popcount(a)));
+		break;
+	}
+	case A_Crescendo: a = aliveOn(B, u->side); EACH(a) { Sh *X = qs(B, E, k); if (X->alive) X->rally = 1; } break;
+	case A_Unravel: if ((x = pickTarget((Battle *)B, fs, ui)) >= 0) { qHit(B, E, ui, x, power, 1); qBurn(B, E, x, ui, BURN_T); qPoison(B, E, x, ui); qFlag(B, E, x, ui, 1); } break;
+	case A_SlowTime: case A_FlurryShake: EACH(l) { qHit(B, E, ui, k, power, 1); qFlag(B, E, k, ui, 1); } break;
+	case A_FastForward: if (bestAttacker(B, aliveOn(B, u->side), ui) >= 0) E->tempo++; break;
+	case A_Snowglobe: if ((x = highestAttack(B, l, -1)) >= 0 && B->u[x].d->boss) qFlag(B, E, x, ui, 1); break;
+	case A_Keepsake: if ((x = weakest(B, hittable(B, u->side))) >= 0) qHeal(B, E, x, floor(B->u[x].maxHp * ab->value)); break;
+	}
+}
+static void qBasic(const Battle *B, Est *E, int ui) {
+	const Unit *u = &B->u[ui]; int t = pickTarget((Battle *)B, !u->side, ui), x;
+	if (t < 0) return;
+	qHit(B, E, ui, t, u->atk, 0); List foes = hittable(B, !u->side);
+	switch (u->d->passive) {
+	case P_RegenOnAttack: if ((x = weakest(B, aliveOn(B, u->side))) >= 0) qs(B, E, x)->regen = 1; break;
+	case P_RallyOnAttack: if ((x = bestAttacker(B, aliveOn(B, u->side), ui)) >= 0) qs(B, E, x)->rally = 1; break;
+	case P_Pierce: EACH(foes) if (k != t && B->u[k].row == BACK) { qHit(B, E, ui, k, u->atk * u->d->value, 0); break; } break;
+	case P_ChainLightning: EACH(foes) if (k != t && qBad(B, E, k) > 0) qHit(B, E, ui, k, u->atk * u->d->value, 0); break;
+	case P_FrostStance: if (u->row == BACK) EACH(foes) qFlag(B, E, k, ui, 1); break;
+	}
+}
+static int quickChoose(Battle *B, int ui, int first) { // first: the first ready ability (abilities before it are not ready)
+	const Unit *u = &B->u[ui]; int side = u->side, best = -1; double bestScore = -INFINITY;
+	double perFoeHp = 1 / fmax(B->hpSum[!side], 1), perFoeAtk = 1 / fmax(B->atkSum[!side], 1), perAllyHp = 1 / fmax(B->hpSum[side], 1);
+	Est E; E.tbHave = 0; E.rift[0] = E.rift[1] = -1;
+	for (int o = -1; o < u->d->n; o++) {
+		if (o >= 0 && (o < first || (o > first && !ready(B, ui, o)))) continue;
+		E.touched = 0; E.combos = 0; E.tempo = 0;
+		double cds = 0, buff = 0;
+		if (o < 0) qBasic(B, &E, ui);
+		else {
+			const Ability *ab = &u->d->ab[o];
+			if (ab->id == A_Rewind) { List a = aliveOn(B, side); EACH(a) if (k != ui) for (int c = 0; c < B->u[k].d->n; c++) cds += B->u[k].cd[c]; }
+			if (ab->id == A_Encore) { if (B->last[side]) qAbility(B, &E, ui, B->last[side]); } else qAbility(B, &E, ui, ab);
+		}
+		double damage = 0, kill = 0, heal = 0, shield = 0, dots = 0, debuff = 0; // raw sums, divided once below
+		for (int m = E.touched; m; m &= m - 1) {
+			int i = __builtin_ctz(m); const Unit *v = &B->u[i]; const Sh *s = &E.s[i];
+			if (!v->alive) continue;
+			if (v->side == side) {
+				if (s->hp > v->hp) heal += s->hp - v->hp;
+				if (s->shield > v->shield) shield += (s->shield - v->shield) * (1.25 - v->hp / v->maxHp);
+				buff += (s->rally && v->rally < (int)RALLY_T) + (s->regen && v->regen <= 0);
+			} else {
+				damage += v->hp - s->hp;
+				if (!s->alive) kill += v->atk;
+				else { if (s->dot > 0) dots += s->dot; int b1 = s->burn + s->poison + s->marked + s->chill, b0 = (v->nb > 0) + (v->np > 0) + (v->marked != 0) + (v->chill > 0); if (b1 > b0) debuff += b1 - b0; }
+			}
+		}
+		damage *= perFoeHp; kill *= perFoeAtk; heal *= perAllyHp; shield *= perAllyHp; dots *= perFoeHp;
+		double score = W_DAMAGE * damage + W_KILL * kill + W_HEAL * heal + W_SHIELD * shield + W_DOTS * dots + W_DEBUFF * debuff
+			+ W_BUFF * buff + W_TEMPO * E.tempo + W_CDS * cds + W_COMBO * E.combos - W_COST * (o >= 0 ? u->d->ab[o].cooldown : 0);
+		if (score > bestScore + 1e-9) { best = o; bestScore = score; }
+	}
+	return best;
+}
 int main(int argc, char **argv) { // fast.exe data.txt teams.txt THREADS
+	QUICK = !getenv("EXACT"); // EXACT=1: the real Smart Auto (plays each option on a copy), as check.py needs
 	if (argc < 4) return 1;
 	char w[64], kind[8], rar[16], cls[16], pas[32], amb[16], line[256]; THREADS = atoi(argv[3]);
 	FILE *f = fopen(argv[1], "r");

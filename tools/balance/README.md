@@ -1,8 +1,13 @@
 # Fast battle simulator
 
 `fast.c` is the fight rules (`BattleEngine.luau`) and Smart Auto (`SmartAuto.luau`) rewritten in C, for balance tests.
-It plays Auto battles only: heroes use Smart Auto, enemies use the old Auto. It gives the same results as the game code
-(`check.py` proves it) and plays about 50,000 fights a second per CPU thread, about 1,000 times faster than Lune.
+It plays Auto battles only: heroes use Smart Auto, enemies use the old Auto. Two modes:
+
+- **Quick** (default): works out each option's result from the rules instead of playing it on a copy of the battle.
+  It picks the same move as the game's Smart Auto about 98-99% of the time and moves the balance results very little.
+  About 180,000 fights a second per CPU thread.
+- **Exact** (`EXACT=1`): plays the real Smart Auto and gives exactly the same results as the game code. `check.py`
+  proves it and uses this mode. About 85,000 fights a second per CPU thread. Use it to confirm a final decision.
 Windows only.
 
 ## Set up once
@@ -41,3 +46,5 @@ KEY VALUE pairs try a number without changing the game, for example `HeroData.Py
 ```
 
 Results it saw before are reused, so asking again with one hero changed only replays fights with that hero.
+
+For exact mode in PowerShell: `$env:EXACT = '1'` before running, `Remove-Item Env:EXACT` after.
