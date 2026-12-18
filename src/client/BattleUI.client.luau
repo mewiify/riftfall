@@ -1488,6 +1488,37 @@ do
 	end
 end
 
+-- Campaign fights: one button steps through Repeat off -> auto replay -> auto next stage. The switches are
+-- the player attributes AutoReplay / AutoNext (CampaignAuto.client.luau tells the server).
+do
+	local repeatButton = button({ Position = UDim2.fromScale(0.765, 0.795), Size = UDim2.fromScale(0.105, 0.085), Text = "Repeat: OFF", Icon = "Replay", IconSide = "Left", Visible = false })
+	repeatButton.Parent = root
+	local function showRepeat()
+		local again, onward = player:GetAttribute("AutoReplay") == true, player:GetAttribute("AutoNext") == true
+		repeatButton.Text = if again then "Replay: ON" elseif onward then "Next: ON" else "Repeat: OFF"
+		repeatButton.BackgroundColor3 = if again or onward then Color3.fromRGB(60, 130, 80) else COLORS.panelLight
+	end
+	repeatButton.Activated:Connect(function()
+		if player:GetAttribute("AutoReplay") == true then
+			player:SetAttribute("AutoNext", true) -- turns replay off
+		elseif player:GetAttribute("AutoNext") == true then
+			player:SetAttribute("AutoNext", false)
+		else
+			player:SetAttribute("AutoReplay", true)
+		end
+	end)
+	player:GetAttributeChangedSignal("AutoReplay"):Connect(showRepeat)
+	player:GetAttributeChangedSignal("AutoNext"):Connect(showRepeat)
+	battleEvent.OnClientEvent:Connect(function(message)
+		if message.type == "start" then
+			repeatButton.Visible = message.mode == "campaign"
+		elseif (message.type == "end" and not message.replay) or message.type == "replayStopped" then
+			repeatButton.Visible = false
+		end
+	end)
+	showRepeat()
+end
+
 -- Surrender asks for a second tap, so a stray tap never throws a fight away.
 local endConfirm = 0 -- 0 = not asking; otherwise the id of the current question
 local endAsked = 0
