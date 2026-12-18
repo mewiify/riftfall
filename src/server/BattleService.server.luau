@@ -328,11 +328,12 @@ local function runTutorial(session: Session)
 		enemyScale = Tutorial.ENEMY_SCALE,
 		enemyHpScale = Tutorial.ENEMY_HP_SCALE,
 	})
+	Tutorial.setScene(battle)
 	session.running = true
 	PlayerData.setFighting(session.player, true)
 	session.quit = false
 	send(session, { type = "start", mode = "tutorial", name = Tutorial.NAME, info = "", state = battle:snapshot() })
-	task.wait(0.8)
+	task.wait(1.4) -- the player falls in first (Tutorial.client.luau)
 
 	local taught: { [string]: boolean } = {}
 	local function show(step: string)
@@ -348,7 +349,9 @@ local function runTutorial(session: Session)
 		session.choiceSignal.Event:Wait()
 		session.waitingFor = nil
 	end
-	lesson("hello")
+	for _, step in Tutorial.OPENING do
+		lesson(step)
+	end
 	lesson("turns")
 
 	while not session.closed do
