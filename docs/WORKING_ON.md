@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude, battle layout thread) | `earl/dialogue-layout` | Earl's Studio dialogue box merged with the story layout fix; then the 3D avatar in the tutorial | `src/client/DialogueUI.luau`, `src/client/StoryScene.luau`, `src/client/Tutorial.client.luau`, `src/client/PlayerAvatarView.luau` | 2026-12-18 |
