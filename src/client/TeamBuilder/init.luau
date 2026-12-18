@@ -423,7 +423,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		end
 		ui.label(p, "Normal attack: 100% of attack   •   " .. d.rowBuffText, 45, 202, 640, 27, MINT, true)
 
-		skills(p, d, 240, 340, gui.AbsoluteSize.Y < 600, function(title, text)
+		skills(p, d, 240, 262, gui.AbsoluteSize.Y < 600, function(title, text)
 			c.modal(title, text, nil, nil, true)
 		end)
 
@@ -448,6 +448,25 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 				promote(key)
 			end else nil
 		end
+		-- Buy one copy with Rift Cores (Rules.copyCost); it counts like a summoned duplicate.
+		local price, why = Rules.copyCost(id)
+		local cores = (c.state and c.state.cores) or 0
+		if price then
+			local enough = cores >= price
+			local buy = ui.action(p, "BuyCopy", "", "Cores", 41, 512, 380, 70, if enough
+				then function()
+					c.modal("Buy a copy of " .. d.name .. "?", "Costs " .. ui.num(price) .. " Rift Cores. The copy counts like a summoned duplicate.", "Buy copy", function()
+						c.change("buyCopy", id)
+					end)
+				end
+				else nil, "Gold")
+			local ink = if enough then Color3.fromHex("101933") else WHITE
+			ui.label(buy, "Buy copy", 76, 6, 290, 28, ink, true)
+			ui.label(buy, if enough then ui.num(price) .. " Rift Cores" else "Needs " .. ui.num(price) .. " Rift Cores", 76, 36, 290, 26, ink)
+		else
+			ui.label(p, why or "Can't be bought", 45, 530, 376, 30, MIST, true)
+		end
+		ui.label(p, if h.starCost then "Copies: " .. h.dupes .. " / " .. h.starCost .. " for next star" else "Copies: " .. h.dupes, 436, 530, 252, 30, GOLD, true)
 		ui.action(p, "StarUp", if h.starCost then "Star up" else "Max stars", "StarUp", 41, 591, 204, 75, ask("starUp", h.starCost))
 		ui.action(p, "Reset", "Reset", "Reset", 252, 591, 169, 75, ask("reset", h.level > 1))
 		c.levelButton(p, 591, id)

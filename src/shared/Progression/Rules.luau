@@ -49,6 +49,40 @@ function Rules.starCost(hero: HeroSave): number?
 	return Config.DuplicatesPerStar * hero.stars
 end
 
+-- Rift Cores for one copy of a hero, or nil and the reason it can't be bought.
+function Rules.copyCost(id: string): (number?, string?)
+	local def = HeroData[id]
+	if not def then
+		return nil, "Unknown hero"
+	end
+	if Config.ShardHeroes[id] then
+		return nil, "Only from boss shards"
+	end
+	if def.event then
+		return nil, "Event hero: only from its event"
+	end
+	local cost = Config.CoreCopyCost[def.rarity]
+	if not cost then
+		return nil, "Can't be bought"
+	end
+	return cost, nil
+end
+
+-- Why this copy can't be bought right now, or nil if it can.
+function Rules.copyProblem(heroes: { [string]: HeroSave }, id: string, cores: number): string?
+	if not heroes[id] then
+		return "Not owned"
+	end
+	local cost, why = Rules.copyCost(id)
+	if not cost then
+		return why
+	end
+	if cores < cost then
+		return string.format("Needs %d %s", cost, Config.CurrencyNames.cores)
+	end
+	return nil
+end
+
 function Rules.refund(hero: HeroSave): (number, number)
 	return math.floor(hero.goldSpent * Config.LevelRefundRatio), math.floor(hero.coresSpent * Config.LevelRefundRatio)
 end

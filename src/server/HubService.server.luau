@@ -195,6 +195,20 @@ handlers.starUp = function(_player, data, heroId)
 	return true, nil
 end
 
+-- Buy one copy of an owned hero with Rift Cores; it works like a summoned duplicate.
+handlers.buyCopy = function(_player, data, heroId)
+	if typeof(heroId) ~= "string" then
+		return false, "Unknown hero"
+	end
+	local problem = Rules.copyProblem(data.heroes, heroId, data.cores)
+	if problem then
+		return false, problem
+	end
+	data.cores -= (Rules.copyCost(heroId) :: number)
+	Rules.grantHero(data.heroes, heroId)
+	return true, nil
+end
+
 -- Hero evolution: the first pick pays duplicates and Rift Cores; swapping paths later is free.
 -- arg = { id = hero id, path = "A" or "B" }
 handlers.evolve = function(_player, data, arg)

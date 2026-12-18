@@ -257,4 +257,28 @@ do
 	assert(Shop.markPaid(s, "r60") == false, "the newest receipt is still remembered")
 end
 
+-- Buying one hero copy with Rift Cores (Earl's "Steep" prices).
+do
+	local expect = { Common = 100, Rare = 300, Epic = 1000, Legendary = 3000, Mythic = 6000 }
+	local checked = 0
+	for id, def in HeroData do
+		if typeof(def) == "table" and def.rarity then
+			local cost, why = Rules.copyCost(id)
+			if Config.ShardHeroes[id] or def.event then
+				assert(cost == nil and why, id .. " must not be buyable")
+			else
+				assert(cost == expect[def.rarity], id .. " copy costs the wrong amount")
+				checked += 1
+			end
+		end
+	end
+	assert(checked > 10, "copy prices checked for every hero")
+	assert(Rules.copyCost("Timekeeper") == nil, "the shard hero can't be bought")
+	assert(Rules.copyCost("SnowglobeKeeper") == nil, "event heroes can't be bought")
+	local mine = { Guard = Rules.newHero() }
+	assert(Rules.copyProblem(mine, "Pyre", 99999) == "Not owned", "only owned heroes")
+	assert(Rules.copyProblem(mine, "Guard", 99) ~= nil, "not enough cores")
+	assert(Rules.copyProblem(mine, "Guard", 100) == nil, "exactly enough cores works")
+end
+
 print("All rule tests passed")
