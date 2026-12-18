@@ -370,8 +370,8 @@ if game:GetService("RunService"):IsStudio() then
 	editTeamButton.Size = UDim2.fromScale(.125,.15)
 	fightButton.Position = UDim2.fromScale(.852,.8)
 	fightButton.Size = UDim2.fromScale(.128,.15)
-	local colors = {Color3.fromRGB(104,43,51), Color3.fromRGB(62,91,48), Color3.fromRGB(36,84,105), Color3.fromRGB(149,72,34), Color3.fromRGB(87,69,118), Color3.fromRGB(61,101,68), Color3.fromRGB(126,57,42), Color3.fromRGB(49,81,130), Color3.fromRGB(69,67,112), Color3.fromRGB(106,58,119), Color3.fromRGB(51,91,151), Color3.fromRGB(141,54,76), Color3.fromRGB(148,88,25), Color3.fromRGB(151,60,55), Color3.fromRGB(63,65,159)}
-	for i,id in {"Pyre","Tracker","Warden","Stoker","Guard","Herbalist","Brawler","Skater","Sniper","Alchemist","FrostKnight","Acrobat","Beekeeper","Drummer","StormCaller"} do
+	local colors = {Color3.fromRGB(104,43,51), Color3.fromRGB(62,91,48), Color3.fromRGB(36,84,105), Color3.fromRGB(149,72,34), Color3.fromRGB(87,69,118), Color3.fromRGB(61,101,68), Color3.fromRGB(126,57,42), Color3.fromRGB(49,81,130), Color3.fromRGB(69,67,112), Color3.fromRGB(106,58,119), Color3.fromRGB(51,91,151), Color3.fromRGB(141,54,76), Color3.fromRGB(148,88,25), Color3.fromRGB(151,60,55), Color3.fromRGB(63,65,159), Color3.fromRGB(105,52,127), Color3.fromRGB(128,33,77)}
+	for i,id in {"Pyre","Tracker","Warden","Stoker","Guard","Herbalist","Brawler","Skater","Sniper","Alchemist","FrostKnight","Acrobat","Beekeeper","Drummer","StormCaller","Riftwalker","Duelist"} do
 		if hasArt(id) then
 			local preview = button({
 				Name = "Preview"..id, Text = if id=="FrostKnight" then "Frost Knight" elseif id=="StormCaller" then "Storm Caller" else id, ZIndex = 6, MaxText = 17,
@@ -1224,13 +1224,14 @@ local function drawUnits()
 	previewLabel.Visible = showArt and not small
 	UIKit.skillStrip(artButton, if h then HeroData[h.id] else nil,
 		UDim2.fromScale(0.02, if small then 0.69 else 0.70), UDim2.fromScale(0.96, if small then 0.28 else 0.14), 10)
-	if showArt and h and h.id=="StormCaller" then
+	if showArt and h and (h.id=="StormCaller" or h.id=="Riftwalker" or h.id=="Duelist") then
 		local strip=artButton:FindFirstChild("SkillStrip")
 		if strip then
 			strip:ClearAllChildren()
-			for i,key in {3,1,2} do
-				local glyph = visuals.StormCaller.icon(strip,key)
-				glyph.Position=UDim2.fromScale(.25*i,.5)
+			local ids=if h.id=="Riftwalker" then {4,1,2,3} else {3,1,2}
+			for i,key in ids do
+				local glyph = visuals[h.id].icon(strip,key)
+				glyph.Position=UDim2.fromScale(.5+(i-(#ids+1)/2)*.25,.5)
 				glyph.Size=UDim2.fromScale(.24,1)
 				glyph.ZIndex=10
 			end
