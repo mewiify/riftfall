@@ -7,15 +7,14 @@
 --
 -- Friends: Roblox friends plus in-game friends added by request. Friends can send each other one
 -- gold gift a day, look at each other's profile and join each other's server.
--- Guilds: up to 20 members, leader / officers / members, open or by request, cross-server chat run
--- through Roblox's text filter, guild XP from check-ins and play, guild coins and a weekly shop.
+-- Guilds: up to 20 members, leader / officers / members, open or by request, cross-server
+-- preset-line chat, guild XP from check-ins and play, guild coins and a weekly shop.
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TeleportService = game:GetService("TeleportService")
-local TextChatService = game:GetService("TextChatService")
 local TextService = game:GetService("TextService")
 
 local PlayerData = require(script.Parent.PlayerData)
@@ -836,22 +835,6 @@ local function filterText(text: string, userId: number): string?
 	return if ok then result else nil
 end
 
-local chatAllowed: { [number]: { at: number, ok: boolean } } = {}
-
--- Roblox's per-account chat setting, checked at most every 5 minutes per player.
-local function canChat(userId: number): boolean
-	local cached = chatAllowed[userId]
-	if cached and now() - cached.at < 300 then
-		return cached.ok
-	end
-	local ok, result = pcall(function()
-		return TextChatService:CanUserChatAsync(userId)
-	end)
-	local allowed = if ok then result == true else RunService:IsStudio()
-	chatAllowed[userId] = { at = now(), ok = allowed }
-	return allowed
-end
-
 -- Puts the player in a guild: their record first (so they can't be in two), then the guild.
 local function enterGuild(userId: number, name: string, id: string, asRole: string): (boolean, string?)
 	local claimed = false
@@ -1297,11 +1280,15 @@ actions.chatHistory = function(player)
 	if not guild then
 		return false, "You're not in a guild"
 	end
-	if not canChat(player.UserId) then
-		return true, { blocked = true, messages = {} }
-	end
 	local ok, list = pcall(Stores.getChat, guild.id)
-	return true, { messages = if ok then list else {} }
+	-- Only preset lines are shown; anything else in an old history is dropped.
+	local shown = {}
+	for _, m in if ok then list else {} do
+		if type(m) == "table" and Social.chatPreset(m.p) then
+			table.insert(shown, m)
+		end
+	end
+	return true, { messages = shown }
 end
 
 actions.chat = function(player, arg)
@@ -1309,28 +1296,16 @@ actions.chat = function(player, arg)
 	if not guild then
 		return false, "You're not in a guild"
 	end
-	if type(arg) ~= "string" then
+	-- Preset lines only (Earl, 2026-12-18): arg is a preset id, never typed text.
+	local text = Social.chatPreset(arg)
+	if not text then
 		return false, nil
-	end
-	local text = string.gsub(string.gsub(arg, "^%s+", ""), "%s+$", "")
-	if text == "" then
-		return false, nil
-	end
-	if (utf8.len(text) or #text) > Social.ChatMax then
-		return false, `Messages can be {Social.ChatMax} letters long`
 	end
 	if os.clock() - (lastChat[player] or -100) < Social.ChatCooldown then
 		return false, "Slow down a little"
 	end
-	if not canChat(player.UserId) then
-		return false, "Chat is off for your account"
-	end
 	lastChat[player] = os.clock()
-	local filtered = filterText(text, player.UserId)
-	if not filtered then
-		return false, "Couldn't send, try again"
-	end
-	local message = { u = player.UserId, n = player.Name, t = filtered, at = now() }
+	local message = { u = player.UserId, n = player.Name, p = arg, t = text, at = now() }
 	pcall(Stores.addChat, guild.id, message, Social.ChatKeep)
 	Stores.broadcast({ k = "chat", g = guild.id, m = message })
 	return true, nil
@@ -1416,11 +1391,9 @@ Stores.onMessage(function(data: any)
 	elseif data.k == "chat" then
 		for player, record in records do
 			if record.guild == data.g and player.Parent then
-				task.spawn(function()
-					if canChat(player.UserId) then
-						event:FireClient(player, "chat", data.m)
-					end
-				end)
+				if type(data.m) == "table" and Social.chatPreset(data.m.p) then
+					event:FireClient(player, "chat", data.m)
+				end
 			end
 		end
 	end
@@ -1506,7 +1479,6 @@ Players.PlayerRemoving:Connect(function(player)
 	lastChat[player] = nil
 	lastList[player] = nil
 	busy[player] = nil
-	chatAllowed[player.UserId] = nil
 	-- Drop guilds nobody here belongs to any more.
 	for id in guilds do
 		local used = false
