@@ -25,8 +25,36 @@ local OTHERS: { [string]: { name: string, color: Color3 } } = {
 }
 -- "Church Bell Single Hits", free on the Creator Store from Pro Sound Effects.
 local BELL_SOUND = "rbxassetid://9113804171"
-local LEFT, RIGHT = 0.16, 0.84
-local FIGURE_Y, HIDDEN_Y = 0.8, 1.6
+local HIDDEN_Y = 1.6
+-- Where the speech box and the speakers go. They never cover each other (Earl, 2026-12-18): on a wide
+-- screen the speakers stand beside the box, on a tall one above it. fit() fills this in for the screen.
+local Layout = {
+	left = 0.145, -- speakers' middles, as a share of the stage's width
+	right = 0.855,
+	y = 0.8, -- middle of a shown speaker, as a share of the stage's height
+	size = 300, -- speakers are square, in pixels
+	box = { x = 0.42, y = 0.2, top = 0.66 }, -- the speech box: width, height and top, as shares of the stage
+}
+local TALL = 1.2 -- screens narrower than this, width to height, put the speakers above the box
+local function fit(width: number, height: number)
+	if width <= 0 or height <= 0 then
+		return
+	end
+	if width / height < TALL then
+		Layout.box = { x = 0.92, y = 0.16, top = 0.7 }
+		Layout.left, Layout.right = 0.27, 0.73
+		Layout.size = math.min(width * 0.6, height * 0.55)
+		-- Standing on the top of the box.
+		Layout.y = (Layout.box.top * height - 4 - Layout.size / 2) / height
+	else
+		Layout.box = { x = 0.42, y = 0.2, top = 0.66 }
+		local gap = width * (1 - Layout.box.x) / 2 -- room on each side of the box
+		Layout.left, Layout.right = 0.145, 0.855
+		-- Lettered circles are a third of a speaker and hero art is about 60%: both stay inside the gap.
+		Layout.size = math.min(height * 0.85, gap * 1.6)
+		Layout.y = (0.44 * height + Layout.size / 2) / height -- tops line up at 44% of the screen
+	end
+end
 
 local StoryScene = {}
 local playing = false
@@ -56,9 +84,8 @@ local function figure(who: string, parent: Frame): Frame
 	local frame = make("Frame", {
 		Name = who,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(if left then LEFT else RIGHT, HIDDEN_Y),
-		Size = UDim2.fromScale(0.85, 0.85),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		Position = UDim2.fromScale(if left then Layout.left else Layout.right, HIDDEN_Y),
+		Size = UDim2.fromOffset(Layout.size, Layout.size),
 		BackgroundTransparency = 1,
 		ZIndex = 3,
 	})
@@ -72,7 +99,7 @@ local function figure(who: string, parent: Frame): Frame
 		actor = if ok then result else nil
 	end
 	if not actor then
-		UIKit.token(hero or OTHERS[who], { Position = UDim2.fromScale(0.5, 0.35), Size = UDim2.fromScale(0.42, 0.42) }).Parent = frame
+		UIKit.token(hero or OTHERS[who], { Position = UDim2.fromScale(0.5, 0.38), Size = UDim2.fromScale(0.34, 0.34) }).Parent = frame
 	end
 	return frame
 end
@@ -126,7 +153,7 @@ local function run(beats: Story.Scene, chapter: number)
 	local stage = UIKit.stage(gui)
 	stage.ZIndex = 3
 
-	local bubble = make("Frame", { Name = "Bubble", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.66), Size = UDim2.fromScale(0.42, 0.2), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 5 }, { UIKit.corner(0.16), UIKit.outline(3) })
+	local bubble = make("Frame", { Name = "Bubble", AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 5 }, { UIKit.corner(0.16), UIKit.outline(3) })
 	bubble.Parent = stage
 	local tag = UIKit.label({ Name = "Speaker", Size = UDim2.fromScale(0.32, 0.27), Text = "", BackgroundTransparency = 0, BackgroundColor3 = COLORS.purple, MaxText = 24, ZIndex = 7 })
 	UIKit.corner(0.4).Parent = tag
@@ -140,6 +167,18 @@ local function run(beats: Story.Scene, chapter: number)
 	local bells = make("Frame", { Name = "Bells", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromScale(0.5, 0.4), BackgroundTransparency = 1, ZIndex = 5 })
 	bells.Parent = stage
 	local goggle: Frame? = nil
+	local shown: { [string]: Frame } = {} -- who stands on each side
+	local function place()
+		fit(stage.AbsoluteSize.X, stage.AbsoluteSize.Y)
+		bubble.Position = UDim2.fromScale(0.5, Layout.box.top)
+		bubble.Size = UDim2.fromScale(Layout.box.x, Layout.box.y)
+		for side, frame in shown do
+			frame.Size = UDim2.fromOffset(Layout.size, Layout.size)
+			frame.Position = UDim2.fromScale(if side == "left" then Layout.left else Layout.right, Layout.y)
+		end
+	end
+	stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	place()
 
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
@@ -155,7 +194,6 @@ local function run(beats: Story.Scene, chapter: number)
 		signal:Fire(true)
 	end)
 
-	local shown: { [string]: Frame } = {} -- who stands on each side
 	local names: { [string]: string } = {}
 	local function leave(side: string)
 		local old = shown[side]
@@ -172,8 +210,8 @@ local function run(beats: Story.Scene, chapter: number)
 			shown[side], names[side] = figure(who, stage), who
 		end
 		local frame = shown[side]
-		local x = if side == "left" then LEFT else RIGHT
-		TweenService:Create(frame, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Position = UDim2.fromScale(x, FIGURE_Y) }):Play()
+		local x = if side == "left" then Layout.left else Layout.right
+		TweenService:Create(frame, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Position = UDim2.fromScale(x, Layout.y) }):Play()
 	end
 
 	local function say(who: string, text: string)

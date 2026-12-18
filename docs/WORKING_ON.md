@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude, battle layout thread) | `earl/story-overlap` | Story scene speakers overlapping the speech box | `src/client/StoryScene.luau` | 2026-12-18 |
