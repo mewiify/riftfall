@@ -37,7 +37,7 @@ Shop.Pass = {
 }
 
 -- Cosmetics. kind: "frame" (hero card frame), "name" (name color), "effect" (effect color), "outfit" (hero skin).
--- price: gems, or robux with a productId (outfits only). source: "shop", "pass" or "track" (earned, not sold).
+-- price: gems, or robux with a productId (outfits only). source: "shop", "pass", "track" (earned) or "grant" (given out, e.g. Founder; never sold).
 -- ready = false: the look is not drawn yet, so it can't be bought yet. Frames show on the battle hero card,
 -- name colors on your heroes' names in battle, effect colors on effect badges and numbers.
 export type Cosmetic = {
@@ -61,6 +61,8 @@ Shop.Cosmetics = {
 	{ id = "frameStarlit", kind = "frame", name = "Starlit Frame", color = Color3.fromRGB(180, 140, 255), source = "shop", gems = 600, ready = true },
 	{ id = "frameGold", kind = "frame", name = "Gold Frame", color = Color3.fromRGB(255, 200, 46), source = "pass", ready = true },
 	{ id = "framePathfinder", kind = "frame", name = "Pathfinder Frame", color = Color3.fromRGB(80, 220, 200), source = "track", ready = true },
+	-- Given to private testers before the public beta wipe (Earl, 2026-12-18). Never sold. Core gameplay grants it.
+	{ id = "frameFounder", kind = "frame", name = "Founder Frame", color = Color3.fromRGB(235, 90, 70), source = "grant", ready = true },
 	-- Name colors
 	{ id = "nameSunset", kind = "name", name = "Sunset Name", color = Color3.fromRGB(255, 150, 110), source = "shop", gems = 200, ready = true },
 	{ id = "nameMint", kind = "name", name = "Mint Name", color = Color3.fromRGB(130, 240, 190), source = "shop", gems = 200, ready = true },
