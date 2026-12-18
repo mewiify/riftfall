@@ -71,6 +71,7 @@ type Session = {
 	winterRun: WinterTower.Run?, -- the Winter Tower run in progress; a loss or quit ends it
 	inEcho: boolean, -- the running fight is an Echo Duel (live PvP)
 	echoOpponent: Player?,
+	tipHold: number?, -- os.clock() until which a first-time tip pop-up holds a solo fight (Tips.luau)
 }
 
 local sessions: { [Player]: Session } = {}
@@ -103,6 +104,15 @@ local function payBoss(data: PlayerData.Data, goldBonus: number): { [string]: an
 		end
 	end
 	return rewards
+end
+
+-- A first-time tip pop-up holds a solo fight while the player reads it. It can never hold one for long.
+local TIP_HOLD_MAX = 45
+local function waitForTip(session: Session)
+	while session.tipHold and os.clock() < session.tipHold and not session.closed and not session.quit do
+		task.wait(0.1)
+	end
+	session.tipHold = nil
 end
 
 local function heroMults(data: PlayerData.Data): { [string]: number }
@@ -194,11 +204,13 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 
 	local final: string? = nil
 	while not session.closed do
+		waitForTip(session)
 		local events, canAct = battle:startTurn()
 		stats:record(events)
 		send(session, { type = "turn", events = events, state = battle:snapshot() })
 		length += TURN_START_DELAY
 		task.wait(TURN_START_DELAY / session.speed)
+		waitForTip(session)
 
 		if canAct and not session.quit then
 			local choice: number? = nil
@@ -980,6 +992,12 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		if value == 1 or value == 2 or (value == 3 and player:GetAttribute("RiftPass") == true and not session.inDuo) then
 			session.speed = value
 		end
+	elseif action == "tipHold" then
+		-- Only solo fights wait: Duo and Echo Duels are shared with another player.
+		if typeof(value) ~= "boolean" or session.inDuo or session.inEcho then
+			return
+		end
+		session.tipHold = if value and session.running then os.clock() + TIP_HOLD_MAX else nil
 	elseif action == "setAuto" then
 		if typeof(value) ~= "boolean" then
 			return
