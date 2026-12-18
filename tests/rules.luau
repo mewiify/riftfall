@@ -95,7 +95,7 @@ assert(Effects.Info.Poison.text == "Deals 15% of the applying unit's attack as d
 assert(Effects.Info.Chill.text:sub(1, 26) == "40% less speed for 2 turns")
 
 -- Every move shows its number, and Expeditions still finds the same effects in the texts
-assert(HeroData.Tracker.abilities[1].text == "Hit every enemy for 50% of my attack.")
+assert(HeroData.Tracker.abilities[1].text == "Hit every enemy for 45% of my attack.")
 for id, def in HeroData do
 	local texts = { def.passive.text }
 	for _, ability in def.abilities do
@@ -176,6 +176,56 @@ assert(healed > healedSelf and blocked > 0, "healing and blocking must show up i
 -- A whole fight on auto
 local result, turns = BattleEngine.simulateAuto({ Front = { "Guard", "Warden" }, Back = { "Herbalist", "Stoker", "Pyre" } }, Campaign[1].enemies)
 assert(result == "win" and turns > 0, "five heroes must beat stage 1")
+
+-- The guided first battle starts mid-fight, and following Guard (or only attacking) still wins
+do
+	local Tutorial = require(Shared.Progression.Tutorial)
+	local lost, ticked = 0, 0
+	for run = 1, 300 do
+		local battle = BattleEngine.new(Tutorial.TEAM, Tutorial.ENEMIES, { enemyScale = Tutorial.ENEMY_SCALE, enemyHpScale = Tutorial.ENEMY_HP_SCALE })
+		Tutorial.setScene(battle)
+		for _, u in battle.units do
+			assert(u.hp > 0 and u.hp < u.maxHp, "everyone starts hurt")
+			assert(u.shield > 0 or u.regen ~= nil or #u.poisons > 0 or u.marked, u.name .. " starts with no effect on it")
+			assert(#u.burns == 0, "nobody starts Burning, or Stoker's double hit comes before Pyre teaches it")
+		end
+		local listen = run % 2 == 0 -- half follow every lesson, half only use basic attacks
+		local taught, over = {}, nil
+		local herbalist
+		for _, u in battle.units do
+			herbalist = if u.def.id == "Herbalist" then u else herbalist
+		end
+		while not over do
+			if battle.round == 4 and not taught.ticked then
+				taught.ticked = true -- the effects she arrived with run out like any others
+				ticked += 1
+				assert(#herbalist.poisons == 0, "the starting Poison wore off")
+			end
+			if battle.round == 1 and #battle.queue == 0 and not taught.guest then
+				taught.guest = true
+				battle:addHero(Tutorial.GUEST.hero, Tutorial.GUEST.row)
+			end
+			local _, canAct = battle:startTurn()
+			if canAct then
+				local choice = 0
+				for _, move in Tutorial.MOVES do
+					if listen and not taught[move.step] and move.hero == battle.current.def.id and (move.ability == 0 or table.find(battle:readyAbilities(battle.current), move.ability)) then
+						taught[move.step] = true
+						choice = move.ability
+						break
+					end
+				end
+				battle:resolveAction(if battle:needsChoice(false) then choice else nil)
+			end
+			over = battle:endTurn()
+		end
+		if over ~= "win" then
+			lost += 1
+		end
+	end
+	assert(lost == 0, lost .. " of 300 guided first battles were lost")
+	assert(ticked > 0, "no guided first battle reached round 4")
+end
 
 -- Codes: each works once, until its last day
 do

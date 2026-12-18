@@ -9,6 +9,7 @@ local LOG: { Entry } = {
 		date = "December 17, 2026",
 		title = "A smoother start",
 		lines = {
+			"The first battle now starts in the middle of a fight. Find out where you landed.",
 			"New heroes join your party right away when it has an empty slot.",
 			"When a new party slot opens, your strongest unused hero fills it.",
 			"Every summoned hero gets a reveal, best first. Tap for the next one.",
