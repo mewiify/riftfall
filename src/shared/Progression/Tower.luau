@@ -187,7 +187,7 @@ function Tower.floor(n: number): Floor
 		boss = boss,
 		rewards = {
 			gold = 150 + 20 * n,
-			gems = if boss then 300 elseif hasRule then 150 else 0,
+			gems = if boss then 400 elseif hasRule then 300 else 120,
 			xp = 0,
 			cores = if boss then 3 elseif hasRule then 1 else 0,
 		},
