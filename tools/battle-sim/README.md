@@ -89,7 +89,8 @@ On a 4-core cloud container, 2,000 teams x 112 TeamPower fights (224,000 fights,
 | fast.c EXACT (no evolutions, Tower rules or Duo) | 1.2 s | ~190,000 |
 | fast.c QUICK (an estimate) | 0.6 s | ~400,000 |
 
-One thread: ~33,600 fights/s. Speed-ups that kept it exact: living units kept as a bitmask per side (no
+One thread: ~33,600 fights/s. Speed-ups that kept it exact: each TeamPower pairing is built once and rescaled for every search step
+(`Battle::rescale_side`), Smart Auto plays its last option on the battle itself and skips zero score terms, living units kept as a bitmask per side (no
 list scans), Smart Auto reuses its two spare battles and score buffers instead of copying or clearing
 them, and skips re-checking a move it already knows is allowed. `serve` and the app reuse earlier
 results, so trying a change to one hero only replays the fights that hero is in.
@@ -97,7 +98,9 @@ results, so trying a change to one hero only replays the fights that hero is in.
 ## Desktop app (Windows)
 
 `riftfall-sim` is a window app on top of the same engine. Tabs: **Hero balance** (every hero's strength
-over 2,000 random teams, sortable), **Try changes** (change any hero, effect, tuning or Smart Auto number
+over 2,000 random teams, sortable), **Best teams** (the best random teams, plus a hill-climbing search that
+keeps making the single hero swap or row swap that helps most; must-include / leave-out filters; rank by
+overall, campaign, PvP or bosses; every number an exact measurement), **Try changes** (change any hero, effect, tuning or Smart Auto number
 and see every hero before and after), **Team tester** (one team vs the same opponents, and how many random
 teams it beats), **Watch a fight** (one fight turn by turn with health bars and effects), **Updates**.
 Evolution (none, all A, all B) applies to every tab.
