@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude, battle layout thread) | `earl/avatar-3d` | 3D player avatar for the tutorial (new module only) | `src/client/PlayerAvatarView.luau` | 2026-12-18 |
