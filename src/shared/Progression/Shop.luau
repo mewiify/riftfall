@@ -20,15 +20,14 @@ Shop.Packs = {
 	{ id = "gems15000", name = "Vault of Gems", robux = 4500, gems = 15000, productId = 0 },
 } :: { Pack }
 
--- The convenience pass (A2), a Roblox Game Pass bought once. Auto and 2x speed stay free (D-057).
+-- The convenience pass (A2), a Roblox Game Pass bought once. Auto, 2x speed, auto replay and auto-next stay free (D-057; Earl 2026-12-18 made auto-next free).
 Shop.Pass = {
 	id = "riftPass",
 	name = "Rift Pass",
-	robux = 399,
+	robux = 299, -- Earl 2026-12-18: no replacement perk, price 399 -> 299
 	gamePassId = 0,
 	perks = {
 		"3x battle speed",
-		"Auto-next: move straight on to the next campaign stage",
 		"Extra saved teams",
 		"VIP name badge",
 		"Gold card frame",
