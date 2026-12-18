@@ -40,6 +40,9 @@ local CHAPTERS: { Chapter } = {
 				{ "Guard", "Who are you?" },
 				{ "Morrow", "I'm the one who brought you here. You're welcome." },
 				{ "Morrow", "Now go hit those things. Quickly, please. They're eating my fence." },
+				{ "Guard", "The swordsmen too? Are they yours?" },
+				{ "Morrow", "Mine? I don't <i>hire</i>. I <i>build</i>." },
+				{ "Morrow", "<i>(squinting at them)</i> ...Then who's paying them?" },
 			},
 			[2] = {
 				{ "Stoker|Guard", "Where are we?" },
