@@ -24,7 +24,7 @@ Shop.Packs = {
 Shop.Pass = {
 	id = "riftPass",
 	name = "Rift Pass",
-	robux = 399,
+	robux = 299, -- Earl 2026-12-18: no replacement perk, price 399 -> 299
 	gamePassId = 0,
 	perks = {
 		"3x battle speed",
