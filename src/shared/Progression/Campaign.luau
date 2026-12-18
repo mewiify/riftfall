@@ -9,6 +9,7 @@ export type Stage = {
 	hpScale: number?, -- separate health multiplier, used to make the early fights last longer
 	-- firstGold: extra gold, only the first time the stage is won
 	rewards: { gold: number, gems: number, xp: number, cores: number, firstGold: number? },
+	roundLimit: number?, -- win within this many rounds for the third star (StageStars.luau)
 }
 
 local Campaign: { Stage } = {
@@ -74,5 +75,19 @@ local Campaign: { Stage } = {
 	{ name = "5-9", enemies = { Front = { "Lurker", "Lurker" }, Back = { "Spitter", "Slinger", "Mender" } }, scale = 6.5, rewards = { gold = 1680, gems = 330, xp = 530, cores = 6 } },
 	{ name = "5-10 Boss", enemies = { Front = { "Boss", "Brute" }, Back = { "Spitter", "Slinger", "Slinger" } }, scale = 3.2, rewards = { gold = 2500, gems = 330, xp = 800, cores = 8 } },
 }
+
+-- Round limit for the third star, stage by stage (Earl, 2026-12-18: set per stage from the simulator).
+-- Each is 25% above the median rounds a sim player on Auto needs when they first win the stage, at the
+-- level they normally have by then. Rerun with `lune run tools/sim/round_limits` after balance changes.
+local ROUND_LIMITS = {
+	5, 7, 8, 7, 7, 8, 8, 8, 8, 13, -- chapter 1
+	10, 12, 9, 14, 10, 15, 12, 13, 14, 17, -- chapter 2
+	9, 10, 9, 10, 12, 10, 13, 12, 14, 13, -- chapter 3
+	10, 12, 9, 12, 10, 13, 15, 13, 14, 14, -- chapter 4
+	9, 10, 9, 9, 12, 10, 10, 12, 12, 14, -- chapter 5
+}
+for i, stage in Campaign do
+	stage.roundLimit = ROUND_LIMITS[i]
+end
 
 return Campaign
