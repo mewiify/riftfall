@@ -227,6 +227,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 					break
 				end
 			end
+			waitForTip(session)
 			if not session.quit then
 				local actionEvents = battle:resolveAction(choice)
 				stats:record(actionEvents)

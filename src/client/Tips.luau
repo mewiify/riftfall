@@ -131,7 +131,7 @@ local function present(id: string, tip: TipData.Tip)
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		Outline = false,
-		MaxText = 22,
+		MaxText = 26,
 		ZIndex = 3,
 	}).Parent = panel
 	local ok = button({ Name = "GotIt", Text = "Got it", Position = UDim2.fromScale(0.35, 0.77), Size = UDim2.fromScale(0.3, 0.16), BackgroundColor3 = COLORS.yellow, MaxText = 26, ZIndex = 3 })
@@ -139,13 +139,13 @@ local function present(id: string, tip: TipData.Tip)
 	panel.Parent = stage
 
 	local done = Instance.new("BindableEvent")
+	-- A tap meant for whatever was on screen before (a story line, a button) must not close the tip unread.
+	local readyAt = os.clock() + 0.6
 	ok.Activated:Connect(function()
-		done:Fire()
+		if os.clock() >= readyAt then
+			done:Fire()
+		end
 	end)
-	local held = Tips.inFight
-	if held then
-		holdFight(true)
-	end
 	markSeen(id)
 	task.spawn(flush)
 
@@ -154,23 +154,7 @@ local function present(id: string, tip: TipData.Tip)
 	gui.Parent = playerGui
 	TweenService:Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	TweenService:Create(veil, TweenInfo.new(0.18), { BackgroundTransparency = 0.45 }):Play()
-	-- The hold runs out on the server after a while; keep it going while the tip stays open.
-	local open = true
-	if held then
-		task.spawn(function()
-			while open do
-				task.wait(30)
-				if open then
-					holdFight(true)
-				end
-			end
-		end)
-	end
 	done.Event:Wait()
-	open = false
-	if held then
-		holdFight(false)
-	end
 	gui:Destroy()
 	done:Destroy()
 end
@@ -180,6 +164,29 @@ local function pump()
 		return
 	end
 	showing = true
+	-- In a solo fight the fight holds from the first tip until the last one in line is closed, so no turn
+	-- slips through between two tips. The hold runs out on the server after a while: keep renewing it.
+	local held = false
+	local renewing = false
+	local function hold()
+		if held or not Tips.inFight then
+			return
+		end
+		held = true
+		holdFight(true)
+		if not renewing then
+			renewing = true
+			task.spawn(function()
+				while held do
+					task.wait(30)
+					if held then
+						holdFight(true)
+					end
+				end
+				renewing = false
+			end)
+		end
+	end
 	while #queue > 0 do
 		while not loaded or busy() do
 			task.wait(0.25)
@@ -188,9 +195,14 @@ local function pump()
 		queued[id] = nil
 		local tip = TipData.LIST[id]
 		if tip and not seen[id] then
+			hold()
 			present(id, tip)
 			task.wait(0.15)
 		end
+	end
+	if held then
+		held = false
+		holdFight(false)
 	end
 	showing = false
 end

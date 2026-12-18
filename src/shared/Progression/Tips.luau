@@ -141,10 +141,14 @@ local EFFECT_LEAD = {
 	Taunt = "This unit is Taunting.",
 	Mark = "This unit is Marked.",
 }
+-- Rally's rules text names a turn count, but some heroes give longer Rally, so its tip says it plainly.
+local EFFECT_TEXT = {
+	Rally = string.format("Deals %d%% more damage for a few turns.", math.round(Effects.RALLY_BONUS * 100)),
+}
 for name, info in Effects.Info do
 	Tips.LIST["effect" .. name] = {
 		title = info.name,
-		text = (EFFECT_LEAD[name] or "") .. " " .. info.text,
+		text = (EFFECT_LEAD[name] or "") .. " " .. (EFFECT_TEXT[name] or info.text),
 		color = info.color,
 	}
 end
