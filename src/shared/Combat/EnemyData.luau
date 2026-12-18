@@ -100,7 +100,7 @@ local EnemyData: { [string]: HeroData.UnitDef } = {
 	}, {}),
 	Boss = {
 		id = "Boss",
-		name = "Mess Boss",
+		name = "Stray Boss",
 		rarity = "Mini-boss",
 		hp = 7000,
 		atk = 220,

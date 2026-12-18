@@ -42,7 +42,7 @@ local STEPS: { [string]: Step } = {
 	reply = { text = "I... I don't know. There was a light, and then I was falling.", tap = true, who = "Player" },
 	outsider = { text = "You definitely don't look like you're from around here.", tap = true },
 	where = { text = "Where is here? Who are they? Why are they attacking?", tap = true, who = "Player" },
-	mess = { text = "Hired swords. Someone's paying them to keep the Mess spreading, and they hit hard.", tap = true, face = "Hit" },
+	mess = { text = "Hired swords. Someone's paying them to keep the Strays spreading, and they hit hard.", tap = true, face = "Hit" },
 	easy = { text = "Easy. I've got you. Stand behind me.", tap = true, move = "Protect" },
 	hello = { text = "I'm Guard. Let me show you how to fight.", tap = true, face = "Smile" },
 	turns = { text = "This bar shows whose turn is next. The fastest go first.", look = "TurnOrder", tap = true },

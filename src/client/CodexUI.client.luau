@@ -1,7 +1,7 @@
 --!strict
 -- The Codex (Earl, 2026-12-17): one button, four tabs.
 --   Combos   the launch combos. Found ones show the rule; the rest show only their setup.
---   Enemies  the Herbalist's Leftover notes, opened by meeting each Mess creature.
+--   Enemies  the Herbalist's Leftover notes, opened by meeting each Stray.
 --   Laws     the Laws of Moments: six laws and an empty seventh slot.
 --   Archive  replays the story scenes of every cleared campaign stage.
 -- Hero backstories are on each hero's page (Backstory.luau), not here.
@@ -296,7 +296,7 @@ local function drawEnemies()
 			text(c, "Leftover note, written by the Herbalist", 14, COLORS.muted)
 		else
 			text(c, "???", 22, COLORS.muted, Enum.Font.FredokaOne)
-			text(c, "Meet this Mess creature to read its note.", 16, COLORS.muted)
+			text(c, "Meet this Stray to read its note.", 16, COLORS.muted)
 		end
 	end
 	counter.Text = string.format("%d / %d met", count, #Lore.ENEMY_ORDER)
