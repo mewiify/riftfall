@@ -136,7 +136,8 @@ for path, text in files do
 	end
 end
 
-local todo = `# {name}: still to do
+local todo = string.gsub([[
+# {name}: still to do
 
 Made by `tools/new-hero` ({rarity} {role}, {row} row). Guide: `docs/NEW-HERO.md`. Delete this file when the list is done.
 
@@ -150,7 +151,7 @@ Made by `tools/new-hero` ({rarity} {role}, {row} row). Guide: `docs/NEW-HERO.md`
 - [ ] Battle sheets in this folder, uploaded ids in `src/client/ArtImages.luau`, module `src/client/{id}Art`, id in `src/client/HeroArt.luau`
 - [ ] Card and summon pictures: `src/client/HubView/SheetIndex.luau` and `src/client/SummonResults/SheetIndex.luau`
 - [ ] Last, once approved: delete the `HeroData.{id}.event = true` line
-`
+]], "{(%a+)}", { id = id, name = name, rarity = rarity, role = role, row = row })
 
 if dryRun then
 	print(`Dry run: {id} would be set up fine. Nothing was changed.`)
