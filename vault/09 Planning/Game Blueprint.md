@@ -337,8 +337,8 @@ Sixteen entries is enough for launch. Each new hero should add at least two.
 - **Evolution.** At 5 stars, a hero can evolve and pick one of two paths. See [[D-154 Hero Evolution]]. (This draft first said "no evolution". Earl decided otherwise on 2026-12-17.)
 - **Hero Mastery** rewards using a hero. It is explained in Part 6, because it connects every mode.
 - **Resetting** a hero returns 80% of level costs, as it does today, so experiments are cheap.
-- **Traits (later update).** Each hero can hold one random trait, a small personal bonus such as "Burns this hero applies last one extra turn". Rerolling costs gold, so no new currency is needed. A trait belongs to one hero and never gives a bonus for matching teammates.
-- **Gear (later update).** Each hero gets two slots, a weapon and a charm. Pieces drop from bosses, the Tower and Duo Tower, and move freely between heroes. Gear should support a combo, not only add stats.
+- **Traits.** Dropped ([[D-166 Gear Replaces Traits]]).
+- **Gear (later update).** Each hero gets two slots, a weapon and a charm. Pieces drop from bosses, the Tower and Duo Tower, and move freely between heroes. Gear should support a combo, not only add stats. Earl later decided each piece gives a buff and its own passive ([[D-166 Gear Replaces Traits]]).
 - **Where they count.** Traits and gear work in modes that use a player's own stats. They are switched off in PvP and every other equal-stat mode.
 
 ### Unlocking and collecting

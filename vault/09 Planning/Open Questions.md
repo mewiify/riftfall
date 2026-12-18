@@ -11,7 +11,7 @@ Earl said these while commenting on the draft [[Game Blueprint]]. They are not d
 - [ ] **Paid advantage:** Robux may give an advantage outside PvP, as long as the game is playable for free. This answers the paid power question below.
 - [ ] **Rarity:** rarer heroes should end up stronger, and lower-rarity teams should come close. This would replace [[D-024 Rarity Means Complexity]], which stands until Earl approves the change.
 - [ ] **Summoning:** players should do millions of summons a week, and filling the Index should take a lot of summoning.
-- [ ] **Gear and traits:** Earl wants both eventually.
+- [x] **Gear and traits:** Earl wants gear eventually; traits were dropped ([[D-166 Gear Replaces Traits]]).
 
 ## Master plan, 2026-12-17
 - [ ] 21 questions for Earl are in Part 9 of the [master plan](https://claude.ai/artifact/Ht3VrSgLWxmbEGxFvg9NDS). Campaign length is settled ([[D-158 Campaign Length Unchanged]]).

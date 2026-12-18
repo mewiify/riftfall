@@ -170,6 +170,10 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-160 | 2026-12-18 | Guild chat uses preset messages only at launch, with no free typing, to follow Roblox's chat age-check rules. | [[D-160 Preset Guild Chat]] |
 | D-161 | 2026-12-18 | Earl approved all 16 shortlisted hero and enemy designs. | [[D-161 Shortlist 16 artwork]] |
 | D-162 | 2026-12-18 | Heroes without art stay summonable and show as silhouette "sketch" cards tagged "Art coming", not lettered circles. | [[D-162 Sketch Cards for Heroes Without Art]] |
+| D-163 | 2026-12-18 | The Christmas banner has no pity; Snowglobe Keeper stays at 0.5%. | [[D-163 Christmas Banner Without Pity]] |
+| D-164 | 2026-12-18 | The paid pass's 3x speed also works on Clock Boss replays, so payers farm Timekeeper shards faster. | [[D-164 Rift Pass Speed on Clock Boss]] |
+| D-165 | 2026-12-18 | Private-test saves are wiped before the public beta, and testers get a Founder frame. | [[D-165 Test Saves Wiped Before Beta]] |
+| D-166 | 2026-12-18 | Traits are dropped. Gear, a later update, gives buffs and its own passives. | [[D-166 Gear Replaces Traits]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |

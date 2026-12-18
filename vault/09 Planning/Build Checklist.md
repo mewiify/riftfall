@@ -14,8 +14,8 @@ Every task left to build Riftfall, with an effort score and what counts as finis
 > The task list comes from a proposed blueprint. Earl still approves each design first. Approved rules are in the [[Decision Log]].
 
 ## Where it stands on 2026-12-18
-- Full launch: 32% done (261 of 813 effort points, counting evolution)
-- Public beta: 46% done (221 of 485 effort points)
+- Full launch: 33% done (267 of 815 effort points, counting evolution)
+- Public beta: 47% done (227 of 487 effort points)
 - 18 tasks from the [master plan](https://claude.ai/artifact/Ht3VrSgLWxmbEGxFvg9NDS) were added on 2026-12-17.
 - `evolution` and `evolution-paths` (33 points) are only in this note so far, not on the live page.
 - For time estimates, see the live page.
@@ -130,10 +130,10 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [ ] **Tell players Pyre is a summonable Legendary** (1 pt): When Pyre leaves after the tutorial, the game says she is a Legendary hero you can summon (no free way back) `pyre-note`
 - [ ] **Codes box** (3 pts): Players can redeem codes once each, and codes can be added without an update `codes`
 - [ ] **Idle protection in the hub** (2 pts): Players waiting in the hub are not kicked after 20 minutes `hub-idle`
-- [ ] **Guild chat that follows Roblox age-check rules** (3 pts): Guild chat uses preset messages only ([[D-160 Preset Guild Chat]]) `safe-chat`
+- [x] **Guild chat that follows Roblox age-check rules** (3 pts): Guild chat uses preset messages or Roblox's own chat checks ([[D-160 Preset Guild Chat]]) `safe-chat`
 - [ ] **Counter hints on Tower rule floors** (1 pt): The enemy preview says which effects a rule floor blocks `rule-hints`
 - [ ] **Day-by-day economy test in the nightly suite** (2 pts): The nightly tests report how many days players take to finish the campaign `day-sim`
-- [ ] **Sketch cards for heroes without art** (3 pts): Heroes without art show a silhouette card tagged "Art coming" in summons, the Index and teams, not a lettered circle ([[D-162 Sketch Cards for Heroes Without Art]]) `sketch-cards`
+- [x] **Sketch cards for heroes without art** (3 pts): Heroes without art show a silhouette card tagged "Art coming" in summons, the Index and teams, not a lettered circle ([[D-162 Sketch Cards for Heroes Without Art]]) `sketch-cards`
 
 ## Phase 3: Run the public beta
 
@@ -142,6 +142,7 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [ ] **Fix what the beta finds** (13 pts): Two weeks with no known progress loss and 30% next-day return `beta-fixes`
 - [ ] **Reach 100 engaged 16+ players for Roblox's under-16 review** (5 pts): Roblox's Kids and Select evaluation is passed `teen-trial`
 - [ ] **Riftfall title tagline and share links** (1 pt): The game page title has a tagline and every code post uses a share link `tagline`
+- [ ] **Wipe test saves and give testers a Founder frame** (2 pts): Private-test saves are reset before public beta and every tester has the Founder card frame ([[D-165 Test Saves Wiped Before Beta]]) ([[D-165 Test Saves Wiped Before Beta]]) `beta-wipe`
 
 ## Phase 4: Build the full launch
 
@@ -194,8 +195,7 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 ## Phase 6: Later updates
 
 - [ ] **Rift Run** (15 pts): A solo build-as-you-go run is playable `rift-run`
-- [ ] **Traits** (8 pts): Each hero can hold one random personal bonus `traits`
-- [ ] **Gear** (13 pts): Each hero can wear a weapon and a charm `gear`
+- [ ] **Gear with its own passives and buffs** (16 pts): Each hero can wear gear, and each gear piece gives a buff and its own passive (replaces the Traits idea) ([[D-166 Gear Replaces Traits]]) ([[D-166 Gear Replaces Traits]]) `gear`
 - [ ] **Trading** (10 pts): Safe exchange of event heroes and cosmetics `trading`
 - [ ] **Gauntlet** (8 pts): Three teams fight linked bosses `gauntlet`
 - [ ] **Guild Expedition** (13 pts): Guilds share a weekly map `expedition`
