@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude, battle layout thread) | `earl/tutorial-bar` | Tutorial talk lines: hero bar slides away, box clear of units | `src/client/BattleUI.client.luau`, `src/client/Tutorial.client.luau`, `src/client/DialogueUI.luau` | 2026-12-18 |
