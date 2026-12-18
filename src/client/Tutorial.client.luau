@@ -104,8 +104,8 @@ local you = chibi("Player", 0.17, false)
 local function portrait()
 	local card = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.36),
-		Size = UDim2.fromScale(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.3),
+		Size = UDim2.fromScale(0.36, 0.36),
 		BackgroundColor3 = COLORS.panel,
 		ZIndex = 3,
 	}, { UIKit.corner(0.5), UIKit.outline(4, COLORS.active) })
