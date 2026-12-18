@@ -181,7 +181,7 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [ ] **News and update page** (2 pts): Events, changes and known problems are listed `news`
 - [ ] **Rift Echoes from spare duplicates** (5 pts): Duplicates of 5-star heroes turn into Echoes that buy stars `echoes`
 - [ ] **Stage stars and chapter chests** (4 pts): Each stage gives up to 3 stars and chapters pay chests at 10, 20 and 30 stars `stage-stars`
-- [ ] **Find a Duo partner from any server** (5 pts): A player alone in a server can be matched with a Duo partner `duo-queue`
+- [ ] **Find a Duo partner from any server** (5 pts): A player alone in a server can be matched with a Duo partner ([[D-167 Duo Partner Matchmaking]]) `duo-queue`
 - [ ] **Late-game gold use** (2 pts): Gold has a use after every hero is at the level cap `gold-sink`
 - [ ] **Hero evolution system** (8 pts): Any 5-star hero can evolve, pick one of two paths and swap for free, in every mode ([[D-154 Hero Evolution]]) `evolution`
 - [ ] **Evolution paths for every hero** (25 pts): Earl has approved both paths for every hero, and they work in battle `evolution-paths`

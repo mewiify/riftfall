@@ -174,6 +174,7 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-164 | 2026-12-18 | The paid pass's 3x speed also works on Clock Boss replays, so payers farm Timekeeper shards faster. | [[D-164 Rift Pass Speed on Clock Boss]] |
 | D-165 | 2026-12-18 | Private-test saves are wiped before the public beta, and testers get a Founder frame. | [[D-165 Test Saves Wiped Before Beta]] |
 | D-166 | 2026-12-18 | Traits are dropped. Gear, a later update, gives buffs and its own passives. | [[D-166 Gear Replaces Traits]] |
+| D-167 | 2026-12-18 | Duo Tower gets cross-server "Find a partner" matchmaking, with no computer partner. | [[D-167 Duo Partner Matchmaking]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |
