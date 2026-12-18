@@ -41,8 +41,8 @@ local STEPS: { [string]: Step } = {
 	fallen = { text = "You shouldn't be here. Where'd you come from?", tap = true, face = "Hit" },
 	reply = { text = "I... I don't know. There was a light, and then I was falling.", tap = true, who = "Player" },
 	outsider = { text = "You definitely don't look like you're from around here.", tap = true },
-	where = { text = "Where is here? And what are those things?", tap = true, who = "Player" },
-	mess = { text = "Those are the Mess. They look silly. They hit hard.", tap = true, face = "Hit" },
+	where = { text = "Where is here? Who are they? Why are they attacking?", tap = true, who = "Player" },
+	mess = { text = "Hired swords. Someone's paying them to keep the Mess spreading, and they hit hard.", tap = true, face = "Hit" },
 	easy = { text = "Easy. I've got you. Stand behind me.", tap = true, move = "Protect" },
 	hello = { text = "I'm Guard. Let me show you how to fight.", tap = true, face = "Smile" },
 	turns = { text = "This bar shows whose turn is next. The fastest go first.", look = "TurnOrder", tap = true },
@@ -108,7 +108,7 @@ end
 local guard = chibi("Guard", 0.85, true)
 local pyre = chibi("Pyre", 0.16, false)
 -- The player answers from the left as their own avatar.
-local you = chibi("Player", 0.17, false)
+local you = chibi("Player", 0.2, false)
 local dialogue: any
 local pointer = UIKit.label({Name="TargetPointer", AnchorPoint=Vector2.new(.5,1), Text="▼", TextColor3=COLORS.active, MaxText=34, ZIndex=8})
 pointer.Parent = root
@@ -127,9 +127,12 @@ local function load(who: Chibi)
 		-- The player's own avatar in 3D, head to toe, the one 3D thing in the game (Earl, 2026-12-18).
 		-- It shows their 2D headshot until it loads, and keeps it on slow or low-end devices.
 		-- About the height of the heroes' bodies, kept left so the arms never reach the speech box.
-		local holder = make("Frame", { Name = "Avatar", Position = UDim2.fromScale(0.12, 0.1), Size = UDim2.fromScale(0.5, 0.75), BackgroundTransparency = 1, ZIndex = 3 })
+		-- A wide, see-through view that reaches the top and both sides of the screen, so nothing cuts the
+		-- avatar but the bottom edge (Earl, 2026-12-18: "dont limit the space that the avatar takes up").
+		-- Head to toe it fills the speaker's spot like Guard: head high, the screen cutting it at the legs.
+		local holder = make("Frame", { Name = "Avatar", Position = UDim2.fromScale(-0.6, -1), Size = UDim2.fromScale(2.2, 2), BackgroundTransparency = 1, ZIndex = 3 })
 		holder.Parent = who.frame
-		local view = PlayerAvatarView.new(holder, { full = true })
+		local view = PlayerAvatarView.new(holder, { full = true, span = { top = 0.555, bottom = 1 } })
 		view:play("land") -- dropping in through the Rift
 		who.actor = {
 			view = view,
@@ -205,8 +208,26 @@ local function placeBox(): boolean
 	if not now or not dialogue then
 		return false
 	end
-	local up = tall and (now.look ~= nil or now.open == true or now.low == true)
-	dialogue.place(if tall then { x = BOX_TALL.x, y = BOX_TALL.y, top = if up then 0.31 else BOX_TALL.top } else nil)
+	local guided = now.look ~= nil or now.open == true
+	local up = tall and (guided or now.low == true)
+	-- A line to read (not a move to make, not the summon tab) slides the team bar away, so the box
+	-- has the bottom of the screen to itself (Earl, 2026-12-18: the box over the team bar looked janky).
+	gameGui:SetAttribute("TutorialTalk", not guided and now.low ~= true)
+	if tall then
+		dialogue.place({ x = BOX_TALL.x, y = BOX_TALL.y, top = if up then 0.31 else BOX_TALL.top })
+	elseif guided then
+		-- Bottom right, where Auto and Speed sit outside the tutorial: clear of the units and the team bar.
+		dialogue.place({ left = 0.655, x = 0.335, y = 0.19, top = 0.79 })
+	elseif now.low then
+		dialogue.place(nil)
+	else
+		-- Low enough that the name tag stays under the units' badges, beside the speaker.
+		local who = if now.who == "Pyre" or now.who == "Player" then "left" else "right"
+		local riftbreak = stepName == "pyre"
+		local width = if riftbreak then 0.644 else 0.683
+		local left = if who == "left" then (if riftbreak then 0.31 else 0.262) else (if riftbreak then 0.047 else 0.054)
+		dialogue.place({ left = left, x = width, y = 0.2, top = 0.78 })
+	end
 	return up
 end
 
@@ -254,6 +275,7 @@ local function close()
 		who.frame.Position = UDim2.fromScale(who.x, HIDDEN_Y)
 	end
 	gameGui:SetAttribute("Tutorial", false) -- gives Auto and Speed their corner back
+	gameGui:SetAttribute("TutorialTalk", false)
 end
 
 local function show(name: string)

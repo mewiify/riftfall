@@ -31,6 +31,7 @@ export type View = {
 	viewport: ViewportFrame?,
 	full: boolean,
 	pending: string?,
+	span: { top: number, bottom: number }?,
 	headshot: ImageLabel,
 	rig: Model?,
 	tracks: { [string]: AnimationTrack },
@@ -96,7 +97,7 @@ local function buildRig(userId: number): Model?
 end
 
 -- Points the camera at the avatar, from the waist up or (full) head to toe.
-local function frameShot(camera: Camera, rig: Model, full: boolean)
+local function frameShot(camera: Camera, rig: Model, full: boolean, span: { top: number, bottom: number }?)
 	local root = rig:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local head = rig:FindFirstChild("Head") :: BasePart?
 	if not root or not head then
@@ -106,6 +107,23 @@ local function frameShot(camera: Camera, rig: Model, full: boolean)
 	-- and other accessories can make that several times taller than the body.
 	local top = head.Position.Y + head.Size.Y / 2
 	local feet = root.Position.Y - (top - root.Position.Y) * 1.15 -- about where the feet are
+	for _, name in { "LeftFoot", "RightFoot" } do
+		local foot = rig:FindFirstChild(name)
+		if foot and foot:IsA("BasePart") then
+			feet = math.min(feet, foot.Position.Y - foot.Size.Y / 2)
+		end
+	end
+	if span then
+		-- The head's top at span.top and the soles at span.bottom, as shares of the view's height
+		-- from the top. The view is see-through, so arms and accessories may reach anywhere in it.
+		local seen = (top - feet) / (span.bottom - span.top)
+		local middle = top - (0.5 - span.top) * seen
+		local at = Vector3.new(root.Position.X, middle, root.Position.Z)
+		local away = (seen / 2) / math.tan(math.rad(FIELD_OF_VIEW / 2))
+		camera.FieldOfView = FIELD_OF_VIEW
+		camera.CFrame = CFrame.lookAt(at + root.CFrame.LookVector * away + root.CFrame.RightVector * away * 0.18, at)
+		return
+	end
 	local bottom = if full then feet else root.Position.Y - (top - root.Position.Y) * 0.35
 	local height = (top - bottom) * 1.12
 	local target = Vector3.new(root.Position.X, (top + bottom) / 2, root.Position.Z)
@@ -116,7 +134,7 @@ local function frameShot(camera: Camera, rig: Model, full: boolean)
 	camera.CFrame = CFrame.lookAt(from, target)
 end
 
-function PlayerAvatarView.new(frame: Frame, options: { userId: number?, full: boolean? }?): View
+function PlayerAvatarView.new(frame: Frame, options: { userId: number?, full: boolean?, span: { top: number, bottom: number }? }?): View
 	local player = Players.LocalPlayer
 	local id = options and options.userId or player.UserId
 	local self = setmetatable({
@@ -129,6 +147,7 @@ function PlayerAvatarView.new(frame: Frame, options: { userId: number?, full: bo
 		ready = false,
 		destroyed = false,
 		full = options ~= nil and options.full == true,
+		span = options and options.span,
 	}, PlayerAvatarView) :: any
 
 	if lowEnd() then
@@ -172,7 +191,7 @@ function PlayerAvatarView.new(frame: Frame, options: { userId: number?, full: bo
 		local camera = Instance.new("Camera")
 		camera.Parent = viewport
 		viewport.CurrentCamera = camera
-		frameShot(camera, rig, self.full)
+		frameShot(camera, rig, self.full, self.span)
 		-- In the game before loading animations: an Animator outside the DataModel loads empty tracks.
 		viewport.Visible = false
 		viewport.Parent = frame
