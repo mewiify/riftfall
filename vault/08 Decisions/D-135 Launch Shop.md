@@ -23,3 +23,5 @@ Earl answered the Shop thread's three questions: "a2, b4, c 2 and 3".
 ## Still open
 - Gem pack prices, the pass price, and the number of extra saved teams.
 - What the free track gives and how long it runs.
+
+> Update 2026-12-18: the Rift Pass now also gives +50% AFK and battle gold, and a Gold Booster pass and timed boosts were added. See [[D-176 Paid Gold Boosts]].
