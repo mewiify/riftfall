@@ -142,7 +142,7 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [ ] **Fix what the beta finds** (13 pts): Two weeks with no known progress loss and 30% next-day return `beta-fixes`
 - [ ] **Reach 100 engaged 16+ players for Roblox's under-16 review** (5 pts): Roblox's Kids and Select evaluation is passed `teen-trial`
 - [ ] **Riftfall title tagline and share links** (1 pt): The game page title has a tagline and every code post uses a share link `tagline`
-- [ ] **Wipe test saves and give testers a Founder frame** (2 pts): Private-test saves are reset before public beta and every tester has the Founder card frame ([[D-165 Test Saves Wiped Before Beta]]) ([[D-165 Test Saves Wiped Before Beta]]) `beta-wipe`
+- [ ] **Wipe test saves and give testers a Founder frame** (2 pts): Private-test saves are reset before public beta and every tester has the Founder card frame ([[D-165 Test Saves Wiped Before Beta]]) `beta-wipe`
 
 ## Phase 4: Build the full launch
 
@@ -195,7 +195,7 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 ## Phase 6: Later updates
 
 - [ ] **Rift Run** (15 pts): A solo build-as-you-go run is playable `rift-run`
-- [ ] **Gear with its own passives and buffs** (16 pts): Each hero can wear gear, and each gear piece gives a buff and its own passive (replaces the Traits idea) ([[D-166 Gear Replaces Traits]]) ([[D-166 Gear Replaces Traits]]) `gear`
+- [ ] **Gear with its own passives and buffs** (16 pts): Each hero can wear gear, and each gear piece gives a buff and its own passive (replaces the Traits idea) ([[D-166 Gear Replaces Traits]]) `gear`
 - [ ] **Trading** (10 pts): Safe exchange of event heroes and cosmetics `trading`
 - [ ] **Gauntlet** (8 pts): Three teams fight linked bosses `gauntlet`
 - [ ] **Guild Expedition** (13 pts): Guilds share a weekly map `expedition`
