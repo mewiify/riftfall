@@ -1,4 +1,4 @@
--- Checks for src/shared/Progression/Dailies.luau. Run: luau tests/dailies.luau
+-- Checks for src/shared/Progression/Dailies.luau. Run with the other rule checks: lune run tests/lune/rules
 local Dailies = require("../src/shared/Progression/Dailies")
 
 local fails = 0

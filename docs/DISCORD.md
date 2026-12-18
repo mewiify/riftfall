@@ -2,11 +2,12 @@
 
 The **Riftfall Updates** bot posts repo activity to the Riftfall Discord.
 Code: `.github/scripts/discord_bot.py`, run by
-`.github/workflows/discord-updates.yml` on every change. It uses Discord's
+`.github/workflows/discord-updates.yml` on pushes to `main`, pull request
+events, reviews and issue comments. It uses Discord's
 REST API from GitHub Actions, so nothing has to stay running anywhere. (That
 also means the bot shows as offline in the member list. That's normal.)
 
-The bot never creates channels. It finds the server's existing channels by
+The bot posts into the server's existing channels, found by
 name (list in `CHANNELS` at the top of the script). A kind with no match is
 skipped; if nothing matches, the run fails and its log lists the server's
 channel names.
@@ -23,8 +24,9 @@ channel names.
 A commit that touches several areas posts in each. The routing lives in
 `AREAS` and `CHANNELS` at the top of `.github/scripts/discord_bot.py`.
 Nothing posts in STAFF channels, #dev-chat or #milestones (Earl's rule).
-If #bot-updates is missing, the bot creates it under DEVELOPMENT when it has
-Manage Channels; otherwise make the channel by hand.
+If #bot-updates is missing, the bot tries to create it under DEVELOPMENT. That
+needs Manage Channels, which the invite link below does not grant, so normally
+you make the channel by hand. This is the only channel it ever creates.
 
 Messages never ping `@everyone`, `@here`, roles or users.
 
@@ -63,4 +65,4 @@ with the Riftfall server's ID.
 - The bot token lives only in the repo secret. Never put it in code, a
   commit, an issue or a chat. If it leaks, press **Reset Token** in the
   Developer Portal and update the secret.
-- Branch pushes are not posted, only `main`, so #dev-log stays readable.
+- Branch pushes are not posted, only `main`, so #bot-updates stays readable.
