@@ -194,6 +194,7 @@ function PlayerData.view(player: Player): { [string]: any }?
 			levelGold = gold,
 			levelCores = cores,
 			starCost = Rules.starCost(hero),
+			evo = hero.evo, -- evolution path ("A"/"B"); paths and costs: Progression/Evolution
 			refundGold = refundGold,
 			refundCores = refundCores,
 		})
