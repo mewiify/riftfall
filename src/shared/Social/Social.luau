@@ -29,7 +29,7 @@ Social.ChatCooldown = 2 -- seconds between a player's messages
 
 -- Guild chat is tap-to-send preset lines only at launch, no free typing (Earl, 2026-12-18): Roblox's
 -- age-check chat rules apply to free text, and our cross-server chat can't run those checks.
--- DRAFT list, waiting on Earl's OK. Ids are saved in chat history, so keep an id when changing its text.
+-- Earl OK'd these 16 lines 2026-12-18. Ids are saved in chat history, so keep an id when changing its text.
 Social.ChatPresets = {
 	{ id = "hi", text = "Hi!" },
 	{ id = "bye", text = "Bye!" },
