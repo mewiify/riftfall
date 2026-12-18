@@ -49,10 +49,13 @@ function Rules.starCost(hero: HeroSave): number?
 	return Config.DuplicatesPerStar * hero.stars
 end
 
--- Gold for the next star (paid with the copies), or nil at max stars.
+-- Gold for the next star (paid with the copies): 0 below Config.StarGoldFrom, nil at max stars.
 function Rules.starGoldCost(hero: HeroSave): number?
 	if hero.stars >= Config.MaxStars then
 		return nil
+	end
+	if hero.stars + 1 < Config.StarGoldFrom then
+		return 0
 	end
 	return Config.StarGoldPerStar * (hero.stars + 1)
 end

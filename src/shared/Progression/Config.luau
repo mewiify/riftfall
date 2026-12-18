@@ -44,7 +44,8 @@ Config.LevelStatBonus = 0.08 -- +8% health and attack per level above 1
 Config.MaxStars = 5
 Config.StarStatBonus = 0.15 -- +15% health and attack per star above 1
 Config.DuplicatesPerStar = 1
-Config.StarGoldPerStar = 5000 -- star-ups also cost gold: this times the new star (to 2 stars 10,000 ... to 5 stars 25,000) (Earl, 2026-12-18)
+Config.StarGoldPerStar = 5000 -- star-ups also cost gold: this times the new star (to 4 stars 20,000, to 5 stars 25,000) (Earl, 2026-12-18)
+Config.StarGoldFrom = 4 -- stars below this are free of gold (2 and 3 stars cost copies only) (Earl, 2026-12-18)
 -- Rift Cores for one copy (duplicate) of an owned hero, by rarity. Approved by Earl ("Steep", 2026-12-18); numbers are placeholders like the rest.
 -- Shard heroes and event heroes can't be bought this way.
 Config.CoreCopyCost = { Common = 100, Rare = 300, Epic = 1000, Legendary = 3000, Mythic = 6000 } :: { [string]: number }

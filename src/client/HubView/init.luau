@@ -1056,7 +1056,7 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   local function promote(key)
    if key=="starUp" then
-    modal("Star up "..d.name.."?","Uses "..h.starCost.." of your "..h.dupes.." duplicate copies and "..num(Rules.starGoldCost(h) or 0).." Gold.","Star up",function() change(key,id) end)
+    modal("Star up "..d.name.."?","Uses "..h.starCost.." of your "..h.dupes.." duplicate copies"..(if (Rules.starGoldCost(h) or 0)>0 then " and "..num(Rules.starGoldCost(h) or 0).." Gold." else "."),"Star up",function() change(key,id) end)
    else
     modal("Reset "..d.name.." to level 1?","You get back "..num(h.refundGold).." Gold and "..(h.refundCores or 0).." Rift Cores. Stars stay the same.","Reset",function() change(key,id) end)
    end
@@ -1083,11 +1083,15 @@ function View.new(player,dispatch,battleGui,legacy)
    local starGold=Rules.starGoldCost(h) or 0
    local richEnough=state.gold>=starGold
    local ready=richEnough and h.dupes>=h.starCost
-   local b=action(r,"StarUp","","StarUp",41,557,204,75,if ready then function() promote("starUp") end else nil,"Gold")
-   local c=if ready then ink else white
-   label(b,if richEnough then "Star up" else "Needs gold",76,6,120,28,c)
-   icon(b,"Gold",74,35,30)
-   label(b,num(starGold),106,36,92,28,c,true)
+   if starGold==0 then
+    action(r,"StarUp","Star up","StarUp",41,557,204,75,if ready then function() promote("starUp") end else nil)
+   else
+    local b=action(r,"StarUp","","StarUp",41,557,204,75,if ready then function() promote("starUp") end else nil,"Gold")
+    local c=if ready then ink else white
+    label(b,if richEnough then "Star up" else "Needs gold",76,6,120,28,c)
+    icon(b,"Gold",74,35,30)
+    label(b,num(starGold),106,36,92,28,c,true)
+   end
   elseif Evolutions.ByHero[id] then
    action(r,"StarUp",if h.evo then "Path "..h.evo else "Evolve","StarUp",41,557,204,75,evolve)
   else
