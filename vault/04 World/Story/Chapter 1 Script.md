@@ -41,9 +41,10 @@ tags: [story, campaign, script]
 **Guard:** Easy. I've got you.
 **Guard:** Stand behind me.
 
-*Lumpy scrap monsters waddle out of the grass. One of them bonks itself on the head by accident.*
+*Ragged swordsmen in patched coats step out of the grass, alongside lumpy scrap monsters. One of the monsters bonks itself on the head by accident.*
 
-**Guard:** Those are the Mess. They look silly. They hit hard.
+**Guard:** Hired swords. Someone's paying them to keep the Mess spreading, and they hit hard.
+*(Line chosen by Earl, 2026-12-18.)*
 **Guard:** Let's show you how this works.
 
 **[Deep]** Guard is already standing where the player lands before the player appears. Watch the first frame.
@@ -72,6 +73,11 @@ tags: [story, campaign, script]
 **Guard:** Who are you?
 **Morrow:** I'm the one who brought you here. You're welcome.
 **Morrow:** Now go hit those things. Quickly, please. They're eating my fence.
+**Guard:** The swordsmen too? Are they yours?
+**Morrow:** Mine? I don't *hire*. I *build*.
+**Morrow:** *(squinting at them)* ...Then who's paying them?
+
+**[Deep]** The first sign of the Grey Men in Wending. Morrow really doesn't know.
 
 ### After
 **Morrow:** Not bad. Not good. Not bad.

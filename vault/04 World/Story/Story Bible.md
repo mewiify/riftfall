@@ -159,7 +159,9 @@ But grief is only half of him. Long before he lost anything, Morrow wanted to be
 **What he needs:** to remember, and to stop.
 
 ### The Mess (the enemies)
-**Surface.** Goofy, lumpy, patched-together monsters made of scrap, goo and glowing clock parts. They waddle, bonk and spit. Easy to fight, easy to laugh at. The basic ones are the Grunt, Slinger and Brute; the stranger ones are the Mender, Shieldbearer, Spitter and Lurker.
+**Surface.** Goofy, lumpy, patched-together monsters made of scrap, goo and glowing clock parts. They waddle, bonk and spit. Easy to fight, easy to laugh at. The basic ones are the Slinger and Brute; the stranger ones are the Mender, Shieldbearer, Spitter and Lurker.
+
+**Grunts are not Mess.** ✅ (approved by Earl 2026-12-18) They're ragged human sellswords who march alongside the Mess. Kid version: "Bad guys who got paid to help the monsters." Story: someone is paying them to keep the Mess spreading, and it isn't Morrow ("I don't *hire*. I *build*."). Deep: they're hired by the **Grey Men**, and paid in **grey coins**, each one a small lifted moment, a happy minute stolen from someone else. That's why they keep fighting: the coins feel wonderful for a minute, then fade. Beaten Grunts run away; they aren't freed Leftovers, so they don't feed the Rift. The Grey Men want the Mess to keep spreading, because more Mess means more victories, and more victories mean a fuller Rift.
 
 **Story.** Morrow built them as tireless workers and soldiers. When his control broke, they ran wild. They're not evil: they just don't know what they are, and they're drawn to the Rift like moths to a lamp.
 
@@ -167,7 +169,6 @@ But grief is only half of him. Long before he lost anything, Morrow wanted to be
 - The **Mender** was built around a moment when a father bandaged his daughter's knee. It heals because that's all it remembers how to do.
 - The **Lurker** was built around a game of hide-and-seek that never finished. It sneaks to the back because it's still hiding.
 - The **Shieldbearer** was built around someone holding a door shut in a storm.
-- The **Grunt** was built around an ordinary Tuesday afternoon nobody remembers.
 
 **The cruel engine of the story:** when a Mess creature is defeated, its Leftover is set free. Free moments fall toward the Rift and feed it. That's why every victory makes the crack glow brighter. Morrow knows this. He built the whole plan around it.
 
@@ -403,7 +404,7 @@ Where each clue lives. Items marked ⚙ need art or UI work and must go through 
 
 ### Words
 - **Enemy Codex: Leftover notes.** Each Mess enemy gets a one-line note, written by the Herbalist, who can feel the moment inside it:
-  - Grunt: *"A Tuesday afternoon. Nothing happened. Someone was happy anyway."*
+  - Grunt: *"Not Mess. People. Their pockets are full of grey coins, and each coin feels like somebody else's happy afternoon."*
   - Slinger: *"A boy skipping stones. He got to six."*
   - Brute: *"Somebody carrying a piano up a hill for a friend."*
   - Mender: *"A father bandaging a knee. 'There. All better.'"*

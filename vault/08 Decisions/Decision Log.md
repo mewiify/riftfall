@@ -162,6 +162,8 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-152 | 2026-12-17 | Snowglobe Keeper has a 0.5% chance per Christmas banner pull. Still no pity. | [[D-152 Snowglobe Keeper Odds]] |
 | D-153 | 2026-12-17 | The Winter Tower softly requires almost-maxed heroes. | [[D-153 Winter Tower Difficulty]] |
 | D-154 | 2026-12-17 | Hero evolution at 5 stars for every rarity: pick one of two paths, swap for free, allowed in PvP. Costs Rift Cores and spare duplicates. | [[D-154 Hero Evolution]] |
+| D-155 | 2026-12-18 | Grunts are human sellswords hired by the Grey Men, paid in grey coins. They run away when beaten. Guard calls them hired swords in the tutorial. | [[D-155 Grunts Are Hired Swords]] |
+| D-156 | 2026-12-18 | "The Mess" is renamed "the Strays". | [[D-156 The Mess Renamed the Strays]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |
