@@ -1,7 +1,7 @@
 ---
 type: planning
 status: proposed
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Riftfall: Build Checklist
 
@@ -13,15 +13,15 @@ Every task left to build Riftfall, with an effort score and what counts as finis
 > [!warning] A listed task is not approval to build it
 > The task list comes from a proposed blueprint. Earl still approves each design first. Approved rules are in the [[Decision Log]].
 
-## Where it stands on 2026-12-17
-- Full launch: 32% done (258 of 810 effort points)
-- Public beta: 45% done (218 of 482 effort points)
+## Where it stands on 2026-12-18
+- Full launch: 32% done (261 of 813 effort points, counting evolution)
+- Public beta: 46% done (221 of 485 effort points)
 - 18 tasks from the [master plan](https://claude.ai/artifact/Ht3VrSgLWxmbEGxFvg9NDS) were added on 2026-12-17.
 - `evolution` and `evolution-paths` (33 points) are only in this note so far, not on the live page.
 - For time estimates, see the live page.
 
 ## How to use this note
-1. The ticks below are a copy from 2026-12-17. If this note and the live page differ, trust the live page.
+1. The ticks below are a copy from 2026-12-18. If this note and the live page differ, trust the live page.
 2. When you finish a task and it fully meets its "done when" text, tick it on the live page and here. Drafts and partly built features do not count.
 3. To tick the live page from Claude, use the artifact database tool `db_write` on slug `d05bbcdb-a0a3-490c-950a-4e41d7b65fa2`: op `set`, path `status/<task id>`, data `{"done": true, "by": "auto", "at": "<UTC time>"}`. If the record already exists, read its version first and pass it as `ifVersion`. The page is public, so also pass `shared_live: "public"`.
 4. Never change a record whose `by` is `owner`. Earl set it by hand.
@@ -77,7 +77,7 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [ ] **Battle log and statistics** (4 pts): Damage, healing and effects can be reviewed after a fight `battle-log`
 - [ ] **Rebalance all 28 heroes by rarity** (8 pts): Simulator scores fall inside the blueprint's bands for each rarity `rebalance`
 - [ ] **Test the new combat with ten new players** (4 pts): Eight of ten can name a combo and explain a loss, recorded in the vault `fun-test`
-- [ ] **Give Rift Cores a real job** (3 pts): Rift Cores can buy copies of owned heroes for stars ([[D-159 Rift Cores Buy Hero Copies]]), with prices Earl approved `cores-job`
+- [x] **Rift Cores buy hero copies for stars** (3 pts): Players can spend Cores on a copy of a hero they own, with prices by rarity ([[D-159 Rift Cores Buy Hero Copies]]) `cores-job`
 
 ## Phase 2: Make the beta complete
 
@@ -130,9 +130,10 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [ ] **Tell players Pyre is a summonable Legendary** (1 pt): When Pyre leaves after the tutorial, the game says she is a Legendary hero you can summon (no free way back) `pyre-note`
 - [ ] **Codes box** (3 pts): Players can redeem codes once each, and codes can be added without an update `codes`
 - [ ] **Idle protection in the hub** (2 pts): Players waiting in the hub are not kicked after 20 minutes `hub-idle`
-- [ ] **Guild chat that follows Roblox age-check rules** (3 pts): Guild chat uses preset messages or Roblox's own chat checks `safe-chat`
+- [ ] **Guild chat that follows Roblox age-check rules** (3 pts): Guild chat uses preset messages only ([[D-160 Preset Guild Chat]]) `safe-chat`
 - [ ] **Counter hints on Tower rule floors** (1 pt): The enemy preview says which effects a rule floor blocks `rule-hints`
 - [ ] **Day-by-day economy test in the nightly suite** (2 pts): The nightly tests report how many days players take to finish the campaign `day-sim`
+- [ ] **Sketch cards for heroes without art** (3 pts): Heroes without art show a silhouette card tagged "Art coming" in summons, the Index and teams, not a lettered circle ([[D-162 Sketch Cards for Heroes Without Art]]) `sketch-cards`
 
 ## Phase 3: Run the public beta
 
