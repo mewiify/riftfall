@@ -902,6 +902,23 @@ function drawDuo()
 			battleAction:FireServer("duoAnswer", { userId = invite.userId, accept = false })
 		end)
 	end
+	-- Find a partner from any server (Earl, 2026-12-18). Not while paired or locked with someone.
+	if not partner and not duoState.lockedId then
+		local queued = duoState.queued == true
+		local find = button({
+			Size = UDim2.new(1, -14, 0, DUO_ROW),
+			Text = if queued then "Searching...  tap to stop" else "Find a partner (any server)",
+			Icon = if queued then "Back" else "Index",
+			BackgroundColor3 = if queued then COLORS.cooling else COLORS.yellow,
+			LayoutOrder = -1000,
+			ZIndex = 7,
+			MaxText = 28,
+		})
+		find.Parent = playerList
+		find.Activated:Connect(function()
+			battleAction:FireServer("duoQueue")
+		end)
+	end
 	for _, other in Players:GetPlayers() do
 		if other == player then
 			continue
