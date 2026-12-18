@@ -88,6 +88,25 @@ function PlayerData.get(player: Player): Data?
 	return if profile then profile.Data else nil
 end
 
+-- Saves now and waits for a save in which `done(savedData)` is true. False if none came within `timeout`.
+function PlayerData.saveNow(player: Player, done: (saved: any) -> boolean, timeout: number?): boolean
+	local profile = profiles[player]
+	if not profile or not profile:IsActive() then
+		return false
+	end
+	local saved = false
+	local connection = profile.OnAfterSave:Connect(function(last: any)
+		saved = saved or done(last)
+	end)
+	profile:Save()
+	local deadline = os.clock() + (timeout or 15)
+	while not saved and os.clock() < deadline do
+		task.wait(0.1)
+	end
+	connection:Disconnect()
+	return saved
+end
+
 -- Waits up to `timeout` seconds for the player's data.
 function PlayerData.wait(player: Player, timeout: number?): Data?
 	local deadline = os.clock() + (timeout or 15)

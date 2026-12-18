@@ -13,6 +13,7 @@ local Effects = require(Shared.Combat.Effects)
 local Expeditions = require(Shared.Progression.Expeditions)
 local HeroData = require(Shared.Combat.HeroData)
 local Rules = require(Shared.Progression.Rules)
+local Shop = require(Shared.Progression.Shop)
 
 -- Getting heroes
 local heroes = {}
@@ -242,6 +243,18 @@ do
 	assert(not check("TYPO", {}), "a wrong date closes the code")
 	local odd = check("ODD", {})
 	assert(odd and odd.gold == 0 and odd.gems == 0, "strange amounts pay nothing")
+end
+
+-- Robux receipts: Roblox may send the same receipt again, and it must never pay twice
+do
+	local s = Shop.newSave()
+	assert(Shop.markPaid(s, "r1") == true, "a new receipt pays")
+	assert(Shop.markPaid(s, "r1") == false, "the same receipt again pays nothing")
+	for i = 2, 60 do
+		Shop.markPaid(s, "r" .. i)
+	end
+	assert(#s.receipts == 50 and s.receipts[50] == "r60", "only the newest receipts are kept")
+	assert(Shop.markPaid(s, "r60") == false, "the newest receipt is still remembered")
 end
 
 -- Buying one hero copy with Rift Cores (Earl's "Steep" prices).
