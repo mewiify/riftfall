@@ -14,6 +14,7 @@ local Effects = require(Combat:WaitForChild("Effects"))
 local HeroData = require(Combat:WaitForChild("HeroData"))
 local Client = script.Parent.Parent
 local UIKit = require(Client:WaitForChild("UIKit"))
+local FloatText = require(Client:WaitForChild("FloatText"))
 local HeroArt = require(Client:WaitForChild("HeroArt")) :: { [string]: any }
 local Fields = require(Client:WaitForChild("Battlefields")) :: any
 
@@ -244,6 +245,7 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 	stage.Parent = gui
 	local field = make("Frame", { Name = "Field", BackgroundTransparency = 1, ZIndex = 2 })
 	field.Parent = stage
+	local showFloat = FloatText.new(field)
 	local layer = make("Frame", { Name = "Effects", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 20 })
 	layer.Parent = stage
 	local note = label({
@@ -421,7 +423,6 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 					{ Position = BODY_POSITION + UDim2.fromScale(reach, 0) }
 				):Play()
 			end,
-			nextFloat = 0,
 		}
 		card.fit()
 		if u.side == "P" then
@@ -439,35 +440,9 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 
 	local function float(id: string, text: string, color: Color3, speed: number)
 		local card = cards[id]
-		if not card then
-			return
+		if card then
+			showFloat(id, card.frame, text, color, speed, if isSmall() then 0.1 else 0.07)
 		end
-		-- Numbers queue up per unit, so they never sit on top of each other.
-		local startAt = math.max(os.clock(), card.nextFloat)
-		card.nextFloat = startAt + 0.28 / speed
-		task.delay(startAt - os.clock(), function()
-			if not card.frame.Parent then
-				return
-			end
-			local at = card.frame.Position
-			local start = UDim2.fromScale(at.X.Scale - 0.015, at.Y.Scale + 0.02)
-			local t = label({
-				Text = text,
-				TextColor3 = color,
-				Size = UDim2.fromScale(0.16, if isSmall() then 0.1 else 0.07),
-				Position = start,
-				ZIndex = 12,
-				MaxText = 34,
-			})
-			t.Parent = field
-			local time = TweenInfo.new(0.9 / speed, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-			TweenService:Create((t :: any).TextOutline, time, { Transparency = 1 }):Play()
-			local rise = TweenService:Create(t, time, { Position = start - UDim2.fromScale(0, 0.14), TextTransparency = 1 })
-			rise.Completed:Once(function()
-				t:Destroy()
-			end)
-			rise:Play()
-		end)
 	end
 
 	local function tell(battle: any, events: { any }, speed: number)

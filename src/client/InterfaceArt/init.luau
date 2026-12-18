@@ -35,6 +35,19 @@ local function load(key: string, width: number, height: number): Content?
 		local size = Vector2.new(width, height)
 		local image = assert(AssetService:CreateEditableImage({ Size = size }), "Image memory unavailable")
 		image:WritePixelsBuffer(Vector2.zero, size, rgba)
+		-- The approved backpack fits the unused fourth 192px cell on the mode row.
+		-- Keep the ordinary 64px inventory icon for small controls.
+		if key == "ChibiExtra" then
+			local tile = script:FindFirstChild("Expeditions")
+			if tile and tile:IsA("ModuleScript") then
+				local ok = pcall(function()
+					local packedIcon = EncodingService:Base64Decode(buffer.fromstring(require(tile)))
+					local icon = EncodingService:DecompressBuffer(packedIcon, Enum.CompressionAlgorithm.Zstd)
+					image:WritePixelsBuffer(Vector2.new(576,832), Vector2.new(192,192), icon)
+				end)
+				if ok then modes.Expeditions = 3 end
+			end
+		end
 		if key == "Field" then Fields.attach(image) end
 		table.insert(keep, image)
 		return Content.fromObject(image)
@@ -75,7 +88,7 @@ function InterfaceArt.icon(name: string, props: { [string]: any }?): ImageLabel
 	local index = if base then base - 1 else mode or cells[name]
 	local sheet = if base then icons else extra
 	local cell = if base then CELL elseif mode then 192 else 64
-	local columns = if base then 4 elseif mode then 3 else 13
+	local columns = if base then 4 elseif mode then 4 else 13
 	local top = if mode then 832 else 0
 	local view = Instance.new("ImageLabel")
 	view.Name = "Icon"

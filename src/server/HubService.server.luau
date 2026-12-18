@@ -17,6 +17,7 @@ local Expeditions = require(Shared.Progression.Expeditions)
 local WinterTower = require(Shared.Progression.WinterTower)
 local DuoTower = require(Shared.Progression.DuoTower)
 local HeroData = require(Shared.Combat.HeroData)
+local Evolution = require(Shared.Progression.Evolution)
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 local hubRequest = Instance.new("RemoteFunction")
@@ -82,6 +83,17 @@ end
 
 local handlers: { [string]: (Player, PlayerData.Data, any) -> (boolean, any) } = {}
 
+-- New heroes step into empty slots of the campaign party (Earl, 2026-12-17).
+local function joinParty(data: PlayerData.Data, results: { any })
+	local new = {}
+	for _, r in results do
+		if r.new then
+			table.insert(new, r.id)
+		end
+	end
+	Rules.joinTeam(data.team, data.heroes, new, Config.teamSlots(Rules.playerLevel(data.xp)))
+end
+
 handlers.get = function()
 	return true, nil
 end
@@ -110,6 +122,7 @@ handlers.summon = function(_player, data, count)
 	if count == 10 then
 		data.firstTenDone = true
 	end
+	joinParty(data, results)
 	return true, results
 end
 
@@ -135,6 +148,7 @@ handlers.winterSummon = function(_player, data, count)
 			table.insert(results, { id = heroId, rarity = rarity, new = isNew })
 		end
 	end
+	joinParty(data, results)
 	return true, results
 end
 
@@ -176,6 +190,28 @@ handlers.starUp = function(_player, data, heroId)
 	end
 	hero.dupes -= cost -- D-037: duplicates are never refunded
 	hero.stars += 1
+	return true, nil
+end
+
+-- Hero evolution: the first pick pays duplicates and Rift Cores; swapping paths later is free.
+-- arg = { id = hero id, path = "A" or "B" }
+handlers.evolve = function(_player, data, arg)
+	local heroId = typeof(arg) == "table" and arg.id or nil
+	local hero = typeof(heroId) == "string" and data.heroes[heroId]
+	if not hero then
+		return false, "Unknown hero"
+	end
+	local key = arg.path
+	local problem = Evolution.problem(heroId, hero, key, data.cores)
+	if problem then
+		return false, problem
+	end
+	if not hero.evo then
+		local dupes, cores = Evolution.cost(heroId)
+		hero.dupes -= dupes -- D-037: duplicates are never refunded
+		data.cores -= cores
+	end
+	hero.evo = key
 	return true, nil
 end
 
@@ -224,11 +260,11 @@ handlers.claimOffline = function(player, data)
 	end
 	local gold = math.floor(pay.gold * (1 + SocialServer.goldBonus(player)))
 	data.gold += gold
-	data.xp += pay.xp
+	local joined = Rules.addXp(data, pay.xp)
 	data.afk.bonus -= pay.bonusUsed
 	data.lastOfflineClaim = os.time()
 	DailyRewards.record(player, "collect")
-	return true, { gold = gold, xp = pay.xp, minutes = pay.minutes }
+	return true, { gold = gold, xp = pay.xp, minutes = pay.minutes, joined = joined }
 end
 
 -- Expeditions: send up to 3 heroes on one of today's missions. They can still fight while away.
@@ -288,7 +324,7 @@ if RunService:IsStudio() then
 		data.xp = math.max(data.xp, Config.PlayerXpPerLevel * (Config.SlotUnlocks[5] - 1))
 		data.towerBest = math.max(0, arg.floor // 1 - 1)
 		data.duoBest = math.max(0, (arg.duoFloor or arg.floor) // 1 - 1)
-		data.duoSeason = { season = DuoTower.season(os.time()), best = data.duoBest }
+		data.duoSeason.season, data.duoSeason.best = DuoTower.season(os.time()), data.duoBest
 		return true, nil
 	end
 	-- Brings every expedition home now: HubRequest:InvokeServer("debugExpeditions")

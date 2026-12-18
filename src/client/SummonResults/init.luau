@@ -230,7 +230,7 @@ local function mount(gui,results,onRepeat,animate)
 		gui:Destroy()
 	end
 	local function dismiss()
-		if not busy and os.clock()-shown>.25 then close() end
+		if not busy and os.clock()-shown>.8 then close() end -- quick taps through the reveals must not skip the results
 	end
 	cover.Activated:Connect(dismiss)
 	done.Activated:Connect(dismiss)

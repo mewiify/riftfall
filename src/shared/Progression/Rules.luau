@@ -6,7 +6,8 @@ local HeroData = require(script.Parent.Parent.Combat.HeroData)
 
 local Rules = {}
 
-export type HeroSave = { level: number, stars: number, dupes: number, goldSpent: number, coresSpent: number }
+-- evo: chosen evolution path ("A" or "B"), nil until the hero evolves (Progression/Evolution).
+export type HeroSave = { level: number, stars: number, dupes: number, goldSpent: number, coresSpent: number, evo: string? }
 export type Layout = { Front: { string }, Back: { string } }
 
 -- A hero as it is when the player first gets it.
@@ -60,34 +61,35 @@ end
 -- the late campaign stages); 1 is average. Health and attack alone ranked plain Commons above
 -- heroes with strong kits. Re-measure after big changes to the heroes.
 local STRENGTH: { [string]: number } = {
-	Stoker = 1.35,
-	Tracker = 1.31,
-	Warden = 1.25,
-	Pyre = 1.22,
-	Beekeeper = 1.16,
+	SnowglobeKeeper = 1.18,
+	Warden = 1.09,
+	Pyre = 1.08,
+	Tracker = 1.06,
+	Beekeeper = 1.06,
+	Alchemist = 1.06,
+	Conductor = 1.06,
+	StormCaller = 1.04,
 	Riftwalker = 1.03,
-	FrostKnight = 1.04,
-	Lamplighter = 1.02,
-	IceFisher = 1.02,
-	Sniper = 1.02,
-	Duelist = 1.01,
-	Bellringer = 1,
-	Acrobat = 1,
-	Alchemist = 0.98,
-	Timekeeper = 0.98,
-	Conductor = 0.96,
-	StormCaller = 0.96,
-	Guard = 0.95,
-	Lancer = 0.95,
-	Falconer = 0.92,
-	Brawler = 0.92,
-	Puppeteer = 0.91,
-	Mason = 0.9,
-	Drummer = 0.9,
-	Skater = 0.86,
-	Baker = 0.86,
-	Brewer = 0.86,
-	Herbalist = 0.82,
+	Drummer = 1.02,
+	Falconer = 1.02,
+	Stoker = 1.01,
+	Puppeteer = 1.01,
+	Guard = 1.0,
+	Brewer = 1.0,
+	IceFisher = 1.0,
+	Lancer = 1.0,
+	Mason = 0.99,
+	FrostKnight = 0.99,
+	Skater = 0.97,
+	Sniper = 0.97,
+	Herbalist = 0.96,
+	Brawler = 0.96,
+	Acrobat = 0.96,
+	Duelist = 0.95,
+	Bellringer = 0.94,
+	Timekeeper = 0.93,
+	Lamplighter = 0.91,
+	Baker = 0.85,
 }
 
 -- A rough single number for sorting heroes and auto-fill.
@@ -312,6 +314,63 @@ function Rules.autoFill(owned: { [string]: HeroSave }, slots: number): Layout
 		table.insert(best, add :: string)
 	end
 	return arrange(best)
+end
+
+-- Puts heroes the player just got into the team's empty slots, strongest first. Nobody is moved or
+-- replaced. Returns the ids that joined.
+function Rules.joinTeam(team: Layout, owned: { [string]: HeroSave }, ids: { string }, slots: number): { string }
+	local list = table.clone(ids)
+	table.sort(list, function(a, b)
+		local pa, pb = Rules.power(a, owned[a]), Rules.power(b, owned[b])
+		if pa ~= pb then
+			return pa > pb
+		end
+		return a < b
+	end)
+	local joined = {}
+	for _, id in list do
+		if Rules.teamSize(team) >= slots then
+			break
+		end
+		if not table.find(team.Front, id) and not table.find(team.Back, id) then
+			-- The suggested row while it has room, otherwise the other one. An empty front row comes first.
+			local front = HeroData[id].class == "Tank" or HeroData[id].row == "Front" or #team.Front == 0
+			if (front and #team.Front < Rules.MAX_FRONT) or #team.Back >= Rules.MAX_BACK then
+				table.insert(team.Front, id)
+			else
+				table.insert(team.Back, id)
+			end
+			table.insert(joined, id)
+		end
+	end
+	return joined
+end
+
+-- Gives player XP. When that opens a team slot, the strongest hero who isn't in the campaign party
+-- steps into it (Earl, 2026-12-17). A slot the player left empty earlier stays empty.
+-- Returns the ids of the heroes who joined, or nil. Use this for every XP reward.
+function Rules.addXp(data: { xp: number, team: Layout, heroes: { [string]: HeroSave } }, amount: number): { string }?
+	local before = Config.teamSlots(Rules.playerLevel(data.xp))
+	data.xp += amount
+	local slots = Config.teamSlots(Rules.playerLevel(data.xp))
+	if slots <= before then
+		return nil
+	end
+	local ids = {}
+	for id in data.heroes do
+		table.insert(ids, id)
+	end
+	local joined = Rules.joinTeam(data.team, data.heroes, ids, math.min(slots, Rules.teamSize(data.team) + slots - before))
+	return if #joined > 0 then joined else nil
+end
+
+-- "Warden joined your party!", or "" when nobody did.
+function Rules.joinedText(joined: { string }?): string
+	local names = {}
+	for _, id in joined or {} do
+		table.insert(names, HeroData[id].name)
+	end
+	return if #names > 0 then table.concat(names, " and ") .. " joined your party!" else ""
 end
 
 return Rules

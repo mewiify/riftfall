@@ -14,6 +14,7 @@ local BattleEngine = require(Shared:WaitForChild("Combat"):WaitForChild("BattleE
 local Progression = Shared:WaitForChild("Progression")
 local Config = require(Progression:WaitForChild("Config"))
 local Rules = require(Progression:WaitForChild("Rules"))
+local Evolution = require(Progression:WaitForChild("Evolution"))
 local Tower = require(Progression:WaitForChild("Tower"))
 local EchoDuels = require(Progression:WaitForChild("EchoDuels"))
 local PlayerData = require(script.Parent.PlayerData)
@@ -109,6 +110,9 @@ function EchoDuel.new(deps: Deps)
 			},
 			heroMult = EchoDuels.mults(teamA :: Rules.Layout),
 			enemyMult = EchoDuels.mults(teamB :: Rules.Layout),
+			-- Evolutions work in PvP too (Earl, 2026-12-17): each player's chosen paths.
+			heroEvo = Evolution.choices(dataA.heroes),
+			enemyEvo = Evolution.choices(dataB.heroes),
 		})
 		local players = { a, b } -- index 1 plays side P, index 2 side E
 		local function view(i: number, state: { [string]: any }): { [string]: any }

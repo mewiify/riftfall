@@ -32,6 +32,7 @@ local DuoTower = require(Shared.Progression:WaitForChild("DuoTower"))
 local BossChallenge = require(Shared.Progression:WaitForChild("BossChallenge"))
 local Expeditions = require(Shared.Progression:WaitForChild("Expeditions"))
 local Exp: { [string]: any } = {} -- the Expeditions tab's parts, kept in one table (this script is near Luau's 200-local limit)
+Exp.joinedText = require(Shared.Progression:WaitForChild("Rules")).joinedText
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
@@ -238,7 +239,7 @@ GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(applyTopbar)
 hubArea:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyTopbar)
 
 -- Right column, under Events
-local campaignButton = button({ Position = UDim2.fromScale(0.89, 0.32), Size = UDim2.fromScale(0.1, 0.11), Text = "Campaign", Icon = "Campaign", BackgroundColor3 = COLORS.yellow })
+local campaignButton = button({ Position = UDim2.fromScale(0.89, 0.32), Size = UDim2.fromScale(0.1, 0.11), Text = "Campaign", Icon = "Campaign" })
 campaignButton.Parent = hubArea
 local summonButton = button({ Position = UDim2.fromScale(0.89, 0.45), Size = UDim2.fromScale(0.1, 0.11), Text = "Summon", Icon = "Summon", BackgroundColor3 = COLORS.purple })
 summonButton.Parent = hubArea
@@ -374,7 +375,7 @@ if game:GetService("RunService"):IsStudio() then
 		if hasArt(id) then
 			local preview = button({
 				Name = "Preview"..id, Text = if id=="FrostKnight" then "Frost Knight" elseif id=="StormCaller" then "Storm Caller" else id, ZIndex = 6, MaxText = 17,
-				Position = UDim2.fromScale(.46+((i-1)%8)*.065,.8+math.floor((i-1)/8)*.08), Size = UDim2.fromScale(.062,.073),
+				Position = UDim2.fromScale(.46+((i-1)%6)*.065,.8+math.floor((i-1)/6)*.0515), Size = UDim2.fromScale(.062,.047),
 				BackgroundColor3 = colors[i],
 			})
 			preview.Parent = campaignPanel
@@ -409,15 +410,25 @@ local function drawEnemies(row: Frame, stage: any)
 	for _, side in { "Front", "Mid", "Back" } do
 		count += #(stage.enemies[side] or {})
 	end
-	-- Five fit at full size; Duo Tower's bigger groups share the same width.
-	local width = if count > 5 then 0.985 / count - 0.015 else 0.185
+	-- Five fit at full size. Duo Tower's bigger groups wrap into two rows of five, so names stay
+	-- readable on phones.
+	local twoRows = count > 5
+	local layout = row:FindFirstChildOfClass("UIListLayout")
+	if layout then
+		layout.Wraps = twoRows
+	end
+	local width = 0.185
 	local order = 0
 	for _, side in { "Front", "Mid", "Back" } do
 		for _, id in stage.enemies[side] or {} do
 			order += 1
-			local def = EnemyData[id]
-			local footer = string.format("%d HP  %d ATK", math.floor(def.hp * (stage.hpScale or stage.scale)), math.floor(def.atk * stage.scale))
-			unitCard(id, footer, { Size = UDim2.fromScale(width, 1), LayoutOrder = order, AutoButtonColor = false, ZIndex = 7 }).Parent = row
+			-- Duo Tower's higher floors also field rival heroes, scaled by heroMult.
+			local def = EnemyData[id] or HeroData[id]
+			local hero = EnemyData[id] == nil
+			local hpScale = if hero then stage.heroMult or 1 else stage.hpScale or stage.scale
+			local atkScale = if hero then stage.heroMult or 1 else stage.scale
+			local footer = string.format("%d HP  %d ATK", math.floor(def.hp * hpScale), math.floor(def.atk * atkScale))
+			unitCard(id, footer, { Size = UDim2.fromScale(width, if twoRows then 0.48 else 1), LayoutOrder = order, AutoButtonColor = false, ZIndex = 7 }).Parent = row
 		end
 	end
 end
@@ -494,7 +505,7 @@ local function drawCampaign()
 	clear(rewardRow)
 	drawEnemies(enemyRow, stage)
 	drawTeam(teamRow, teamTitle, "team")
-	rewardChip(1, "Gold", tostring(r.gold))
+	rewardChip(1, "Gold", tostring(r.gold + (if firstTime then r.firstGold or 0 else 0)))
 	rewardChip(2, "XP", string.format("%d XP", r.xp))
 	if r.cores > 0 then
 		rewardChip(3, "Cores", tostring(r.cores))
@@ -549,7 +560,7 @@ local function drawModes()
 	bossCard.BackgroundColor3 = if view.bossOpen then COLORS.red else COLORS.cooling
 	bossStatus.Text = if view.bossOpen then string.format("Shards: %d/%d", view.shards, BossChallenge.SHARDS_NEEDED) else bossLockText
 	duoCard.BackgroundColor3 = if view.duoOpen then COLORS.purple else COLORS.cooling
-	duoStatus.Text = if view.duoOpen then string.format("Best floor: %d", view.duoBest) else towerLockText
+	duoStatus.Text = if view.duoOpen then string.format("Season floor: %d", view.duoSeasonBest or 0) else towerLockText
 	Exp.card.BackgroundColor3 = if view.expeditionsOpen then COLORS.green else COLORS.cooling
 	Exp.status.Text = if view.expeditionsOpen then string.format("Away: %d", #view.expeditions.away) else Exp.lockText
 end
@@ -866,7 +877,10 @@ function drawDuo()
 	local partner = duoState.partner
 	duoBest.Text = "Season: " .. (view.duoSeasonBest or 0)
 	displayResult(duoResultLabel, duoResult)
-	partnerLabel.Text = if partner then "Partner: " .. partner else "Invite a partner"
+	local locked = duoState.locked -- confirmed partners stay together for the season
+	partnerLabel.Text = if partner then "Partner: " .. partner
+		elseif locked then "Locked with " .. locked
+		else "Invite a partner"
 	partnerLabel.TextColor3 = if partner then COLORS.ready else COLORS.text
 	leaveButton.Visible = partner ~= nil
 	clear(playerList)
@@ -876,7 +890,7 @@ function drawDuo()
 		order += 1
 		local row = make("Frame", { Size = UDim2.new(1, -14, 0, DUO_ROW), BackgroundTransparency = 1, LayoutOrder = order, ZIndex = 7 })
 		row.Parent = playerList
-		label({ Size = UDim2.fromScale(0.5, 1), Text = invite.name .. " invites you", TextXAlignment = Enum.TextXAlignment.Left, MaxText = 28, ZIndex = 7 }).Parent = row
+		label({ Size = UDim2.fromScale(0.5, 1), Text = invite.name .. " invites you" .. (if locked then "" else "\n(partners for the whole season)"), TextXAlignment = Enum.TextXAlignment.Left, MaxText = 28, ZIndex = 7 }).Parent = row
 		local yes = button({ Position = UDim2.fromScale(0.52, 0), Size = UDim2.fromScale(0.23, 1), Text = "Join", BackgroundColor3 = COLORS.green, ZIndex = 7, MaxText = 28 })
 		yes.Parent = row
 		local no = button({ Position = UDim2.fromScale(0.77, 0), Size = UDim2.fromScale(0.23, 1), Text = "No", BackgroundColor3 = COLORS.red, ZIndex = 7, MaxText = 28 })
@@ -908,6 +922,8 @@ function drawDuo()
 		b.Activated:Connect(function()
 			if partner then
 				showToast(if isPartner then "You're already a pair." else "Leave your Duo first to invite someone else.")
+			elseif duoState.lockedId and duoState.lockedId ~= other.UserId then
+				showToast("You're locked with " .. tostring(locked) .. " until the season ends.")
 			else
 				battleAction:FireServer("duoInvite", other.UserId)
 			end
@@ -951,7 +967,7 @@ function drawDuo()
 	drawEnemies(duoEnemyRow, f)
 	drawTeam(duoTeamRow, duoTeamTitle, "duoTeam")
 	clear(duoRewardRow)
-	local first = n > view.duoBest -- gems and cores only past the all-time best
+	local first = n > (view.duoSeasonBest or 0) -- each floor pays its gems once a season
 	rewardChip(1, "Gold", compact(f.rewards.gold), duoRewardRow)
 	if first and f.rewards.gems > 0 then
 		rewardChip(2, "Gems", tostring(f.rewards.gems), duoRewardRow)
@@ -964,6 +980,7 @@ function drawDuo()
 	local ready = inBattle or (partner ~= nil and duoState.host and not problem)
 	duoClimb.Text = if inBattle then "Back to battle"
 		elseif problem then "Change your team"
+		elseif not partner and locked then "Invite " .. locked
 		elseif not partner then "Find a partner"
 		elseif not duoState.host then partner .. " starts"
 		else "Climb together!"
@@ -982,9 +999,9 @@ function drawDuo()
 				table.insert(lines, string.format("%d.  %s  (with %s)   Floor %d, %d rounds", e.rank, e.name, e.partner, e.floor, e.rounds))
 			end
 			if #lines == 0 then
-				table.insert(lines, "No one has cleared a Duo floor this season yet.")
+				table.insert(lines, "No pair has cleared a Duo floor this season yet.")
 			end
-			capsuleNote.Text = string.format("Ranks 1-%d earn a mystery capsule each season.  Yours: %d", board.capsules or 50, mine)
+			capsuleNote.Text = string.format("Top %d get rewards when the season ends. Capsules: %d", board.capsules or 50, mine)
 		else
 			boardTitle.Text = "Leaderboard"
 			table.insert(lines, "Loading...")
@@ -2105,6 +2122,13 @@ duoClimb.Activated:Connect(function()
 	elseif DuoTower.teamProblem(DuoTower.floor(duoNextFloor()), view.duoTeam) then
 		editing = "duoTeam"
 		open("units")
+	elseif not duoState.partner and duoState.lockedId then
+		-- Locked partners: the button invites the partner if they are in this server.
+		if Players:GetPlayerByUserId(duoState.lockedId) then
+			battleAction:FireServer("duoInvite", duoState.lockedId)
+		else
+			showToast(tostring(duoState.locked) .. " isn't in this server. Join them from Friends, or wait for them here.")
+		end
 	elseif not duoState.partner then
 		showToast("Tap a player on the left to invite them.")
 	elseif not duoState.host then
@@ -2269,7 +2293,7 @@ rewardsButton.Activated:Connect(function()
 	end
 	local res = request("claimOffline")
 	if res and res.ok and res.result then
-		showToast(string.format("Collected %d %s and %d XP (%d min away)", res.result.gold, NAMES.gold, res.result.xp, res.result.minutes))
+		showToast(string.format("Collected %d %s and %d XP (%d min away)", res.result.gold, NAMES.gold, res.result.xp, res.result.minutes) .. (if res.result.joined then "  " .. Exp.joinedText(res.result.joined) else ""))
 	end
 end)
 
@@ -2551,6 +2575,9 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 					text ..= "  No shard this time."
 				end
 			end
+			if r.joined then
+				text ..= "  " .. Exp.joinedText(r.joined)
+			end
 		elseif message.result == "quit" then
 			text = if duo then "The battle was ended. No rewards this time." else "You surrendered. No rewards this time."
 		else
@@ -2576,8 +2603,8 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			require(script.Parent:WaitForChild("Results")).last = { message = message, text = text }
 		end
 		if message.replay then
-			-- Another fight is about to start. Only a shard is worth a notice.
-			if r and r.shard then
+			-- Another fight is about to start. Only a shard or a new party member is worth a notice.
+			if r and (r.shard or r.joined) then
 				showToast(text)
 			end
 			while busy do
@@ -2630,6 +2657,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 end)
 
 do
+	local saves = 0
 	local function dispatch(key: string, arg: any?): any
 		if key == "fallback" then
 			styled = nil
@@ -2670,8 +2698,27 @@ do
 				open("units")
 			end
 		elseif key == "save" then
+			saves += 1
+			-- A background refresh may be running; wait for it instead of failing.
+			local started = os.clock()
+			while busy and os.clock() - started < 3 do
+				task.wait()
+			end
 			return request(SET_TEAM[editing], arg)
-		elseif key == "levelUp" or key == "starUp" or key == "reset" or key == "claimOffline" then
+		elseif key == "saveLate" then -- a party that could not be saved before leaving the page
+			local mine = saves
+			task.spawn(function()
+				for _ = 1, 10 do
+					task.wait(1)
+					if saves ~= mine then
+						return -- a newer party was saved meanwhile
+					end
+					if not busy and request(SET_TEAM[arg.which], arg.team) then
+						return
+					end
+				end
+			end)
+		elseif key == "levelUp" or key == "starUp" or key == "evolve" or key == "reset" or key == "claimOffline" then
 			return request(key, arg)
 		else
 			open(key)
@@ -2717,6 +2764,19 @@ task.spawn(function()
 	end
 	selectNewestStage()
 	redraw()
+	-- The loading screen (src/first/Loading) waits for the hub, and the hub waits for it: the pieces slide in
+	-- when it says "home", and the first battle starts once it has gone.
+	local hub: any = view
+	player:SetAttribute("HubReady", if hub.stage > 1 or hub.campaignDone then "back" else "new")
+	while player:GetAttribute("Loading") == "on" do
+		player:GetAttributeChangedSignal("Loading"):Wait()
+	end
+	if player:GetAttribute("Loading") == "home" and styled and styled.entrance then
+		styled.entrance()
+	end
+	while player:GetAttribute("Loading") do
+		player:GetAttributeChangedSignal("Loading"):Wait()
+	end
 	battleAction:FireServer("ready") -- starts the guided first battle for a new player
 	while true do
 		task.wait(60)

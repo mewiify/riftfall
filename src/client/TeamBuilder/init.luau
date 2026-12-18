@@ -13,6 +13,7 @@ local Rules = require(Shared.Progression.Rules) :: any
 local Heroes = require(Shared.Combat.HeroData) :: { [string]: any }
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Keywords = require(script.Parent:WaitForChild("Keywords"))
+local Backstory = require(script.Parent:WaitForChild("Backstory"))
 local PracticeFight = require(script:WaitForChild("PracticeFight"))
 local DragDrop = require(script:WaitForChild("DragDrop"))
 
@@ -452,13 +453,19 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		c.levelButton(p, 591, id)
 		local row = if table.find(c.draft.Front, id) then "Front" elseif table.find(c.draft.Back, id) then "Back" else nil
 		for i, key in { "Front", "Back" } do
-			ui.action(p, key, key .. " row", key .. "Row", 40 + (i - 1) * 222, 673, 217, 74, function()
+			ui.action(p, key, key .. " row", key .. "Row", 40 + (i - 1) * 175, 673, 171, 74, function()
 				c.place(id, key)
 			end, if key == row then "Aqua" else "Quiet")
 		end
-		ui.action(p, "Remove", "Remove", "Remove", 485, 673, 203, 74, if row
+		ui.action(p, "Remove", "Remove", "Remove", 390, 673, 157, 74, if row
 			then function()
 				c.place(id)
+			end
+			else nil)
+		-- The hero's backstory; its entries open at 1, 3 and 5 stars.
+		ui.action(p, "Story", "Story", "Index", 551, 673, 137, 74, if Backstory.has(id)
+			then function()
+				Backstory.open(id, h.stars)
 			end
 			else nil)
 	end

@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local DialogueUI = require(script.Parent:WaitForChild("DialogueUI"))
 local Fields = require(script.Parent:WaitForChild("Battlefields"))
 local Sound = require(script.Parent:WaitForChild("Sound"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -25,8 +26,36 @@ local OTHERS: { [string]: { name: string, color: Color3 } } = {
 }
 -- "Church Bell Single Hits", free on the Creator Store from Pro Sound Effects.
 local BELL_SOUND = "rbxassetid://9113804171"
-local LEFT, RIGHT = 0.16, 0.84
-local FIGURE_Y, HIDDEN_Y = 0.8, 1.6
+local HIDDEN_Y = 1.6
+-- Where the speech box and the speakers go. They never cover each other (Earl, 2026-12-18): on a wide
+-- screen the speakers stand beside the box, on a tall one above it. fit() fills this in for the screen.
+local Layout = {
+	left = 0.145, -- speakers' middles, as a share of the stage's width
+	right = 0.855,
+	y = 0.8, -- middle of a shown speaker, as a share of the stage's height
+	size = 300, -- speakers are square, in pixels
+	box = { x = 0.42, y = 0.2, top = 0.66 }, -- the speech box: width, height and top, as shares of the stage
+}
+local TALL = 1.2 -- screens narrower than this, width to height, put the speakers above the box
+local function fit(width: number, height: number)
+	if width <= 0 or height <= 0 then
+		return
+	end
+	if width / height < TALL then
+		Layout.box = { x = 0.92, y = 0.16, top = 0.7 }
+		Layout.left, Layout.right = 0.27, 0.73
+		Layout.size = math.min(width * 0.6, height * 0.55)
+		-- Standing on the top of the box, clear of the name tag that sticks up out of it.
+		Layout.y = (Layout.box.top * height - Layout.box.y * height * 0.18 - 4 - Layout.size / 2) / height
+	else
+		Layout.box = { x = 0.42, y = 0.2, top = 0.66 }
+		local gap = width * (1 - Layout.box.x) / 2 -- room on each side of the box
+		Layout.left, Layout.right = 0.145, 0.855
+		-- Lettered circles are a third of a speaker and hero art is about 60%: both stay inside the gap.
+		Layout.size = math.min(height * 0.85, gap * 1.6)
+		Layout.y = (0.44 * height + Layout.size / 2) / height -- tops line up at 44% of the screen
+	end
+end
 
 local StoryScene = {}
 local playing = false
@@ -56,9 +85,8 @@ local function figure(who: string, parent: Frame): Frame
 	local frame = make("Frame", {
 		Name = who,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(if left then LEFT else RIGHT, HIDDEN_Y),
-		Size = UDim2.fromScale(0.85, 0.85),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		Position = UDim2.fromScale(if left then Layout.left else Layout.right, HIDDEN_Y),
+		Size = UDim2.fromOffset(Layout.size, Layout.size),
 		BackgroundTransparency = 1,
 		ZIndex = 3,
 	})
@@ -72,7 +100,7 @@ local function figure(who: string, parent: Frame): Frame
 		actor = if ok then result else nil
 	end
 	if not actor then
-		UIKit.token(hero or OTHERS[who], { Position = UDim2.fromScale(0.5, 0.35), Size = UDim2.fromScale(0.42, 0.42) }).Parent = frame
+		UIKit.token(hero or OTHERS[who], { Position = UDim2.fromScale(0.5, 0.38), Size = UDim2.fromScale(0.34, 0.34) }).Parent = frame
 	end
 	return frame
 end
@@ -109,7 +137,8 @@ local function drawGoggle(parent: Frame): Frame
 end
 
 -- Shows the beats and returns when the player has tapped through them or skipped.
-local function run(beats: Story.Scene, chapter: number)
+local function run(beats: Story.Scene, index: number, when: string)
+	local chapter = Fields.chapter(index)
 	local gui = make("ScreenGui", { Name = "StoryGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 20, ClipToDeviceSafeArea = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
 	local cover = make("TextButton", { Name = "Next", Text = "", AutoButtonColor = false, BackgroundColor3 = COLORS.bg, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) })
 	cover.Parent = gui
@@ -121,41 +150,44 @@ local function run(beats: Story.Scene, chapter: number)
 			picture.ImageContent = content
 		end
 	end)
-	local tint = make("Frame", { Name = "Tint", Size = UDim2.fromScale(1, 1), BackgroundColor3 = COLORS.bg, BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = 2 })
+	local tint = make("Frame", { Name = "Tint", Size = UDim2.fromScale(1, 1), BackgroundColor3 = COLORS.bg, BackgroundTransparency = 0.79, BorderSizePixel = 0, ZIndex = 2 })
 	tint.Parent = cover
 	local stage = UIKit.stage(gui)
 	stage.ZIndex = 3
 
-	local bubble = make("Frame", { Name = "Bubble", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.66), Size = UDim2.fromScale(0.42, 0.2), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 5 }, { UIKit.corner(0.16), UIKit.outline(3) })
-	bubble.Parent = stage
-	local tag = UIKit.label({ Name = "Speaker", Size = UDim2.fromScale(0.32, 0.27), Text = "", BackgroundTransparency = 0, BackgroundColor3 = COLORS.purple, MaxText = 24, ZIndex = 7 })
-	UIKit.corner(0.4).Parent = tag
-	tag.Parent = bubble
-	local line = UIKit.label({ Name = "Line", Position = UDim2.fromScale(0.04, 0.1), Size = UDim2.fromScale(0.92, 0.64), Text = "", Outline = false, TextWrapped = true, RichText = true, MaxText = 32, ZIndex = 6 })
-	line.Parent = bubble
-	local hint = UIKit.label({ Name = "Hint", Position = UDim2.fromScale(0.04, 0.77), Size = UDim2.fromScale(0.92, 0.18), Text = "Tap to go on", Outline = false, MaxText = 18, ZIndex = 6 })
-	hint.Parent = bubble
-	local skip = UIKit.button({ Name = "Skip", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.885), Size = UDim2.fromScale(0.1, 0.075), Text = "Skip", ZIndex = 8 })
-	skip.Parent = stage
 	local bells = make("Frame", { Name = "Bells", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromScale(0.5, 0.4), BackgroundTransparency = 1, ZIndex = 5 })
 	bells.Parent = stage
 	local goggle: Frame? = nil
+	local shown: { [string]: Frame } = {} -- who stands on each side
+	local dialogue: any -- the speech box, made below
+	local function place()
+		fit(stage.AbsoluteSize.X, stage.AbsoluteSize.Y)
+		if dialogue then
+			dialogue.place(Layout.box)
+		end
+		for side, frame in shown do
+			frame.Size = UDim2.fromOffset(Layout.size, Layout.size)
+			frame.Position = UDim2.fromScale(if side == "left" then Layout.left else Layout.right, Layout.y)
+		end
+	end
+	stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	place()
 
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 	local signal = Instance.new("BindableEvent") -- true = skip
+	dialogue = DialogueUI.new(stage, function()
+		signal:Fire(true)
+	end, false)
+	place()
 	local shownAt = 0
 	cover.Activated:Connect(function()
 		-- A tap right as the words change was meant for the line before.
-		if os.clock() - shownAt > 0.25 then
+		if not dialogue.modal and os.clock() - shownAt > 0.25 then
 			signal:Fire(false)
 		end
 	end)
-	skip.Activated:Connect(function()
-		signal:Fire(true)
-	end)
 
-	local shown: { [string]: Frame } = {} -- who stands on each side
 	local names: { [string]: string } = {}
 	local function leave(side: string)
 		local old = shown[side]
@@ -172,25 +204,25 @@ local function run(beats: Story.Scene, chapter: number)
 			shown[side], names[side] = figure(who, stage), who
 		end
 		local frame = shown[side]
-		local x = if side == "left" then LEFT else RIGHT
-		TweenService:Create(frame, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Position = UDim2.fromScale(x, FIGURE_Y) }):Play()
+		local x = if side == "left" then Layout.left else Layout.right
+		TweenService:Create(frame, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Position = UDim2.fromScale(x, Layout.y) }):Play()
 	end
 
+	-- Save the cut-in for a boss introduction or the voice in the sky.
+	local enemies = require(Shared.Progression.Campaign)[index].enemies
+	local bossIntro = when == "before" and (table.find(enemies.Front, "Boss") or table.find(enemies.Back, "Boss")) ~= nil
+	local firstSpeaker = true
 	local function say(who: string, text: string)
-		local narrator = who == ""
 		local hero = HeroData[who]
-		bubble.BackgroundColor3 = if narrator then COLORS.bg else Color3.new(1, 1, 1)
-		line.TextColor3 = if narrator then COLORS.text else COLORS.outline
-		hint.TextColor3 = if narrator then COLORS.active else COLORS.purple
-		tag.Visible = not narrator
-		if not narrator then
-			tag.Text = if hero then hero.name else who
-			tag.Position = UDim2.fromScale(if hero then 0.04 elseif who == "???" then 0.34 else 0.64, -0.2)
-			if hero or OTHERS[who] then
-				enter(who)
-			end
-		end
-		line.Text = text
+		local dramatic = who == "???" or (firstSpeaker and bossIntro and who ~= "")
+		if who ~= "" then firstSpeaker = false end
+		if hero or OTHERS[who] then enter(who) end
+		dialogue.show({
+			name = if hero then hero.name else who, who = who, text = text,
+			kind = if dramatic then "Riftbreak" else "Moonfall",
+			left = hero ~= nil, tap = true, chapter = Story.place(chapter) or "STORY",
+			heading = Story.stageTitle(index),
+		})
 	end
 
 	local function look(name: string)
@@ -281,7 +313,7 @@ function StoryScene.play(index: number, when: string, team: Story.Layout)
 	end
 	seen[key] = true
 	playing = true
-	local ok, problem = pcall(run, beats, Fields.chapter(index))
+	local ok, problem = pcall(run, beats, index, when)
 	playing = false
 	if not ok then
 		-- A broken scene must never keep the player from the fight.
@@ -316,7 +348,7 @@ function StoryScene.replay(index: number, when: string, team: Story.Layout): boo
 		return false
 	end
 	playing = true
-	local ok, problem = pcall(run, beats, Fields.chapter(index))
+	local ok, problem = pcall(run, beats, index, when)
 	playing = false
 	if not ok then
 		warn("Story scene " .. when .. index .. " stopped", problem)

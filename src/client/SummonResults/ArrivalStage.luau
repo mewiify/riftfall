@@ -114,6 +114,7 @@ local function hero(root,v)
 	for _,o in all do o.Visible=false end
 	local H={}
 	function H.hide() for _,o in all do o.Visible=false end end
+	function H.destroy() for _,o in all do o:Destroy() end end
 	function H.poster(L,b,fold,reduced)
 		poster.Visible=b>=0 and fold<1
 		if not poster.Visible then return end
@@ -215,14 +216,27 @@ local function hero(root,v)
 	return H
 end
 return function(root,plan,L)
+	-- A ten pull reveals ten heroes. Only the current and the next one exist at a time.
 	local heroes={}
-	for _,v in plan.shots do heroes[v]=hero(root,v) end
+	local function ready(v)
+		local H=heroes[v]
+		if not H then H=hero(root,v) heroes[v]=H end
+		return H
+	end
+	ready(plan.shots[1])
 	local draw=L.draw
 	local shown
 	return function(t,v,u)
-		local H=heroes[v]
-		if shown and shown~=H then shown.hide() end
-		shown=H
+		local H=ready(v)
+		if shown~=H then
+			if shown then shown.hide() end
+			shown=H
+			for other,old in heroes do
+				if other.n~=v.n and other.n~=v.n+1 then old.destroy() heroes[other]=nil end
+			end
+		end
+		local following=plan.shots[v.n+1]
+		if following and u>.3 then ready(following) end
 		local reduced=plan.reduced
 		local a,b=u-v.hit,u-v.title
 		local k=e(v.start-.06,v.start+.24,u)

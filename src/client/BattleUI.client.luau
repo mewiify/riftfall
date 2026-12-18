@@ -21,6 +21,7 @@ local function effectColor(name: string): Color3
 end
 local HeroData = require(Combat:WaitForChild("HeroData"))
 local EnemyData = require(Combat:WaitForChild("EnemyData"))
+local Evolutions = require(Combat:WaitForChild("Evolutions"))
 local Story = require(Combat.Parent:WaitForChild("Progression"):WaitForChild("Story"))
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
@@ -28,6 +29,7 @@ local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
 local battleAction = remotes:WaitForChild("BattleAction") :: RemoteEvent
 
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local FloatText = require(script.Parent:WaitForChild("FloatText"))
 local Fields = require(script.Parent:WaitForChild("Battlefields"))
 local HeroArt = require(script.Parent:WaitForChild("HeroArt"))
 local visuals = table.clone(HeroArt)
@@ -60,8 +62,13 @@ local button = UIKit.button
 
 local PYRE_BATTLE_SCALE = 1.39 * 1.5
 
-local function defFor(defId: string)
-	return HeroData[defId] or EnemyData[defId]
+-- evo: the unit's evolution path, so an evolved hero shows its new ability and passive.
+local function defFor(defId: string, evo: string?)
+	local def = HeroData[defId]
+	if def and evo then
+		return Evolutions.def(def, evo)
+	end
+	return def or EnemyData[defId]
 end
 
 -- Screen layout --------------------------------------------------------------------
@@ -395,7 +402,7 @@ end
 
 -- Hero card text
 local function showCard(defId: string, unit: { [string]: any }?)
-	local def = defFor(defId)
+	local def = defFor(defId, if unit then unit.evo else nil)
 	if not def or not fighting then
 		return
 	end
@@ -558,7 +565,7 @@ local function buildCards(state: { [string]: any })
 	end
 	local cardScale = if compact then COMPACT_SCALE else 1
 	for _, u in state.units do
-		local def = defFor(u.defId)
+		local def = defFor(u.defId, u.evo)
 		local position = cardPosition(u.side, u.row, u.slot, rowCounts[u.side .. u.row])
 		local frame = make("TextButton", {
 			Name = u.id,
@@ -741,7 +748,7 @@ local function buildPortraits(state: { [string]: any })
 			continue
 		end
 		order += 1
-		local def = defFor(u.defId)
+		local def = defFor(u.defId, u.evo)
 		local frame = make("TextButton", {
 			Name = u.id,
 			Text = "",
@@ -876,7 +883,7 @@ local function render(state: { [string]: any })
 			stroke.Thickness = UIKit.px(if awaitingUnit == u.id then 5 else 3)
 			for i, dot in portrait.dots do
 				local cd = u.cooldowns[i] or 0
-				local ability = defFor(u.defId).abilities[i]
+				local ability = defFor(u.defId, u.evo).abilities[i]
 				local icon = dot:FindFirstChild("SpellIcon") :: ImageLabel?
 				if icon then icon.Visible = cd == 0 end
 				local blocked = u.blocked ~= nil and u.blocked[i] == true
@@ -931,43 +938,14 @@ end
 
 -- Animations --------------------------------------------------------------------------
 
--- Floating numbers queue up per unit so they never sit on top of each other.
 local speed = 1
-local floatQueue: { [string]: number } = {} -- time the next float on this unit may start
+local showFloat = FloatText.new(battlefield)
 
 local function floatText(id: string, text: string, color: Color3)
 	local card = cards[id]
-	if not card then
-		return
+	if card then
+		showFloat(id, card.frame, text, color, speed, 0.07)
 	end
-	local gap = 0.28 / speed
-	local now = os.clock()
-	local startAt = math.max(now, floatQueue[id] or 0)
-	floatQueue[id] = startAt + gap
-	task.delay(startAt - now, function()
-		if not card.frame.Parent then
-			return
-		end
-		local pos = card.frame.Position
-		local t = label({
-			Text = text,
-			TextColor3 = color,
-			Size = UDim2.fromScale(0.16, 0.07),
-			Position = UDim2.new(pos.X.Scale - 0.015, 0, pos.Y.Scale + 0.02, 0),
-			ZIndex = 10,
-			MaxText = 34,
-		})
-		t.Parent = battlefield
-		local tween = TweenService:Create(t, TweenInfo.new(0.9 / speed, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Position = UDim2.new(pos.X.Scale - 0.015, 0, math.max(0, pos.Y.Scale - 0.12), 0),
-			TextTransparency = 1,
-		})
-		TweenService:Create(t:FindFirstChild("TextOutline") :: UIStroke, TweenInfo.new(0.9 / speed), { Transparency = 1 }):Play()
-		tween:Play()
-		tween.Completed:Once(function()
-			t:Destroy()
-		end)
-	end)
 end
 
 local function lunge(id: string)
@@ -1223,6 +1201,7 @@ local function toggleSpeed()
 	speed = if speed >= top then 1 else speed + 1
 	showSpeed()
 	battleAction:FireServer("setSpeed", speed)
+	require(script.Parent:WaitForChild("Settings")).set("speed", speed)
 end
 speedButton.Activated:Connect(toggleSpeed)
 
@@ -1239,6 +1218,7 @@ local function toggleAuto()
 	autoOn = not autoOn
 	showAuto()
 	battleAction:FireServer("setAuto", autoOn)
+	require(script.Parent:WaitForChild("Settings")).set("auto", autoOn)
 end
 autoButton.Activated:Connect(toggleAuto)
 
@@ -1253,6 +1233,45 @@ do
 	controls.Parent = gui
 	showSpeed()
 	showAuto()
+end
+
+-- Auto and speed come back the way the player left them, once their saved settings arrive.
+do
+	local Settings = require(script.Parent:WaitForChild("Settings"))
+	local function applySpeed()
+		local top = if player:GetAttribute("RiftPass") == true then 3 else 2
+		local saved = math.min(Settings.get("speed"), top)
+		if saved ~= speed then
+			speed = saved
+			showSpeed()
+			battleAction:FireServer("setSpeed", speed)
+		end
+	end
+	local function applyAuto()
+		if Settings.get("auto") ~= autoOn then
+			autoOn = Settings.get("auto")
+			showAuto()
+			battleAction:FireServer("setAuto", autoOn)
+		end
+	end
+	Settings.changed:Connect(function(key)
+		if key == "speed" then
+			applySpeed()
+		elseif key == "auto" then
+			applyAuto()
+		end
+	end)
+	player:GetAttributeChangedSignal("RiftPass"):Connect(function()
+		if Settings.get("speed") == 3 then -- the pass can load after the settings
+			applySpeed()
+		end
+	end)
+	if Settings.get("speed") ~= Settings.DEFAULTS.speed then
+		applySpeed()
+	end
+	if Settings.get("auto") ~= Settings.DEFAULTS.auto then
+		applyAuto()
+	end
 end
 
 -- Surrender asks for a second tap, so a stray tap never throws a fight away.

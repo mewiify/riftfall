@@ -1,0 +1,26 @@
+# Runs the rule tests (tests/lune/rules.luau) on every pull request that touches game code or tests.
+name: Rule tests
+
+on:
+  pull_request:
+    paths: ["src/**", "tests/**", ".github/workflows/rules.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            src/shared
+            tests
+      - name: Get Lune
+        run: |
+          curl -fsSLo lune.zip https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-linux-x86_64.zip
+          echo "319d7ffaca3a0c18ce3bea918f05a9c4d92baec66b9dde4b497d528bdead6b7e  lune.zip" | sha256sum -c
+          unzip -q lune.zip
+      - run: ./lune run tests/lune/rules

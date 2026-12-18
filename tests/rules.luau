@@ -6,6 +6,7 @@ local Afk = require(Shared.Progression.Afk)
 local BattleEngine = require(Shared.Combat.BattleEngine)
 local BattleStats = require(Shared.Combat.BattleStats)
 local Campaign = require(Shared.Progression.Campaign)
+local CodeRules = require(Shared.Progression.CodeRules)
 local Config = require(Shared.Progression.Config)
 local DuoTower = require(Shared.Progression.DuoTower)
 local Effects = require(Shared.Combat.Effects)
@@ -94,7 +95,7 @@ assert(Effects.Info.Poison.text == "Deals 15% of the applying unit's attack as d
 assert(Effects.Info.Chill.text:sub(1, 26) == "40% less speed for 2 turns")
 
 -- Every move shows its number, and Expeditions still finds the same effects in the texts
-assert(HeroData.Tracker.abilities[1].text == "Hit every enemy for 50% of my attack.")
+assert(HeroData.Tracker.abilities[1].text == "Hit every enemy for 45% of my attack.")
 for id, def in HeroData do
 	local texts = { def.passive.text }
 	for _, ability in def.abilities do
@@ -113,6 +114,42 @@ for id, effects in {
 	for _, effect in effects do
 		assert(Expeditions.effectsOf(id)[effect], id .. " should use " .. effect)
 	end
+end
+
+-- New heroes join empty party slots, and nobody already there is moved
+do
+	local owned = {}
+	for _, id in { "Guard", "Herbalist", "Stoker", "Warden", "Pyre", "Tracker" } do
+		Rules.grantHero(owned, id)
+	end
+	local function start()
+		return { Front = { "Guard" }, Back = { "Herbalist", "Stoker" } }
+	end
+	local full = start()
+	assert(#Rules.joinTeam(full, owned, { "Pyre" }, 3) == 0 and Rules.teamSize(full) == 3, "a full party stays as it is")
+	local open = start()
+	Rules.joinTeam(open, owned, { "Guard", "Warden", "Pyre", "Tracker" }, 5)
+	assert(Rules.teamSize(open) == 5 and Rules.validTeam(open, owned, 5), "open slots are filled with a legal party")
+	assert(open.Front[1] == "Guard" and open.Back[1] == "Herbalist" and open.Back[2] == "Stoker")
+	local empty = { Front = {}, Back = {} }
+	Rules.joinTeam(empty, owned, { "Herbalist", "Stoker", "Pyre", "Tracker" }, 5)
+	assert(Rules.teamSize(empty) == 4 and Rules.validTeam(empty, owned, 5))
+
+	-- A slot that opens through XP is filled by the strongest hero not in the party
+	local level = Config.PlayerXpPerLevel
+	owned.Tracker.level = 40
+	local data = { xp = 2 * level - 10, team = start(), heroes = owned }
+	assert(Rules.addXp(data, 5) == nil and Rules.teamSize(data.team) == 3 and data.xp == 2 * level - 5, "no new slot, nobody joins")
+	local joined = Rules.addXp(data, 5) :: { string }
+	assert(#joined == 1 and joined[1] == "Tracker" and Rules.joinedText(joined) == "Tracker joined your party!")
+	assert(Rules.teamSize(data.team) == 4 and data.team.Front[1] == "Guard" and data.team.Back[1] == "Herbalist")
+	assert(Rules.addXp(data, 5) == nil and Rules.joinedText(nil) == "", "only the opened slot is filled, once")
+	data.team = { Front = { "Guard" }, Back = {} } -- the player keeps slots empty on purpose
+	assert(#(Rules.addXp(data, 2 * level) :: { string }) == 1 and Rules.teamSize(data.team) == 2, "one new slot, one hero")
+	local jump = { xp = 0, team = start(), heroes = owned }
+	assert(#(Rules.addXp(jump, 10 * level) :: { string }) == 2 and Rules.validTeam(jump.team, owned, 5), "two slots at once")
+	local few = { xp = 0, team = start(), heroes = { Guard = owned.Guard, Herbalist = owned.Herbalist, Stoker = owned.Stoker } }
+	assert(Rules.addXp(few, 10 * level) == nil and Rules.teamSize(few.team) == 3, "nobody left to join")
 end
 
 -- Fight stats: Guard shields himself or a friend, Herbalist heals
@@ -139,5 +176,72 @@ assert(healed > healedSelf and blocked > 0, "healing and blocking must show up i
 -- A whole fight on auto
 local result, turns = BattleEngine.simulateAuto({ Front = { "Guard", "Warden" }, Back = { "Herbalist", "Stoker", "Pyre" } }, Campaign[1].enemies)
 assert(result == "win" and turns > 0, "five heroes must beat stage 1")
+
+-- The guided first battle starts mid-fight, and following Guard (or only attacking) still wins
+do
+	local Tutorial = require(Shared.Progression.Tutorial)
+	local lost, ticked = 0, 0
+	for run = 1, 300 do
+		local battle = BattleEngine.new(Tutorial.TEAM, Tutorial.ENEMIES, { enemyScale = Tutorial.ENEMY_SCALE, enemyHpScale = Tutorial.ENEMY_HP_SCALE })
+		Tutorial.setScene(battle)
+		for _, u in battle.units do
+			assert(u.hp > 0 and u.hp < u.maxHp, "everyone starts hurt")
+			assert(u.shield > 0 or u.regen ~= nil or #u.poisons > 0 or u.marked, u.name .. " starts with no effect on it")
+			assert(#u.burns == 0, "nobody starts Burning, or Stoker's double hit comes before Pyre teaches it")
+		end
+		local listen = run % 2 == 0 -- half follow every lesson, half only use basic attacks
+		local taught, over = {}, nil
+		local herbalist
+		for _, u in battle.units do
+			herbalist = if u.def.id == "Herbalist" then u else herbalist
+		end
+		while not over do
+			if battle.round == 4 and not taught.ticked then
+				taught.ticked = true -- the effects she arrived with run out like any others
+				ticked += 1
+				assert(#herbalist.poisons == 0, "the starting Poison wore off")
+			end
+			if battle.round == 1 and #battle.queue == 0 and not taught.guest then
+				taught.guest = true
+				battle:addHero(Tutorial.GUEST.hero, Tutorial.GUEST.row)
+			end
+			local _, canAct = battle:startTurn()
+			if canAct then
+				local choice = 0
+				for _, move in Tutorial.MOVES do
+					if listen and not taught[move.step] and move.hero == battle.current.def.id and (move.ability == 0 or table.find(battle:readyAbilities(battle.current), move.ability)) then
+						taught[move.step] = true
+						choice = move.ability
+						break
+					end
+				end
+				battle:resolveAction(if battle:needsChoice(false) then choice else nil)
+			end
+			over = battle:endTurn()
+		end
+		if over ~= "win" then
+			lost += 1
+		end
+	end
+	assert(lost == 0, lost .. " of 300 guided first battles were lost")
+	assert(ticked > 0, "no guided first battle reached round 4")
+end
+
+-- Codes: each works once, until its last day
+do
+	local codes = { GIFT = { gems = 5 }, DATED = { gold = 2, expires = "2026-12-31" }, TYPO = { gold = 2, expires = "soon" }, ODD = { gold = -5, gems = 0 / 0 } } :: any
+	local day = os.time({ year = 2026, month = 12, day = 31, hour = 12 })
+	local function check(text: any, used: { string }, now: number?)
+		return CodeRules.check(codes, used, CodeRules.clean(text), now or day)
+	end
+	local pay = check(" gi ft ", {})
+	assert(pay and pay.gems == 5 and pay.gold == 0 and pay.cores == 0, "case and spaces don't matter")
+	assert(not check("GIFT", { "GIFT" }), "a code works once")
+	assert(not check("NOPE", {}) and not check("", {}) and not check(5, {}) and not check(string.rep("A", 500), {}))
+	assert(check("DATED", {}) and not check("DATED", {}, day + 2 * 86400), "a code ends after its last day")
+	assert(not check("TYPO", {}), "a wrong date closes the code")
+	local odd = check("ODD", {})
+	assert(odd and odd.gold == 0 and odd.gems == 0, "strange amounts pay nothing")
+end
 
 print("All rule tests passed")

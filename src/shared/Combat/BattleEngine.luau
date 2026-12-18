@@ -21,6 +21,7 @@
 local Effects = require(script.Parent.Effects)
 local HeroData = require(script.Parent.HeroData)
 local EnemyData = require(script.Parent.EnemyData)
+local Evolutions = require(script.Parent.Evolutions) -- hero evolution paths (hooks marked "Evolution")
 
 type UnitDef = HeroData.UnitDef
 
@@ -63,6 +64,8 @@ export type Unit = {
 	turnsTaken: number,
 	actedRound: number, -- last round this unit started a turn in (for "acts before my target")
 	rowBuffActive: boolean,
+	evo: string?, -- evolution path id ("Guard.A"), nil if not evolved
+	evoState: { [string]: any }, -- per-battle state of the evolution path
 }
 
 export type Event = { [string]: any }
@@ -74,10 +77,11 @@ BattleEngine.__index = BattleEngine
 local Tuning = {
 	SAFETY_ROUND_LIMIT = 60, -- D-015: hidden limit far beyond normal fights, counted in rounds
 	GUARD_DAMAGE_REDUCTION = 0.1, -- Guard passive: share of all incoming damage he ignores
-	PROTECT_SHIELD_RATIO = 0.15, -- Guard Protect: share of the receiver's max health
+	PROTECT_SHIELD_RATIO = 0.17, -- Guard Protect: share of the receiver's max health
 	BULWARK_SHIELD_RATIO = 0.35, -- Warden Bulwark: share of his own max health
 	FRONT_SHIELD_RATIO = 0.2, -- Warden passive: share of each front-row ally's max health
 	TAUNT_TURNS = 2,
+	MYTHIC_CLASH = 0.15, -- health and attack a Mythic loses for each other Mythic in its team
 	BOSS_SHIELD = 600,
 	RULE_SHIELD_RATIO = 0.25, -- Tower floor rules
 	RULE_SWIFT = 0.2,
@@ -108,11 +112,26 @@ export type Battle = typeof(setmetatable(
 		extraTurns: number, -- added to every effect that lasts a number of turns (Rift Surge)
 		roundLimit: number,
 		lastStandDone: boolean,
+		loopedBy: string?, -- the Timekeeper whose time loop has not been announced yet
+		allRarities: { [string]: boolean }, -- per side: has a hero of every rarity (Timekeeper)
 		pvp: PvpOptions?, -- Echo Duels: side E is another player's heroes
 		suddenDeathShown: number, -- last round whose sudden-death notice was sent
+		usingAbility: string?, -- id of the ability being used right now (Evolution hooks)
+		noRescue: string?, -- id of the unit the current hit may not be rescued (Evolution: Execution)
 	},
 	BattleEngine
 ))
+
+-- The team bonus a hero's passive gives while that hero stands (Pyre, Alchemist, Frost Knight, Conductor, Timekeeper).
+local function teamBonus(self: any, side: string, passiveId: string): number
+	local best = 0
+	for _, u in self.units do
+		if u.alive and u.side == side and u.def.passive.id == passiveId then
+			best = math.max(best, u.def.passive.team or 0)
+		end
+	end
+	return best
+end
 
 -- Rows in targeting order: single-target attacks hit the nearest row first (D-012).
 -- "Mid" sits between the two and is only used by the larger Duo Tower enemy groups.
@@ -171,6 +190,8 @@ local function makeUnit(def: UnitDef, side: string, row: string, slot: number, i
 		turnsTaken = 0,
 		actedRound = 0,
 		rowBuffActive = buff ~= nil,
+		evo = (def :: any).evo,
+		evoState = {},
 	}
 end
 
@@ -181,6 +202,8 @@ end
 -- opts.tieFirst sets which side wins speed ties in the first round (default: random).
 -- opts.partnerTeam adds a second player's heroes to side P (Duo Tower), scaled by opts.partnerMult.
 -- Their slots carry on after the first team's, so every hero has its own place and turn order.
+-- opts.enemyHeroMult lets the enemy group hold heroes as well as creatures (Duo Tower); heroes
+-- are scaled by it and fight on auto.
 -- opts.pvp makes it an Echo Duel: `enemies` is the other player's hero team (HeroData),
 -- scaled by opts.enemyMult, and the PvP end rules below apply.
 export type PvpOptions = {
@@ -198,8 +221,14 @@ export type Options = {
 	partnerMult: { [string]: number }?,
 	enemyScale: number?,
 	enemyHpScale: number?,
+	enemyHeroMult: number?, -- Duo Tower: heroes in the enemy group, scaled by this (creatures use enemyScale)
 	rules: { string }?,
 	tieFirst: string?,
+	-- Evolution path keys ("A"/"B") by hero id: the player's heroes, the Duo partner's, and the
+	-- other player's in an Echo Duel (or hero enemies). Heroes not listed fight unevolved.
+	heroEvo: { [string]: string }?,
+	partnerEvo: { [string]: string }?,
+	enemyEvo: { [string]: string }?,
 }
 
 function BattleEngine.new(
@@ -222,19 +251,26 @@ function BattleEngine.new(
 		extraTurns = 0,
 		roundLimit = Tuning.SAFETY_ROUND_LIMIT,
 		lastStandDone = false,
+		allRarities = {},
+		loopedBy = nil :: string?,
 		pvp = if opts then opts.pvp else nil,
 		suddenDeathShown = 0,
+		usingAbility = nil,
+		noRescue = nil,
 		tieFirst = if opts and opts.tieFirst then opts.tieFirst elseif math.random(2) == 1 then "P" else "E",
 	}, BattleEngine)
 
 	local count: { [string]: number } = { P = 0, E = 0 }
 	local rowUsed: { [string]: number } = {} -- slots taken per side and row, for the Duo partner
-	local function add(layout, side, defs, multFor, owner)
+	local function add(layout, side, defs, multFor, owner, evo: { [string]: string }?)
 		for _, row in BattleEngine.ROWS do
 			local key = side .. row
 			for _, defId in (layout :: any)[row] or {} do
 				local def = defs[defId]
 				assert(def, "Unknown unit " .. tostring(defId))
+				if evo and evo[defId] then
+					def = Evolutions.def(def, Evolutions.pathId(defId, evo[defId]))
+				end
 				count[side] += 1
 				rowUsed[key] = (rowUsed[key] or 0) + 1
 				local unit = makeUnit(def, side, row, rowUsed[key], side .. count[side], owner)
@@ -255,25 +291,59 @@ function BattleEngine.new(
 	add(team, "P", HeroData, function(id)
 		local mult = heroMult[id] or 1
 		return mult, mult
-	end, 1)
+	end, 1, opts and opts.heroEvo)
 	if opts and opts.partnerTeam then
 		local partnerMult = opts.partnerMult or {}
 		add(opts.partnerTeam, "P", HeroData, function(id)
 			local mult = partnerMult[id] or 1
 			return mult, mult
-		end, 2)
+		end, 2, opts.partnerEvo)
 	end
 	if opts and opts.pvp then
 		local enemyMult = opts.enemyMult or {}
 		add(enemies, "E", HeroData, function(id)
 			local mult = enemyMult[id] or 1
 			return mult, mult
-		end, 1)
+		end, 1, opts.enemyEvo)
 		self.roundLimit = opts.pvp.roundLimit or Tuning.SAFETY_ROUND_LIMIT
+	elseif opts and opts.enemyHeroMult then
+		-- Duo Tower: enemy groups may mix creatures and heroes. Heroes use enemyHeroMult instead.
+		local heroScale = opts.enemyHeroMult
+		local mixed = setmetatable({}, {
+			__index = function(_, id)
+				return EnemyData[id] or HeroData[id]
+			end,
+		})
+		add(enemies, "E", mixed, function(id)
+			if EnemyData[id] then
+				return enemyScale, enemyHpScale
+			end
+			return heroScale, heroScale
+		end, 1, opts.enemyEvo)
 	else
 		add(enemies, "E", EnemyData, function()
 			return enemyScale, enemyHpScale
 		end, 1)
+	end
+	-- Rift Clash: every other Mythic in the same team makes a Mythic weaker.
+	for _, u in self.units do
+		local rarities, others = {}, 0
+		for _, ally in self.units do
+			if ally.side == u.side then
+				rarities[ally.def.rarity] = true
+				others += if ally ~= u and ally.owner == u.owner and ally.def.rarity == "Mythic" then 1 else 0
+			end
+		end
+		if u.def.rarity == "Mythic" and others > 0 then
+			u.atk = math.floor(u.atk * (1 - Tuning.MYTHIC_CLASH * others))
+			u.maxHp = math.floor(u.maxHp * (1 - Tuning.MYTHIC_CLASH * others))
+			u.hp = u.maxHp
+		end
+		local count = 0
+		for _ in rarities do
+			count += 1
+		end
+		self.allRarities[u.side] = count == 5
 	end
 	if opts and opts.rules then
 		self:applyRules(opts.rules)
@@ -454,6 +524,17 @@ local function highestAttack(list: { Unit }, except: Unit?): Unit?
 	return best
 end
 
+-- Who Fast Forward and Brewer help: the DPS ally with the highest attack, or anyone if there is no DPS.
+local function bestAttacker(list: { Unit }, except: Unit?): Unit?
+	local dps = {}
+	for _, u in list do
+		if u ~= except and u.def.class == "DPS" then
+			table.insert(dps, u)
+		end
+	end
+	return highestAttack(if #dps > 0 then dps else list, except)
+end
+
 local function mostEffects(list: { Unit }): Unit?
 	local best: Unit? = nil
 	for _, u in list do
@@ -592,6 +673,8 @@ function BattleEngine.readyAbilities(self: Battle, unit: Unit): { number }
 			for _, ally in self:hittable(unit.side) do
 				blocked = blocked and ally.hp >= ally.maxHp
 			end
+		elseif Evolutions.Abilities[id] then
+			blocked = Evolutions.blocked(self, unit, id) -- Evolution
 		end
 		if cd <= 0 and not blocked then
 			table.insert(ready, i)
@@ -641,10 +724,13 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 	if bonus > 0 then
 		amount = math.floor(amount * (1 + bonus))
 	end
-	local ignored = 0 -- what Guard's passive took off this hit
-	if target.def.passive.id == "DamageReduction" then
+	target, amount = Evolutions.redirect(self, target, amount, kind) -- Evolution: Last Bastion
+	local ignored = 0 -- what Guard's passive (or an evolution) took off this hit
+	local guard = if target.def.passive.id == "DamageReduction" then Tuning.GUARD_DAMAGE_REDUCTION else 0
+	local reduction = Evolutions.damageReduction(self, target, guard, kind)
+	if reduction > 0 then
 		local full = math.floor(amount)
-		amount = math.floor(amount * (1 - Tuning.GUARD_DAMAGE_REDUCTION))
+		amount = math.floor(amount * (1 - reduction))
 		ignored = full - amount
 	end
 	local absorbed = 0
@@ -673,9 +759,13 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 		table.insert(events, { type = "shieldBreak", target = target.id })
 	end
 	if target.hp <= 0 then
+		local rescuable = self.noRescue ~= target.id
+		if rescuable and Evolutions.onLethal(self, target, events) then
+			return -- Evolution: Phoenix Flame
+		end
 		-- Timekeeper rescues one other ally per battle.
 		for _, ally in self:aliveOn(target.side) do
-			if ally ~= target and ally.def.passive.id == "UndoDefeat" and not ally.undoUsed then
+			if ally ~= target and ally.def.passive.id == "UndoDefeat" and not ally.undoUsed and rescuable then
 				ally.undoUsed = true
 				target.rescued = true
 				target.hp = math.max(1, math.floor(target.maxHp * (ally.def.passive.value or 0)))
@@ -713,6 +803,7 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 		table.insert(events, { type = "defeat", target = target.id })
 		return
 	end
+	Evolutions.afterDamaged(self, target, events)
 end
 
 function BattleEngine.addBurn(self: Battle, target: Unit, source: Unit, events: { Event }, ticks: number?)
@@ -720,8 +811,8 @@ function BattleEngine.addBurn(self: Battle, target: Unit, source: Unit, events: 
 		return
 	end
 	table.insert(target.burns, {
-		dmg = math.max(1, math.floor(source.atk * Effects.BURN_RATIO)),
-		ticks = (ticks or Effects.BURN_TICKS) + self.extraTurns,
+		dmg = math.max(1, math.floor(source.atk * Effects.BURN_RATIO * (1 + teamBonus(self, source.side, "LongBurnOnAttack")))),
+		ticks = (ticks or Effects.BURN_TICKS) + self.extraTurns + Evolutions.extraTicks(self, source.id, "Burn"),
 		source = source.id,
 	})
 	table.insert(events, { type = "burnApplied", target = target.id, source = source.id })
@@ -733,8 +824,8 @@ function BattleEngine.addPoison(self: Battle, target: Unit, source: Unit, events
 		return
 	end
 	table.insert(target.poisons, {
-		dmg = math.max(1, math.floor(source.atk * Effects.POISON_RATIO)),
-		ticks = Effects.POISON_TICKS + self.extraTurns,
+		dmg = math.max(1, math.floor(source.atk * Effects.POISON_RATIO * (1 + teamBonus(self, source.side, "PoisonOnAttack")))),
+		ticks = Effects.POISON_TICKS + self.extraTurns + Evolutions.extraTicks(self, source.id, "Poison"),
 		source = source.id,
 	})
 	table.insert(events, { type = "poisonApplied", target = target.id, source = source.id })
@@ -745,7 +836,11 @@ function BattleEngine.addRegen(self: Battle, target: Unit, sourceId: string, eve
 	if not target.alive then
 		return
 	end
-	target.regen = { ratio = Effects.REGEN_RATIO, ticks = (ticks or Effects.REGEN_TICKS) + self.extraTurns, source = sourceId }
+	target.regen = {
+		ratio = Effects.REGEN_RATIO,
+		ticks = (ticks or Effects.REGEN_TICKS) + self.extraTurns + Evolutions.extraTicks(self, sourceId, "Regen"),
+		source = sourceId,
+	}
 	table.insert(events, { type = "regenGain", target = target.id, source = sourceId })
 end
 
@@ -784,7 +879,7 @@ function BattleEngine.addRally(self: Battle, target: Unit, sourceId: string, eve
 	if not target.alive then
 		return
 	end
-	target.rally = math.max(target.rally, (ticks or Effects.RALLY_TICKS) + self.extraTurns)
+	target.rally = math.max(target.rally, (ticks or Effects.RALLY_TICKS) + self.extraTurns + Evolutions.extraTicks(self, sourceId, "Rally"))
 	table.insert(events, { type = "rallyGain", target = target.id, source = sourceId })
 end
 
@@ -837,9 +932,11 @@ function BattleEngine.breakOut(self: Battle, u: Unit, events: { Event })
 	table.insert(events, { type = "globeBreak", target = u.id, source = if keeper then keeper.id else nil })
 	if keeper and keeper.alive and keeper.side ~= u.side and keeper.def.passive.id == "GlobeShatter" then
 		for _, foe in self:hittable(u.side) do
+			if foe.chill > 0 then
+				self:applyDamage(foe, math.floor(keeper.atk * (keeper.def.passive.value or 0)), keeper.id, "ability", events)
+			end
 			self:addChill(foe, keeper, events)
 		end
-		self:applyDamage(u, math.floor(keeper.atk * (keeper.def.passive.value or 0)), keeper.id, "ability", events)
 	end
 end
 
@@ -869,18 +966,22 @@ function BattleEngine.hit(
 		return
 	end
 	local dmg = base
+	local wasBurning = #target.burns > 0
 	if #attacker.poisons > 0 then
 		dmg *= 1 - Effects.POISON_WEAKEN
 	end
-	if attacker.def.passive.id == "BurnAndDouble" and #target.burns > 0 then
-		if fromOther(target.burns, attacker.id) then
-			codex(events, "Kindling", attacker, target)
-		end
+	if attacker.def.passive.id == "BurnAndDouble" and fromOther(target.burns, attacker.id) then
+		codex(events, "Kindling", attacker, target)
 		dmg *= 2
 		table.insert(events, { type = "combo", source = attacker.id, target = target.id, text = "Burning: double damage" })
 	end
 	if attacker.rally > 0 then
-		dmg *= 1 + Effects.RALLY_BONUS
+		dmg *= 1 + Effects.RALLY_BONUS + teamBonus(self, attacker.side, "RallyTeamAtStart")
+	end
+	if attacker.side ~= target.side then
+		if target.chill > 0 then
+			dmg *= 1 + teamBonus(self, attacker.side, "FrostStance")
+		end
 	end
 	if self.rules.Enrage and attacker.side == "E" and belowHalf(attacker) then
 		dmg *= 1 + Tuning.RULE_ENRAGE
@@ -930,9 +1031,10 @@ function BattleEngine.hit(
 		end
 		dmg *= 1 + value * count
 	end
+	dmg *= Evolutions.hitMult(self, attacker, target, isAbility, counter, events) -- Evolution
 	local wasMarked = target.marked
 	if countsMarked then
-		dmg *= 1 + Effects.MARK_BONUS
+		dmg *= 1 + Evolutions.markBonus(self, target)
 		table.insert(events, { type = "combo", source = attacker.id, target = target.id, text = "Marked: extra damage" })
 	end
 	local markedByOther = target.marked and target.markSource ~= attacker.id
@@ -953,6 +1055,7 @@ function BattleEngine.hit(
 
 	local passive = attacker.def.passive.id
 	if not target.alive then
+		Evolutions.onKill(self, attacker, target, events)
 		if passive == "HuntWeakest" and wasMarked and attacker.extraRound ~= self.round then
 			if markedByOther then
 				codex(events, "One More", attacker, target)
@@ -974,7 +1077,9 @@ function BattleEngine.hit(
 		self:addBurn(target, attacker, events)
 	elseif passive == "PoisonAndMark" then
 		self:addPoison(target, attacker, events)
-		self:addMark(target, attacker, events)
+		if not isAbility then
+			self:addMark(target, attacker, events)
+		end
 	elseif passive == "MarkAndHunt" then
 		self:addMark(target, attacker, events)
 	elseif passive == "PoisonOnAttack" and not isAbility then
@@ -988,6 +1093,7 @@ function BattleEngine.hit(
 		-- Pyre: normal attacks Burn. Abilities do not, so Detonate does not re-Burn its target.
 		self:addBurn(target, attacker, events, Effects.PYRE_ATTACK_BURN_TICKS)
 	end
+	Evolutions.afterHit(self, attacker, target, isAbility, wasBurning, events)
 end
 
 -- Passives that follow a whole basic attack rather than each single hit.
@@ -995,13 +1101,16 @@ function BattleEngine.afterAttack(self: Battle, u: Unit, target: Unit, chilledBe
 	local passive = u.def.passive
 	local value = passive.value or 0
 	local foes = self:hittable(other(u.side))
+	if Evolutions.replacesAttackPassive(u) then
+		passive = { id = "", text = "" } -- Evolution: the path does this passive's job (below)
+	end
 	if passive.id == "RegenOnAttack" then
 		local ally = weakest(self:aliveOn(u.side))
 		if ally then
 			self:addRegen(ally, u.id, events)
 		end
 	elseif passive.id == "RallyOnAttack" then
-		local ally = highestAttack(self:aliveOn(u.side), u)
+		local ally = bestAttacker(self:aliveOn(u.side), u)
 		if ally then
 			self:addRally(ally, u.id, events)
 		end
@@ -1057,6 +1166,7 @@ function BattleEngine.afterAttack(self: Battle, u: Unit, target: Unit, chilledBe
 			self:addChill(foe, u, events)
 		end
 	end
+	Evolutions.afterAttack(self, u, target, events)
 end
 
 -- Abilities -----------------------------------------------------------------
@@ -1073,7 +1183,11 @@ function BattleEngine.useAbility(self: Battle, unit: Unit, index: number, events
 		end
 		return
 	end
+	local context = Evolutions.beforeAbility(self, unit, ability.id)
+	self.usingAbility = ability.id
 	self:runAbility(unit, ability, events)
+	self.usingAbility = nil
+	Evolutions.afterAbility(self, unit, ability.id, context, events)
 	if unit.def.id ~= "Conductor" then
 		self.lastAbility[unit.side] = ability
 	end
@@ -1149,9 +1263,11 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 		end
 	elseif id == "GreatBell" then
 		for _, ally in self:aliveOn(unit.side) do
-			if badEffects(ally) > 0 then
+			local count = badEffects(ally)
+			if count > 0 then
 				self:cleanse(ally)
 				table.insert(events, { type = "cleanse", target = ally.id, source = unit.id })
+				Evolutions.onCleanse(self, unit, ally, count, events)
 			end
 		end
 		hitAll()
@@ -1272,7 +1388,7 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 			self:addChill(foe, unit, events)
 		end)
 	elseif id == "FastForward" then
-		local ally = highestAttack(self:aliveOn(unit.side), unit)
+		local ally = bestAttacker(self:aliveOn(unit.side), unit)
 		if ally then
 			table.insert(self.queue, 1, ally.id)
 			table.insert(events, { type = "extraTurn", target = ally.id, source = unit.id })
@@ -1318,6 +1434,8 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 		for _, foe in foes do
 			self:hit(unit, foe, power, true, events)
 		end
+	elseif Evolutions.Abilities[id] then
+		Evolutions.runAbility(self, unit, ability, events) -- Evolution
 	end
 end
 
@@ -1339,6 +1457,18 @@ function BattleEngine.buildRound(self: Battle)
 	self.queue = {}
 	for _, u in list do
 		table.insert(self.queue, u.id)
+	end
+	-- Timekeeper's time loop: with a hero of every rarity, the team acts a second time every few rounds.
+	for _, keeper in list do
+		local passive = keeper.def.passive
+		if passive.id == "UndoDefeat" and self.allRarities[keeper.side] and self.round % (passive.turns or math.huge) == 0 then
+			self.loopedBy = keeper.id
+			for _, u in list do
+				if u.side == keeper.side then
+					table.insert(self.queue, u.id)
+				end
+			end
+		end
 	end
 end
 
@@ -1392,6 +1522,10 @@ function BattleEngine.startTurn(self: Battle): ({ Event }, boolean)
 	u.turnsTaken += 1
 	u.actedRound = self.round
 	local events: { Event } = { { type = "turn", unit = u.id, turn = self.turn } }
+	if self.loopedBy then
+		table.insert(events, { type = "passive", source = self.loopedBy, text = "Time loops! The whole team acts twice this round." })
+		self.loopedBy = nil
+	end
 	local bonus = self:suddenDeathBonus()
 	if bonus > 0 and self.suddenDeathShown < self.round then
 		self.suddenDeathShown = self.round
@@ -1423,6 +1557,9 @@ function BattleEngine.startTurn(self: Battle): ({ Event }, boolean)
 						self:addShield(ally, math.floor(ally.maxHp * Tuning.FRONT_SHIELD_RATIO), owner.id, events)
 					end
 				end
+			end
+			if owner.alive then
+				Evolutions.battleStart(self, owner, events)
 			end
 		end
 	end
@@ -1491,13 +1628,16 @@ function BattleEngine.startTurn(self: Battle): ({ Event }, boolean)
 		return events, false
 	end
 	u.skippedLast = false
+	Evolutions.turnStart(self, u, events)
 
 	local passive = u.def.passive.id
 	if passive == "CleanseOnTurn" then
 		local ally = mostEffects(self:aliveOn(u.side))
 		if ally then
+			local count = badEffects(ally)
 			self:cleanse(ally)
 			table.insert(events, { type = "cleanse", target = ally.id, source = u.id })
+			Evolutions.onCleanse(self, u, ally, count, events)
 		end
 	end
 	if passive == "ShieldEvery3" and u.turnsTaken % 3 == 0 then
@@ -1640,6 +1780,7 @@ function BattleEngine.snapshot(self: Battle): { [string]: any }
 			blocked = blocked,
 			alive = u.alive,
 			rowBuffActive = u.rowBuffActive,
+			evo = u.evo,
 		})
 	end
 	return {
