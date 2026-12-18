@@ -20,7 +20,7 @@ Lore.LAWS = {
 }
 Lore.LAW_SLOTS = 7
 
--- Written by the Herbalist, who can feel the moment inside each Mess creature. Keyed by enemy id.
+-- Written by the Herbalist, who can feel the moment inside each Stray. Keyed by enemy id.
 Lore.LEFTOVERS = {
 	Grunt = "A Tuesday afternoon. Nothing happened. Someone was happy anyway.",
 	Slinger = "A boy skipping stones. He got to six.",
