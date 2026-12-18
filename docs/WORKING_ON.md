@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude, Characters) | earl/hero-evolution | Hero evolution | new: src/shared/Combat/Evolutions.luau, src/shared/Progression/Evolution.luau; small hooks: BattleEngine.luau, BattleUI.client.luau (defFor), HubUI.client.luau (1 line), HubView/init.luau (hero card), HubService (evolve), PlayerData.view (evo field), BattleService, EchoDuel, Rules (HeroSave type). Overlaps Gabr's passive-synergy claim on BattleEngine: merge after his rework | 2026-12-17 |

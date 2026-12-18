@@ -726,7 +726,8 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 	end
 	target, amount = Evolutions.redirect(self, target, amount, kind) -- Evolution: Last Bastion
 	local ignored = 0 -- what Guard's passive (or an evolution) took off this hit
-	local reduction = Evolutions.damageReduction(self, target, Tuning.GUARD_DAMAGE_REDUCTION, kind)
+	local guard = if target.def.passive.id == "DamageReduction" then Tuning.GUARD_DAMAGE_REDUCTION else 0
+	local reduction = Evolutions.damageReduction(self, target, guard, kind)
 	if reduction > 0 then
 		local full = math.floor(amount)
 		amount = math.floor(amount * (1 - reduction))

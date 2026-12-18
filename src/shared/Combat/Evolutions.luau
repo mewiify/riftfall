@@ -297,11 +297,11 @@ end
 
 -- Hooks ------------------------------------------------------------------------
 
--- Share of a hit the target ignores (Guard's passive and its paths, Bodyguard, Tumble).
+-- Share of a hit the target ignores. base: Guard's passive share (0 for everyone else);
+-- his paths change it, and Bodyguard and Tumble add to it.
 function Evolutions.damageReduction(b: any, target: any, base: number, kind: string): number
-	local ratio = 0
-	if target.def.passive.id == "DamageReduction" then
-		ratio = base
+	local ratio = base
+	if base > 0 then
 		if has(target, "Guard.A") then
 			ratio = T.BODYGUARD_SELF
 		elseif has(target, "Guard.B") then
