@@ -303,12 +303,12 @@ local function drawPass(v: { [string]: any })
 	head.BackgroundColor3 = Color3.fromHex("33345C")
 	UIKit.trim(head, COLORS.active, 0.32)
 	UIKit.shade(0.62).Parent = head
-	title(head, pass.name, "Pay once. Auto battle and 2x speed stay free.")
+	title(head, pass.name, "Pay once. Auto battle, 2x speed and auto-next stay free.")
 	price(if v.pass then "Owned" else string.format("%d Robux", pass.robux), COLORS.green, not v.pass, function()
 		buyWithRobux(pass.id, pass.gamePassId, true)
 	end).Parent = head
 	local perks = strip("Perks", 2, 1)
-	local perkIcons = { "Speed", "AutoNext", "EditTeam", "VIP", "ProfileFrames", "Gold" }
+	local perkIcons = { "Speed", "EditTeam", "VIP", "ProfileFrames", "Gold" }
 	for i, perk in pass.perks do
 		local c = card(perks, i, COLORS.inset)
 		local key = perkIcons[i]
@@ -320,15 +320,6 @@ local function drawPass(v: { [string]: any })
 		if SOON[perk] then
 			label({ Position = UDim2.fromScale(0.08, 0.78), Size = UDim2.fromScale(0.84, 0.14), Text = "Coming soon", TextColor3 = COLORS.muted, MaxText = 16, ZIndex = 8, Outline = false }).Parent = c
 		end
-	end
-	if v.pass then
-		local r = row(20, 78, "AutoNext")
-		local on = player:GetAttribute("AutoNext") == true
-		title(r, "Auto-next", "After a new campaign win, start the next stage by itself.")
-		price(if on then "ON" else "OFF", if on then COLORS.green else COLORS.panelLight, true, function()
-			player:SetAttribute("AutoNext", not on)
-			draw()
-		end).Parent = r
 	end
 	-- Gold boosts (Earl, 2026-12-18). Bonuses add up; gold never goes past 4x.
 	local booster = Shop.GoldBooster

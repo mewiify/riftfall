@@ -369,4 +369,25 @@ do
 	assert(Config.CoreSpareCopy.Common == 10 and Config.CoreSpareCopy.Mythic == 600, "spare copy rates")
 end
 
+
+-- Team power for the defeat screen: hero powers added up, the weakest hero, and a recommended power per stage
+do
+	local mine = { Guard = Rules.newHero(), Pyre = Rules.newHero(), Herbalist = Rules.newHero() }
+	mine.Pyre.level = 10
+	local team = { Front = { "Guard" }, Back = { "Pyre", "Herbalist" } }
+	local sum = Rules.power("Guard", mine.Guard) + Rules.power("Pyre", mine.Pyre) + Rules.power("Herbalist", mine.Herbalist)
+	assert(Rules.teamPower(team, mine) == sum, "team power adds up the hero powers")
+	assert(Rules.teamPower({ Front = { "Guard", "Lancer" }, Back = {} }, mine) == Rules.power("Guard", mine.Guard), "heroes not owned count nothing")
+	assert(Rules.weakestHero(team, mine) == "Herbalist", "the weakest hero is the lowest power")
+	assert(Rules.weakestHero({ Front = {}, Back = {} }, mine) == nil, "no weakest hero in an empty team")
+	mine.Guard.stars = 3
+	assert(Rules.teamPower(team, mine) > sum, "more hero stars, more power")
+	for i in Campaign do
+		local three, five = Rules.recommendedPower(i, 3) :: number, Rules.recommendedPower(i, 5) :: number
+		assert(three and five and three > 0 and five > 0 and three % 100 == 0, "every stage has a recommended power")
+	end
+	assert((Rules.recommendedPower(#Campaign, 5) :: number) > (Rules.recommendedPower(1, 5) :: number), "the last stage needs more than the first")
+	assert(Rules.recommendedPower(#Campaign + 1, 5) == nil, "no recommendation past the last stage")
+end
+
 print("All rule tests passed")
