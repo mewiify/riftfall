@@ -8,11 +8,14 @@ local serde = require("@lune/serde")
 local task = require("@lune/task")
 local Sim = require("./roblox")("tests/lune/Sim.luau")
 
-local WORKERS = 8
+local WORKERS = tonumber(process.env.WORKERS) or 8 -- CPU threads to use; set WORKERS for more
 local args = process.args
 
 if args[1] == "worker" then -- one core's share, see below
 	local opts = serde.decode("json", args[2])
+	if opts.changes then -- try other hero numbers (same keys as TeamPower.set)
+		require("./roblox")("tests/lune/TeamPower.luau").set(opts.changes)
+	end
 	print(serde.encode("json", Sim.careers(opts, tonumber(args[3]), tonumber(args[4]))))
 	return
 end
@@ -23,7 +26,7 @@ for _, job in jobs do
 	local share = math.ceil((job.n or 400) / WORKERS)
 	for w = 1, WORKERS do
 		task.spawn(function()
-			local out = process.exec("lune", { "run", "tests/lune/balance", "worker", serde.encode("json", job.opts), tostring(share), tostring((w - 1) * share) })
+			local out = process.exec("lune", { "run", "tests/lune/balance", "worker", serde.encode("json", job.opts), tostring(share), tostring((w - 1) * share + (job.seed or 0)) })
 			if not out.ok then
 				error(out.stderr)
 			end
