@@ -10,6 +10,7 @@ local BattleStats = require(Shared:WaitForChild("Combat"):WaitForChild("BattleSt
 local Progression = Shared:WaitForChild("Progression")
 local Afk = require(Progression:WaitForChild("Afk"))
 local Campaign = require(Progression:WaitForChild("Campaign"))
+local StageStars = require(Progression:WaitForChild("StageStars"))
 local Config = require(Progression:WaitForChild("Config"))
 local Tower = require(Progression:WaitForChild("Tower"))
 local DuoTower = require(Progression:WaitForChild("DuoTower"))
@@ -98,7 +99,7 @@ local function payBoss(data: PlayerData.Data, goldBonus: number): { [string]: an
 		if data.shards >= BossChallenge.SHARDS_NEEDED then
 			data.shards -= BossChallenge.SHARDS_NEEDED
 			local id = BossChallenge.SHARD_HERO
-			rewards.unlocked = if Rules.grantHero(data.heroes, id) then "new" else "copy"
+			rewards.unlocked = if Rules.grantHero(data.heroes, id, data) then "new" else "copy"
 		end
 	end
 	return rewards
@@ -269,6 +270,19 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				end
 				if not tower then
 					Afk.record(current.afk, PlayerData.highestCleared(current), index, length)
+					-- Stage stars: one for the win, one for losing no hero, one for winning within the round limit.
+					local lost = 0
+					for _, u in battle.units do
+						lost += if u.side == "P" and not u.alive then 1 else 0
+					end
+					local key = StageStars.key(index)
+					local earned = StageStars.earned(lost, battle.round, stage.roundLimit)
+					current.stageStars.stages[key] = math.max(current.stageStars.stages[key] or 0, earned)
+					local shown = rewards :: any -- for the results screen
+					shown.stars = earned
+					shown.starGoals = StageStars.goals(lost, battle.round, stage.roundLimit)
+					shown.bestStars = current.stageStars.stages[key]
+					shown.roundLimit = stage.roundLimit
 				end
 			end
 			final = result

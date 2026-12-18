@@ -15,6 +15,7 @@ local Config = require(Shared.Progression.Config)
 local Rules = require(Shared.Progression.Rules)
 local Tower = require(Shared.Progression.Tower)
 local Campaign = require(Shared.Progression.Campaign)
+local StageStars = require(Shared.Progression.StageStars)
 local Expeditions = require(Shared.Progression.Expeditions)
 local WinterTower = require(Shared.Progression.WinterTower)
 local DuoTower = require(Shared.Progression.DuoTower)
@@ -61,7 +62,7 @@ local function atLeast(rarity: string, minimum: string): string
 end
 
 -- One summon, with pity per rarity (D-032). Returns the hero id and whether it was new.
-local function summonOne(data: PlayerData.Data, forceAtLeast: string?): (string, string, boolean)
+local function summonOne(data: PlayerData.Data, forceAtLeast: string?): (string, string, boolean, number)
 	local rarity = rollRarity()
 	if forceAtLeast then
 		rarity = atLeast(rarity, forceAtLeast)
@@ -81,7 +82,8 @@ local function summonOne(data: PlayerData.Data, forceAtLeast: string?): (string,
 
 	local pool = heroesByRarity[rarity]
 	local heroId = pool[rng:NextInteger(1, #pool)]
-	return heroId, rarity, Rules.grantHero(data.heroes, heroId)
+	local isNew, spare = Rules.grantHero(data.heroes, heroId, data) -- spare: Rift Cores from a spare max-star copy
+	return heroId, rarity, isNew, spare
 end
 
 local handlers: { [string]: (Player, PlayerData.Data, any) -> (boolean, any) } = {}
@@ -118,9 +120,9 @@ handlers.summon = function(_player, data, count)
 		if count == 10 and not data.firstTenDone and i == 10 and bestRank < Config.RarityRank[Config.FirstTenGuarantee] then
 			force = Config.FirstTenGuarantee
 		end
-		local heroId, rarity, isNew = summonOne(data, force)
+		local heroId, rarity, isNew, spare = summonOne(data, force)
 		bestRank = math.max(bestRank, Config.RarityRank[rarity])
-		table.insert(results, { id = heroId, rarity = rarity, new = isNew })
+		table.insert(results, { id = heroId, rarity = rarity, new = isNew, spare = if spare > 0 then spare else nil })
 	end
 	if count == 10 then
 		data.firstTenDone = true
@@ -144,11 +146,11 @@ handlers.winterSummon = function(_player, data, count)
 	for _ = 1, count do
 		local eventId = WinterTower.roll(rng)
 		if eventId then
-			local isNew = Rules.grantHero(data.heroes, eventId)
-			table.insert(results, { id = eventId, rarity = HeroData[eventId].rarity, new = isNew, event = true })
+			local isNew, spare = Rules.grantHero(data.heroes, eventId, data)
+			table.insert(results, { id = eventId, rarity = HeroData[eventId].rarity, new = isNew, event = true, spare = if spare > 0 then spare else nil })
 		else
-			local heroId, rarity, isNew = summonOne(data, nil)
-			table.insert(results, { id = heroId, rarity = rarity, new = isNew })
+			local heroId, rarity, isNew, spare = summonOne(data, nil)
+			table.insert(results, { id = heroId, rarity = rarity, new = isNew, spare = if spare > 0 then spare else nil })
 		end
 	end
 	joinParty(data, results)
@@ -213,7 +215,7 @@ handlers.buyCopy = function(_player, data, heroId)
 		return false, problem
 	end
 	data.cores -= (Rules.copyCost(heroId) :: number)
-	Rules.grantHero(data.heroes, heroId)
+	Rules.grantHero(data.heroes, heroId, data)
 	return true, nil
 end
 
@@ -289,6 +291,32 @@ handlers.claimOffline = function(player, data)
 	data.lastOfflineClaim = os.time()
 	DailyRewards.record(player, "collect")
 	return true, { gold = gold, xp = pay.xp, minutes = pay.minutes, joined = joined }
+end
+
+-- Chapter chests: arg = { chapter = 2, chest = 1 }. Each opens once, after enough stage stars in that chapter.
+handlers.claimChest = function(_player, data, arg)
+	if typeof(arg) ~= "table" or typeof(arg.chapter) ~= "number" or typeof(arg.chest) ~= "number" then
+		return false, "Bad chest"
+	end
+	local chapter, chest = arg.chapter, arg.chest
+	local chests = StageStars.CHESTS[chapter]
+	local pay = chests and chests[chest]
+	if not pay then
+		return false, "Bad chest"
+	end
+	local key = StageStars.chestKey(chapter, chest)
+	if data.stageStars.chests[key] then
+		return false, "Already opened"
+	end
+	local need = StageStars.CHEST_STARS[chest]
+	if StageStars.inChapter(data.stageStars.stages, chapter, #Campaign) < need then
+		return false, string.format("Earn %d stars in this chapter first", need)
+	end
+	data.stageStars.chests[key] = true
+	data.gems += pay.gems
+	data.gold += pay.gold
+	data.cores += pay.cores
+	return true, { gems = pay.gems, gold = pay.gold, cores = pay.cores }
 end
 
 -- Expeditions: send up to 3 heroes on one of today's missions. They can still fight while away.

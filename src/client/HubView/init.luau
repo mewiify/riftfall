@@ -57,6 +57,7 @@ local Evolutions=require(Shared.Combat.Evolutions)
 local Campaign=require(Shared.Progression.Campaign)
 local BossChallenge=require(Shared.Progression.BossChallenge)
 local Story=require(Shared.Progression.Story)
+local StageStars=require(Shared.Progression.StageStars)
 local Fields=require(script.Parent:WaitForChild("Battlefields"))
 local Enemies=require(Shared.Combat.EnemyData)
 local TeamBuilder=require(script.Parent:WaitForChild("TeamBuilder"))
@@ -266,6 +267,13 @@ end
 local function section(p,title,x,y,w)
  label(p,title,x,y,w*.45,31,white,true,true)
  fill(frame(p,"Rule",x+w*.45,y+16,w*.55,2),mist,.73)
+end
+-- Stage stars: n of 3 lit, each s wide, left to right from x. Unearned stars are dark.
+local function starRow(p,n,x,y,s)
+ for i=1,3 do
+  local star=picture(p,"Star",x+(i-1)*(s+3),y,s,s,4)
+  if i>n then star.ImageColor3=Color3.fromHex("3A4060") star.ImageTransparency=.2 end
+ end
 end
 local function clone(t)
  return {Front=table.clone(t.Front),Back=table.clone(t.Back)}
@@ -970,6 +978,10 @@ function View.new(player,dispatch,battleGui,legacy)
   arrow(r,"PreviousStage",79,93,false,function() chooseStage(stage-1) end)
   label(r,Story.stageTitle(stage),157,101,419,59,white,false,true)
   hit(r,"Stages",155,52,420,126,function() dialog={chapter=Fields.chapter(stage)} draw() end)
+  -- Stage stars: best so far, and the three goals (StageStars.luau).
+  local goals=frame(r,"StageStars",94,166,545,28)
+  starRow(goals,state.stageStars and state.stageStars.stages[StageStars.key(stage)] or 0,0,1,26)
+  label(goals,StageStars.goalText(st.roundLimit),96,2,449,24,mist,true)
   arrow(r,"NextStage",575,93,true,function() chooseStage(stage+1) end)
   section(r,"Enemies",94,198,545)
   enemies(r,rowList(st.enemies),94,249,548,st)
@@ -1172,27 +1184,51 @@ function View.new(player,dispatch,battleGui,legacy)
   label(p,Story.place(n) or Fields.scenes[n].name,110,55,620,46,white,false,true)
   if art then
    local field=make("ImageLabel",p,"BattlefieldPreview",3,{
-    Position=pos(36,123),Size=pos(768,432),ImageContent=art,ScaleType=Enum.ScaleType.Fit
+    Position=pos(36,118),Size=pos(768,352),ImageContent=art,ScaleType=Enum.ScaleType.Fit
    })
    curve(field,14)
    stroke(field,gold,2,.4)
   else
    label(p,"Preview unavailable",36,300,768,40,mist)
   end
+  local saved=state.stageStars or {stages={},chests={}}
   local count=0
   for i,st in Campaign do
    if Fields.chapter(i)==n then
-    local x,y=40+count%5*153,622+math.floor(count/5)*79
+    local x,y=40+count%5*153,572+math.floor(count/5)*100
     local symbol=if i>state.stage then "Lock" elseif st.name:lower():find("boss") then "BossChallenge" else "Stage"
-    action(p,"Stage"..i,st.name:match("^%d+%-%d+"),symbol,x,y,148,73,function() chooseStage(i) end,if i==stage then "Gold" else "Quiet")
+    action(p,"Stage"..i,st.name:match("^%d+%-%d+"),symbol,x,y,148,62,function() chooseStage(i) end,if i==stage then "Gold" else "Quiet")
+    starRow(p,saved.stages[StageStars.key(i)] or 0,x+38,y+66,22)
     count+=1
    end
   end
+  local chests=StageStars.CHESTS[n]
   if count==0 then
    label(p,"Battlefield preview",55,624,730,44,gold,false,true)
    label(p,"Stages for this chapter are coming soon.",55,692,730,30,mist)
-  else
-   label(p,"Choose a stage",40,575,760,30,gold)
+  elseif chests then
+   -- Chapter chests at 10, 20 and 30 stars, each opened once (server-checked).
+   local total=StageStars.inChapter(saved.stages,n,#Campaign)
+   local most=3*StageStars.PER_CHAPTER
+   picture(p,"Star",40,490,44,44,4)
+   label(p,total.." / "..most,90,496,108,34,white,true)
+   local bar=fill(frame(p,"StarBar",205,507,300,20,3),ink,.1)
+   curve(bar,10)
+   stroke(bar,gold,1,.5)
+   if total>0 then curve(fill(frame(bar,"Fill",0,0,300*math.min(1,total/most),20,4),gold),10) end
+   for k,pay in chests do
+    local need=StageStars.CHEST_STARS[k]
+    local opened=saved.chests[StageStars.chestKey(n,k)]
+    local ready=not opened and total>=need
+    local contents=num(pay.gems).." Gems, "..num(pay.gold).." Gold and "..pay.cores.." Rift Cores"
+    action(p,"Chest"..k,if opened then "Opened" else tostring(need),if opened then nil else "Rewards",525+(k-1)*100,486,92,66,function()
+     if opened then modal("Chest opened","You already opened this chest. It held "..contents..".") return end
+     if not ready then modal(need.."-star chest","Earn "..need.." stars in this chapter to open it. You have "..total..".\n\nInside: "..contents..".") return end
+     local res=dispatch("claimChest",{chapter=n,chest=k})
+     if res and res.ok then modal("Chest opened!","You got "..contents..".")
+     else modal("Unable to open",res and res.message or "Try again in a moment.") end
+    end,if ready then "Gold" else "Quiet")
+   end
   end
   action(p,"Cancel","Close",nil,277,803,286,79,dismiss)
  end

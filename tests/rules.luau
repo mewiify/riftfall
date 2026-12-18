@@ -11,6 +11,8 @@ local Config = require(Shared.Progression.Config)
 local DuoTower = require(Shared.Progression.DuoTower)
 local Effects = require(Shared.Combat.Effects)
 local Expeditions = require(Shared.Progression.Expeditions)
+local Evolution = require(Shared.Progression.Evolution)
+local Evolutions = require(Shared.Combat.Evolutions)
 local HeroData = require(Shared.Combat.HeroData)
 local Rules = require(Shared.Progression.Rules)
 local Shop = require(Shared.Progression.Shop)
@@ -322,6 +324,49 @@ do
 	assert(#again == 0, "nothing left without gold")
 	mine[common].dupes = 0
 	assert(#(Rules.starUpAll(mine, 1e9)) == 1 and mine[legend].stars == 5, "one more star for the one with copies")
+end
+
+-- Spare copies of a max-star hero turn into Rift Cores (10% of the copy price), after the Evolution copies
+do
+	local plain
+	for id, def in HeroData do
+		if def.rarity == "Legendary" and not def.event and Config.CoreCopyCost[def.rarity] then
+			plain = id
+			break
+		end
+	end
+	assert(plain, "a Legendary hero")
+	local wallet = { cores = 0 }
+	local mine = { [plain] = Rules.newHero() }
+	local done: any = mine[plain]
+	done.evo = "A" -- already evolved (or nothing to evolve): no copies held back
+	mine[plain].stars = Config.MaxStars - 1
+	local isNew, cores = Rules.grantHero(mine, plain, wallet)
+	assert(not isNew and cores == 0 and mine[plain].dupes == 1, "below max stars every copy is kept")
+	mine[plain].stars = Config.MaxStars
+	isNew, cores = Rules.grantHero(mine, plain, wallet)
+	assert(cores == 2 * 300 and wallet.cores == 600 and mine[plain].dupes == 0, "a max-star hero turns the new copy and old extras into Cores")
+	assert(Rules.copyProblem(mine, plain, 1e9) == Rules.MAX_STARS_NOTE, "no buying copies that would turn into Cores")
+
+	local evo = "Pyre"
+	assert(Evolutions.ByHero[evo], "Pyre evolves")
+	local need = (Evolution.cost(evo))
+	local rate = Config.CoreSpareCopy[HeroData[evo].rarity]
+	mine[evo] = Rules.newHero()
+	mine[evo].stars = Config.MaxStars
+	mine[evo].dupes = need - 1
+	assert(Rules.copyProblem(mine, evo, 1e9) == nil, "copies can still be bought for evolving")
+	isNew, cores = Rules.grantHero(mine, evo)
+	assert(cores == 0 and mine[evo].dupes == need, "copies Evolution needs are kept")
+	isNew, cores = Rules.grantHero(mine, evo)
+	assert(cores == rate and mine[evo].dupes == need, "copies past the Evolution reserve convert")
+	assert(Rules.copyProblem(mine, evo, 1e9) == Rules.MAX_STARS_NOTE, "reserve full: no buying")
+	local evolved: any = mine[evo]
+	evolved.evo = "A"
+	mine[evo].dupes = 0
+	isNew, cores = Rules.grantHero(mine, evo)
+	assert(cores == rate and mine[evo].dupes == 0, "after evolving every new copy converts")
+	assert(Config.CoreSpareCopy.Common == 10 and Config.CoreSpareCopy.Mythic == 600, "spare copy rates")
 end
 
 print("All rule tests passed")

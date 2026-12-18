@@ -37,7 +37,7 @@ function P.make(results,reduced)
 		local tier=r.rarity or hero.rarity
 		local rank=assert(table.find(P.tiers,tier),tier)
 		local v={i=i,id=r.id,name=hero.name,passive=hero.passive.id,tier=tier,rank=rank,
-			fresh=r.new==true,color=P.color(rank),spec=P.cast[r.id]}
+			fresh=r.new==true,spare=r.spare,color=P.color(rank),spec=P.cast[r.id]}
 		all[i]=v
 		if rank>all[lead].rank or (rank==all[lead].rank and v.fresh and not all[lead].fresh) then lead=i end
 

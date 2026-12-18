@@ -598,6 +598,9 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		end
 		ui.label(p, "Copies   " .. h.dupes .. (if h.starCost then " / " .. h.starCost else ""), 10, 354, 238, 26, GOLD)
 		local price, why = Rules.copyCost(id)
+		if price and h.dupes >= Rules.copiesKept(h, id) then -- a bought copy would turn straight into Rift Cores
+			price, why = nil, Rules.MAX_STARS_NOTE
+		end
 		if price then
 			local enough = ((c.state and c.state.cores) or 0) >= price
 			local buy = ui.action(p, "BuyCopy", "", "Cores", 0, 388, 258, 76, if enough
