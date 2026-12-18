@@ -62,7 +62,7 @@ local function atLeast(rarity: string, minimum: string): string
 end
 
 -- One summon, with pity per rarity (D-032). Returns the hero id and whether it was new.
-local function summonOne(data: PlayerData.Data, forceAtLeast: string?): (string, string, boolean)
+local function summonOne(data: PlayerData.Data, forceAtLeast: string?): (string, string, boolean, number)
 	local rarity = rollRarity()
 	if forceAtLeast then
 		rarity = atLeast(rarity, forceAtLeast)
@@ -82,7 +82,8 @@ local function summonOne(data: PlayerData.Data, forceAtLeast: string?): (string,
 
 	local pool = heroesByRarity[rarity]
 	local heroId = pool[rng:NextInteger(1, #pool)]
-	return heroId, rarity, Rules.grantHero(data.heroes, heroId)
+	local isNew, spare = Rules.grantHero(data.heroes, heroId, data) -- spare: Rift Cores from a spare max-star copy
+	return heroId, rarity, isNew, spare
 end
 
 local handlers: { [string]: (Player, PlayerData.Data, any) -> (boolean, any) } = {}
@@ -119,9 +120,9 @@ handlers.summon = function(_player, data, count)
 		if count == 10 and not data.firstTenDone and i == 10 and bestRank < Config.RarityRank[Config.FirstTenGuarantee] then
 			force = Config.FirstTenGuarantee
 		end
-		local heroId, rarity, isNew = summonOne(data, force)
+		local heroId, rarity, isNew, spare = summonOne(data, force)
 		bestRank = math.max(bestRank, Config.RarityRank[rarity])
-		table.insert(results, { id = heroId, rarity = rarity, new = isNew })
+		table.insert(results, { id = heroId, rarity = rarity, new = isNew, spare = if spare > 0 then spare else nil })
 	end
 	if count == 10 then
 		data.firstTenDone = true
@@ -145,11 +146,11 @@ handlers.winterSummon = function(_player, data, count)
 	for _ = 1, count do
 		local eventId = WinterTower.roll(rng)
 		if eventId then
-			local isNew = Rules.grantHero(data.heroes, eventId)
-			table.insert(results, { id = eventId, rarity = HeroData[eventId].rarity, new = isNew, event = true })
+			local isNew, spare = Rules.grantHero(data.heroes, eventId, data)
+			table.insert(results, { id = eventId, rarity = HeroData[eventId].rarity, new = isNew, event = true, spare = if spare > 0 then spare else nil })
 		else
-			local heroId, rarity, isNew = summonOne(data, nil)
-			table.insert(results, { id = heroId, rarity = rarity, new = isNew })
+			local heroId, rarity, isNew, spare = summonOne(data, nil)
+			table.insert(results, { id = heroId, rarity = rarity, new = isNew, spare = if spare > 0 then spare else nil })
 		end
 	end
 	joinParty(data, results)
@@ -181,18 +182,25 @@ handlers.levelUp = function(player, data, heroId)
 end
 
 handlers.starUp = function(_player, data, heroId)
+	-- "Star up all" on the Units screen: arg = { all = true }. The server redoes every check itself.
+	if typeof(heroId) == "table" and heroId.all == true then
+		local steps, copies, gold = Rules.starUpAll(data.heroes, data.gold)
+		if #steps == 0 then
+			return false, "No hero can star up right now"
+		end
+		data.gold -= gold -- D-037: duplicates and star gold are never refunded
+		return true, { steps = steps, copies = copies, gold = gold }
+	end
 	local hero = typeof(heroId) == "string" and data.heroes[heroId]
 	if not hero then
 		return false, "Unknown hero"
 	end
-	local cost = Rules.starCost(hero)
-	if not cost then
-		return false, "Already max stars"
+	local problem = Rules.starProblem(hero, data.gold)
+	if problem then
+		return false, problem
 	end
-	if hero.dupes < cost then
-		return false, string.format("Needs %d duplicate(s)", cost)
-	end
-	hero.dupes -= cost -- D-037: duplicates are never refunded
+	hero.dupes -= Rules.starCost(hero) :: number -- D-037: duplicates are never refunded
+	data.gold -= Rules.starGoldCost(hero) :: number -- star gold is never refunded either (resets give back level costs only)
 	hero.stars += 1
 	return true, nil
 end
@@ -207,7 +215,7 @@ handlers.buyCopy = function(_player, data, heroId)
 		return false, problem
 	end
 	data.cores -= (Rules.copyCost(heroId) :: number)
-	Rules.grantHero(data.heroes, heroId)
+	Rules.grantHero(data.heroes, heroId, data)
 	return true, nil
 end
 

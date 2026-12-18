@@ -99,7 +99,7 @@ local function payBoss(data: PlayerData.Data, goldBonus: number): { [string]: an
 		if data.shards >= BossChallenge.SHARDS_NEEDED then
 			data.shards -= BossChallenge.SHARDS_NEEDED
 			local id = BossChallenge.SHARD_HERO
-			rewards.unlocked = if Rules.grantHero(data.heroes, id) then "new" else "copy"
+			rewards.unlocked = if Rules.grantHero(data.heroes, id, data) then "new" else "copy"
 		end
 	end
 	return rewards
