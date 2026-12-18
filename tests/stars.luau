@@ -13,16 +13,17 @@ end
 -- Stars for one win
 check("win only", StageStars.earned(2, 30, 10) == 1)
 check("no loss", StageStars.earned(0, 30, 10) == 2)
-check("in time", StageStars.earned(1, 10, 10) == 2)
+check("in time", StageStars.earned(2, 10, 10) == 2)
 check("all three", StageStars.earned(0, 9, 10) == 3)
 check("no limit means no time star", StageStars.earned(0, 1, nil) == 2)
 local goals = StageStars.goals(0, 11, 10)
 check("goals", goals[1] and goals[2] and not goals[3])
-StageStars.MAX_LOST = 1
 check("one loss allowed", StageStars.earned(1, 30, 10) == 2 and StageStars.earned(2, 30, 10) == 1)
 check("goal text follows the rule", StageStars.goalText(12):find("At most 1 hero lost") ~= nil)
 StageStars.MAX_LOST = 0
+check("strict rule", StageStars.earned(1, 30, 10) == 1)
 check("strict goal text", StageStars.goalText(12) == "Win   •   No hero lost   •   Win in 12 rounds")
+StageStars.MAX_LOST = 1
 
 -- Every stage has a round limit, and chapters follow the stage names
 for i, stage in Campaign do

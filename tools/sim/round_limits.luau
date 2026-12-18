@@ -30,7 +30,7 @@ while left > 0 do
 	task.wait(0.05)
 end
 
-local lines, limits = { "stage  wins  median  p25  p75  max  limit  within%  noLoss%" }, {}
+local lines, limits = { "stage  wins  median  p25  p75  max  limit  within%  noLoss%  oneLoss%" }, {}
 for i = 1, opts.last do
 	local list = {}
 	for _, c in all do
@@ -50,16 +50,17 @@ for i = 1, opts.last do
 	end
 	local median = at(0.5)
 	local limit = math.ceil(median * MARGIN)
-	local within, clean = 0, 0
+	local within, clean, one = 0, 0, 0
 	for _, c in all do
 		local l = c.lost[i] or c.lost[tostring(i)]
 		clean += if l == 0 then 1 else 0
+		one += if l and l <= 1 then 1 else 0
 	end
 	for _, r in list do
 		within += if r <= limit then 1 else 0
 	end
 	table.insert(limits, limit)
-	table.insert(lines, string.format("%-6d %4d  %6d  %3d  %3d  %3d  %5d  %6.1f  %6.1f", i, #list, median, at(0.25), at(0.75), list[#list], limit, within / #list * 100, clean / #list * 100))
+	table.insert(lines, string.format("%-6d %4d  %6d  %3d  %3d  %3d  %5d  %6.1f  %6.1f  %6.1f", i, #list, median, at(0.25), at(0.75), list[#list], limit, within / #list * 100, clean / #list * 100, one / #list * 100))
 end
 print(table.concat(lines, "\n"))
 print("limits = { " .. table.concat(limits, ", ") .. " }")

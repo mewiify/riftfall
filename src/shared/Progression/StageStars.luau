@@ -12,8 +12,8 @@ local StageStars = {}
 StageStars.PER_CHAPTER = 10 -- stages in a chapter
 StageStars.CHEST_STARS = { 10, 20, 30 } -- stars needed for chest 1, 2 and 3 of a chapter
 -- Heroes a win may lose and still earn the second star. 0 = "no hero lost" (as built); 1 = "at most one hero lost".
--- Waiting on Earl (2026-12-18): keep it strict, allow one, or open the last chest at 25 stars (CHEST_STARS above).
-StageStars.MAX_LOST = 0
+-- Earl chose "Allow one hero lost" (2026-12-18), so the second star is "at most one hero lost".
+StageStars.MAX_LOST = 1
 
 export type Chest = { gems: number, gold: number, cores: number }
 
