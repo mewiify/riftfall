@@ -262,8 +262,9 @@ for action, key in { setTeam = "team", setTowerTeam = "towerTeam", setBossTeam =
 				return false, problem
 			end
 		end
+		local saved: any = data
 		local saveKey = if key == "winterTeam" then Events.shown(os.time()).save.team else key
-		(data :: any)[saveKey] = { Front = table.clone(team.Front), Back = table.clone(team.Back) }
+		saved[saveKey] = { Front = table.clone(team.Front), Back = table.clone(team.Back) }
 		return true, nil
 	end
 end
