@@ -17,6 +17,6 @@ Merged in [PR 87](https://github.com/mewiify/riftfall/pull/87).
 The tower got harder after this, so see the times in [[D-153 Winter Tower Difficulty]].
 
 ## Still open
-The banner still has no pity. A guarantee by pull 400 was suggested to Earl and is not approved.
+Pity is settled: there is none ([[D-163 Christmas Banner Without Pity]]).
 
 Goes with [[D-151 Christmas Banner Price]] and [[D-138 Winter Tower Event]].

@@ -16,8 +16,8 @@ Since January 2026, Roblox requires an age check before players can chat, and it
 ## Options Earl turned down
 Rebuilding on Roblox's own chat, turning guild chat off, or keeping typed chat as it is.
 
-## Still open
-- The list of preset lines. The Friends and guilds thread drafts it for Earl.
+## Status
+- Built in PR 117. Earl has not approved the wording of the 16 lines yet.
 - Free typing could come back later through Roblox's own chat, after more research.
 
 Changes the chat part of [[D-143 Friends and Guilds]]. On the checklist this is the `safe-chat` task.

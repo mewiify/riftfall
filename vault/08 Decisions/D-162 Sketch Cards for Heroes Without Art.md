@@ -13,7 +13,7 @@ On a card in the master plan thread, Earl chose "Show them as sketch cards". Her
 ## Why
 In the player-persona playtest, 11 of 12 personas named the lettered circles as their top reason to quit.
 
-## Still open
-The exact look. Core gameplay will show Earl a preview first. It builds the summon reveal first, then the Index and team cards.
+## Status
+Earl approved the look ("Merge as is") and it is merged in [PR 120](https://github.com/mewiify/riftfall/pull/120): summons, roster, Index, team bar, unit card and banners. Battle units and Codex pages still use the old look.
 
 On the checklist this is the `sketch-cards` task. Goes with [[D-129 Uploaded Hero Art]].
