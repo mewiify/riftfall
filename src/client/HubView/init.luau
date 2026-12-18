@@ -954,7 +954,7 @@ function View.new(player,dispatch,battleGui,legacy)
   -- Stage stars: best so far, and the three goals (StageStars.luau).
   local goals=frame(r,"StageStars",94,166,545,28)
   starRow(goals,state.stageStars and state.stageStars.stages[StageStars.key(stage)] or 0,0,1,26)
-  label(goals,"Win   •   No hero lost   •   Win in "..(st.roundLimit or "?").." rounds",96,2,449,24,mist,true)
+  label(goals,StageStars.goalText(st.roundLimit),96,2,449,24,mist,true)
   arrow(r,"NextStage",575,93,true,function() chooseStage(stage+1) end)
   section(r,"Enemies",94,198,545)
   enemies(r,rowList(st.enemies),94,249,548,st)
@@ -1170,7 +1170,7 @@ function View.new(player,dispatch,battleGui,legacy)
   elseif chests then
    -- Chapter chests at 10, 20 and 30 stars, each opened once (server-checked).
    local total=StageStars.inChapter(saved.stages,n,#Campaign)
-   local most=StageStars.CHEST_STARS[#StageStars.CHEST_STARS]
+   local most=3*StageStars.PER_CHAPTER
    picture(p,"Star",40,490,44,44,4)
    label(p,total.." / "..most,90,496,108,34,white,true)
    local bar=fill(frame(p,"StarBar",205,507,300,20,3),ink,.1)

@@ -11,6 +11,9 @@ local StageStars = {}
 
 StageStars.PER_CHAPTER = 10 -- stages in a chapter
 StageStars.CHEST_STARS = { 10, 20, 30 } -- stars needed for chest 1, 2 and 3 of a chapter
+-- Heroes a win may lose and still earn the second star. 0 = "no hero lost" (as built); 1 = "at most one hero lost".
+-- Waiting on Earl (2026-12-18): keep it strict, allow one, or open the last chest at 25 stars (CHEST_STARS above).
+StageStars.MAX_LOST = 0
 
 export type Chest = { gems: number, gold: number, cores: number }
 
@@ -30,12 +33,18 @@ end
 
 -- Stars for one win. lost = heroes down at the end, rounds = rounds the fight took.
 function StageStars.earned(lost: number, rounds: number, roundLimit: number?): number
-	return 1 + (if lost == 0 then 1 else 0) + (if roundLimit and rounds <= roundLimit then 1 else 0)
+	return 1 + (if lost <= StageStars.MAX_LOST then 1 else 0) + (if roundLimit and rounds <= roundLimit then 1 else 0)
 end
 
 -- Which goals one win met, for the results screen: { win, noLoss, inTime }.
 function StageStars.goals(lost: number, rounds: number, roundLimit: number?): { boolean }
-	return { true, lost == 0, roundLimit ~= nil and rounds <= roundLimit }
+	return { true, lost <= StageStars.MAX_LOST, roundLimit ~= nil and rounds <= roundLimit }
+end
+
+-- The three goals as players read them, for the stage card.
+function StageStars.goalText(roundLimit: number?): string
+	local keep = if StageStars.MAX_LOST == 0 then "No hero lost" else "At most " .. StageStars.MAX_LOST .. " hero" .. (if StageStars.MAX_LOST == 1 then "" else "es") .. " lost"
+	return "Win   •   " .. keep .. "   •   Win in " .. (if roundLimit then tostring(roundLimit) else "?") .. " rounds"
 end
 
 -- Saved stars use string keys ("12"), because a data store cannot save a list with gaps.
