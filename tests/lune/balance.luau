@@ -26,7 +26,7 @@ for _, job in jobs do
 	local share = math.ceil((job.n or 400) / WORKERS)
 	for w = 1, WORKERS do
 		task.spawn(function()
-			local out = process.exec("lune", { "run", "tests/lune/balance", "worker", serde.encode("json", job.opts), tostring(share), tostring((w - 1) * share) })
+			local out = process.exec("lune", { "run", "tests/lune/balance", "worker", serde.encode("json", job.opts), tostring(share), tostring((w - 1) * share + (job.seed or 0)) })
 			if not out.ok then
 				error(out.stderr)
 			end
