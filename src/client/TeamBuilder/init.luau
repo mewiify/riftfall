@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Progression.Config) :: any
 local Rules = require(Shared.Progression.Rules) :: any
 local Heroes = require(Shared.Combat.HeroData) :: { [string]: any }
+local Evolutions = require(Shared.Combat.Evolutions) :: any
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local SketchCard = require(script.Parent:WaitForChild("SketchCard"))
 local Keywords = require(script.Parent:WaitForChild("Keywords"))
@@ -346,91 +347,188 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 
 	-- Right: one hero's unit card -------------------------------------------------------------
 
-	-- The passive and abilities, at a fixed readable size. Long lists scroll.
-	local function skills(p: Frame, d: any, y: number, height: number, compact: boolean, explain: (string, string) -> ())
-		local size = if compact then 30 else 24
-		local list = ui.make("ScrollingFrame", p, "Skills", 5, {
-			Position = pos(40, y),
-			Size = pos(655, height),
-			ScrollBarThickness = 8,
-			ScrollBarImageColor3 = MINT,
-			ScrollingDirection = Enum.ScrollingDirection.Y,
-		})
+	-- A single movable Portrait lets HubView animate the whole card out of a roster tile.
+	local function panel(parent: Instance, name: string, x: number, y: number, w: number, h: number,
+		z: number, radius: number, color: Color3, rim: Color3?, thickness: number?, transparency: number?): Frame
+		local f = ui.frame(parent, name, x, y, w, h, z)
+		f.BackgroundTransparency, f.BackgroundColor3 = 0, color
+		Instance.new("UICorner", f).CornerRadius = UDim.new(0, radius)
+		if rim then
+			local edge = Instance.new("UIStroke")
+			edge.Color, edge.Thickness = rim, thickness or 2
+			edge.Transparency, edge.Parent = transparency or 0, f
+		end
+		return f
+	end
+
+	local function gradient(p: Frame, top: Color3, bottom: Color3): UIGradient
+		local g = Instance.new("UIGradient")
+		g.Rotation, g.Color, g.Parent = 90, ColorSequence.new(top, bottom), p
+		return g
+	end
+
+	local ink = Color3.fromHex("100F29")
+	local navy = Color3.fromHex("202544")
+	local brass = Color3.fromHex("BA884D")
+	local ivory = Color3.fromHex("FFF1BE")
+
+	local function skills(face: Frame, d: any, c: any, accent: Color3)
 		local entries = { d.passive }
 		for _, ability in d.abilities do
 			table.insert(entries, ability)
 		end
+		-- Heroes without active abilities still have a normal attack.
+		table.insert(entries, { name = "Normal attack", text = "Deals 100% of ATK." })
+		local compact = gui.AbsoluteSize.Y < 600
+		local size = if compact then 28 else 21
+		local list = ui.make("ScrollingFrame", face, "Skills", 7, {
+			Position = pos(17, 450),
+			Size = pos(432, 344),
+			ScrollBarThickness = 0,
+			ScrollBarImageColor3 = accent,
+			ScrollingDirection = Enum.ScrollingDirection.Y,
+		})
 		local at = 0
 		for i, skill in entries do
-			local width = 520
-			local textHeight = TextService:GetTextSize(skill.text, size, Enum.Font.GothamMedium, Vector2.new(width - 12, 2000)).Y + 4
-			local rowHeight = math.max(84, 46 + textHeight + 12)
 			local title = if i == 1 then "Passive" else skill.name
-			-- A tap explains every keyword in the text, for players without a mouse.
-			local row = ui.hit(list, "Skill" .. i, 0, at, 640, rowHeight, function()
-				explain(title, Keywords.explain(skill.text))
+			local key = if i == 1 then skill.id elseif i == #entries then "ATK" else UIKit.abilityKey(skill.id)
+			local textHeight = TextService:GetTextSize(skill.text, size, Enum.Font.GothamMedium, Vector2.new(if compact then 314 else 335, 3000)).Y + (if compact then 12 else 5)
+			local rowHeight = math.max(76, 42 + textHeight)
+			local row = ui.hit(list, "Skill" .. i, 2, at + 2, 420, rowHeight, function()
+				c.modal(title, Keywords.explain(skill.text), nil, nil, true)
 			end)
-			ui.picture(row, "Skill_bar", 0, 0, 640, rowHeight, 1)
-			ui.picture(row, "Skill_slot", 16, 9, 66, 66, 2)
-			ui.icon(row, if i == 1 then skill.id else UIKit.abilityKey(skill.id), 24, 17, 50)
-			ui.label(row, title, 100, 10, 340, 30, WHITE, true, true)
+			local plate = panel(row, "Band", 0, 0, 420, rowHeight, 1, 16, ink, accent, 1, 0.55)
+			plate.BackgroundTransparency = 0.14
+			ui.picture(row, "Skill_slot", 5, 10, 62, 62, 2)
+			ui.icon(row, key, 13, 18, 46)
+			ui.label(row, title, 70, 6, if skill.cooldown then 224 else 335, 29, ivory, true, true)
 			if skill.cooldown then
-				ui.label(row, "Every " .. skill.cooldown .. " turns", 450, 13, 168, 24, GOLD)
+				ui.label(row, "Every " .. skill.cooldown .. " turns", 298, 9, 111, 22, accent)
 			end
-			local text = ui.label(row, "", 100, 44, width, textHeight, MIST, true)
+			local text = ui.label(row, "", 70, 39, 341, textHeight, WHITE, true)
 			text.Font = Enum.Font.GothamMedium
-			text.TextScaled = false
-			text.TextSize = size
-			text.TextWrapped = true
-			text.RichText = true
-			text.TextYAlignment = Enum.TextYAlignment.Top
+			text.TextScaled, text.TextWrapped, text.RichText = false, true, true
+			text.TextSize, text.TextYAlignment = size, Enum.TextYAlignment.Top
 			text.Text = Keywords.mark(skill.text)
-			Keywords.attach(text) -- hover or press a keyword to see what it does
+			Keywords.attach(text)
 			at += rowHeight + 8
 		end
-		list.CanvasSize = pos(0, at - 8)
+		local total = at - 4
+		list.CanvasSize = pos(0, total)
+		-- Native scrollbars fade on touch. Keep a narrow position marker in the card gutter.
+		if total > 344 then
+			local track = panel(face, "Track", 444, 452, 5, 340, 8, 2, navy)
+			local length = math.floor(340 * 344 / total)
+			local thumb = panel(track, "PositionMarker", 0, 0, 5, length, 1, 2, accent)
+			list:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+				local travel = math.max(1, list.AbsoluteCanvasSize.Y - list.AbsoluteWindowSize.Y)
+				thumb.Position = pos(0, (340 - length) * math.clamp(list.CanvasPosition.Y / travel, 0, 1))
+			end)
+		end
 	end
 
-	local function card(p: Frame, c: any)
+	local function portraitCard(p: Frame, c: any, d: any, h: any)
+		local id = c.detail
+		local accent = ui.colors[d.rarity] or GOLD
+		local face = panel(p, "Portrait", 4, 5, 466, 866, 2, 29, Color3.new(1, 1, 1), ink, 3)
+		local metal = gradient(face, ivory, brass)
+		metal.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, ivory), ColorSequenceKeypoint.new(0.17, brass),
+			ColorSequenceKeypoint.new(0.44, GOLD), ColorSequenceKeypoint.new(0.72, brass),
+			ColorSequenceKeypoint.new(1, ivory),
+		})
+		local art = panel(face, "Artwork", 10, 10, 446, 846, 1, 21, ink, accent, 3)
+		-- The shared 256 x 522 portrait has its own rim and pointed tip. Sample the interior
+		-- at its original aspect, with the common eye line above the first skill.
+		local hasArt = ui.hasPicture("Card" .. id)
+		if hasArt then
+			local image = ui.picture(art, "Card" .. id, 0, 0, 446, 758, 1)
+			image.ImageRectOffset, image.ImageRectSize = Vector2.new(8, 48), Vector2.new(240, 408)
+			Instance.new("UICorner", image).CornerRadius = UDim.new(0, 21)
+		elseif ui.hasPicture("Tile" .. id) then
+			ui.picture(art, "Tile" .. id, 20, 44, 406, 440, 1)
+		else
+			SketchCard.draw(art, d.rarity, { x = 0, y = 0, w = 446, h = 490, z = 1, corner = 21, tag = false })
+		end
+		local shade = panel(art, "Shade", 0, 345, 446, 501, 3, 21, ink)
+		gradient(shade, WHITE, WHITE).Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.66, 0), NumberSequenceKeypoint.new(1, 0),
+		})
+		local ribbon = panel(face, "Nameplate", 42, 19, 406, 87, 3, 15, ink)
+		ribbon.BackgroundTransparency = 0.1
+		ui.label(ribbon, d.name, 81, 4, 309, 48, WHITE, true, true)
+		ui.label(ribbon, string.upper(d.rarity .. "   /   " .. d.class), 82, 54, 220, 24, accent, true)
+		ui.label(ribbon, "Lv. " .. h.level, 302, 54, 93, 24, GOLD)
+		local seal = panel(face, "Health", 14, 14, 99, 99, 5, 50, Color3.new(1, 1, 1), GOLD, 5)
+		gradient(seal, Color3.fromHex("9E434B"), Color3.fromHex("3D1427"))
+		ui.label(seal, ui.num(math.floor(d.hp * h.mult)), 6, 13, 87, 39, WHITE, false, true)
+		ui.label(seal, "HP", 10, 53, 79, 29, ivory)
+		for i = 1, h.stars do
+			local y = 122 + (i - 1) * 46
+			local shadow = ui.picture(face, "Star", 13, y - 1, 52, 52, 4)
+			shadow.ImageColor3, shadow.ImageTransparency = ink, 0.22
+			ui.picture(face, "Star", 16, y, 46, 46, 5)
+		end
+		for i, stat in { { "ATK", math.floor(d.atk * h.mult) }, { "SPD", d.spd } } do
+			local y = 126 + (i - 1) * 96
+			local badge = panel(face, stat[1], 377, y, 67, 67, 4, 9, navy, ivory, 3)
+			badge.Rotation = 45
+			ui.icon(face, stat[1], 393, y - 3, 36)
+			ui.label(face, ui.num(stat[2]), 379, y + 32, 63, 24, WHITE).TextStrokeTransparency = 0.35
+		end
+		if hasArt then
+			local open = ui.hit(face, "Showcase", 14, 111, 438, 335, function()
+				c.preview(id)
+			end, 6)
+			local preview = panel(open, "Preview", 274, 289, 150, 44, 1, 20, ink, GOLD, 1)
+			preview.BackgroundTransparency = 0.18
+			ui.icon(preview, "Preview", 7, 5, 34)
+			ui.label(preview, "Preview", 45, 8, 94, 27, WHITE)
+		end
+		local kit = if h.evo then Evolutions.def(d, id .. "." .. h.evo) else d
+		skills(face, kit, c, accent)
+
+		-- Keep the row bonus in sight when a long kit scrolls underneath the portrait.
+		local footer = panel(face, "RowBonus", 18, 802, 430, 46, 8, 14, navy, accent, 1, 0.45)
+		local bonus = d.rowBuffText:gsub(" row", ""):gsub("health", "HP"):gsub("attack", "ATK"):gsub("%. ", "    /    "):gsub("%.$", "")
+		ui.label(footer, bonus, 8, 9, 414, 28, accent)
+		ui.hit(footer, "ExplainBonus", 0, 0, 430, 46, function()
+			c.modal("Row bonus", d.rowBuffText)
+		end)
+	end
+
+	local function card(right: Frame, c: any)
 		local id = c.detail
 		local d, h = Heroes[id], c.owned[id]
-		ui.picture(p, "Hero_panel", 0, 0, 729, 768, 1)
-
-		local face = ui.frame(p, "Portrait", 42, 34, 148, 159, 2)
-		if ui.hasPicture("Tile" .. id) then
-			ui.picture(face, "Tile" .. id, 0, 0, 148, 159, 1)
-		else
-			ui.picture(face, "Token" .. d.rarity, 0, 0, 148, 159, 1)
-			SketchCard.draw(face, d.rarity, { x = 8, y = 8, w = 132, h = 143, z = 1 })
-		end
-		if ui.hasPicture("Card" .. id) then -- heroes with art can show off their moves
-			local open = ui.hit(face, "Showcase", 0, 0, 148, 159, function()
-				c.preview(id)
+		portraitCard(right, c, d, h)
+		local p = panel(right, "Controls", 481, 5, 258, 866, 2, 20, ink, Color3.fromHex("766B72"), 2)
+		p.BackgroundTransparency = 0.18
+		ui.action(p, "Back", "All heroes", "Back", 0, 0, 258, 80, c.back, "Gold")
+		if #c.list > 1 then
+			local at = table.find(c.list, id) or 1
+			local function step(n: number)
+				c.heading(n)
+				c.select(c.list[(at - 1 + n) % #c.list + 1], c.list)
+			end
+			ui.arrow(p, "PreviousHero", 2, 78, false, function()
+				step(-1)
 			end)
-			ui.icon(open, "Preview", 104, 4, 40)
+			ui.label(p, at .. " / " .. #c.list, 76, 106, 106, 29, MIST)
+			ui.arrow(p, "NextHero", 177, 78, true, function()
+				step(1)
+			end)
+		else
+			ui.label(p, "1 / 1", 12, 97, 234, 29, MIST)
 		end
-		ui.label(p, d.name, 208, 32, 300, 46, WHITE, true, true)
-		ui.label(p, string.upper(d.rarity .. "  •  " .. d.class), 208, 80, 230, 24, ui.colors[d.rarity], true)
-		for i = 1, h.stars do
-			ui.picture(p, "Star", 660 - (i - 1) * 32, 38, 32, 32, 3)
-		end
-		ui.label(p, "Lv. " .. h.level .. "   •   " .. ui.num(h.power or Rules.power(id, h)) .. " power", 448, 80, 244, 24, MIST)
-		for i, stat in { { "HP", math.floor(d.hp * h.mult) }, { "ATK", math.floor(d.atk * h.mult) }, { "SPD", d.spd } } do
-			local x = 204 + (i - 1) * 164
-			ui.picture(p, "Stats_panel", x, 112, 158, 82, 2)
-			ui.icon(p, stat[1], x + 9, 131, 44)
-			ui.label(p, stat[1], x + 60, 122, 88, 19, MIST, true)
-			ui.label(p, ui.num(stat[2]), x + 60, 147, 90, 31, WHITE, true, true)
-		end
-		ui.label(p, "Normal attack: 100% of attack   •   " .. d.rowBuffText, 45, 202, 640, 27, MINT, true)
-
-		skills(p, d, 240, 262, gui.AbsoluteSize.Y < 600, function(title, text)
-			c.modal(title, text, nil, nil, true)
-		end)
+		ui.label(p, ui.num(h.power or Rules.power(id, h)) .. " power", 13, 156, 232, 34, GOLD, false, true)
+		-- The shared level button is positioned for the wide hero page. Align it inside this column.
+		local level = ui.frame(p, "Upgrade", 0, 198, 258, 75)
+		c.levelButton(level, 0, id)
+		Instance.new("UIListLayout", level)
 
 		local function promote(key: string)
 			if key == "starUp" then
-				c.modal("Star up " .. d.name .. "?", "Uses " .. h.starCost .. " of your " .. h.dupes .. " duplicate copies and " .. ui.num(Rules.starGoldCost(h) or 0) .. " Gold.", "Star up", function()
+				c.modal("Star up " .. d.name .. "?", "Uses " .. h.starCost .. " of your " .. h.dupes .. " duplicate copies" .. (if (Rules.starGoldCost(h) or 0) > 0 then " and " .. ui.num(Rules.starGoldCost(h) or 0) .. " Gold." else "."), "Star up", function()
 					c.change(key, id)
 				end)
 			else
@@ -449,57 +547,51 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 				promote(key)
 			end else nil
 		end
-		-- Buy one copy with Rift Cores (Rules.copyCost); it counts like a summoned duplicate.
+		-- Star up costs copies, and gold from 4 stars (Rules.starGoldCost); the button shows the gold and greys out when short.
+		local starGold = Rules.starGoldCost(h)
+		if h.starCost and starGold and starGold > 0 then
+			local richEnough = ((c.state and c.state.gold) or 0) >= starGold
+			local ready = richEnough and h.dupes >= h.starCost
+			local star = ui.action(p, "StarUp", "", "StarUp", 0, 278, 258, 72, ask("starUp", ready))
+			ui.label(star, if richEnough then "Star up" else "Needs gold", 65, 8, 177, 28, WHITE)
+			ui.icon(star, "Gold", 64, 37, 26)
+			ui.label(star, ui.num(starGold), 94, 38, 148, 23, if richEnough then MINT else MIST)
+		else
+			ui.action(p, "StarUp", if h.starCost then "Star up" else "Max stars", "StarUp", 0, 278, 258, 72, ask("starUp", h.starCost and h.dupes >= h.starCost))
+		end
+		ui.label(p, "Copies   " .. h.dupes .. (if h.starCost then " / " .. h.starCost else ""), 10, 354, 238, 26, GOLD)
 		local price, why = Rules.copyCost(id)
 		if price and h.dupes >= Rules.copiesKept(h, id) then -- a bought copy would turn straight into Rift Cores
 			price, why = nil, Rules.MAX_STARS_NOTE
 		end
-		local cores = (c.state and c.state.cores) or 0
 		if price then
-			local enough = cores >= price
-			local buy = ui.action(p, "BuyCopy", "", "Cores", 41, 512, 380, 70, if enough
+			local enough = ((c.state and c.state.cores) or 0) >= price
+			local buy = ui.action(p, "BuyCopy", "", "Cores", 0, 388, 258, 76, if enough
 				then function()
 					c.modal("Buy a copy of " .. d.name .. "?", "Costs " .. ui.num(price) .. " Rift Cores. The copy counts like a summoned duplicate.", "Buy copy", function()
 						c.change("buyCopy", id)
 					end)
 				end
-				else nil, "Gold")
-			local ink = if enough then Color3.fromHex("101933") else WHITE
-			ui.label(buy, "Buy copy", 76, 6, 290, 28, ink, true)
-			ui.label(buy, if enough then ui.num(price) .. " Rift Cores" else "Needs " .. ui.num(price) .. " Rift Cores", 76, 36, 290, 26, ink)
+				else nil)
+			ui.label(buy, "Buy copy", 65, 9, 177, 28, WHITE)
+			ui.label(buy, ui.num(price) .. " Rift Cores", 65, 39, 177, 23, if enough then MINT else MIST)
 		else
-			ui.label(p, why or "Can't be bought", 45, 530, 376, 30, MIST, true)
+			ui.label(p, why or "Can't be bought", 12, 397, 234, 57, MIST).TextWrapped = true
 		end
-		ui.label(p, if h.starCost then "Copies: " .. h.dupes .. " / " .. h.starCost .. " for next star" else "Copies: " .. h.dupes, 436, 530, 252, 30, GOLD, true)
-		-- Star up costs copies and gold (Rules.starGoldCost); the button shows the gold and greys out when short.
-		local starGold = Rules.starGoldCost(h)
-		if h.starCost and starGold then
-			local gold = (c.state and c.state.gold) or 0
-			local richEnough = gold >= starGold
-			local ready = richEnough and h.dupes >= h.starCost
-			local star = ui.action(p, "StarUp", "", "StarUp", 41, 591, 204, 75, ask("starUp", ready), "Gold")
-			local ink = if ready then Color3.fromHex("101933") else WHITE
-			ui.label(star, if richEnough then "Star up" else "Needs gold", 76, 6, 120, 28, ink, true)
-			ui.icon(star, "Gold", 74, 35, 30)
-			ui.label(star, ui.num(starGold), 106, 36, 92, 28, ink, true)
-		else
-			ui.action(p, "StarUp", "Max stars", "StarUp", 41, 591, 204, 75, nil)
-		end
-		ui.action(p, "Reset", "Reset", "Reset", 252, 591, 169, 75, ask("reset", h.level > 1))
-		c.levelButton(p, 591, id)
+		ui.action(p, "Reset", "Reset", "Reset", 0, 469, 258, 68, ask("reset", h.level > 1))
+		ui.label(p, "FORMATION", 10, 551, 238, 22, MIST)
 		local row = if table.find(c.draft.Front, id) then "Front" elseif table.find(c.draft.Back, id) then "Back" else nil
 		for i, key in { "Front", "Back" } do
-			ui.action(p, key, key .. " row", key .. "Row", 40 + (i - 1) * 175, 673, 171, 74, function()
+			ui.action(p, key, key .. " row", key .. "Row", 0, 582 + (i - 1) * 70, 258, 68, function()
 				c.place(id, key)
 			end, if key == row then "Aqua" else "Quiet")
 		end
-		ui.action(p, "Remove", "Remove", "Remove", 390, 673, 157, 74, if row
+		ui.action(p, "Remove", "Remove", "Remove", 0, 722, 258, 68, if row
 			then function()
 				c.place(id)
 			end
 			else nil)
-		-- The hero's backstory; its entries open at 1, 3 and 5 stars.
-		ui.action(p, "Story", "Story", "Index", 551, 673, 137, 74, if Backstory.has(id)
+		ui.action(p, "Story", "Story", "Index", 0, 792, 258, 70, if Backstory.has(id)
 			then function()
 				Backstory.open(id, h.stars)
 			end
@@ -515,27 +607,13 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		right.Position, right.Size = pos(if portrait then 70 else 1100, if portrait then 925 else 160), pos(739, 877)
 		party(left, c, if portrait then 470 else 594)
 
-		-- The way back sits right on top of the card, where the player is already looking.
-		ui.action(right, "Back", if c.detail then "All heroes" else "Back", "Back", 24, 0, 330, 86, c.back, "Gold")
-		if c.detail and #c.list > 1 then
-			local at = table.find(c.list, c.detail) or 1
-			local function step(n: number)
-				c.heading(n)
-				c.select(c.list[(at - 1 + n) % #c.list + 1], c.list)
-			end
-			ui.arrow(right, "PreviousHero", 420, 2, false, function()
-				step(-1)
-			end)
-			ui.label(right, at .. " / " .. #c.list, 499, 29, 130, 32, MIST)
-			ui.arrow(right, "NextHero", 629, 2, true, function()
-				step(1)
-			end)
-		end
-		local body = ui.frame(right, "Body", 5, 98, 729, 768)
-		roster = if c.detail then nil else body
 		if c.detail then
-			card(body, c)
+			roster = nil
+			card(right, c)
 		else
+			ui.action(right, "Back", "Back", "Back", 24, 0, 330, 86, c.back, "Gold")
+			local body = ui.frame(right, "Body", 5, 98, 729, 768)
+			roster = body
 			grid(body, c)
 		end
 	end

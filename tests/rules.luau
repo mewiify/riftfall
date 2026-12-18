@@ -283,10 +283,10 @@ do
 	assert(Rules.copyProblem(mine, "Guard", 100) == nil, "exactly enough cores works")
 end
 
--- Star-ups cost copies and gold (5,000 x the new star)
+-- Star-ups cost copies, and gold from 4 stars on (2,500 x the new star)
 do
 	local h = Rules.newHero()
-	for star, gold in { [1] = 10000, [2] = 15000, [3] = 20000, [4] = 25000 } do
+	for star, gold in { [1] = 0, [2] = 0, [3] = 10000, [4] = 12500 } do
 		h.stars = star
 		assert(Rules.starGoldCost(h) == gold, "star gold to " .. (star + 1))
 	end
@@ -295,6 +295,8 @@ do
 	h.stars, h.dupes = 1, 0
 	assert(Rules.starProblem(h, 1e9) ~= nil, "needs the copies")
 	h.dupes = 1
+	assert(Rules.starProblem(h, 0) == nil, "2 stars need no gold")
+	h.stars, h.dupes = 3, 3
 	assert(Rules.starProblem(h, 9999) ~= nil, "not enough gold")
 	assert(Rules.starProblem(h, 10000) == nil, "exactly enough gold works")
 end

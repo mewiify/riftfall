@@ -50,6 +50,7 @@ Earl asked on 2026-12-15 for a full audit, backups and a pass through Phase 0 of
 - Fixed one broken link. All decision notes are listed in the [[Decision Log]]. D-080 to D-094 and D-096 exist only as log entries, with no separate note.
 
 ## Publishing plan (✅ group approved by Earl, 2026-12-15, D-119)
+- **Group owner (Earl, 2026-12-18):** Earl owns the Roblox group Cryptic Art Studios, and that account has ID verification and 2-step verification. Roblox needs both before the game can be shown to under-16 players. Still needed for that: the content rating, a refundable fee (or Roblox Plus) and the review with 100 engaged 16+ players (`teen-trial` task).
 Wait until the save name fix and chapters 3 to 5 are in the game folder. Then Earl:
 1. Creates a Roblox group (100 Robux) and stays its owner.
 2. Adds a playtester role that can only play the group's unreleased games. Edit and publish access goes only to trusted helpers.

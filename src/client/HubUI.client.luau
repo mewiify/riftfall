@@ -370,13 +370,13 @@ if game:GetService("RunService"):IsStudio() then
 	editTeamButton.Size = UDim2.fromScale(.125,.15)
 	fightButton.Position = UDim2.fromScale(.852,.8)
 	fightButton.Size = UDim2.fromScale(.128,.15)
-	local colors = {Color3.fromRGB(104,43,51), Color3.fromRGB(62,91,48), Color3.fromRGB(36,84,105), Color3.fromRGB(149,72,34), Color3.fromRGB(87,69,118), Color3.fromRGB(61,101,68), Color3.fromRGB(126,57,42), Color3.fromRGB(49,81,130), Color3.fromRGB(69,67,112), Color3.fromRGB(106,58,119), Color3.fromRGB(51,91,151), Color3.fromRGB(141,54,76), Color3.fromRGB(148,88,25), Color3.fromRGB(151,60,55), Color3.fromRGB(63,65,159)}
-	for i,id in {"Pyre","Tracker","Warden","Stoker","Guard","Herbalist","Brawler","Skater","Sniper","Alchemist","FrostKnight","Acrobat","Beekeeper","Drummer","StormCaller"} do
+	local colors = {Color3.fromRGB(104,43,51), Color3.fromRGB(62,91,48), Color3.fromRGB(36,84,105), Color3.fromRGB(149,72,34), Color3.fromRGB(87,69,118), Color3.fromRGB(61,101,68), Color3.fromRGB(126,57,42), Color3.fromRGB(49,81,130), Color3.fromRGB(69,67,112), Color3.fromRGB(106,58,119), Color3.fromRGB(51,91,151), Color3.fromRGB(141,54,76), Color3.fromRGB(148,88,25), Color3.fromRGB(151,60,55), Color3.fromRGB(63,65,159), Color3.fromRGB(105,52,127), Color3.fromRGB(128,33,77)}
+	for i,id in {"Pyre","Tracker","Warden","Stoker","Guard","Herbalist","Brawler","Skater","Sniper","Alchemist","FrostKnight","Acrobat","Beekeeper","Drummer","StormCaller","Riftwalker","Duelist","Brewer","Falconer","Lancer","Bellringer","Lamplighter","Puppeteer","Timekeeper"} do
 		if hasArt(id) then
 			local preview = button({
 				Name = "Preview"..id, Text = if id=="FrostKnight" then "Frost Knight" elseif id=="StormCaller" then "Storm Caller" else id, ZIndex = 6, MaxText = 17,
-				Position = UDim2.fromScale(.46+((i-1)%6)*.065,.8+math.floor((i-1)/6)*.0515), Size = UDim2.fromScale(.062,.047),
-				BackgroundColor3 = colors[i],
+				Position = UDim2.fromScale(.46+((i-1)%6)*.065,.788+math.floor((i-1)/6)*.05), Size = UDim2.fromScale(.062,.047),
+				BackgroundColor3 = colors[i] or colors[i-17],
 			})
 			preview.Parent = campaignPanel
 			preview.Activated:Connect(function() openPreview(id) end)
@@ -645,15 +645,21 @@ local function drawTower()
 		if child.Name == "RuleIcon" then child:Destroy() end
 	end
 	local ruleLines = {}
+	-- A one-line counter hint under the rules (Earl, 2026-12-18), e.g. "Burn won't work here."
+	local hint = Tower.hint(f)
+	local lineCount = #f.rules + (if hint then 1 else 0)
 	for ruleIndex, rule in f.rules do
-		UIKit.icon(rule.id, { Name = "RuleIcon", Position = UDim2.fromScale(-0.082, (ruleIndex-1)/#f.rules),
-			Size = UDim2.fromScale(0.076, 1/#f.rules), ZIndex = 8 }).Parent = ruleLabel
+		UIKit.icon(rule.id, { Name = "RuleIcon", Position = UDim2.fromScale(-0.082, (ruleIndex-1)/lineCount),
+			Size = UDim2.fromScale(0.076, 1/lineCount), ZIndex = 8 }).Parent = ruleLabel
 		table.insert(ruleLines, string.format("<b>%s:</b> %s", rule.name, Keywords.mark(rule.text)))
+	end
+	if hint then
+		table.insert(ruleLines, string.format('<font color="#FFE08A"><i>Tip: %s</i></font>', hint))
 	end
 	ruleLabel.Visible = #ruleLines > 0
 	ruleLabel.Text = table.concat(ruleLines, "\n")
-	-- Two rules need two lines, so the enemy cards make room.
-	local extra = if #ruleLines > 1 then 0.05 else 0
+	-- Each extra line (a second rule, the tip) needs room, so the enemy cards make room.
+	local extra = 0.05 * math.max(0, #ruleLines - 1)
 	ruleLabel.Size = UDim2.fromScale(0.51, 0.055 + extra)
 	floorEnemyRow.Position = UDim2.fromScale(0.33, 0.17 + extra)
 	floorEnemyRow.Size = UDim2.fromScale(0.65, 0.235 - extra)
@@ -1241,13 +1247,14 @@ local function drawUnits()
 	previewLabel.Visible = showArt and not small
 	UIKit.skillStrip(artButton, if h then HeroData[h.id] else nil,
 		UDim2.fromScale(0.02, if small then 0.69 else 0.70), UDim2.fromScale(0.96, if small then 0.28 else 0.14), 10)
-	if showArt and h and h.id=="StormCaller" then
+	if showArt and h and (visuals[h.id].shortlist or h.id=="StormCaller" or h.id=="Riftwalker" or h.id=="Duelist") then
 		local strip=artButton:FindFirstChild("SkillStrip")
 		if strip then
 			strip:ClearAllChildren()
-			for i,key in {3,1,2} do
-				local glyph = visuals.StormCaller.icon(strip,key)
-				glyph.Position=UDim2.fromScale(.25*i,.5)
+			local ids=visuals[h.id].iconKeys or (if h.id=="Riftwalker" then {4,1,2,3} else {3,1,2})
+			for i,key in ids do
+				local glyph = visuals[h.id].icon(strip,key)
+				glyph.Position=UDim2.fromScale(.5+(i-(#ids+1)/2)*.25,.5)
 				glyph.Size=UDim2.fromScale(.24,1)
 				glyph.ZIndex=10
 			end
@@ -2735,7 +2742,7 @@ do
 					end
 				end
 			end)
-		elseif key == "levelUp" or key == "starUp" or key == "buyCopy" or key == "evolve" or key == "reset" or key == "claimOffline" then
+		elseif key == "levelUp" or key == "starUp" or key == "buyCopy" or key == "evolve" or key == "reset" or key == "claimOffline" or key == "claimChest" then
 			return request(key, arg)
 		else
 			open(key)

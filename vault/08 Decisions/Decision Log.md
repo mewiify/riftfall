@@ -175,6 +175,15 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-165 | 2026-12-18 | Private-test saves are wiped before the public beta, and testers get a Founder frame. | [[D-165 Test Saves Wiped Before Beta]] |
 | D-166 | 2026-12-18 | Traits are dropped. Gear, a later update, gives buffs and its own passives. | [[D-166 Gear Replaces Traits]] |
 | D-167 | 2026-12-18 | Duo Tower gets cross-server "Find a partner" matchmaking, with no computer partner. | [[D-167 Duo Partner Matchmaking]] |
+| D-168 | 2026-12-18 | Gem rework by summons per hour: first clear 330, replay 42, Tower 120/300/400 each season (solo Tower gets seasons), daily task 1,335, calendar 800 a day, Codex 60, weekly 250/+250/+500, expeditions x2.5, Duo unchanged. | [[D-168 Gem Rework]] |
+| D-169 | 2026-12-18 | Campaign stages give up to 3 stars with per-stage round limits; chapter chests at 10/20/30 stars pay 150/300/500 gems. New save list approved. | [[D-169 Stage Stars and Chapter Chests]] |
+| D-170 | 2026-12-18 | Limited heroes don't return by default; reruns case by case. | [[D-170 Limited Heroes Do Not Return]] |
+| D-171 | 2026-12-18 | Star-ups cost gold: 5,000 times the new star. | [[D-171 Star-ups Cost Gold]] |
+| D-172 | 2026-12-18 | Spare 5-star copies turn into Rift Cores at 10% of the copy price (10/30/100/300/600). No Rift Echoes. | [[D-172 Spare Copies Become Rift Cores]] |
+| D-173 | 2026-12-18 | Tower rule floors show a counter hint on the enemy preview. | [[D-173 Tower Counter Hints]] |
+| D-174 | 2026-12-18 | The Clock Boss stays as it is: only wins pay. | [[D-174 Clock Boss Pays Only on Wins]] |
+| D-175 | 2026-12-18 | On hold: new enemies, Echo Duels PvP picks. Loot-box-restricted regions stay as they are. | [[D-175 Later Work on Hold]] |
+| D-176 | 2026-12-18 | Paid gold boosts in PvE: a 2x Gold Booster pass, +50% gold in the Rift Pass and repeatable 24-hour 2x boosts. | [[D-176 Paid Gold Boosts]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |
