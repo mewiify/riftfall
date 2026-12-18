@@ -34,6 +34,7 @@ local Codex = require(script.Parent.Codex)
 local Rejoin = require(script.Parent.Rejoin)
 local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus, Duo invite tags
 local DuoBoard = require(script.Parent.DuoBoard)
+local DuoQueue = require(script.Parent.DuoQueue) -- find a Duo partner in any server
 local EchoDuel = require(script.Parent.EchoDuel)
 local DailyRewards = require(script.Parent.DailyRewards)
 local WeeklyBoard = require(script.Parent.WeeklyBoard)
@@ -478,6 +479,7 @@ local function sendDuoState(session: Session)
 		floor = if data and partnerData then DuoTower.nextFloor(PlayerData.duoSeasonBest(data), PlayerData.duoSeasonBest(partnerData)) else nil,
 		best = if data then data.duoBest else 0,
 		seasonBest = if data then PlayerData.duoSeasonBest(data) else 0,
+		queued = DuoQueue.isQueued(session.player),
 		locked = if data then select(2, PlayerData.duoLockedPartner(data)) else nil,
 		lockedId = if data then PlayerData.duoLockedPartner(data) else nil,
 		invites = invites,
@@ -770,6 +772,8 @@ local function duoAction(session: Session, action: string, value: any): boolean
 			data.duoSeason.partnerId, data.duoSeason.partnerName = from.UserId, from.DisplayName
 			fromData.duoSeason.partnerId, fromData.duoSeason.partnerName = player.UserId, player.DisplayName
 			other.duoInvites = {} -- locked now: older invites from anyone else can't be accepted
+			DuoQueue.leave(player)
+			DuoQueue.leave(from)
 			task.spawn(DuoBoard.setSeen, player.UserId, from.UserId)
 			task.spawn(DuoBoard.setSeen, from.UserId, player.UserId)
 			sendDuoState(other)
@@ -794,6 +798,25 @@ local function duoAction(session: Session, action: string, value: any): boolean
 		elseif session.duoHost and partner and other and other.running and not session.running then
 			send(session, { type = "duoNote", text = partner.DisplayName .. " is still in another battle." })
 		end
+	elseif action == "duoQueue" then
+		-- Toggle "find a partner from any server" (Earl, 2026-12-18).
+		local data = PlayerData.get(player)
+		if DuoQueue.isQueued(player) then
+			DuoQueue.leave(player)
+			send(session, { type = "duoNote", text = "Stopped looking for a partner." })
+		elseif not data or not DuoTower.unlocked(data.stage, data.campaignDone) then
+			return true
+		elseif session.duoPartner then
+			send(session, { type = "duoNote", text = "You already have a partner." })
+		else
+			local lockedId, lockedName = PlayerData.duoLockedPartner(data)
+			if lockedId and not refreshLock(player) then
+				send(session, { type = "duoNote", text = "You're locked with " .. (lockedName or "your partner") .. " until the season ends." })
+			else
+				DuoQueue.join(player)
+			end
+		end
+		sendDuoState(session)
 	elseif action == "duoBoard" then
 		send(session, { type = "duoBoard", season = DuoBoard.season(), entries = DuoBoard.top(), endsIn = DuoTower.secondsLeft(os.time()), capsules = DuoTower.CAPSULE_RANKS })
 	else
@@ -1006,6 +1029,7 @@ local function onPlayerAdded(player: Player)
 	task.spawn(function()
 		PlayerData.wait(player)
 		refreshLock(player)
+		DuoQueue.arrived(player) -- matched from another server: their partner's invite is waiting
 	end)
 	task.spawn(checkWeekly, player)
 	sessions[player] = {
@@ -1065,3 +1089,33 @@ Players.PlayerRemoving:Connect(function(player)
 end)
 
 Echo.start()
+
+-- Duo matchmaking: the host stays, the guest gets an invite from them and confirms with Join.
+DuoQueue.setHandlers(function(host: Player, guest: Player)
+	local hs, gs = sessions[host], sessions[guest]
+	for _ = 1, 20 do -- a player who just arrived may still be loading
+		if hs and gs and PlayerData.get(guest) then
+			break
+		end
+		task.wait(0.5)
+		hs, gs = sessions[host], sessions[guest]
+	end
+	if not hs or not gs or hs.duoPartner or gs.duoPartner then
+		if hs then
+			send(hs, { type = "duoNote", text = "The match fell through. Tap Find a partner to look again." })
+		end
+		return
+	end
+	gs.duoInvites[host] = true
+	send(hs, { type = "duoNote", text = "Matched with " .. guest.DisplayName .. ". Waiting for them to tap Join." })
+	send(gs, { type = "duoNote", text = host.DisplayName .. " wants to climb with you. Tap Join to team up for the season." })
+	sendDuoState(hs)
+	sendDuoState(gs)
+end, function(player: Player, text: string)
+	local session = sessions[player]
+	if session then
+		send(session, { type = "duoNote", text = text })
+		sendDuoState(session)
+	end
+end)
+DuoQueue.start()
