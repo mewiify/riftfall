@@ -145,6 +145,7 @@ pub struct Battle<'a> {
     pub combos: u32, // "combo" events since the counter was last cleared (all Smart Auto reads)
     pub any_bastion: bool, // shortcuts: skip checks that can't apply in this battle
     pub any_bodyguard: bool,
+    pub live: [u64; 2], // bit i = unit i is alive, per side (kept in step with Unit::alive)
 }
 
 impl<'a> Clone for Battle<'a> {
@@ -163,7 +164,7 @@ impl<'a> Clone for Battle<'a> {
         self.extra_turns = s.extra_turns; self.round_limit = s.round_limit; self.last_stand_done = s.last_stand_done;
         self.all_rarities = s.all_rarities; self.pvp = s.pvp; self.using_ability = s.using_ability; self.no_rescue = s.no_rescue;
         self.tie_first = s.tie_first; self.smart_auto = s.smart_auto; self.weights = s.weights; self.combos = s.combos;
-        self.any_bastion = s.any_bastion; self.any_bodyguard = s.any_bodyguard;
+        self.any_bastion = s.any_bastion; self.any_bodyguard = s.any_bodyguard; self.live = s.live;
     }
 }
 impl<'a> Battle<'a> {
@@ -172,7 +173,7 @@ impl<'a> Battle<'a> {
             d: self.d, c: self.c, units: Vec::with_capacity(24), dots: Vec::with_capacity(64), queue: SmallVec::new(), turn: 0, round: 0, current: None, result: None,
             started: false, last_ability: [None, None], heal_scale: 1.0, rules: 0, extra_turns: 0, round_limit: 0,
             last_stand_done: false, all_rarities: [false, false], pvp: None, using_ability: None, no_rescue: None, tie_first: 0,
-            smart_auto: true, weights: None, combos: 0, any_bastion: false, any_bodyguard: false,
+            smart_auto: true, weights: None, combos: 0, any_bastion: false, any_bodyguard: false, live: [0, 0],
         }
     }
 }
@@ -292,7 +293,7 @@ impl<'a> Battle<'a> {
             started: false, last_ability: [None, None], heal_scale: 1.0, rules: 0, extra_turns: 0,
             round_limit: c.safety_limit, last_stand_done: false, all_rarities: [false, false], pvp: opts.pvp,
             using_ability: None, no_rescue: None, tie_first: opts.tie_first, smart_auto: true, weights: None, combos: 0,
-            any_bastion: false, any_bodyguard: false,
+            any_bastion: false, any_bodyguard: false, live: [0, 0],
         };
         let mut row_used = [[0i32; 4]; 2];
         // which table a unit id comes from: 0 heroes, 1 enemies, 2 enemies then heroes (Duo Tower groups)
@@ -370,6 +371,8 @@ impl<'a> Battle<'a> {
             b.apply_rules(&opts.rules);
         }
         b.any_bodyguard = b.units.iter().any(|u| u.def.evo == Evo::GuardA);
+        assert!(b.units.len() <= 64, "more than 64 units");
+        for (i, u) in b.units.iter().enumerate() { if u.alive { b.live[u.side as usize] |= 1u64 << i; } }
         b
     }
 
@@ -416,19 +419,22 @@ impl<'a> Battle<'a> {
 
     pub fn alive_on(&self, side: u8) -> List {
         let mut l = List::new();
-        for (i, u) in self.units.iter().enumerate() { if u.alive && u.side == side { l.push(i as Id); } }
+        let mut m = self.live[side as usize];
+        while m != 0 { l.push(m.trailing_zeros() as Id); m &= m - 1; }
         l
     }
-    #[inline] fn count_alive(&self, side: u8) -> usize { self.units.iter().filter(|u| u.alive && u.side == side).count() }
+    #[inline] fn count_alive(&self, side: u8) -> usize { self.live[side as usize].count_ones() as usize }
     pub fn hittable(&self, side: u8) -> List {
         let mut l = List::new();
-        for (i, u) in self.units.iter().enumerate() { if u.alive && u.side == side && u.trapped <= 0 { l.push(i as Id); } }
+        let mut m = self.live[side as usize];
+        while m != 0 { let i = m.trailing_zeros() as usize; m &= m - 1; if self.units[i].trapped <= 0 { l.push(i as Id); } }
         l
     }
 
     fn team_bonus(&self, side: u8, p: Passive) -> f64 {
         let mut best = 0.0f64;
-        for u in &self.units { if u.alive && u.side == side && u.def.passive == p { best = best.max(u.def.team); } }
+        let mut m = self.live[side as usize];
+        while m != 0 { let u = &self.units[m.trailing_zeros() as usize]; m &= m - 1; if u.def.passive == p { best = best.max(u.def.team); } }
         best
     }
 
@@ -617,6 +623,7 @@ impl<'a> Battle<'a> {
                 }
             }
             self.units[t].alive = false;
+            self.live[side as usize] &= !(1u64 << t);
             if self.units[t].poisoned() {
                 for f in self.alive_on(other(side)) {
                     if self.units[f as usize].def.passive == Passive::SpreadPoison {

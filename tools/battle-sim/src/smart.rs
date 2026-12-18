@@ -6,9 +6,9 @@ use crate::data::{Weights, W};
 use crate::engine::{Battle, Id, Outcome};
 
 /// Two spare battles, reused for every decision so no memory is allocated per move.
-pub struct Scratch<'a> { try_: Battle<'a>, best: Battle<'a> }
+pub struct Scratch<'a> { bufs: [Battle<'a>; 2], before: Before, dots_after: [f64; 64] }
 impl<'a> Scratch<'a> {
-    pub fn new(b: &Battle<'a>) -> Scratch<'a> { Scratch { try_: b.clone(), best: b.clone() } }
+    pub fn new(b: &Battle<'a>) -> Scratch<'a> { Scratch { bufs: [b.clone(), b.clone()], before: Before { foe_max: 0.0, foe_atk: 0.0, ally_max: 0.0, dots: [0.0; 64], bad: [0; 64], stopped: [false; 64], ours: 0.0 }, dots_after: [0.0; 64] } }
 }
 
 #[inline] fn bad(u: &crate::engine::Unit) -> i32 {
@@ -25,15 +25,14 @@ fn ours(b: &Battle, side: u8) -> f64 { b.queue.iter().filter(|&&q| b.units[q as 
 
 /// What the score needs from the battle before the move (the same for every option).
 struct Before { foe_max: f64, foe_atk: f64, ally_max: f64, dots: [f64; 64], bad: [i32; 64], stopped: [bool; 64], ours: f64 }
-fn before(b: &Battle, side: u8) -> Before {
+fn before(b: &Battle, side: u8, p: &mut Before) {
     let (mut foe_max, mut foe_atk, mut ally_max) = (0.0f64, 0.0f64, 0.0f64);
     for u in &b.units {
         if u.alive { if u.side == side { ally_max += u.max_hp; } else { foe_max += u.max_hp; foe_atk += u.atk; } }
     }
-    let mut p = Before { foe_max: foe_max.max(1.0), foe_atk: foe_atk.max(1.0), ally_max: ally_max.max(1.0), dots: [0.0; 64], bad: [0; 64], stopped: [false; 64], ours: ours(b, side) };
+    p.foe_max = foe_max.max(1.0); p.foe_atk = foe_atk.max(1.0); p.ally_max = ally_max.max(1.0); p.ours = ours(b, side);
     dot_totals(b, &mut p.dots);
     for (i, u) in b.units.iter().enumerate() { p.bad[i] = bad(u); p.stopped[i] = stopped(u); }
-    p
 }
 
 /// SmartAuto.measure + SmartAuto.score.
@@ -65,12 +64,11 @@ fn score(before: &Battle, p: &Before, after: &Battle, side: u8, cooldown: i32, w
     }
     let tempo = (ours(after, side) - p.ours).max(0.0);
     let combo = after.combos as f64;
+    // same order as W's variants
+    let vals = [damage, kill, heal, shield, loss, dots, debuff, buff, control, tempo, cds, combo];
     let mut s = 0.0;
     for &(key, wk) in &w.order {
-        let value = match key {
-            W::Damage => damage, W::Kill => kill, W::Heal => heal, W::Shield => shield, W::AllyLoss => loss, W::Dots => dots,
-            W::Debuff => debuff, W::Buff => buff, W::Control => control, W::Tempo => tempo, W::Cooldowns => cds, W::Combo => combo,
-        };
+        let value = vals[key as usize];
         if key == W::AllyLoss { s -= wk * value; } else { s += wk * value; }
     }
     s - w.cost * cooldown as f64
@@ -92,25 +90,26 @@ pub fn play<'a>(b: &mut Battle<'a>, sc: &mut Scratch<'a>) -> Option<usize> {
     let mut options: smallvec::SmallVec<[usize; 5]> = smallvec::smallvec![0];
     options.extend_from_slice(&ready);
     assert!(b.units.len() <= 64, "more than 64 units");
-    let p = before(b, side);
-    let mut dots_after = [0.0; 64];
+    before(b, side, &mut sc.before);
+    let mut t = 0usize; // bufs[t] is the scratch copy for the next option; bufs[1 - t] holds the best so far
     for &option in &options {
-        sc.try_.clone_from(b);
-        sc.try_.smart_auto = false;
-        sc.try_.combos = 0;
-        sc.try_.resolve_pick(ui, option);
+        let tr = &mut sc.bufs[t];
+        tr.clone_from(b);
+        tr.smart_auto = false;
+        tr.combos = 0;
+        tr.resolve_pick(ui, option);
         let cooldown = if option > 0 { b.units[ui as usize].def.abilities[option - 1].cooldown } else { 0 };
-        let s = score(b, &p, &sc.try_, side, cooldown, w, &mut dots_after);
+        let s = score(b, &sc.before, &sc.bufs[t], side, cooldown, w, &mut sc.dots_after);
         if s > best_score + 1e-9 {
             best = option;
             best_score = s;
             found = true;
-            std::mem::swap(&mut sc.try_, &mut sc.best);
+            t = 1 - t;
         }
     }
     if found {
         let (smart, weights) = (b.smart_auto, b.weights);
-        std::mem::swap(b, &mut sc.best);
+        std::mem::swap(b, &mut sc.bufs[1 - t]);
         b.smart_auto = smart;
         b.weights = weights;
     } else {

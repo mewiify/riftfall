@@ -18,6 +18,19 @@ local COLUMNS: { { name: string, value: (any) -> number } } = {
 local Results = {}
 local finish: BindableEvent? = nil
 Results.last = nil :: { message: { [string]: any }, text: string }? -- the newest fight, for the Last battle button
+Results.jump = nil :: { hero: string? }? -- set when a defeat button was pressed: where the hub should go next
+
+-- 4200 -> "4,200"
+local function num(n: number): string
+	local s = tostring(math.floor(n))
+	while true do
+		local k
+		s, k = string.gsub(s, "^(%d+)(%d%d%d)", "%1,%2")
+		if k == 0 then
+			return s
+		end
+	end
+end
 
 -- A new fight closes the screen of the last one.
 function Results.close()
@@ -30,6 +43,7 @@ end
 -- Waits for the player. Returns true for Continue and false when a new fight took over.
 function Results.show(message: { [string]: any }, text: string, delay: number, again: boolean?): boolean
 	Results.close()
+	Results.jump = nil
 	local done = Instance.new("BindableEvent")
 	finish = done
 	local gui = make("ScreenGui", { Name = "RiftfallResults", DisplayOrder = 14, ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Enabled = false })
@@ -46,7 +60,20 @@ function Results.show(message: { [string]: any }, text: string, delay: number, a
 
 	local won = message.result == "win"
 	label({ Position = UDim2.fromScale(0.05, 0.02), Size = UDim2.fromScale(0.9, 0.12), Font = Enum.Font.Merriweather, Outline = false, Text = if won then "Victory" else "Defeat", TextColor3 = if won then COLORS.active else Color3.fromHex("FF9993"), MaxText = 52 }).Parent = panel
-	label({ Position = UDim2.fromScale(0.05, 0.14), Size = UDim2.fromScale(0.9, 0.07), Text = (string.gsub(text, "^Defeat%. ", "")), MaxText = 22 }).Parent = panel
+	-- A defeat says what to do in plain words, shows team power against the stage, and has big buttons to
+	-- the weakest hero (Level up) and the party (Units). help comes from HubUI: { team, power, recommended?, weakest? }.
+	local help = if not won and not again then message.help else nil
+	local top = 0.225 -- where the stats table starts
+	if help then
+		label({ Name = "Hint", Position = UDim2.fromScale(0.05, 0.13), Size = UDim2.fromScale(0.9, 0.11), Text = (string.gsub(text, "^Defeat%. ", "")), TextWrapped = true, MaxText = 22 }).Parent = panel
+		local short = help.recommended and help.power < help.recommended
+		local line = "Your power " .. num(help.power) .. (if help.recommended then "  /  Recommended " .. num(help.recommended) else "")
+		local power = label({ Name = "Power", Position = UDim2.fromScale(0.1, 0.245), Size = UDim2.fromScale(0.8, 0.065), Text = line, TextColor3 = if not help.recommended then COLORS.text elseif short then Color3.fromHex("FF8A80") else Color3.fromHex("7DFFA0"), MaxText = 24 })
+		power.Parent = panel
+		top = 0.33
+	else
+		label({ Position = UDim2.fromScale(0.05, 0.14), Size = UDim2.fromScale(0.9, 0.07), Text = (string.gsub(text, "^Defeat%. ", "")), MaxText = 22 }).Parent = panel
+	end
 
 	local rows = {}
 	for _, row in message.stats or {} do
@@ -67,11 +94,12 @@ function Results.show(message: { [string]: any }, text: string, delay: number, a
 		for _, row in rows do
 			best[i] = math.max(best[i], column.value(row))
 		end
-		label({ Position = UDim2.fromScale(0.37 + (i - 1) * 0.152, 0.225), Size = UDim2.fromScale(0.147, 0.06), Text = column.name, TextColor3 = COLORS.muted, MaxText = 18 }).Parent = panel
+		label({ Position = UDim2.fromScale(0.37 + (i - 1) * 0.152, top), Size = UDim2.fromScale(0.147, 0.06), Text = column.name, TextColor3 = COLORS.muted, MaxText = 18 }).Parent = panel
 	end
-	local height = math.min(0.108, 0.56 / math.max(1, #rows))
+	local bottom = if help then 0.74 else 0.85 -- the help buttons take a row above Continue
+	local height = math.min(0.108, (bottom - top - 0.065) / math.max(1, #rows))
 	for n, row in rows do
-		local line = make("Frame", { Name = "Row" .. n, Position = UDim2.fromScale(0.03, 0.29 + (n - 1) * height), Size = UDim2.fromScale(0.94, height * 0.9), BackgroundColor3 = COLORS.inset }, { UIKit.corner(0.2) })
+		local line = make("Frame", { Name = "Row" .. n, Position = UDim2.fromScale(0.03, top + 0.065 + (n - 1) * height), Size = UDim2.fromScale(0.94, height * 0.9), BackgroundColor3 = COLORS.inset }, { UIKit.corner(0.2) })
 		local def = HeroData[row.defId]
 		if def then
 			UIKit.classTag(def.class, { Position = UDim2.fromScale(0.01, 0.17), Size = UDim2.fromScale(0.09, 0.66) }).Parent = line
@@ -90,6 +118,20 @@ function Results.show(message: { [string]: any }, text: string, delay: number, a
 		done:Fire(true)
 	end)
 	continue.Parent = panel
+	if help then
+		local function go(name: string, caption: string, icon: string, x: number, hero: string?)
+			local b = button({ Name = name, Text = caption, Icon = icon, IconSide = "Left", Position = UDim2.fromScale(x, 0.755), Size = UDim2.fromScale(0.42, 0.1), BackgroundColor3 = COLORS.yellow, MaxText = 28 })
+			b.Activated:Connect(function()
+				Results.jump = { hero = hero }
+				done:Fire(true)
+			end)
+			b.Parent = panel
+		end
+		if help.weakest then
+			go("LevelUp", "Level up", "LevelUp", 0.06, help.weakest)
+		end
+		go("Units", "Units", "Units", if help.weakest then 0.52 else 0.29)
+	end
 	gui.Parent = player:WaitForChild("PlayerGui")
 	task.delay(delay, function() -- lets the last hit play out first
 		gui.Enabled = true

@@ -1,4 +1,4 @@
-return { ChibiMain = 4, ChibiExtra = 14, Extra = {
+return { ChibiMain = 5, ChibiExtra = 15, Extra = {
     "Back",
     "Close",
     "Confirm",
