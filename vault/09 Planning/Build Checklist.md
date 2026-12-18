@@ -133,7 +133,7 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [ ] **Guild chat that follows Roblox age-check rules** (3 pts): Guild chat uses preset messages only ([[D-160 Preset Guild Chat]]) `safe-chat`
 - [ ] **Counter hints on Tower rule floors** (1 pt): The enemy preview says which effects a rule floor blocks `rule-hints`
 - [ ] **Day-by-day economy test in the nightly suite** (2 pts): The nightly tests report how many days players take to finish the campaign `day-sim`
-- [ ] **Sketch cards for heroes without art** (3 pts): Heroes without art show a silhouette card tagged "Art coming" in summons, the Index and teams, not a lettered circle ([[D-161 Sketch Cards for Heroes Without Art]]) `sketch-cards`
+- [ ] **Sketch cards for heroes without art** (3 pts): Heroes without art show a silhouette card tagged "Art coming" in summons, the Index and teams, not a lettered circle ([[D-162 Sketch Cards for Heroes Without Art]]) `sketch-cards`
 
 ## Phase 3: Run the public beta
 

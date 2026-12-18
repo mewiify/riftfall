@@ -1,11 +1,11 @@
 ---
 type: decision
-id: D-161
+id: D-162
 status: approved
 date: 2026-12-18
 tags: [decision, art, summons, ui]
 ---
-# D-161 Sketch Cards for Heroes Without Art
+# D-162 Sketch Cards for Heroes Without Art
 
 ## ✅ Decision (Earl, 2026-12-18)
 On a card in the master plan thread, Earl chose "Show them as sketch cards". Heroes without finished art stay in summons. They show as a silhouette "sketch" card tagged "Art coming", not a circle with a letter.
