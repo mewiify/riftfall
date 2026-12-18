@@ -7,3 +7,4 @@ that person first.
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
 | Earl (Claude, Campaign thread) | `earl/campaign-strays` | Morrow's new 1-1 lines about the hired swords | `src/shared/Progression/Story.luau` (the 1-1 opening scene only) | 2026-12-18 |
+| Earl (Codex) | `earl/roster-110-shortlist` | Eight draft unit designs | `art/Shortlists/Roster110/` | 2026-12-18 |
