@@ -827,9 +827,44 @@ local function duoAction(session: Session, action: string, value: any): boolean
 	return true
 end
 
+-- One player may send at most 20 battle actions a second. Taps and auto never come close; this only stops a
+-- cheat script from flooding the server.
+local allowAction = require(script.Parent.RateLimit).new(20, 1)
+
+-- IsFriendsWith asks Roblox's web service each time, so answers are kept for a few minutes per player pair.
+local FRIEND_CHECK_SECONDS = 300
+local friendCache: { [Player]: { [number]: { yes: boolean, at: number } } } = {}
+local function isFriend(player: Player, other: Player): boolean
+	local mine = friendCache[player]
+	if not mine then
+		mine = {}
+		friendCache[player] = mine
+	end
+	local known = mine[other.UserId]
+	local now = os.clock()
+	if known and now - known.at < FRIEND_CHECK_SECONDS then
+		return known.yes
+	end
+	local ok, yes = pcall(player.IsFriendsWith, player, other.UserId)
+	if not ok then
+		return if known then known.yes else false -- web call failed: keep the old answer, try again next time
+	end
+	mine[other.UserId] = { yes = yes, at = now }
+	return yes
+end
+Players.PlayerRemoving:Connect(function(player)
+	friendCache[player] = nil
+	for _, mine in friendCache do
+		mine[player.UserId] = nil
+	end
+end)
+
 battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: any)
 	local session = sessions[player]
 	if not session or typeof(action) ~= "string" then
+		return
+	end
+	if not allowAction(player) then
 		return
 	end
 	if action:sub(1, 3) == "duo" or action == "startDuo" then
@@ -899,7 +934,7 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 	elseif action == "weeklyBoard" then
 		local friends = {}
 		for _, other in Players:GetPlayers() do
-			if other ~= player and player:IsFriendsWith(other.UserId) then
+			if other ~= player and isFriend(player, other) then
 				table.insert(friends, other.UserId)
 			end
 		end
