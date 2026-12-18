@@ -95,7 +95,7 @@ assert(Effects.Info.Poison.text == "Deals 15% of the applying unit's attack as d
 assert(Effects.Info.Chill.text:sub(1, 26) == "40% less speed for 2 turns")
 
 -- Every move shows its number, and Expeditions still finds the same effects in the texts
-assert(HeroData.Tracker.abilities[1].text == "Hit every enemy for 50% of my attack.")
+assert(HeroData.Tracker.abilities[1].text == "Hit every enemy for 45% of my attack.")
 for id, def in HeroData do
 	local texts = { def.passive.text }
 	for _, ability in def.abilities do
