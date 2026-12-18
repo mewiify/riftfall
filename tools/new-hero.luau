@@ -89,8 +89,8 @@ for i = 1, SKILLS[rarity] do
 end
 local abilities = if skills == "" then "{}" else "{\n" .. skills .. "\t}"
 local shown = if name == id then "" else `, "{name}"`
-insertBefore(HERO_DATA, `\n\n\t-- {NEXT[rarity]} ---`, `\n\t-- TODO {id}: health, attack, speed (all 1 for now) and color, then the passive and skills\n`
-	.. `\t{id} = hero("{id}", "{rarity}", "{row}", 1, 1, 1, \{ 128, 128, 128 }, \{\n`
+insertBefore(HERO_DATA, `\n\n\t-- {NEXT[rarity]} ---`, `\n\t-- TODO {id}: health, attack, speed (all 10 for now) and color, then the passive and skills\n`
+	.. `\t{id} = hero("{id}", "{rarity}", "{row}", 10, 10, 10, \{ 128, 128, 128 }, \{\n`
 	.. `\t\tid = "None", text = "TODO: passive does nothing yet.",\n`
 	.. `\t}, {abilities}{shown}),`)
 insertBefore(HERO_DATA, "\n\nfor _, def in HeroData do\n\tfill(",
