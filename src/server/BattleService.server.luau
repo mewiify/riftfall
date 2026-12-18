@@ -10,6 +10,7 @@ local BattleStats = require(Shared:WaitForChild("Combat"):WaitForChild("BattleSt
 local Progression = Shared:WaitForChild("Progression")
 local Afk = require(Progression:WaitForChild("Afk"))
 local Campaign = require(Progression:WaitForChild("Campaign"))
+local StageStars = require(Progression:WaitForChild("StageStars"))
 local Config = require(Progression:WaitForChild("Config"))
 local Tower = require(Progression:WaitForChild("Tower"))
 local DuoTower = require(Progression:WaitForChild("DuoTower"))
@@ -33,6 +34,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local Codex = require(script.Parent.Codex)
 local Rejoin = require(script.Parent.Rejoin)
 local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus, Duo invite tags
+local GoldBoost = require(script.Parent:WaitForChild("Shop"):WaitForChild("GoldBoost")) -- paid gold boosts
 local DuoBoard = require(script.Parent.DuoBoard)
 local DuoQueue = require(script.Parent.DuoQueue) -- find a Duo partner in any server
 local EchoDuel = require(script.Parent.EchoDuel)
@@ -232,7 +234,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 			local current = PlayerData.get(session.player)
 			if result == "win" and current and boss then
 				firstClear = current.bossWins == 0
-				rewards = payBoss(current, SocialServer.goldBonus(session.player))
+				rewards = payBoss(current, GoldBoost.total(session.player, SocialServer.goldBonus(session.player)))
 			elseif result == "win" and current and winter then
 				-- Bells are saved right away, so a later loss keeps them. Every win pays, every run.
 				local run = session.winterRun
@@ -249,7 +251,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 			elseif result == "win" and current then
 				firstClear = if tower then index == PlayerData.towerSeasonBest(current) + 1 else index == current.stage and not current.campaignDone
 				local r = stage.rewards
-				local gold = math.floor(r.gold * (1 + SocialServer.goldBonus(session.player))) + (if firstClear then r.firstGold or 0 else 0)
+				local gold = math.floor(r.gold * (1 + GoldBoost.total(session.player, SocialServer.goldBonus(session.player)))) + (if firstClear then r.firstGold or 0 else 0)
 				local cores = if tower and index <= current.towerBest then 0 else r.cores
 				local pay = { gold = gold, xp = r.xp, cores = cores, gems = if firstClear then r.gems elseif tower then 0 else Config.ReplayGems }
 				current.gold += pay.gold
@@ -268,6 +270,19 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				end
 				if not tower then
 					Afk.record(current.afk, PlayerData.highestCleared(current), index, length)
+					-- Stage stars: one for the win, one for losing no hero, one for winning within the round limit.
+					local lost = 0
+					for _, u in battle.units do
+						lost += if u.side == "P" and not u.alive then 1 else 0
+					end
+					local key = StageStars.key(index)
+					local earned = StageStars.earned(lost, battle.round, stage.roundLimit)
+					current.stageStars.stages[key] = math.max(current.stageStars.stages[key] or 0, earned)
+					local shown = rewards :: any -- for the results screen
+					shown.stars = earned
+					shown.starGoals = StageStars.goals(lost, battle.round, stage.roundLimit)
+					shown.bestStars = current.stageStars.stages[key]
+					shown.roundLimit = stage.roundLimit
 				end
 			end
 			final = result
@@ -641,7 +656,7 @@ local function runDuo(host: Session, guest: Session)
 		local rewards, firstClear = nil, false
 		local data = PlayerData.get(s.player)
 		if result == "win" and data then
-			rewards, firstClear = payDuo(data, index, floor, SocialServer.goldBonus(s.player))
+			rewards, firstClear = payDuo(data, index, floor, GoldBoost.total(s.player, SocialServer.goldBonus(s.player)))
 			-- Saving can take seconds, and the partner must not wait for it to be paid.
 			task.spawn(DuoBoard.submit, s.player, players[3 - table.find(players, s) :: number].player.Name, index, battle.round)
 		end
