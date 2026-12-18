@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude, battle layout thread) | `earl/tutorial-fall-in` | Tutorial opens mid-fight, player falls in (dialogue waits for Earl) | `Tutorial.client.luau`, `src/shared/Progression/Tutorial.luau`, `runTutorial` in `BattleService.server.luau`, `tests/rules.luau` | 2026-12-18 |
