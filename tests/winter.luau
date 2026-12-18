@@ -31,9 +31,9 @@ for w = 1, 52 do
 end
 assert(C.score(10) > C.score(11) and C.unscore(C.score(23)) == 23, "fewer rounds rank higher")
 local gems, frame = C.reward(1, 100)
-assert(gems == 400 and frame ~= nil)
+assert(gems == 1000 and frame ~= nil)
 gems, frame = C.reward(80, 100)
-assert(gems == 100 and frame == nil, "every winner gets the clear gems")
+assert(gems == 250 and frame == nil, "every winner gets the clear gems")
 print("Weekly challenge checks passed")
 
 -- The winter Mythic is on the banner and never in normal summons (it has event = true).
