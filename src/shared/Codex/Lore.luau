@@ -21,8 +21,9 @@ Lore.LAWS = {
 Lore.LAW_SLOTS = 7
 
 -- Written by the Herbalist, who can feel the moment inside each Stray. Keyed by enemy id.
+-- The Grunts are not Strays but human sellswords hired by the Grey Men (Earl, 2026-12-18).
 Lore.LEFTOVERS = {
-	Grunt = "A Tuesday afternoon. Nothing happened. Someone was happy anyway.",
+	Grunt = "Not Strays. People. Their pockets are full of grey coins, and each coin feels like somebody else's happy afternoon.",
 	Slinger = "A boy skipping stones. He got to six.",
 	Brute = "Somebody carrying a piano up a hill for a friend.",
 	Mender = "A father bandaging a knee. 'There. All better.'",

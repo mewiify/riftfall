@@ -1,14 +1,13 @@
 --!strict
 -- The Codex (Earl, 2026-12-17): one button, four tabs.
 --   Combos   the launch combos. Found ones show the rule; the rest show only their setup.
---   Enemies  the Herbalist's Leftover notes, opened by meeting each Stray.
+--   Enemies  the Herbalist's Leftover notes, opened by meeting each enemy.
 --   Laws     the Laws of Moments: six laws and an empty seventh slot.
 --   Archive  replays the story scenes of every cleared campaign stage.
 -- Hero backstories are on each hero's page (Backstory.luau), not here.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local StoryScene = require(script.Parent:WaitForChild("StoryScene"))
@@ -296,7 +295,7 @@ local function drawEnemies()
 			text(c, "Leftover note, written by the Herbalist", 14, COLORS.muted)
 		else
 			text(c, "???", 22, COLORS.muted, Enum.Font.FredokaOne)
-			text(c, "Meet this Stray to read its note.", 16, COLORS.muted)
+			text(c, "Meet this enemy to read its note.", 16, COLORS.muted)
 		end
 	end
 	counter.Text = string.format("%d / %d met", count, #Lore.ENEMY_ORDER)
@@ -420,20 +419,23 @@ closeButton.Activated:Connect(function()
 	panel.Visible = false
 end)
 
--- "New combo!" toast when a battle finds one -------------------------------------------
+-- "New combo!" notices when a battle finds one -----------------------------------------
+-- They go through the battle screen's notice line (the "Toast" attribute), which takes the log
+-- line's spot, so they never cover the stage name. Several finds show one after another.
 
-local toast = UIKit.label({
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.fromScale(0.5, -0.12),
-	Size = UDim2.fromScale(0.4, 0.07),
-	BackgroundTransparency = 0,
-	BackgroundColor3 = COLORS.purple,
-	Text = "",
-	MaxText = 24,
-	ZIndex = 20,
-})
-make("UICorner", { CornerRadius = UDim.new(0.3, 0) }).Parent = toast
-toast.Parent = stage
+-- Ask the hub to fetch fresh data, so the gem count on screen goes up right away.
+local function refreshHub()
+	local hub = playerGui:FindFirstChild("RiftfallHub")
+	local control = hub and hub:FindFirstChild("DevControl")
+	if control and control:IsA("BindableFunction") then
+		task.spawn(function()
+			pcall(function()
+				control:Invoke("get")
+			end)
+		end)
+	end
+end
+
 local queue: { string } = {}
 local showing = false
 local function showNext()
@@ -441,27 +443,26 @@ local function showNext()
 		return
 	end
 	showing = true
-	toast.Text = table.remove(queue, 1) :: string
-	local info = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-	TweenService:Create(toast, info, { Position = UDim2.fromScale(0.5, 0.03) }):Play()
+	battleGui:SetAttribute("Toast", table.remove(queue, 1) :: string)
 	task.delay(2.6, function()
-		local back = TweenService:Create(toast, TweenInfo.new(0.3), { Position = UDim2.fromScale(0.5, -0.12) })
-		back:Play()
-		back.Completed:Wait()
 		showing = false
 		showNext()
 	end)
 end
 battleEvent.OnClientEvent:Connect(function(message: any)
-	if type(message) ~= "table" or type(message.codex) ~= "table" then
+	if type(message) ~= "table" then
+		return
+	end
+	-- A fight that ends closes the Codex, so the hub isn't covered when the player comes back.
+	if message.type == "end" then
+		panel.Visible = false
+	end
+	if type(message.codex) ~= "table" then
 		return
 	end
 	for _, found in message.codex do
 		table.insert(queue, string.format("New combo: %s!  +%d gems", tostring(found.name), found.gems or 0))
 	end
 	showNext()
-	if panel.Visible then
-		refresh()
-		redraw()
-	end
+	refreshHub()
 end)
