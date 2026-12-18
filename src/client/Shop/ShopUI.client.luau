@@ -347,6 +347,7 @@ local function drawLooks(v: { [string]: any })
 		swatch.Parent = r
 		local where = if c.source == "pass" then "Comes with the Rift Pass"
 			elseif c.source == "track" then "Free track reward"
+			elseif c.source == "grant" then "Private test reward"
 			else KIND_NAMES[c.kind] .. (if c.effect then " for " .. c.effect else "")
 		local holder = make("Frame", { Position = UDim2.fromScale(0.06, 0), Size = UDim2.fromScale(0.94, 1), BackgroundTransparency = 1, ZIndex = 8 })
 		holder.Parent = r
