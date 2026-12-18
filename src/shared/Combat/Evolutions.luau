@@ -120,7 +120,7 @@ local LIST: { Path } = {
 	ability("Warden", "B", "Last Bastion", 5, nil, "Until my next turn, I take every hit aimed at my allies, at half damage."),
 	ability("StormCaller", "A", "Overcharge", 4, 0.6, "Hit the enemy with the most debuffs for 60% of my attack for every debuff on it."),
 	ability("StormCaller", "B", "Storm Front", 5, nil, "Mark and Chill every enemy."),
-	ability("Duelist", "A", "Riposte Stance", 4, nil, "For 2 turns, I strike back for 100% of my attack instead of 50%."),
+	ability("Duelist", "A", "Riposte Stance", 4, nil, "For my next 2 turns, I strike back for 100% of my attack."),
 	ability("Duelist", "B", "Lunge", 3, 1.4, "Hit a back-row enemy for 140% of my attack."),
 	ability("Puppeteer", "A", "Marionette", 5, nil, "The enemy with the highest attack skips its next turn."),
 	ability("Puppeteer", "B", "Cut Strings", 4, nil, "Clear every buff (Shield, Rally, Regen) from the enemy with the most."),
@@ -329,7 +329,7 @@ function Evolutions.redirect(b: any, target: any, amount: number, kind: string):
 		return target, amount
 	end
 	for _, ally in b:aliveOn(target.side) do
-		if ally ~= target and (ally.evoState.bastion or 0) > 0 and ally.trapped <= 0 then
+		if ally ~= target and (ally.evoState.bastionEnd or 0) > ally.turnsTaken and ally.trapped <= 0 then
 			return ally, math.floor(amount * T.BASTION_SHARE)
 		end
 	end
@@ -399,10 +399,10 @@ function Evolutions.hitMult(b: any, attacker: any, target: any, isAbility: boole
 		mult *= 1 + T.BIG_CATCH
 		table.insert(events, { type = "combo", source = attacker.id, target = target.id, text = "Big Catch: extra damage" })
 	end
-	if target.frozen and target.evoState.deepFreeze then
+	if target.frozen and target.evoState.deepFreeze == target.turnsTaken then
 		mult *= 1 + T.DEEP_FREEZE
 	end
-	if counter and has(attacker, "Duelist.A") and (attacker.evoState.riposte or 0) > 0 then
+	if counter and has(attacker, "Duelist.A") and (attacker.evoState.riposteEnd or 0) > attacker.turnsTaken then
 		local value = attacker.def.passive.value or 0.5
 		mult *= T.RIPOSTE_VALUE / value
 	end
@@ -489,7 +489,8 @@ function Evolutions.afterAttack(b: any, u: any, target: any, events: { any })
 		end
 	elseif evo == "IceFisher.B" then
 		if target.alive and target.frozen then
-			target.evoState.deepFreeze = true
+			-- Only this freeze counts: it ends on the enemy's next turn, when turnsTaken goes up.
+			target.evoState.deepFreeze = target.turnsTaken
 		end
 	end
 end
@@ -520,13 +521,6 @@ end
 
 -- Start of a unit's own turn, after it is known that it acts.
 function Evolutions.turnStart(b: any, u: any, events: { any })
-	local state = u.evoState
-	if (state.bastion or 0) > 0 then
-		state.bastion -= 1
-	end
-	if (state.riposte or 0) > 0 then
-		state.riposte -= 1
-	end
 	if has(u, "Drummer.B") and u.turnsTaken % T.ENCORE_BEAT_EVERY == 0 then
 		for _, ally in b:aliveOn(u.side) do
 			if ally.row == "Front" then
@@ -646,6 +640,22 @@ function Evolutions.blocked(b: any, u: any, id: string): boolean
 			end
 		end
 		return globes ~= 1 or free == 0
+	elseif id == "EvoConvergence" then
+		for _, foe in b:aliveOn(other(u.side)) do
+			if badEffects(foe) > 0 then
+				return false
+			end
+		end
+		return true
+	elseif id == "EvoRallytheRanks" then
+		for _, ally in b:aliveOn(u.side) do
+			if ally.row == "Front" then
+				return false
+			end
+		end
+		return true
+	elseif id == "EvoLastBastion" then
+		return #b:aliveOn(u.side) < 2
 	elseif id == "EvoMarionette" then
 		for _, foe in foes do
 			if not foe.frozen and not foe.skippedLast and foe.def.passive.id ~= "WindUp" then
@@ -669,7 +679,7 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 			end
 		end
 	elseif id == "EvoLastBastion" then
-		u.evoState.bastion = 1 + b.extraTurns
+		u.evoState.bastionEnd = u.turnsTaken + 1 + b.extraTurns -- until my next turn, even a skipped one
 		note(events, u, u.name .. " stands in front of the team!")
 	elseif id == "EvoOvercharge" then
 		local target, most = nil, 0
@@ -687,7 +697,7 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 			b:addChill(foe, u, events)
 		end
 	elseif id == "EvoRiposteStance" then
-		u.evoState.riposte = T.RIPOSTE_TURNS + b.extraTurns
+		u.evoState.riposteEnd = u.turnsTaken + T.RIPOSTE_TURNS + b.extraTurns
 		note(events, u, u.name .. " takes a riposte stance!")
 	elseif id == "EvoLunge" then
 		local target = nil
@@ -737,9 +747,9 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 	elseif id == "EvoExecution" then
 		local target = leastHealth(b:hittable(foeSide))
 		if target then
-			b.noRescue = true
+			b.noRescue = target.id
 			b:hit(u, target, power, true, events)
-			b.noRescue = false
+			b.noRescue = nil
 		end
 	elseif id == "EvoLighthouse" then
 		for _, ally in b:aliveOn(u.side) do
@@ -849,8 +859,8 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 	elseif id == "EvoParadox" then
 		-- Allies go in attack order, so the strongest acts first.
 		local list = {}
-		for _, ally in b:aliveOn(u.side) do
-			if ally ~= u then
+		for _, ally in b:hittable(u.side) do
+			if ally ~= u and not ally.frozen then
 				table.insert(list, ally)
 			end
 		end

@@ -117,7 +117,7 @@ export type Battle = typeof(setmetatable(
 		pvp: PvpOptions?, -- Echo Duels: side E is another player's heroes
 		suddenDeathShown: number, -- last round whose sudden-death notice was sent
 		usingAbility: string?, -- id of the ability being used right now (Evolution hooks)
-		noRescue: boolean, -- the current hit cannot be undone by a rescue (Evolution: Execution)
+		noRescue: string?, -- id of the unit the current hit may not be rescued (Evolution: Execution)
 	},
 	BattleEngine
 ))
@@ -256,7 +256,7 @@ function BattleEngine.new(
 		pvp = if opts then opts.pvp else nil,
 		suddenDeathShown = 0,
 		usingAbility = nil,
-		noRescue = false,
+		noRescue = nil,
 		tieFirst = if opts and opts.tieFirst then opts.tieFirst elseif math.random(2) == 1 then "P" else "E",
 	}, BattleEngine)
 
@@ -758,12 +758,13 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 		table.insert(events, { type = "shieldBreak", target = target.id })
 	end
 	if target.hp <= 0 then
-		if not self.noRescue and Evolutions.onLethal(self, target, events) then
+		local rescuable = self.noRescue ~= target.id
+		if rescuable and Evolutions.onLethal(self, target, events) then
 			return -- Evolution: Phoenix Flame
 		end
 		-- Timekeeper rescues one other ally per battle.
 		for _, ally in self:aliveOn(target.side) do
-			if ally ~= target and ally.def.passive.id == "UndoDefeat" and not ally.undoUsed and not self.noRescue then
+			if ally ~= target and ally.def.passive.id == "UndoDefeat" and not ally.undoUsed and rescuable then
 				ally.undoUsed = true
 				target.rescued = true
 				target.hp = math.max(1, math.floor(target.maxHp * (ally.def.passive.value or 0)))
