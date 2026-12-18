@@ -302,6 +302,13 @@ gui:GetAttributeChangedSignal("Tutorial"):Connect(function()
 	bottomBar.Size = UDim2.fromScale(if guided then 0.5 else 0.62, 0.19)
 	attackButton.Position = UDim2.fromScale(if guided then 0.535 else 0.765, 0.795)
 end)
+-- While the tutorial shows a line to read, the team bar slides below the screen so the speech box has
+-- the bottom to itself, and comes back for the next move.
+gui:GetAttributeChangedSignal("TutorialTalk"):Connect(function()
+	local away = gui:GetAttribute("TutorialTalk") == true
+	local x = bottomBar.Position.X.Scale
+	TweenService:Create(bottomBar, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { Position = UDim2.fromScale(x, if away then 1.08 else 0.795) }):Play()
+end)
 
 -- Hero card (D-065). It takes the battlefield's place while it is open.
 local cardPopup = make("Frame", {
