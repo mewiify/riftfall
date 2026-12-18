@@ -36,6 +36,7 @@ visuals.Grunt = require(script.Parent:WaitForChild("GruntArt")) -- enemy art is 
 -- Heroes whose moves need special handling below.
 local Pyre = HeroArt.Pyre
 local Guard = HeroArt.Guard
+local Riftwalker = HeroArt.Riftwalker
 local StormCaller = HeroArt.StormCaller
 local Drummer = HeroArt.Drummer
 local Beekeeper = HeroArt.Beekeeper
@@ -794,8 +795,8 @@ local function buildPortraits(state: { [string]: any })
 			make("UIAspectRatioConstraint", { AspectRatio = 1 }).Parent = dot
 			dot.Parent = dotsRow
 			local skillKey = UIKit.abilityKey(ability.id)
-			if u.defId == "StormCaller" and StormCaller.ready then
-				local glyph = StormCaller.icon(dot,i,.9)
+			if (u.defId == "StormCaller" or u.defId == "Riftwalker") and hasArt(u.defId) then
+				local glyph = visuals[u.defId].icon(dot,i,.9)
 				glyph.Name = "SpellIcon"
 				glyph.ZIndex = 4
 			elseif UIKit.hasIcon(skillKey) then
@@ -996,13 +997,27 @@ local function describe(e: { [string]: any }): string?
 	return nil
 end
 
+-- Riftwalker steps out of a seam in the battlefield when he first appears.
+local function riftEntrance(ids: { [string]: boolean }?)
+	if not (Riftwalker and Riftwalker.perform) then return end
+	for id, card in cards do
+		if card.art == Riftwalker and card.actor and (ids == nil or ids[id]) then
+			Riftwalker.perform(battlefield, card.body, "BattleEnter", speed)
+		end
+	end
+end
+
 local function playAnimations(events: { any }): number
 	local impact = 0
 	local move = ""
 	local source: string? = nil
 	local rallied = {}
 	local primary: string? = nil
+	local hexed = {} -- enemies that just got a debuff, for Riftwalker's passive
 	for _,event in events do
+		if event.type == "burnApplied" or event.type == "poisonApplied" or event.type == "chillApplied" then
+			table.insert(hexed, event.target)
+		end
 		if event.type == "rallyGain" then
 			-- One flourish per performer and one note for each actual recipient.
 			local playerCard, ally = cards[event.source], cards[event.target]
@@ -1024,6 +1039,9 @@ local function playAnimations(events: { any }): number
 					card.actor.play(move, speed)
 				elseif card.art == Guard then
 					card.actor.play(move, speed)
+				elseif card.art == Riftwalker then
+					move = if move == "Rift Tear" then "RiftTear" elseif move == "Void Step" then "VoidStep" else move
+					card.actor.play(move,speed,true)
 				elseif card.art == StormCaller then
 					primary = event.target
 					move = if move == "Static Field" then "StaticField" else move
@@ -1115,6 +1133,22 @@ local function playAnimations(events: { any }): number
 				else
 					impact = cards[source].art.cast(battlefield, cards[source].body, cards[event.target].body, move, speed)
 				end
+			end
+		end
+	end
+	-- Rift Power: each new debuff flies to every Riftwalker on the other side as a thread.
+	if #hexed > 0 and Riftwalker and Riftwalker.passive then
+		for id, card in cards do
+			local u = unitById[id]
+			if card.art == Riftwalker and card.actor and u and u.hp > 0 then
+				local bodies = {}
+				for _, target in hexed do
+					local t, c = unitById[target], cards[target]
+					if t and c and t.side ~= u.side and #bodies < 3 and not table.find(bodies, c.body) then
+						table.insert(bodies, c.body)
+					end
+				end
+				if #bodies > 0 then Riftwalker.passive(battlefield, card.body, bodies, speed) end
 			end
 		end
 	end
@@ -1409,6 +1443,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		buildPortraits(message.state)
 		bottomBar.Visible = true
 		render(message.state)
+		riftEntrance()
 	elseif kind == "join" then -- a new teammate runs in from the left, and the others make room
 		local from = {}
 		for id, card in cards do
@@ -1425,6 +1460,11 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			card.frame.Position = from[id] or UDim2.fromScale(-0.3, to.Y.Scale)
 			TweenService:Create(card.frame, TweenInfo.new(0.6, Enum.EasingStyle.Quad), { Position = to }):Play()
 		end
+		local joined = {}
+		for id in cards do
+			if not from[id] then joined[id] = true end
+		end
+		riftEntrance(joined)
 	elseif kind == "turn" or kind == "action" then
 		-- In Duo Tower the timer may have picked for us, or the partner chose early: the prompt and countdown are over.
 		timerToken += 1
@@ -1467,6 +1507,14 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		attackButton.Visible = false
 		resetEndButton()
 		endButton.Visible = false
+		if message.result == "win" and Riftwalker and Riftwalker.perform then
+			for id, card in cards do
+				local u = unitById[id]
+				if card.art == Riftwalker and card.actor and u and u.side == "P" and u.hp > 0 then
+					Riftwalker.perform(battlefield, card.body, "Victory", 1)
+				end
+			end
+		end
 		logLabel.Text = if message.result == "win" then "Victory!"
 			elseif message.result == "quit" then "Battle ended"
 			elseif message.result == "draw" then "Draw"

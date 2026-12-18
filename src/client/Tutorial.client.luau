@@ -13,6 +13,7 @@ local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local HeroData = require(Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
 local Config = require(Shared:WaitForChild("Progression"):WaitForChild("Config"))
+local DialogueUI = require(script.Parent:WaitForChild("DialogueUI"))
 local COLORS = UIKit.COLORS
 local make = UIKit.make
 
@@ -124,18 +125,9 @@ local function portrait()
 		end
 	end)
 end
-local bubble = make("Frame", { Size = UDim2.fromScale(0.3, 0.13), BackgroundColor3 = COLORS.panel, ZIndex = 4 }, { UIKit.corner(0.2), UIKit.outline(3) })
-UIKit.panel(bubble)
-bubble.Parent = stage
-local speaker = UIKit.label({ Size = UDim2.fromScale(0.24, 0.34), Text = "", BackgroundTransparency = 0, BackgroundColor3 = COLORS.panelLight, TextColor3 = COLORS.active, Outline = false, MaxText = 20, ZIndex = 6 })
-UIKit.corner(0.4).Parent = speaker
-speaker.Parent = bubble
-local line = UIKit.label({ Position = UDim2.fromScale(0.04, 0.08), Size = UDim2.fromScale(0.92, 0.62), Text = "", TextColor3 = COLORS.text, Outline = false, TextWrapped = true, MaxText = 28, ZIndex = 5 })
-line.Parent = bubble
-local hint = UIKit.label({ Position = UDim2.fromScale(0.04, 0.72), Size = UDim2.fromScale(0.92, 0.22), Text = "Tap to go on", TextColor3 = COLORS.active, Outline = false, MaxText = 18, ZIndex = 5 })
-hint.Parent = bubble
-local skip = UIKit.button({ Position = UDim2.fromScale(0.5475, 0.905), Size = UDim2.fromScale(0.085, 0.07), Text = "Skip", ZIndex = 4 })
-skip.Parent = stage
+local dialogue: any
+local pointer = UIKit.label({Name="TargetPointer", AnchorPoint=Vector2.new(.5,1), Text="▼", TextColor3=COLORS.active, MaxText=34, ZIndex=8})
+pointer.Parent = root
 
 local step: Step? = nil
 local stepName = ""
@@ -211,6 +203,7 @@ end
 local function close()
 	step = nil
 	stepName = ""
+	dialogue.clear()
 	gui.Enabled = false
 	for _, who in { guard, pyre, you } do
 		who.shown = false
@@ -230,16 +223,20 @@ local function show(name: string)
 	step = new
 	stepName = name
 	shownAt = os.clock()
-	line.Text = new.text
-	line.Size = UDim2.fromScale(0.92, if new.tap then 0.62 else 0.84)
-	hint.Visible = new.tap == true
-	-- Above the hero bar during a fight; under the open tab at the end.
-	bubble.Position = if new.low then UDim2.fromScale(0.365, 0.745) else UDim2.fromScale(0.305, 0.65)
 	gui.Enabled = true
 	local talking = if new.who == "Pyre" then pyre elseif new.who == "Player" then you else guard
-	speaker.Text = if talking == you then Players.LocalPlayer.DisplayName else talking.hero
-	speaker.Position = if talking ~= guard then UDim2.fromScale(0.04, -0.27) else UDim2.fromScale(0.4, -0.27)
-	setShown(guard, true)
+	local compact = new.look ~= nil or new.open == true
+	local kind = if compact then "FieldGuide" elseif name == "pyre" then "Riftbreak" else "Moonfall"
+	local lesson = if new.low then "First summon" elseif compact then "Your move" else "First battle"
+	if name == "turns" then lesson = "Turn order" end
+	dialogue.show({
+		name = if talking == you then Players.LocalPlayer.DisplayName else talking.hero,
+		who = talking.hero, text = new.text, left = talking ~= guard,
+		tap = new.tap, look = new.look, kind = kind, low = new.low,
+		chapter = "TUTORIAL", heading = lesson,
+	})
+	-- Keep the input area clear on guided moves. The compact card owns its portrait.
+	setShown(guard, not compact and talking == guard)
 	setShown(pyre, talking == pyre)
 	setShown(you, talking == you)
 	talking.face = new.face
@@ -248,7 +245,7 @@ local function show(name: string)
 	elseif talking == pyre then
 		guard.face = "Smile" -- glad to see her
 	end
-	if new.move then
+	if new.move and talking.actor then
 		talking.actor.play(new.move)
 	end
 end
@@ -259,7 +256,15 @@ local function findLook(name: string): GuiObject?
 	if not lookCache or lookCache.Name ~= name or not lookCache:IsDescendantOf(playerGui) then
 		lookCache = playerGui:FindFirstChild(name, true) :: GuiObject?
 	end
-	return if lookCache and lookCache.Visible then lookCache else nil
+	local target = lookCache
+	if not target then return nil end
+	local node: Instance? = target
+	while node and node ~= playerGui do
+		if node:IsA("GuiObject") and not node.Visible then return nil end
+		if node:IsA("ScreenGui") and not node.Enabled then return nil end
+		node = node.Parent
+	end
+	return target
 end
 
 local function place(object: GuiObject, x0: number, y0: number, x1: number, y1: number)
@@ -294,19 +299,29 @@ RunService.PreRender:Connect(function()
 	place(covers[3], -over, y0, x0, y1)
 	place(covers[4], x1, y0, w + over, y1)
 	for _, cover in covers do
-		cover.BackgroundTransparency = if now.look then 0.45 else 1
+		cover.BackgroundTransparency = if now.look then 0.57 elseif now.tap then 0.83 else 1
 	end
 	place(lens, x0, y0, x1, y1)
 	lens.Visible = now.tap == true
 	place(glow, x0, y0, x1, y1)
 	glow.Visible = target ~= nil
 	local stroke = glow:FindFirstChild("Outline") :: UIStroke
-	stroke.Transparency = 0.25 + 0.25 * math.sin(os.clock() * 5)
+	local phase = math.sin(os.clock() * 5)
+	stroke.Transparency = 0.18 + 0.17 * phase
+	pointer.Visible = target ~= nil
+	if target then
+		local below = y0 < h * .35
+		pointer.Rotation = if below then 180 else 0
+		pointer.Size = UDim2.fromOffset(h * .057, h * .045)
+		local gap = h * (.005 + .004 * phase)
+		local y = if below then y1 + gap + h * .045 else y0 - gap
+		pointer.Position = UDim2.fromOffset((x0 + x1) / 2, y)
+	end
 end)
 
 local function goOn()
 	-- A tap right as the words change was meant for something else, so it does not skip them.
-	if step and step.tap and os.clock() - shownAt > 0.6 then
+	if not dialogue.modal and step and step.tap and os.clock() - shownAt > 0.6 then
 		if step.next then
 			show(step.next)
 			return
@@ -318,18 +333,13 @@ for _, cover in covers do
 	cover.Activated:Connect(goOn)
 end
 lens.Activated:Connect(goOn)
-bubble.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		goOn()
-	end
-end)
-
-skip.Activated:Connect(function()
+-- Only the original covers and lens advance dialogue. The display card is passive.
+dialogue = DialogueUI.new(stage, function()
 	if stepName ~= "summon" and stepName ~= "legend" then
 		battleAction:FireServer("endBattle")
 	end
 	close()
-end)
+end, true)
 
 -- The player falls into the fight: a crack of light opens, the screen flashes white and clears.
 local function fallIn()
@@ -357,6 +367,7 @@ end
 
 battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	if message.type == "start" and message.mode == "tutorial" then
+		dialogue.clear()
 		task.spawn(fallIn)
 	elseif message.type == "guide" then
 		show(message.step)
