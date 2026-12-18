@@ -70,14 +70,19 @@ local scale = make("UIScale", {})
 scale.Parent = window
 
 -- The same window everywhere: it shrinks to fit phones and grows on big monitors.
+-- It stays below Roblox's top bar, so the menu and chat buttons don't cover the title on phones.
+local GuiService = game:GetService("GuiService")
 local function fit()
 	local size = stage.AbsoluteSize
 	if size.X <= 0 then
 		return
 	end
-	scale.Scale = math.clamp(math.min((size.X - 16) / WIDTH, (size.Y - 16) / HEIGHT), 0.4, 2.2)
+	local top = GuiService.TopbarInset.Height
+	scale.Scale = math.clamp(math.min((size.X - 16) / WIDTH, (size.Y - 16 - top) / HEIGHT), 0.4, 2.2)
+	window.Position = UDim2.new(0.5, 0, 0.5, top / 2)
 end
 stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fit)
 fit()
 
 local function corner(pixels: number): UICorner
@@ -286,7 +291,7 @@ local function heading(parent: Instance, caption: string)
 	h.Parent = parent
 end
 
-local function note(parent: Instance, caption: string)
+local function note(parent: Instance, caption: string): TextLabel
 	order += 1
 	local n = text({
 		Size = UDim2.new(1, 0, 0, 0),
@@ -300,6 +305,7 @@ local function note(parent: Instance, caption: string)
 		LayoutOrder = order,
 	})
 	n.Parent = parent
+	return n
 end
 
 -- Buttons sit at the right end of a row, right to left.
@@ -739,6 +745,10 @@ end
 local chatScroller: ScrollingFrame? = nil
 
 local function addChatLine(s: ScrollingFrame, m: any)
+	local empty = s:FindFirstChild("EmptyNote")
+	if empty then
+		empty:Destroy()
+	end
 	order += 1
 	local mine = m.u == player.UserId
 	local line = text({
@@ -793,7 +803,7 @@ local function drawChat()
 	local s = scroller(10, pad)
 	chatScroller = s
 	if #chat == 0 then
-		note(s, "No messages yet. Say hi to your guild!")
+		note(s, "No messages yet. Say hi to your guild!").Name = "EmptyNote"
 	end
 	for _, m in chat do
 		addChatLine(s, m)
