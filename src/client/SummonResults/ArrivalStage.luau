@@ -2,6 +2,7 @@
 local P=require(script.Parent.ArrivalPlan)
 local UI=require(script.Parent.Parent.UIKit)
 local SketchCard=require(script.Parent.Parent.SketchCard)
+local sheet=require(script.Parent.SheetIndex)
 local art=require(script.Parent.GateArt)
 local element=require(script.Parent.ArrivalFX)
 local e=P.ease
@@ -44,10 +45,23 @@ local function hero(root,v)
 	local rig=box(root,v.id)
 	local actor
 	if v.spec then actor=require(script.Parent.ArrivalPuppet)(rig,v.id) end
-	-- Heroes without cutout art get a pencil sketch card with an "Art coming" tag.
+	-- Heroes with card art but no moving cutout yet show the same portrait as the results
+	-- screen ("Reveal<id>" in the summon sheet), so new art appears the moment it is added.
+	local portrait=false
+	if not actor and sheet.Rects["Reveal"..v.id] then
+		local ok,rewards=pcall(require,script.Parent)
+		if ok and rewards and rewards.picture then
+			local card=rewards.picture(rig,"Reveal"..v.id,0,0,160,505,2)
+			card.AnchorPoint=xy(.5,.5)
+			card.Position=uv(.5,.5)
+			card.Size=uv(.95*160/505,.95) -- the card's own shape, 95% of the (square) rig's height
+			portrait=true
+		end
+	end
+	-- Heroes without any art get a pencil sketch card with an "Art coming" tag.
 	-- It is drawn once at 300 x 440 and scaled with the rig every frame.
 	local sketch,sketchFit
-	if not actor then
+	if not actor and not portrait then
 		sketch=Instance.new("CanvasGroup")
 		sketch.Name="SketchGroup"
 		sketch.BackgroundTransparency=1
