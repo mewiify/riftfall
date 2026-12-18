@@ -16,7 +16,8 @@ local DuoTower = require(Progression:WaitForChild("DuoTower"))
 local Afk = require(Progression:WaitForChild("Afk"))
 local BossChallenge = require(Progression:WaitForChild("BossChallenge"))
 local Expeditions = require(Progression:WaitForChild("Expeditions"))
-local WinterTower = require(Progression:WaitForChild("WinterTower"))
+local EventTower = require(Progression:WaitForChild("EventTower"))
+local Events = require(ReplicatedStorage.Shared:WaitForChild("Events"))
 local WeeklyChallenge = require(Progression:WaitForChild("WeeklyChallenge"))
 local RunService = game:GetService("RunService")
 local HeroData = require(ReplicatedStorage.Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
@@ -119,9 +120,16 @@ function PlayerData.wait(player: Player, timeout: number?): Data?
 	return PlayerData.get(player)
 end
 
--- Is the Winter Tower event running now? Studio can always play it.
+-- "winter" in function, view and message names means the seasonal event being shown, whichever it is (Shared/Events).
+-- Can this player play that event now? Studio can always play it.
 function PlayerData.winterOpen(data: Data): boolean
-	return WinterTower.unlocked(data.stage, data.campaignDone) and WinterTower.open(os.time(), RunService:IsStudio())
+	local event = Events.shown(os.time())
+	return EventTower.unlocked(event, data.stage, data.campaignDone) and EventTower.open(event, os.time(), RunService:IsStudio())
+end
+
+-- An event's own save entry: best floor and unspent currency.
+function PlayerData.eventSave(data: Data, event: Events.Event): { best: number, bells: number }
+	return (data :: any)[event.save.entry]
 end
 
 -- The Tower and the boss each have their own saved team (D-064), "towerTeam" and "bossTeam".
@@ -240,6 +248,8 @@ function PlayerData.view(player: Player): { [string]: any }?
 		return a.power > b.power
 	end)
 	local afk = PlayerData.afkPay(player, data)
+	local event = Events.shown(os.time())
+	local eventSave = PlayerData.eventSave(data, event)
 	return {
 		gold = data.gold,
 		gems = data.gems,
@@ -271,15 +281,16 @@ function PlayerData.view(player: Player): { [string]: any }?
 		offline = { gold = afk.gold, xp = afk.xp, minutes = afk.minutes },
 		winterOpen = PlayerData.winterOpen(data),
 		winter = {
-			best = data.winter.best,
-			bells = data.winter.bells,
-			pullCost = WinterTower.PULL_COST,
-			tenCost = WinterTower.TEN_PULL_COST,
-			chance = WinterTower.EVENT_CHANCE,
-			heroes = WinterTower.pool(),
-			ends = WinterTower.FINISH,
+			id = event.id,
+			best = eventSave.best,
+			bells = eventSave.bells,
+			pullCost = event.banner.pullCost,
+			tenCost = event.banner.tenPullCost,
+			chance = event.banner.chance,
+			heroes = EventTower.pool(event),
+			ends = event.finish,
 		},
-		winterTeam = PlayerData.modeTeam(data, "winterTeam"),
+		winterTeam = PlayerData.modeTeam(data, event.save.team),
 		weeklyOpen = WeeklyChallenge.unlocked(data.stage, data.campaignDone),
 		weekly = (function()
 			local week = WeeklyChallenge.week(WeeklyChallenge.weekOf(os.time()))
@@ -314,7 +325,12 @@ local function updateRoster(data: any)
 		end
 	end
 	local before = Rules.teamSize(data.team)
-	for _, row in { data.team.Front, data.team.Back, data.towerTeam.Front, data.towerTeam.Back, data.bossTeam.Front, data.bossTeam.Back, data.duoTeam.Front, data.duoTeam.Back, data.winterTeam.Front, data.winterTeam.Back, data.weeklyTeam.Front, data.weeklyTeam.Back } do
+	local rows = { data.team.Front, data.team.Back, data.towerTeam.Front, data.towerTeam.Back, data.bossTeam.Front, data.bossTeam.Back, data.duoTeam.Front, data.duoTeam.Back, data.weeklyTeam.Front, data.weeklyTeam.Back }
+	for _, event in Events.list do
+		table.insert(rows, data[event.save.team].Front)
+		table.insert(rows, data[event.save.team].Back)
+	end
+	for _, row in rows do
 		for i = #row, 1, -1 do
 			if not HeroData[row[i]] then
 				table.remove(row, i)

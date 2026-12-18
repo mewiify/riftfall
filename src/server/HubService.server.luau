@@ -15,7 +15,8 @@ local Rules = require(Shared.Progression.Rules)
 local Tower = require(Shared.Progression.Tower)
 local Campaign = require(Shared.Progression.Campaign)
 local Expeditions = require(Shared.Progression.Expeditions)
-local WinterTower = require(Shared.Progression.WinterTower)
+local EventTower = require(Shared.Progression.EventTower)
+local Events = require(Shared.Events)
 local DuoTower = require(Shared.Progression.DuoTower)
 local HeroData = require(Shared.Combat.HeroData)
 local Evolution = require(Shared.Progression.Evolution)
@@ -128,20 +129,22 @@ handlers.summon = function(_player, data, count)
 	return true, results
 end
 
--- Winter banner: Christmas bells only, no pity (Earl, 2026-12-17). Each pull has a small chance at an
+-- Event banner: event currency only, no pity (Earl, 2026-12-17). Each pull has a small chance at an
 -- event hero; otherwise it is a normal summon (which still counts toward normal pity).
 handlers.winterSummon = function(_player, data, count)
-	local cost = WinterTower.pullCost(count)
+	local event = Events.shown(os.time())
+	local cost = EventTower.pullCost(event, count)
 	if not cost then
 		return false, "Bad summon"
 	end
-	if data.winter.bells < cost then
-		return false, "Not enough Christmas bells"
+	local save = PlayerData.eventSave(data, event)
+	if save.bells < cost then
+		return false, "Not enough " .. event.currency.name
 	end
-	data.winter.bells -= cost
+	save.bells -= cost
 	local results = {}
 	for _ = 1, count do
-		local eventId = WinterTower.roll(rng)
+		local eventId = EventTower.roll(event, rng)
 		if eventId then
 			local isNew = Rules.grantHero(data.heroes, eventId)
 			table.insert(results, { id = eventId, rarity = HeroData[eventId].rarity, new = isNew, event = true })
@@ -259,7 +262,8 @@ for action, key in { setTeam = "team", setTowerTeam = "towerTeam", setBossTeam =
 				return false, problem
 			end
 		end
-		(data :: any)[key] = { Front = table.clone(team.Front), Back = table.clone(team.Back) }
+		local saveKey = if key == "winterTeam" then Events.shown(os.time()).save.team else key
+		(data :: any)[saveKey] = { Front = table.clone(team.Front), Back = table.clone(team.Back) }
 		return true, nil
 	end
 end
