@@ -130,8 +130,8 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [ ] **Tell players Pyre is a summonable Legendary** (1 pt): When Pyre leaves after the tutorial, the game says she is a Legendary hero you can summon (no free way back) `pyre-note`
 - [ ] **Codes box** (3 pts): Players can redeem codes once each, and codes can be added without an update `codes`
 - [ ] **Idle protection in the hub** (2 pts): Players waiting in the hub are not kicked after 20 minutes `hub-idle`
-- [x] **Guild chat that follows Roblox age-check rules** (3 pts): Guild chat uses preset messages or Roblox's own chat checks ([[D-160 Preset Guild Chat]]) `safe-chat`
-- [ ] **Counter hints on Tower rule floors** (1 pt): The enemy preview says which effects a rule floor blocks `rule-hints`
+- [x] **Guild chat that follows Roblox age-check rules** (3 pts): Guild chat uses preset messages only ([[D-160 Preset Guild Chat]]) `safe-chat`
+- [ ] **Counter hints on Tower rule floors** (1 pt): The enemy preview says which effects a rule floor blocks ([[D-173 Tower Counter Hints]]) `rule-hints`
 - [ ] **Day-by-day economy test in the nightly suite** (2 pts): The nightly tests report how many days players take to finish the campaign `day-sim`
 - [x] **Sketch cards for heroes without art** (3 pts): Heroes without art show a silhouette card tagged "Art coming" in summons, the Index and teams, not a lettered circle ([[D-162 Sketch Cards for Heroes Without Art]]) `sketch-cards`
 
@@ -153,7 +153,7 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [x] **Chapters 3 to 5** (15 pts): 30 more stages are playable `chapters35`
 - [x] **Main story scenes** (10 pts): Short scenes run across all five chapters `story`
 - [ ] **Hero backstories** (6 pts): Each launch hero has three entries `backstories`
-- [ ] **Eight more regular enemies with art** (40 pts): Eight new enemies fight and have finished art `enemy-new`
+- [ ] **Eight more regular enemies with art** (40 pts): Eight new enemies fight and have finished art ([[D-175 Later Work on Hold]]) `enemy-new`
 - [ ] **Three campaign bosses and two challenge bosses** (30 pts): Five more bosses fight and have finished art `bosses-launch`
 - [ ] **Scenes for chapters 3 to 5** (8 pts): Three approved backgrounds are in the game `scenes-launch`
 - [ ] **Brewer art** (5 pts): Animated cutout is playable `art-brewer`
@@ -179,10 +179,10 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [ ] **First seasonal event** (13 pts): A three-week story, rule and hero can run `event`
 - [ ] **Controller support** (5 pts): Every action works without touch `controller`
 - [ ] **News and update page** (2 pts): Events, changes and known problems are listed `news`
-- [ ] **Rift Echoes from spare duplicates** (5 pts): Duplicates of 5-star heroes turn into Echoes that buy stars `echoes`
-- [ ] **Stage stars and chapter chests** (4 pts): Each stage gives up to 3 stars and chapters pay chests at 10, 20 and 30 stars `stage-stars`
+- [ ] **Rift Echoes from spare duplicates** (5 pts): Spare copies of 5-star heroes turn into Rift Cores ([[D-172 Spare Copies Become Rift Cores]]) `echoes`
+- [ ] **Stage stars and chapter chests** (4 pts): Each stage gives up to 3 stars and chapters pay chests at 10, 20 and 30 stars ([[D-169 Stage Stars and Chapter Chests]]) `stage-stars`
 - [ ] **Find a Duo partner from any server** (5 pts): A player alone in a server can be matched with a Duo partner ([[D-167 Duo Partner Matchmaking]]) `duo-queue`
-- [ ] **Late-game gold use** (2 pts): Gold has a use after every hero is at the level cap `gold-sink`
+- [ ] **Late-game gold use** (2 pts): Gold has a use after every hero is at the level cap ([[D-171 Star-ups Cost Gold]]) `gold-sink`
 - [ ] **Hero evolution system** (8 pts): Any 5-star hero can evolve, pick one of two paths and swap for free, in every mode ([[D-154 Hero Evolution]]) `evolution`
 - [ ] **Evolution paths for every hero** (25 pts): Earl has approved both paths for every hero, and they work in battle `evolution-paths`
 

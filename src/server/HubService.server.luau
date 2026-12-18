@@ -255,7 +255,7 @@ for action, key in { setTeam = "team", setTowerTeam = "towerTeam", setBossTeam =
 		end
 		if key == "towerTeam" then
 			-- Some floor rules limit who may fight on the next floor.
-			local problem = Tower.saveProblem(Tower.floor(data.towerBest + 1), PlayerData.modeTeam(data, key), team)
+			local problem = Tower.saveProblem(Tower.floor(PlayerData.towerSeasonBest(data) + 1), PlayerData.modeTeam(data, key), team)
 			if problem then
 				return false, problem
 			end
@@ -366,6 +366,7 @@ if RunService:IsStudio() then
 		data.stage = math.max(data.stage, Tower.UNLOCK_STAGE + 1)
 		data.xp = math.max(data.xp, Config.PlayerXpPerLevel * (Config.SlotUnlocks[5] - 1))
 		data.towerBest = math.max(0, arg.floor // 1 - 1)
+		data.towerSeason.season, data.towerSeason.best = DuoTower.season(os.time()), data.towerBest
 		data.duoBest = math.max(0, (arg.duoFloor or arg.floor) // 1 - 1)
 		data.duoSeason.season, data.duoSeason.best = DuoTower.season(os.time()), data.duoBest
 		return true, nil
