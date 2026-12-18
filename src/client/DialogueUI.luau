@@ -176,7 +176,7 @@ function Dialogue.new(stage, onSkip, tutorial)
 	local function keep()
 		local box = self.box
 		if box then
-			card.Position = pos(.5 - box.x/2, box.top)
+			card.Position = pos(box.left or (.5 - box.x/2), box.top)
 			card.Size = pos(box.x, box.y)
 		end
 	end
@@ -186,6 +186,8 @@ function Dialogue.new(stage, onSkip, tutorial)
 	end
 	local top = tutorial and .113 or .087
 	local title = frame(stage,"SceneTitle",.016,top,.205,.081,7)
+	-- The battle's own top bar already names the tutorial fight (Earl, 2026-12-18: "first battle twice").
+	title.Visible = not tutorial
 	surface(title,rgb("243A59"),rgb("0C1830"),rgb("BDA678"),.14)
 	icon(title,tutorial and "Modes" or "Campaign",.137,.5,.69)
 	local chapter = label(title,"Chapter","",.276,.08,.684,.32,15,gold,true)
