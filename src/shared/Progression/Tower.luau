@@ -195,14 +195,10 @@ function Tower.floor(n: number): Floor
 end
 
 -- One line on what counters this floor's rules, shown in the enemy preview (Earl, 2026-12-18), or nil.
+-- Two-rule floors show only the first rule's tip, so the box stays readable on phones.
 function Tower.hint(floor: Floor): string?
-	local parts = {}
-	for _, rule in floor.rules do
-		if rule.hint then
-			table.insert(parts, rule.hint)
-		end
-	end
-	return if #parts > 0 then table.concat(parts, " ") else nil
+	local first = floor.rules[1]
+	return if first then first.hint else nil
 end
 
 local function hasRuleId(floor: Floor, id: string): boolean
