@@ -36,6 +36,10 @@ local TEMPLATE = {
 	cores = 0,
 	xp = 0,
 	heroes = starterHeroes(),
+	-- Gabr OK'd these two entries 2026-12-18 (SaveMigrations). version = upkeep steps this save has had; 0 also for
+	-- saves from before it existed. retiredHeroes = heroes whose id is not in the game right now, kept whole.
+	version = 0,
+	retiredHeroes = {} :: { [string]: any },
 	team = { Front = { "Guard" }, Back = { "Herbalist", "Stoker" } },
 	stage = 1, -- highest unlocked campaign stage
 	campaignDone = false,
@@ -76,10 +80,6 @@ local TEMPLATE = {
 	weekly = { paid = 0 },
 	weeklyTeam = { Front = {} :: { string }, Back = {} :: { string } },
 	combos = {} :: { [string]: boolean }, -- Codex combos found, by name (Earl OK'd this save entry 2026-12-17)
-	-- Gabr OK'd these two entries 2026-12-18 (SaveMigrations). version = upkeep steps this save has had; 0 also for
-	-- saves from before it existed. retiredHeroes = heroes whose id is not in the game right now, kept whole.
-	version = 0,
-	retiredHeroes = {} :: { [string]: any },
 }
 
 local store = ProfileStore.New("RiftfallPlayers_v1", TEMPLATE)
