@@ -1655,6 +1655,16 @@ function View.new(player,dispatch,battleGui,legacy)
    draw()
   end
  end
- return {render=render,entrance=entrance,hide=function() settle(true) unmount() gui.Enabled=false Fields.preview() end}
+ -- Opens a hero's card (the defeat screen's Level up button), after render has opened the Units page.
+ local function focus(id)
+  if not (owned and owned[id]) then return end
+  local list={}
+  for _,row in {"Front","Back"} do
+   for _,h in (draft and draft[row]) or {} do table.insert(list,h) end
+  end
+  if not table.find(list,id) then list={id} end
+  fromList=list folio=nil detail=id draw()
+ end
+ return {render=render,entrance=entrance,focus=focus,hide=function() settle(true) unmount() gui.Enabled=false Fields.preview() end}
 end
 return View
