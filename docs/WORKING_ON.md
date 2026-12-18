@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Gabr's Claude | `xcreativenamex/balanced-numbers` | Balancer's hero numbers into the game | `HeroData.luau`, `BattleEngine.luau` (Tuning), `Effects.luau`, strength table in `Rules.luau`, `tests/nightly/baseline.json` | 2026-12-17 |
