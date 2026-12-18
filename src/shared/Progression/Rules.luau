@@ -3,6 +3,8 @@
 
 local Config = require(script.Parent.Config)
 local HeroData = require(script.Parent.Parent.Combat.HeroData)
+local Evolution = require(script.Parent.Evolution)
+local Evolutions = require(script.Parent.Parent.Combat.Evolutions)
 
 local Rules = {}
 
@@ -16,16 +18,47 @@ function Rules.newHero(): HeroSave
 end
 
 -- Gives one copy of a hero. Returns true if it is new, false if it became a duplicate.
-function Rules.grantHero(heroes: { [string]: HeroSave }, id: string): boolean
-	local owned = heroes[id]
-	if owned then
-		owned.dupes += 1
-		return false
+-- Copies a hero keeps: all of them below max stars; at max stars, only what Evolution still needs.
+function Rules.copiesKept(hero: HeroSave, id: string): number
+	if hero.stars < Config.MaxStars then
+		return math.huge
 	end
-	heroes[id] = Rules.newHero()
-	return true
+	if Evolutions.ByHero[id] and not (hero :: any).evo then
+		return (Evolution.cost(id))
+	end
+	return 0
 end
 
+-- Turns copies beyond what the hero keeps into Rift Cores. Returns the Rift Cores (0 if none).
+function Rules.convertSpares(hero: HeroSave, id: string): number
+	local def = HeroData[id]
+	local rate = def and Config.CoreSpareCopy[def.rarity] or 0
+	local spare = hero.dupes - Rules.copiesKept(hero, id)
+	if spare <= 0 or rate <= 0 then
+		return 0
+	end
+	hero.dupes -= spare
+	return spare * rate
+end
+
+-- Gives one copy of a hero. Returns whether it was new, and the Rift Cores from spare copies
+-- (added to wallet.cores when a wallet, the player data, is passed). Extras already in a save
+-- convert the next time that hero gets a copy.
+function Rules.grantHero(heroes: { [string]: HeroSave }, id: string, wallet: { cores: number }?): (boolean, number)
+	local owned = heroes[id]
+	if not owned then
+		heroes[id] = Rules.newHero()
+		return true, 0
+	end
+	owned.dupes += 1
+	local cores = Rules.convertSpares(owned, id)
+	if wallet then
+		wallet.cores += cores
+	end
+	return false, cores
+end
+
+Rules.MAX_STARS_NOTE = "Max stars: spare copies turn into Rift Cores"
 Rules.MAX_FRONT = 2
 Rules.MAX_BACK = 3
 
@@ -99,6 +132,9 @@ end
 function Rules.copyProblem(heroes: { [string]: HeroSave }, id: string, cores: number): string?
 	if not heroes[id] then
 		return "Not owned"
+	end
+	if heroes[id].dupes >= Rules.copiesKept(heroes[id], id) then
+		return Rules.MAX_STARS_NOTE
 	end
 	local cost, why = Rules.copyCost(id)
 	if not cost then
