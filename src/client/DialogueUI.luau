@@ -256,7 +256,11 @@ function Dialogue.new(stage, onSkip, tutorial)
 	stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitTop)
 	fitTop()
 
+	function self.reshow()
+		if self.last then self.show(self.last) end
+	end
 	function self.show(options)
+		self.last = options
 		fitTop()
 		if self.burst then self.burst:Destroy() self.burst=nil end
 		card:ClearAllChildren()

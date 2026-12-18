@@ -14,6 +14,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local HeroData = require(Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
 local Config = require(Shared:WaitForChild("Progression"):WaitForChild("Config"))
 local DialogueUI = require(script.Parent:WaitForChild("DialogueUI"))
+local PlayerAvatarView = require(script.Parent:WaitForChild("PlayerAvatarView"))
 local COLORS = UIKit.COLORS
 local make = UIKit.make
 
@@ -106,27 +107,8 @@ end
 -- The art faces right, so Guard is flipped to face the middle of the screen.
 local guard = chibi("Guard", 0.85, true)
 local pyre = chibi("Pyre", 0.16, false)
--- The player answers from the left as their own avatar, in a framed portrait.
+-- The player answers from the left as their own avatar.
 local you = chibi("Player", 0.17, false)
-local function portrait()
-	local card = make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.3),
-		Size = UDim2.fromScale(0.36, 0.36),
-		BackgroundColor3 = COLORS.panel,
-		ZIndex = 3,
-	}, { UIKit.corner(0.5), UIKit.outline(4, COLORS.active) })
-	local face = make("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 4 }, { UIKit.corner(0.5) })
-	face.Parent = card
-	card.Parent = you.frame
-	task.spawn(function()
-		local player = Players.LocalPlayer
-		local ok, image = pcall(Players.GetUserThumbnailAsync, Players, player.UserId, Enum.ThumbnailType.AvatarBust, Enum.ThumbnailSize.Size420x420)
-		if ok and face.Parent then
-			face.Image = image
-		end
-	end)
-end
 local dialogue: any
 local pointer = UIKit.label({Name="TargetPointer", AnchorPoint=Vector2.new(.5,1), Text="▼", TextColor3=COLORS.active, MaxText=34, ZIndex=8})
 pointer.Parent = root
@@ -142,8 +124,19 @@ local function load(who: Chibi)
 		return
 	end
 	if who == you then
-		portrait()
-		who.actor = { play = function() end }
+		-- The player's own avatar in 3D, head to toe, the one 3D thing in the game (Earl, 2026-12-18).
+		-- It shows their 2D headshot until it loads, and keeps it on slow or low-end devices.
+		-- About the height of the heroes' bodies, kept left so the arms never reach the speech box.
+		local holder = make("Frame", { Name = "Avatar", Position = UDim2.fromScale(0.12, 0.1), Size = UDim2.fromScale(0.5, 0.75), BackgroundTransparency = 1, ZIndex = 3 })
+		holder.Parent = who.frame
+		local view = PlayerAvatarView.new(holder, { full = true })
+		view:play("land") -- dropping in through the Rift
+		who.actor = {
+			view = view,
+			play = function(_name: string)
+				view:play("talk")
+			end,
+		}
 		return
 	end
 	local module = script.Parent:WaitForChild(who.hero .. "Art", 5)
@@ -206,6 +199,17 @@ end
 -- speakers stand on top of it, smaller (Earl, 2026-12-18: nothing may overlap).
 local TALL = 1.2
 local BOX_TALL = { x = 0.92, y = 0.16, top = 0.72 }
+-- Where the speech box goes for the current step. Returns true when it moved up out of the way.
+local function placeBox(): boolean
+	local now = step
+	if not now or not dialogue then
+		return false
+	end
+	local up = tall and (now.look ~= nil or now.open == true or now.low == true)
+	dialogue.place(if tall then { x = BOX_TALL.x, y = BOX_TALL.y, top = if up then 0.31 else BOX_TALL.top } else nil)
+	return up
+end
+
 local function fitSpeakers()
 	-- The screen, not the stage: a hidden ScreenGui does not update its frames' sizes.
 	local size = workspace.CurrentCamera.ViewportSize
@@ -222,6 +226,14 @@ local function fitSpeakers()
 			who.frame.Position = UDim2.fromScale(who.x, shownY)
 		end
 	end
+	if step and gui.Enabled then
+		-- Turned the phone mid-line: put the box back in the right place now.
+		local wasTall = (dialogue and dialogue.box) ~= nil
+		placeBox()
+		if wasTall ~= tall then
+			dialogue.reshow()
+		end
+	end
 end
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitSpeakers)
 fitSpeakers()
@@ -234,6 +246,9 @@ local function close()
 	for _, who in { guard, pyre, you } do
 		who.shown = false
 		who.copies = {}
+		if who.actor and who.actor.view then
+			who.actor.view:destroy()
+		end
 		who.actor = nil
 		who.frame:ClearAllChildren()
 		who.frame.Position = UDim2.fromScale(who.x, HIDDEN_Y)
@@ -255,8 +270,7 @@ local function show(name: string)
 	local compact = new.look ~= nil or new.open == true
 	-- On an upright phone a guided move or the summon tab needs the bottom of the screen, so the box
 	-- moves up and the speakers stay off screen; its name tag still says who is talking.
-	local up = tall and (compact or new.low == true)
-	dialogue.place(if tall then { x = BOX_TALL.x, y = BOX_TALL.y, top = if up then 0.31 else BOX_TALL.top } else nil)
+	local up = placeBox()
 	local kind = if compact then "FieldGuide" elseif name == "pyre" then "Riftbreak" else "Moonfall"
 	local lesson = if new.low then "First summon" elseif compact then "Your move" else "First battle"
 	if name == "turns" then lesson = "Turn order" end
@@ -278,6 +292,8 @@ local function show(name: string)
 	end
 	if new.move and talking.actor then
 		talking.actor.play(new.move)
+	elseif talking == you and you.actor then
+		you.actor.play("talk")
 	end
 end
 
