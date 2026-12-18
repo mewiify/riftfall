@@ -74,8 +74,9 @@ Rust, and compares the full state of every unit after every turn: health, shield
 effect, cooldowns, traps. Numbers are compared as exact 64-bit floats, not rounded. `teams N` also
 compares N TeamPower results. Prints PASS or FAIL.
 
-Results on main 2f2590d (2026-12-18): 20,600 random fights (seeds 1, 2, 3, 9) identical on every turn;
-216 TeamPower teams (24,192 fights) identical; 1,957 teams identical to fast.c's EXACT mode.
+Results (2026-12-18, main 2f2590d and again after merging 06c3877): 22,900 random fights (seeds 1, 2, 3,
+4, 9) identical on every turn; 240 TeamPower teams (26,880 fights) identical; 1,957 teams identical to
+fast.c's EXACT mode.
 
 ## Speed
 
