@@ -299,4 +299,29 @@ do
 	assert(Rules.starProblem(h, 10000) == nil, "exactly enough gold works")
 end
 
+-- Star up all: free star-ups first, then gold ones best rarity first until the gold runs out
+do
+	local common, legend
+	for id, def in HeroData do
+		if not def.event then
+			if def.rarity == "Common" and (not common or id < common) then
+				common = id
+			end
+			if def.rarity == "Legendary" and (not legend or id < legend) then
+				legend = id
+			end
+		end
+	end
+	local mine = { [common] = Rules.newHero(), [legend] = Rules.newHero() }
+	mine[common].dupes, mine[legend].dupes = 10, 10 -- enough copies to reach 5 stars (1+2+3+4)
+	local steps, copies, gold = Rules.starUpAll(mine, Rules.starGoldCost({ stars = 3 } :: any) :: number)
+	assert(mine[common].stars == 3, "the Common gets its free stars but no gold is left for 4")
+	assert(mine[legend].stars == 4, "the Legendary gets the gold first")
+	assert(#steps == 2 and copies == 3 + 3 + 3 and gold == Rules.starGoldCost({ stars = 3 } :: any), "totals")
+	local again = Rules.starUpAll(mine, 0)
+	assert(#again == 0, "nothing left without gold")
+	mine[common].dupes = 0
+	assert(#(Rules.starUpAll(mine, 1e9)) == 1 and mine[legend].stars == 5, "one more star for the one with copies")
+end
+
 print("All rule tests passed")
