@@ -1,0 +1,169 @@
+{
+  "unit": "Brute",
+  "design": "Knuckler",
+  "canvas": 1440,
+  "anchor": [
+    720,
+    1340
+  ],
+  "motionScale": 4,
+  "eye": [
+    167,
+    97,
+    102
+  ],
+  "hip": [
+    168,
+    210
+  ],
+  "origin": [
+    96,
+    162
+  ],
+  "layers": [
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "role": "Root",
+      "pivot": [
+        448,
+        824
+      ],
+      "hinge": [
+        168,
+        210
+      ],
+      "left": 224,
+      "top": 16,
+      "width": 761,
+      "height": 1392,
+      "z": 0
+    },
+    {
+      "name": "LegR",
+      "file": "Parts/LegR.png",
+      "role": "Foot",
+      "pivot": [
+        164,
+        206
+      ],
+      "hinge": [
+        220,
+        283
+      ],
+      "left": 716,
+      "top": 926,
+      "width": 323,
+      "height": 420,
+      "z": 1
+    },
+    {
+      "name": "LegL",
+      "file": "Parts/LegL.png",
+      "role": "Step",
+      "pivot": [
+        172,
+        140
+      ],
+      "hinge": [
+        139,
+        268
+      ],
+      "left": 384,
+      "top": 932,
+      "width": 284,
+      "height": 410,
+      "z": 2
+    },
+    {
+      "name": "Loincloth",
+      "file": "Parts/Loincloth.png",
+      "role": "Charm",
+      "pivot": [
+        72,
+        -4
+      ],
+      "hinge": [
+        167,
+        208
+      ],
+      "left": 596,
+      "top": 836,
+      "width": 184,
+      "height": 336,
+      "z": 3
+    },
+    {
+      "name": "Fist",
+      "file": "Parts/Fist.png",
+      "role": "Off",
+      "pivot": [
+        104,
+        87
+      ],
+      "hinge": [
+        224,
+        153
+      ],
+      "left": 792,
+      "top": 525,
+      "width": 312,
+      "height": 495,
+      "z": 4
+    },
+    {
+      "name": "Stone",
+      "file": "Parts/Stone.png",
+      "role": "Weapon",
+      "pivot": [
+        149,
+        226
+      ],
+      "hinge": [
+        229,
+        101
+      ],
+      "left": 767,
+      "top": 178,
+      "width": 400,
+      "height": 361,
+      "z": 5
+    },
+    {
+      "name": "ClubArm",
+      "file": "Parts/ClubArm.png",
+      "role": "Arm",
+      "pivot": [
+        306,
+        209
+      ],
+      "hinge": [
+        144,
+        177
+      ],
+      "left": 270,
+      "top": 499,
+      "width": 329,
+      "height": 294,
+      "z": 6
+    },
+    {
+      "name": "Head",
+      "file": "Parts/Head.png",
+      "role": "Head",
+      "pivot": [
+        276,
+        398
+      ],
+      "hinge": [
+        178,
+        124
+      ],
+      "left": 436,
+      "top": 98,
+      "width": 548,
+      "height": 470,
+      "z": 7
+    }
+  ]
+}
