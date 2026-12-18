@@ -31,7 +31,7 @@ Built and merged in [PR 114](https://github.com/mewiify/riftfall/pull/114). The 
 
 ## Consequences
 - Farming slowly earns stars, so free players can star up heroes without luck.
-- [[D-154 Hero Evolution]] also costs Rift Cores, so both prices need to be set together.
+- [[D-154 Hero Evolution]] also costs Rift Cores. Its price, which is not set, should take these prices into account.
 - On the checklist this is the `cores-job` task.
 
 Goes with [[D-034 How Heroes Get Stronger]] and [[D-148 Unlimited Campaign Replays]].
