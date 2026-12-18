@@ -109,6 +109,49 @@ function Rules.starProblem(hero: HeroSave, gold: number): string?
 	return nil
 end
 
+-- Every star-up the copies and gold allow, for the "Star up all" button. Changes `heroes` (pass copies to
+-- preview). Free star-ups (below Config.StarGoldFrom) go first; gold star-ups then go best rarity first
+-- and stop when the gold runs out. Returns { { id, from, to } } in id order, copies used and gold spent.
+function Rules.starUpAll(heroes: { [string]: any }, gold: number): ({ { id: string, from: number, to: number } }, number, number)
+	local ids = {}
+	for id in heroes do
+		if HeroData[id] then
+			table.insert(ids, id)
+		end
+	end
+	table.sort(ids, function(a, b)
+		local x, y = Config.RarityRank[HeroData[a].rarity] or 0, Config.RarityRank[HeroData[b].rarity] or 0
+		if x ~= y then
+			return x > y
+		end
+		return a < b
+	end)
+	local from, copies, spent = {}, 0, 0
+	for _, paid in { false, true } do
+		for _, id in ids do
+			local hero = heroes[id]
+			while true do
+				local cost, price = Rules.starCost(hero), Rules.starGoldCost(hero)
+				if not cost or not price or hero.dupes < cost or (price > 0) ~= paid or gold - spent < price then
+					break
+				end
+				from[id] = from[id] or hero.stars
+				hero.dupes -= cost
+				hero.stars += 1
+				copies += cost
+				spent += price
+			end
+		end
+	end
+	local steps = {}
+	for _, id in ids do
+		if from[id] then
+			table.insert(steps, { id = id, from = from[id], to = heroes[id].stars })
+		end
+	end
+	return steps, copies, spent
+end
+
 -- Rift Cores for one copy of a hero, or nil and the reason it can't be bought.
 function Rules.copyCost(id: string): (number?, string?)
 	local def = HeroData[id]

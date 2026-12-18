@@ -182,6 +182,15 @@ handlers.levelUp = function(player, data, heroId)
 end
 
 handlers.starUp = function(_player, data, heroId)
+	-- "Star up all" on the Units screen: arg = { all = true }. The server redoes every check itself.
+	if typeof(heroId) == "table" and heroId.all == true then
+		local steps, copies, gold = Rules.starUpAll(data.heroes, data.gold)
+		if #steps == 0 then
+			return false, "No hero can star up right now"
+		end
+		data.gold -= gold -- D-037: duplicates and star gold are never refunded
+		return true, { steps = steps, copies = copies, gold = gold }
+	end
 	local hero = typeof(heroId) == "string" and data.heroes[heroId]
 	if not hero then
 		return false, "Unknown hero"
