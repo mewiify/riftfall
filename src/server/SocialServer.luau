@@ -522,8 +522,13 @@ end
 
 local actions: { [string]: (Player, any) -> (boolean, any) } = {}
 
+-- Studio's test players (Test > Server and Clients) have user ids below zero, so allow those
+-- in Studio only, or nothing that picks a player from a list can be tested there.
 local function userIdArg(arg: any): number?
-	return if type(arg) == "number" and arg > 0 and arg == math.floor(arg) then arg else nil
+	if type(arg) ~= "number" or arg ~= math.floor(arg) or arg == 0 then
+		return nil
+	end
+	return if arg > 0 or RunService:IsStudio() then arg else nil
 end
 
 local function isRobloxFriend(player: Player, userId: number): boolean
@@ -557,6 +562,16 @@ end
 -- Sends a friend request, by user id (from a list) or by username (typed).
 actions.addFriend = function(player, arg)
 	local target = userIdArg(arg)
+	if not target and type(arg) == "string" and #arg >= 3 and #arg <= 20 then
+		-- Someone in this server with that name first: no web lookup, and it finds Studio's
+		-- test players, whose names belong to real accounts elsewhere.
+		for _, other in Players:GetPlayers() do
+			if string.lower(other.Name) == string.lower(arg) then
+				target = other.UserId
+				break
+			end
+		end
+	end
 	if not target and type(arg) == "string" and #arg >= 3 and #arg <= 20 then
 		local ok, id = pcall(function()
 			return Players:GetUserIdFromNameAsync(arg)

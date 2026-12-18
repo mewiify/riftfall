@@ -70,14 +70,19 @@ local scale = make("UIScale", {})
 scale.Parent = window
 
 -- The same window everywhere: it shrinks to fit phones and grows on big monitors.
+-- It stays below Roblox's top bar, so the menu and chat buttons don't cover the title on phones.
+local GuiService = game:GetService("GuiService")
 local function fit()
 	local size = stage.AbsoluteSize
 	if size.X <= 0 then
 		return
 	end
-	scale.Scale = math.clamp(math.min((size.X - 16) / WIDTH, (size.Y - 16) / HEIGHT), 0.4, 2.2)
+	local top = GuiService.TopbarInset.Height
+	scale.Scale = math.clamp(math.min((size.X - 16) / WIDTH, (size.Y - 16 - top) / HEIGHT), 0.4, 2.2)
+	window.Position = UDim2.new(0.5, 0, 0.5, top / 2)
 end
 stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fit)
 fit()
 
 local function corner(pixels: number): UICorner
