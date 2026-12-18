@@ -168,6 +168,8 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-158 | 2026-12-18 | Campaign length stays as it is: hero level costs are unchanged. | [[D-158 Campaign Length Unchanged]] |
 | D-159 | 2026-12-18 | Rift Cores can buy copies of heroes a player already owns, for stars. Prices are 100, 300, 1,000, 3,000 and 6,000 by rarity. | [[D-159 Rift Cores Buy Hero Copies]] |
 | D-160 | 2026-12-18 | Guild chat uses preset messages only at launch, with no free typing, to follow Roblox's chat age-check rules. | [[D-160 Preset Guild Chat]] |
+| D-161 | 2026-12-18 | Heroes without art stay summonable and show as silhouette "sketch" cards tagged "Art coming", not lettered circles. | [[D-161 Sketch Cards for Heroes Without Art]] |
+| D-161 | 2026-12-18 | Earl approved all 16 shortlisted hero and enemy designs. | [[D-161 Shortlist 16 artwork]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |
