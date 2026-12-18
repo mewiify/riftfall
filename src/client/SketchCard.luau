@@ -49,7 +49,7 @@ end
 local function part(fig: Frame, name: string, z: number, x: number, y: number, w: number, h: number, round: number, tone: Color3, line: number)
 	local fill = shape(fig, name, z, x, y, w, h, round)
 	fill.BackgroundColor3 = tone
-	fill.BackgroundTransparency = 0.18
+	fill.BackgroundTransparency = 0.04
 	local gradient = Instance.new("UIGradient")
 	gradient.Rotation = 70
 	gradient.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 0.35) })
@@ -78,8 +78,10 @@ function SketchCard.draw(parent: Instance, rarity: string, o: Options): Frame
 	local corner = o.corner or math.floor(math.min(w, h) * 0.08)
 
 	if o.paper ~= false then
-		local paper = shape(holder, "Paper", z, 0, 0, w, h)
-		paper.BackgroundColor3 = PAPER:Lerp(tint, 0.12)
+		-- Inset by the border, so the holder's clipping never cuts the rounded edge.
+		local edgeSize = math.max(2, math.floor(w * 0.025))
+		local paper = shape(holder, "Paper", z, edgeSize, edgeSize, w - edgeSize * 2, h - edgeSize * 2)
+		paper.BackgroundColor3 = PAPER:Lerp(tint, 0.08)
 		local c = Instance.new("UICorner")
 		c.CornerRadius = UDim.new(0, corner)
 		c.Parent = paper
@@ -89,7 +91,7 @@ function SketchCard.draw(parent: Instance, rarity: string, o: Options): Frame
 		grain.Parent = paper
 		local edge = Instance.new("UIStroke")
 		edge.Color = tint
-		edge.Thickness = math.max(2, math.floor(w * 0.025))
+		edge.Thickness = edgeSize
 		edge.Parent = paper
 		-- Faint ruled lines, like a page in a sketchbook (no rotation, so clipping holds).
 		local gap = math.max(7, math.floor(h / 14))
@@ -102,11 +104,20 @@ function SketchCard.draw(parent: Instance, rarity: string, o: Options): Frame
 	end
 
 	-- The figure keeps a chibi shape (big head, small body) and stays inside the box.
-	local size = math.min(w * 0.78, h * 0.62)
-	local fig = shape(holder, "Figure", z + 1, (w - size) / 2, h * 0.06, size, size * 1.25)
+	local size = math.min(w * 0.82, h * 0.88 / 1.21)
+	local top = (h - size * 1.21) / 2
+	-- A soft rarity glow behind the figure.
+	local glow = shape(holder, "Glow", z + 1, (w - size * 0.95) / 2, top + size * 0.05, size * 0.95, size * 0.95, 0.5)
+	glow.BackgroundColor3 = tint
+	glow.BackgroundTransparency = 0.55
+	local fade = Instance.new("UIGradient")
+	fade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0.9) })
+	fade.Rotation = 90
+	fade.Parent = glow
+	local fig = shape(holder, "Figure", z + 1, (w - size) / 2, top, size, size * 1.25)
 	fig.BackgroundTransparency = 1
-	local line = math.max(1, size / 70)
-	local tone = Color3.fromRGB(150, 146, 160):Lerp(tint, 0.35)
+	local line = math.max(1.5, size / 45)
+	local tone = Color3.fromRGB(78, 74, 92):Lerp(tint, 0.4)
 	local s = size
 	-- Shadow on the ground.
 	local floor = shape(fig, "Shadow", z + 1, s * 0.22, s * 1.13, s * 0.56, s * 0.08, 0.5)
@@ -129,13 +140,13 @@ function SketchCard.draw(parent: Instance, rarity: string, o: Options): Frame
 	mark.Font = Enum.Font.FredokaOne
 	mark.Text = "?"
 	mark.TextScaled = true
-	mark.TextColor3 = GRAPHITE
-	mark.TextTransparency = 0.45
+	mark.TextColor3 = Color3.fromRGB(255, 248, 233)
+	mark.TextTransparency = 0.25
 	mark.Parent = fig
 
 	if o.tag ~= false then
 		local tw, th = math.max(48, w * 0.62), math.max(14, math.min(h * 0.09, w * 0.16))
-		local tag = shape(holder, "ArtComing", z + 12, (w - tw) / 2, h * 0.06 + size * 1.25 - th * 0.2, tw, th, 0.5)
+		local tag = shape(holder, "ArtComing", z + 12, (w - tw) / 2, math.min(h - th - 2, top + size * 1.14), tw, th, 0.5)
 		tag.BackgroundColor3 = INK
 		tag.BackgroundTransparency = 0.12
 		local ring = Instance.new("UIStroke")

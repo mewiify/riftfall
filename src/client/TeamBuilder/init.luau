@@ -52,7 +52,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			ui.label(b, d.name, 9, 102, 111, 21, WHITE).TextStrokeTransparency = 0.5
 		else
 			ui.picture(b, "Token" .. d.rarity, 0, 0, 129, 139, 1)
-			SketchCard.draw(b, d.rarity, { x = 10, y = 6, w = 109, h = 90, z = 1, tag = false })
+			SketchCard.draw(b, d.rarity, { x = 8, y = 6, w = 113, h = 92, z = 1, tag = false })
 			ui.label(b, d.name, 9, 98, 111, 23, WHITE)
 		end
 	end

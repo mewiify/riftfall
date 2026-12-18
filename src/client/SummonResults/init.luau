@@ -87,7 +87,7 @@ local function card(root, result, position)
 	local passive = def.passive.id
 	local skill = def.abilities[1] and UIKit.abilityKey(def.abilities[1].id)
 	if not hasPortrait then -- no art yet: a pencil sketch with an "Art coming" tag
-		SketchCard.draw(holder,tier,{x=13,y=60,w=108,h=250,z=3})
+		SketchCard.draw(holder,tier,{x=9,y=50,w=116,h=268,z=3})
 	end
 	local title = label(holder,def.name,5,347,124,25,4)
 	if #def.name>10 and def.name:find(" ") then
