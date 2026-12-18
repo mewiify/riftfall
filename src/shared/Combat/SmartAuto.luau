@@ -14,21 +14,22 @@
 
 local SmartAuto = {}
 
--- Tuned 2026-12-17: 400 mirror teams x 3 passes. Smart vs old Auto 65.1% (other teams 62.3%; side bias 48%).
+-- Retuned 2026-12-18 on main after Gabr's rework (PRs 100/101): 400 mirror teams x 3 passes.
+-- Smart vs old Auto 64.8% (other teams 62.3%; side bias 48.5%).
 -- Each weight multiplies one measured result. Positive = good for the hero's side.
 SmartAuto.WEIGHTS = {
 	damage = 1.0, -- enemy health removed, as a share of the enemy team's total max health
-	kill = 0.6, -- defeated enemies, weighted by their share of the enemy team's attack
+	kill = 0.3, -- defeated enemies, weighted by their share of the enemy team's attack
 	heal = 1.2, -- ally health restored, as a share of the team's total max health
 	shield = 3.2, -- Shield added to allies, weighted toward hurt allies
 	allyLoss = 0, -- health our side lost during the move (Thorns, strike-backs); tuned to 0, counting it made picks worse
-	dots = 2.0, -- Burn and Poison damage still to come on enemies
-	debuff = 0.04, -- new bad effects on enemies (Mark, Chill, Burn, Poison), per effect
-	buff = 0.02, -- new good effects on allies (Rally, Regen), per effect
-	control = 0.5, -- enemy turns stopped (frozen or trapped), weighted by their share of attack
+	dots = 1.0, -- Burn and Poison damage still to come on enemies
+	debuff = 0.02, -- new bad effects on enemies (Mark, Chill, Burn, Poison), per effect
+	buff = 0.01, -- new good effects on allies (Rally, Regen), per effect
+	control = 0, -- enemy turns stopped (frozen or trapped), weighted by their share of attack
 	tempo = 0.16, -- extra turns gained for our side
 	cooldowns = 0.01, -- ally ability turns given back (Rewind and similar)
-	combo = 0.03, -- combo events (bonus-damage combos) set off by the move
+	combo = 0.015, -- combo events (bonus-damage combos) set off by the move
 	cost = 0.004, -- per turn of cooldown the move uses, subtracted (saves big abilities for later)
 }
 

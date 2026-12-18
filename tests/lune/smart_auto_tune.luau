@@ -1,5 +1,5 @@
 -- Tunes Smart Auto's weights (src/shared/Combat/SmartAuto.luau) with simulated fights. No Studio needed.
--- In the repo folder:  lune run tests/lune/smart_auto_tune [fights] [passes]
+-- In the repo folder:  lune run tests/lune/smart_auto_tune [fights] [passes] [evo]
 -- Score = how often a team played by Smart Auto beats the same team played by the old Auto
 -- (first ready ability), over random 5-hero mirror matches, both tie-break sides. 50% = no better.
 -- It prints the best weights found; copy them into SmartAuto.WEIGHTS by hand.
@@ -9,6 +9,7 @@ local BattleEngine, HeroData, EnemyData, SmartAuto = game.BattleEngine, game.Her
 
 local FIGHTS = tonumber(process.args[1]) or 200
 local PASSES = tonumber(process.args[2]) or 2
+local USE_EVO = process.args[3] == "evo" -- every hero gets a random evolution path (A or B), same on both sides
 
 local ids = {}
 for id, def in HeroData do
@@ -34,14 +35,22 @@ local function teams(seed: number, n: number)
 			table.insert(if k <= 2 then t.Front else t.Back, pool[j])
 			table.remove(pool, j)
 		end
-		table.insert(list, t)
+		local evo = {}
+		for _, id in ids do
+			evo[id] = if rng:NextInteger(1, 2) == 1 then "A" else "B"
+		end
+		table.insert(list, { team = t, evo = evo })
 	end
 	return list
 end
 
 -- Smart Auto plays side P, the old rule plays side E (it is not an Echo Duel, so E keeps the old rule).
 local function fight(t, tie: string, weights): string
-	local b = BattleEngine.new(t, t, { tieFirst = tie })
+	local opts: any = { tieFirst = tie }
+	if USE_EVO then
+		opts.heroEvo, opts.enemyEvo = t.evo, t.evo
+	end
+	local b = BattleEngine.new(t.team, t.team, opts)
 	if weights == "off" then
 		(b :: any).smartAuto = false
 	else
