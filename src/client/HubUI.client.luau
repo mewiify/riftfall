@@ -645,15 +645,21 @@ local function drawTower()
 		if child.Name == "RuleIcon" then child:Destroy() end
 	end
 	local ruleLines = {}
+	-- A one-line counter hint under the rules (Earl, 2026-12-18), e.g. "Burn won't work here."
+	local hint = Tower.hint(f)
+	local lineCount = #f.rules + (if hint then 1 else 0)
 	for ruleIndex, rule in f.rules do
-		UIKit.icon(rule.id, { Name = "RuleIcon", Position = UDim2.fromScale(-0.082, (ruleIndex-1)/#f.rules),
-			Size = UDim2.fromScale(0.076, 1/#f.rules), ZIndex = 8 }).Parent = ruleLabel
+		UIKit.icon(rule.id, { Name = "RuleIcon", Position = UDim2.fromScale(-0.082, (ruleIndex-1)/lineCount),
+			Size = UDim2.fromScale(0.076, 1/lineCount), ZIndex = 8 }).Parent = ruleLabel
 		table.insert(ruleLines, string.format("<b>%s:</b> %s", rule.name, Keywords.mark(rule.text)))
+	end
+	if hint then
+		table.insert(ruleLines, string.format('<font color="#FFE08A"><i>Tip: %s</i></font>', hint))
 	end
 	ruleLabel.Visible = #ruleLines > 0
 	ruleLabel.Text = table.concat(ruleLines, "\n")
-	-- Two rules need two lines, so the enemy cards make room.
-	local extra = if #ruleLines > 1 then 0.05 else 0
+	-- Each extra line (a second rule, the tip) needs room, so the enemy cards make room.
+	local extra = 0.05 * math.max(0, #ruleLines - 1)
 	ruleLabel.Size = UDim2.fromScale(0.51, 0.055 + extra)
 	floorEnemyRow.Position = UDim2.fromScale(0.33, 0.17 + extra)
 	floorEnemyRow.Size = UDim2.fromScale(0.65, 0.235 - extra)
