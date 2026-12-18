@@ -6,5 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude, social Studio test) | `earl/social-fixes` | Friends and guilds Studio test fixes | `src/server/SocialServer.luau`, `src/client/SocialUI.client.luau` | 2026-12-18 |
 | Earl (Claude, Campaign thread) | `earl/campaign-strays` | Morrow's new 1-1 lines about the hired swords | `src/shared/Progression/Story.luau` (the 1-1 opening scene only) | 2026-12-18 |

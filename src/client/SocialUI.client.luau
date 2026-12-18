@@ -291,7 +291,7 @@ local function heading(parent: Instance, caption: string)
 	h.Parent = parent
 end
 
-local function note(parent: Instance, caption: string)
+local function note(parent: Instance, caption: string): TextLabel
 	order += 1
 	local n = text({
 		Size = UDim2.new(1, 0, 0, 0),
@@ -305,6 +305,7 @@ local function note(parent: Instance, caption: string)
 		LayoutOrder = order,
 	})
 	n.Parent = parent
+	return n
 end
 
 -- Buttons sit at the right end of a row, right to left.
@@ -744,6 +745,10 @@ end
 local chatScroller: ScrollingFrame? = nil
 
 local function addChatLine(s: ScrollingFrame, m: any)
+	local empty = s:FindFirstChild("EmptyNote")
+	if empty then
+		empty:Destroy()
+	end
 	order += 1
 	local mine = m.u == player.UserId
 	local line = text({
@@ -798,7 +803,7 @@ local function drawChat()
 	local s = scroller(10, pad)
 	chatScroller = s
 	if #chat == 0 then
-		note(s, "No messages yet. Say hi to your guild!")
+		note(s, "No messages yet. Say hi to your guild!").Name = "EmptyNote"
 	end
 	for _, m in chat do
 		addChatLine(s, m)
