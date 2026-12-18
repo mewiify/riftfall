@@ -8,6 +8,7 @@ local Beekeeper = require(script.Parent:WaitForChild("BeekeeperArt"))
 local Acrobat = require(script.Parent:WaitForChild("AcrobatArt"))
 local FrostKnight = require(script.Parent:WaitForChild("FrostKnightArt"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local SketchCard = require(script.Parent:WaitForChild("SketchCard"))
 local Config = require(Shared.Progression.Config)
 local Heroes = require(Shared.Combat.HeroData)
 local index = require(script:WaitForChild("SheetIndex"))
@@ -258,7 +259,7 @@ local function art(p,id,w,h)
  local k="Card"..id
  if index.Rects[k] then picture(p,k,0,0,w,h,1) else
   picture(p,"Blank"..Heroes[id].rarity,0,0,w,h,1)
-  icon(p,Heroes[id].passive.id,w*.15,h*.23,w*.7)
+  SketchCard.draw(p,Heroes[id].rarity,{x=w*.08,y=h*.1,w=w*.84,h=h*.62,z=1})
  end
 end
 local function banner(p,id,h,row,x,y,w,height,cb,cost)
