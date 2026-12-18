@@ -71,6 +71,7 @@ type Session = {
 	winterRun: WinterTower.Run?, -- the Winter Tower run in progress; a loss or quit ends it
 	inEcho: boolean, -- the running fight is an Echo Duel (live PvP)
 	echoOpponent: Player?,
+	battle: BattleEngine.Battle?, -- the solo or Duo fight in progress (for manual target taps)
 }
 
 local sessions: { [Player]: Session } = {}
@@ -162,6 +163,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		rules = ruleIds,
 	})
 	local stats = BattleStats.new(battle)
+	session.battle = battle
 	-- Seconds this fight takes at normal speed, without the time a player spends choosing.
 	local length = BATTLE_START_DELAY
 
@@ -577,6 +579,9 @@ local function runDuo(host: Session, guest: Session)
 		rules = ruleIds,
 	})
 	local stats = BattleStats.new(battle)
+	for _, s in { host, guest } do
+		s.battle = battle
+	end
 	local players = { host, guest } -- index = the owner number of their heroes
 	local function both(message: { [string]: any })
 		for _, s in players do
@@ -980,11 +985,28 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		if value == 1 or value == 2 or (value == 3 and player:GetAttribute("RiftPass") == true and not session.inDuo) then
 			session.speed = value
 		end
+	elseif action == "focus" then
+		-- Manual play: aim our heroes' single-target hits at the tapped enemy (nil clears it).
+		-- Auto ignores taps; an Echo Duel runs its own fight.
+		local battle = session.battle
+		if not battle or not session.running or session.auto or session.inEcho then
+			return
+		end
+		if value ~= nil and typeof(value) ~= "string" then
+			return
+		end
+		if battle:setFocus("P", value) then
+			send(session, { type = "focus", unit = value })
+		end
 	elseif action == "setAuto" then
 		if typeof(value) ~= "boolean" then
 			return
 		end
 		session.auto = value
+		if value and session.battle and session.running and not session.inEcho then
+			session.battle:setFocus("P", nil) -- Auto aims by the normal rule
+			send(session, { type = "focus", unit = nil })
+		end
 		if value and session.waitingFor then
 			session.choiceSignal:Fire(nil) -- auto takes this turn
 		end

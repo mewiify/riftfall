@@ -489,6 +489,8 @@ local unitById: { [string]: { [string]: any } } = {}
 local cards: { [string]: { [string]: any } } = {}
 local portraits: { [string]: { [string]: any } } = {}
 local awaitingUnit: string? = nil
+local focusId: string? = nil -- manual play: the enemy our heroes aim at (the server confirms it)
+local battleMode = "" -- the running fight's mode, from the start message
 local readyList: { number } = {}
 local autoOn = false
 local fighting = false
@@ -752,6 +754,16 @@ local function buildCards(state: { [string]: any })
 			Visible = false,
 		})
 		ring.Parent = frame
+		-- Manual play: a red ring and a label on the enemy our heroes aim at.
+		local targetRing = UIKit.icon("Ring", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, FEET),
+			Size = UDim2.fromScale(1.5, 0.32),
+			ScaleType = Enum.ScaleType.Stretch,
+			ImageColor3 = Color3.fromRGB(235, 70, 60),
+			Visible = false,
+		})
+		targetRing.Parent = frame
 		body.Parent = frame
 		local token = if hasArt(u.defId) then nil else UIKit.token({ name = u.name, color = def.color }, { Size = UDim2.fromScale(1, 0.98) })
 		if token then
@@ -790,6 +802,10 @@ local function buildCards(state: { [string]: any })
 			nameLabel.TextColor3 = Looks.nameColor() :: Color3 -- equipped name color
 		end
 		nameLabel.Parent = info
+		local targetLabel = label({ Size = UDim2.fromScale(1, 0.1), Position = UDim2.fromScale(0, 0.02), Text = "TARGET", MaxText = 14 })
+		targetLabel.TextColor3 = Color3.fromRGB(255, 110, 95)
+		targetLabel.Visible = false
+		targetLabel.Parent = info
 		local hpBack = make("Frame", {
 			Size = UDim2.fromScale(0.9, 0.075),
 			Position = UDim2.fromScale(0.05, 0.76),
@@ -841,7 +857,13 @@ local function buildCards(state: { [string]: any })
 		frame.Parent = battlefield
 		info.Parent = battlefield
 		frame.Activated:Connect(function()
-			showCard(u.defId, unitById[u.id])
+			-- With Auto off, tapping an enemy aims our heroes at it; tapping the target again shows its card.
+			local canAim = fighting and not autoOn and battleMode ~= "tutorial" and battleMode ~= "echo"
+			if u.side == "E" and canAim and focusId ~= u.id then
+				battleAction:FireServer("focus", u.id)
+			else
+				showCard(u.defId, unitById[u.id])
+			end
 		end)
 		cards[u.id] = {
 			frame = frame,
@@ -865,6 +887,8 @@ local function buildCards(state: { [string]: any })
 			shieldBadge = shieldBadge,
 			markBadge = markBadge,
 			tauntBadge = tauntBadge,
+			targetRing = targetRing,
+			targetLabel = targetLabel,
 			side = u.side,
 		}
 	end
@@ -879,6 +903,14 @@ root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		end
 	end
 end)
+
+-- Shows the target marker on the focused enemy only.
+local function showFocus()
+	for id, card in cards do
+		card.targetRing.Visible = id == focusId
+		card.targetLabel.Visible = id == focusId
+	end
+end
 
 -- Bottom bar portraits with ability dots ------------------------------------------------
 
@@ -1577,6 +1609,11 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	if string.sub(message.type, 1, 3) == "duo" then
 		return -- the hub's Duo Tower screen handles these
 	end
+	if message.type == "focus" then -- the server accepted a target tap (or Auto cleared it)
+		focusId = message.unit
+		showFocus()
+		return
+	end
 	if string.sub(message.type, 1, 4) == "echo" then
 		return -- EchoDuelsUI.client.luau handles these
 	end
@@ -1617,6 +1654,8 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		stageName.Text = if message.mode == "campaign" then Story.stageTitle(message.fight) else message.name
 		fightNote = message.info or ""
 		you = if message.mode == "duo" then message.you else nil
+		battleMode = message.mode or ""
+		focusId = nil
 		partnerName = message.partner or ""
 		resetEndButton()
 		endButton.Visible = message.mode ~= "tutorial"
@@ -1626,6 +1665,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			unitById[u.id] = u
 		end
 		buildCards(message.state)
+		showFocus()
 		buildPortraits(message.state)
 		bottomBar.Visible = true
 		render(message.state)
@@ -1639,6 +1679,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			unitById[u.id] = u
 		end
 		buildCards(message.state)
+		showFocus()
 		buildPortraits(message.state)
 		render(message.state)
 		for id, card in cards do
@@ -1671,7 +1712,8 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		awaitingUnit = message.unit
 		readyList = message.ready
 		attackButton.Visible = true
-		logLabel.Text = string.format("%s's turn: tap a ready ability, or Attack.", nameOf(message.unit))
+		logLabel.Text = string.format("%s's turn: tap a ready ability, or Attack.%s", nameOf(message.unit),
+			if focusId then "" else " Tap an enemy to aim at it.")
 		timerToken += 1
 		if message.seconds then -- Duo Tower: auto picks when the time runs out
 			local token, unit = timerToken, message.unit

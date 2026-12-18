@@ -78,6 +78,7 @@ BattleEngine.__index = BattleEngine
 local Tuning = {
 	SAFETY_ROUND_LIMIT = 60, -- D-015: hidden limit far beyond normal fights, counted in rounds
 	GUARD_DAMAGE_REDUCTION = 0.1, -- Guard passive: share of all incoming damage he ignores
+	FOCUS_ANY_ROW = true, -- manual play: a tapped target may be in any row (false = only within the row the rule allows)
 	PROTECT_SHIELD_RATIO = 0.17, -- Guard Protect: share of the receiver's max health
 	BULWARK_SHIELD_RATIO = 0.35, -- Warden Bulwark: share of his own max health
 	FRONT_SHIELD_RATIO = 0.2, -- Warden passive: share of each front-row ally's max health
@@ -117,6 +118,7 @@ export type Battle = typeof(setmetatable(
 		allRarities: { [string]: boolean }, -- per side: has a hero of every rarity (Timekeeper)
 		pvp: PvpOptions?, -- Echo Duels: side E is another player's heroes
 		suddenDeathShown: number, -- last round whose sudden-death notice was sent
+		focus: { [string]: string }, -- per side: the enemy unit id its player tapped as the target (manual play)
 		usingAbility: string?, -- id of the ability being used right now (Evolution hooks)
 		noRescue: string?, -- id of the unit the current hit may not be rescued (Evolution: Execution)
 	},
@@ -256,6 +258,7 @@ function BattleEngine.new(
 		loopedBy = nil :: string?,
 		pvp = if opts then opts.pvp else nil,
 		suddenDeathShown = 0,
+		focus = {},
 		usingAbility = nil,
 		noRescue = nil,
 		tieFirst = if opts and opts.tieFirst then opts.tieFirst elseif math.random(2) == 1 then "P" else "E",
@@ -579,8 +582,35 @@ function BattleEngine.immune(self: Battle, target: Unit, effect: string, events:
 	return true
 end
 
+-- Manual play: the player taps an enemy to aim their heroes' single-target hits at it.
+-- The row rule still holds: a focus only counts while it is in the row that may be hit now
+-- (so a back-row focus waits until the front row falls). Taunt still wins. nil clears it.
+function BattleEngine.setFocus(self: Battle, side: string, unitId: string?): boolean
+	if unitId == nil then
+		self.focus[side] = nil
+		return true
+	end
+	local u = self.byId[unitId]
+	if not u or not u.alive or u.side == side then
+		return false
+	end
+	self.focus[side] = unitId
+	return true
+end
+
+-- The focused enemy for an attacker on `attackerSide`, if it is alive and can be hit right now.
+local function focused(self: Battle, attackerSide: string): Unit?
+	local id = self.focus[attackerSide]
+	local u = if id then self.byId[id] else nil
+	if u and u.alive and u.trapped <= 0 then
+		return u
+	end
+	return nil
+end
+
 -- Front row first (D-012), then lowest slot, so targeting is easy to read.
 -- On a Flipped floor, enemies aim at the back row first instead.
+-- A focus tapped by the attacker's player (manual play) picks among the units the rule allows.
 function BattleEngine.pickTarget(self: Battle, side: string, attacker: Unit?): Unit?
 	-- A Taunting unit draws single-target attacks.
 	for _, u in self:hittable(side) do
@@ -593,6 +623,10 @@ function BattleEngine.pickTarget(self: Battle, side: string, attacker: Unit?): U
 	if passive == "HuntWeakest" then
 		return leastHealth(self:hittable(side))
 	elseif passive == "JumpToBack" then
+		local focus = focused(self, other(side))
+		if focus and focus.row == "Back" then
+			return focus
+		end
 		for _, u in self:hittable(side) do
 			if u.row == "Back" then
 				return u
@@ -600,6 +634,7 @@ function BattleEngine.pickTarget(self: Battle, side: string, attacker: Unit?): U
 		end
 	end
 	local firstRow = if self.rules.Flipped and side == "P" then "Back" else "Front"
+	local focus = focused(self, other(side))
 	local best: Unit? = nil
 	for _, u in self:hittable(side) do
 		if not best then
@@ -613,6 +648,10 @@ function BattleEngine.pickTarget(self: Battle, side: string, attacker: Unit?): U
 				best = u
 			end
 		end
+	end
+	-- The focus wins (any row when FOCUS_ANY_ROW, otherwise only in the same row as the rule's pick).
+	if best and focus and (Tuning.FOCUS_ANY_ROW or focus.row == (best :: Unit).row) then
+		return focus
 	end
 	return best
 end

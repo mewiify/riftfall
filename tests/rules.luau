@@ -369,4 +369,26 @@ do
 	assert(Config.CoreSpareCopy.Common == 10 and Config.CoreSpareCopy.Mythic == 600, "spare copy rates")
 end
 
+-- Manual play: tapping an enemy aims single-target hits at it (any row), but Taunt still wins.
+do
+	local b = BattleEngine.new({ Front = { "Guard" }, Back = {} }, { Front = { "Grunt", "Grunt" }, Back = { "Slinger" } }, { tieFirst = "P" })
+	local guard = b.units[1]
+	local front, back
+	for _, u in b.units do
+		if u.side == "E" and u.row == "Front" and not front then front = u end
+		if u.side == "E" and u.row == "Back" then back = u end
+	end
+	assert(b:pickTarget("E", guard) == front, "no focus: front row first")
+	assert(b:setFocus("P", back.id), "an enemy can be focused")
+	assert(not b:setFocus("P", guard.id), "an ally can't be focused")
+	assert(b:pickTarget("E", guard) == (if BattleEngine.Tuning.FOCUS_ANY_ROW then back else front), "the focus picks the target")
+	front.taunt = 2
+	assert(b:pickTarget("E", guard) == front, "Taunt beats the focus")
+	front.taunt = 0
+	back.alive = false
+	assert(b:pickTarget("E", guard) ~= back, "a fallen focus is ignored")
+	b:setFocus("P", nil)
+	assert(b.focus.P == nil, "nil clears the focus")
+end
+
 print("All rule tests passed")
