@@ -89,45 +89,177 @@ root.ZIndex = 2
 local dim = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = COLORS.bg, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = -4 })
 dim.Parent = backdrop
 
--- Top: stage name + info
+-- Moonfall battle banner. Text and portraits stay live over one shared decorative atlas.
+local fightNote = ""
 local banner = make("Frame", {
-	Position = UDim2.fromScale(0.25, 0.01),
-	Size = UDim2.fromScale(0.5, 0.085),
-	BackgroundColor3 = COLORS.panel,
-}, { corner(0.25), UIKit.outline(3), UIKit.shade(0.7) })
-banner.Parent = root
-local stageName = label({ Position = UDim2.fromScale(0, 0.06), Size = UDim2.fromScale(1, 0.52), Text = "Riftfall", MaxText = 32 })
-stageName.Parent = banner
-local stageInfo = label({
-	Position = UDim2.fromScale(0, 0.55),
-	Size = UDim2.fromScale(1, 0.4),
-	Text = "",
-	TextColor3 = COLORS.muted,
-	MaxText = 18,
+	Name = "BattleHeader", Visible = false, BackgroundTransparency = 1,
+	Position = UDim2.fromScale(0.255, 0.006), Size = UDim2.fromScale(0.49, 0.129),
 })
-stageInfo.Parent = banner
--- The title sits in the middle until there is a round to show under it.
-local function placeTitle()
-	stageName.Position = UDim2.fromScale(0, if stageInfo.Text == "" then 0.24 else 0.06)
-end
-stageInfo:GetPropertyChangedSignal("Text"):Connect(placeTitle)
-local fightNote = "" -- a Tower floor's rule, shown beside the round
-placeTitle()
+banner.Parent = root
 
--- Turn order strip under the banner (D-013: visible turn order)
+-- Use the same packed RGBA format as InterfaceArt. Keep gameplay legible if image memory is full.
+local function loadMoonfall(): Content
+	local encoding = game:GetService("EncodingService")
+	local source = assert(script.Parent:FindFirstChild("MoonfallAtlas")) :: ModuleScript
+	local data = encoding:Base64Decode(buffer.fromstring(require(source)))
+	local pixels = encoding:DecompressBuffer(data, Enum.CompressionAlgorithm.Zstd)
+	local size = Vector2.new(1024, 208)
+	local image = assert(game:GetService("AssetService"):CreateEditableImage({ Size = size }))
+	image:WritePixelsBuffer(Vector2.zero, size, pixels)
+	return Content.fromObject(image)
+end
+local hasTrim, trim = pcall(loadMoonfall)
+local function decoration(parent: Frame, name: string, x: number, y: number, w: number, h: number): ImageLabel
+	local art = make("ImageLabel", {
+		Name = name, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1),
+		ImageContent = trim, ImageRectOffset = Vector2.new(x, y), ImageRectSize = Vector2.new(w, h),
+	})
+	art.Parent = parent
+	return art
+end
+
+local crown = make("Frame", {
+	Name = "Crown", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 0.55), ZIndex = 2,
+})
+crown.Parent = banner
+if hasTrim then
+	decoration(crown, "Canopy", 0, 0, 1024, 92)
+	local crest = decoration(crown, "Moonfall", 646, 98, 200, 70)
+	crest.AnchorPoint = Vector2.new(0.5, 0)
+	crest.Position = UDim2.fromScale(0.5, -0.025)
+	crest.Size = UDim2.fromScale(0.24, 0.47)
+	crest.ScaleType = Enum.ScaleType.Fit
+else
+	crown.BackgroundTransparency = 0
+	corner(0.15).Parent = crown
+	UIKit.panel(crown)
+end
+
+local stageName = label({
+	Name = "StageName", Text = "Riftfall", Font = Enum.Font.Merriweather, Outline = false,
+	Position = UDim2.fromScale(0.237, 0.435), Size = UDim2.fromScale(0.526, 0.455),
+	TextColor3 = COLORS.text, MaxText = 29, ZIndex = 3,
+})
+stageName.Parent = crown
+local stageInfo = label({
+	Name = "Round", Text = "", TextColor3 = COLORS.active, Outline = false,
+	Position = UDim2.fromScale(0.792, 0.5), Size = UDim2.fromScale(0.155, 0.364),
+	Font = Enum.Font.Merriweather, MaxText = 21, ZIndex = 3,
+})
+stageInfo.Parent = crown
+local modifier = label({
+	Name = "FightRule", Text = "", TextColor3 = COLORS.text, MaxText = 17, Outline = false,
+	Position = UDim2.fromScale(0.038, 0.437), Size = UDim2.fromScale(0.924, 0.155),
+	BackgroundColor3 = COLORS.inset, BackgroundTransparency = 0, BorderSizePixel = 0, Visible = false,
+})
+modifier.Parent = banner
 local turnStrip = make("Frame", {
-	Name = "TurnOrder",
-	Position = UDim2.fromScale(0.25, 0.1),
-	Size = UDim2.fromScale(0.5, 0.05),
-	BackgroundTransparency = 1,
+	Name = "TurnOrder", BackgroundTransparency = 1,
+	Position = UDim2.fromScale(0.034, 0.495), Size = UDim2.fromScale(0.932, 0.505),
 }, {
 	make("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		Padding = UDim.new(0.01, 0),
+		FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Top,
 	}),
 })
-turnStrip.Parent = root
+turnStrip.Parent = banner
+
+local function diamond(parent: GuiObject, x: number, y: number, size: number): Frame
+	local gem = make("Frame", {
+		Name = "Diamond", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY, Size = UDim2.fromScale(size, size),
+		Rotation = 45, BackgroundColor3 = COLORS.active, BorderSizePixel = 0, ZIndex = 4,
+	})
+	gem.Parent = parent
+	return gem
+end
+
+do
+	local function rule(): Frame
+		local line = make("Frame", {
+			Name = "GoldRule", BackgroundColor3 = COLORS.active, BackgroundTransparency = 0.25,
+			BorderSizePixel = 0, ZIndex = 3,
+		})
+		line.Parent = crown
+		return line
+	end
+	local left, right = rule(), rule()
+	local a, b = diamond(crown, 0, 0.67, 0.093), diamond(crown, 1, 0.67, 0.093)
+	local function fit()
+		local width = crown.AbsoluteSize.X
+		local inset = stageName.TextBounds.X * 0.5 + width * 0.029
+		local x1, x2 = width * 0.5 - inset, width * 0.5 + inset
+		local stop = width * 0.846 - stageInfo.TextBounds.X * 0.5
+		local y = 0.67
+		left.Position = UDim2.new(0.061, 0, y, 0)
+		left.Size = UDim2.fromOffset(math.max(0, x1 - width * 0.061), UIKit.px(1.6))
+		right.Position = UDim2.new(0, x2, y, 0)
+		right.Size = UDim2.fromOffset(math.max(0, stop - x2), UIKit.px(1.6))
+		a.Position, b.Position = UDim2.new(0, x1, y, 0), right.Position
+	end
+	stageName:GetPropertyChangedSignal("TextBounds"):Connect(fit)
+	stageInfo:GetPropertyChangedSignal("TextBounds"):Connect(fit)
+	crown:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+end
+
+local function setRound(round: number)
+	banner.Visible = true
+	local hasRule = fightNote ~= ""
+	banner.Size = UDim2.fromScale(0.49, if hasRule then 0.149 else 0.129)
+	crown.Size = UDim2.fromScale(1, if hasRule then 0.469 else 0.55)
+	stageInfo.Text = string.format("Round %d", math.max(1, round))
+	modifier.Text, modifier.Visible = fightNote, hasRule
+	turnStrip.Position = UDim2.fromScale(0.034, if hasRule then 0.592 else 0.495)
+	turnStrip.Size = UDim2.fromScale(0.932, if hasRule then 0.408 else 0.505)
+end
+
+local slots: {Frame} = {}
+local function clearTurns()
+	for _, slot in slots do slot:Destroy() end
+	table.clear(slots)
+end
+
+local function drawTurn(i: number, unit: {[string]: any}, count: number)
+	local first = i == 1
+	local ally = unit.side == "P"
+	local key = unit.defId .. ":" .. unit.side .. ":" .. unit.name
+	local slot = slots[i]
+	if not slot or slot:GetAttribute("Occupant") ~= key then
+		if slot then slot:Destroy() end
+		slot = make("Frame", {
+			Name = "Turn" .. i, LayoutOrder = i, BackgroundTransparency = 1, BorderSizePixel = 0,
+		})
+		if hasTrim then
+			local column = (if first then 2 else 0) + (if ally then 0 else 1)
+			decoration(slot, "Shield", column * 160, 96, 160, 112)
+		else
+			slot.BackgroundTransparency = 0
+			slot.BackgroundColor3 = if ally then Color3.fromHex("264371") else Color3.fromHex("743346")
+			corner(0.12).Parent = slot
+			UIKit.outline(if first then 3 else 1, COLORS.active).Parent = slot
+		end
+		slot:SetAttribute("Occupant", key)
+		local face = make("Frame", {
+			Name = "Portrait", BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 2,
+			Position = UDim2.fromScale(0.078, 0.046), Size = UDim2.fromScale(0.844, 0.754),
+		})
+		face.Parent = slot
+		local portrait = if hasArt(unit.defId) then visuals[unit.defId].icon(face, 0, 1.1) else nil
+		if not portrait then
+			label({ Name = "UnitName", Text = unit.name, Size = UDim2.fromScale(1, 1),
+				TextWrapped = true, MaxText = 16 }).Parent = face
+		end
+		if first then
+			local active = diamond(slot, 0.5, 0.854, 0.191)
+			UIKit.outline(1.8, COLORS.outline).Parent = active
+			diamond(active, 0.5, 0.5, 0.61).BackgroundColor3 = COLORS.panel
+		end
+		slot.Parent = turnStrip
+		slots[i] = slot
+	end
+	slot.Size = UDim2.fromScale(1 / math.max(8, count), 1)
+end
 
 -- Top-left settings
 local settingsButton = button({ Position = UDim2.fromScale(0.01, 0.015), Size = UDim2.fromScale(0.07, 0.06), Text = "", Icon = "Settings", IconSide = "Only" })
@@ -373,11 +505,8 @@ local function clearBattle()
 		p.frame:Destroy()
 	end
 	portraits = {}
-	for _, child in turnStrip:GetChildren() do
-		if child:IsA("TextLabel") then
-			child:Destroy()
-		end
-	end
+	clearTurns()
+	banner.Visible = false
 	cardArt:ClearAllChildren()
 	bottomBar.Visible = false
 	snapshot = nil
@@ -915,32 +1044,20 @@ local function render(state: { [string]: any })
 		end
 	end
 
-	for _, child in turnStrip:GetChildren() do
-		if child:IsA("TextLabel") then
-			child:Destroy()
+	local count = #state.upcoming
+	local shown = 0
+	for _, id in state.upcoming do
+		local unit = unitById[id]
+		if unit then
+			shown += 1
+			drawTurn(shown, unit, count)
 		end
 	end
-	for i, id in state.upcoming do
-		local u = unitById[id]
-		if u then
-			local chip = label({
-				Size = UDim2.fromScale(0.11, 1),
-				Text = u.name,
-				LayoutOrder = i,
-				BackgroundTransparency = 0,
-				BackgroundColor3 = if u.side == "P" then Color3.fromRGB(44, 108, 190) else Color3.fromRGB(176, 46, 62),
-				MaxText = 16,
-			})
-			corner(0.3).Parent = chip
-			UIKit.outline(if i == 1 then 3 else 2, if i == 1 then COLORS.active else nil).Parent = chip
-			if hasArt(u.defId) then
-				chip.Text = ""
-				visuals[u.defId].icon(chip, 0, 1)
-			end
-			chip.Parent = turnStrip
-		end
+	for i = #slots, shown + 1, -1 do
+		slots[i]:Destroy()
+		table.remove(slots, i)
 	end
-	stageInfo.Text = string.format("Round %d", math.max(1, state.round)) .. (if fightNote ~= "" then "   " .. fightNote else "")
+	setRound(state.round)
 end
 
 -- Animations --------------------------------------------------------------------------
