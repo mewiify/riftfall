@@ -166,7 +166,8 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-156 | 2026-12-18 | "The Mess" is renamed "the Strays". | [[D-156 The Mess Renamed the Strays]] |
 | D-157 | 2026-12-17 | Earl approved the Duelist design for animation and game integration. | [[D-157 Duelist v1]] |
 | D-158 | 2026-12-18 | Campaign length stays as it is: hero level costs are unchanged. | [[D-158 Campaign Length Unchanged]] |
-| D-159 | 2026-12-18 | Rift Cores can buy copies of heroes a player already owns, for stars. Prices go up with rarity and are not set. | [[D-159 Rift Cores Buy Hero Copies]] |
+| D-159 | 2026-12-18 | Rift Cores can buy copies of heroes a player already owns, for stars. Prices are 100, 300, 1,000, 3,000 and 6,000 by rarity. | [[D-159 Rift Cores Buy Hero Copies]] |
+| D-160 | 2026-12-18 | Guild chat uses preset messages only at launch, with no free typing, to follow Roblox's chat age-check rules. | [[D-160 Preset Guild Chat]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |

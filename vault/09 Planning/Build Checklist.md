@@ -14,8 +14,8 @@ Every task left to build Riftfall, with an effort score and what counts as finis
 > The task list comes from a proposed blueprint. Earl still approves each design first. Approved rules are in the [[Decision Log]].
 
 ## Where it stands on 2026-12-17
-- Full launch: 32% done (258 of 810 effort points)
-- Public beta: 45% done (218 of 482 effort points)
+- Full launch: 32% done (261 of 810 effort points)
+- Public beta: 46% done (221 of 482 effort points)
 - 18 tasks from the [master plan](https://claude.ai/artifact/Ht3VrSgLWxmbEGxFvg9NDS) were added on 2026-12-17.
 - `evolution` and `evolution-paths` (33 points) are only in this note so far, not on the live page.
 - For time estimates, see the live page.
@@ -77,7 +77,7 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [ ] **Battle log and statistics** (4 pts): Damage, healing and effects can be reviewed after a fight `battle-log`
 - [ ] **Rebalance all 28 heroes by rarity** (8 pts): Simulator scores fall inside the blueprint's bands for each rarity `rebalance`
 - [ ] **Test the new combat with ten new players** (4 pts): Eight of ten can name a combo and explain a loss, recorded in the vault `fun-test`
-- [ ] **Give Rift Cores a real job** (3 pts): Rift Cores can buy copies of owned heroes for stars ([[D-159 Rift Cores Buy Hero Copies]]), with prices Earl approved `cores-job`
+- [x] **Give Rift Cores a real job** (3 pts): Rift Cores can buy copies of owned heroes for stars ([[D-159 Rift Cores Buy Hero Copies]]), with prices Earl approved `cores-job`
 
 ## Phase 2: Make the beta complete
 
@@ -130,7 +130,7 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [ ] **Tell players Pyre is a summonable Legendary** (1 pt): When Pyre leaves after the tutorial, the game says she is a Legendary hero you can summon (no free way back) `pyre-note`
 - [ ] **Codes box** (3 pts): Players can redeem codes once each, and codes can be added without an update `codes`
 - [ ] **Idle protection in the hub** (2 pts): Players waiting in the hub are not kicked after 20 minutes `hub-idle`
-- [ ] **Guild chat that follows Roblox age-check rules** (3 pts): Guild chat uses preset messages or Roblox's own chat checks `safe-chat`
+- [ ] **Guild chat that follows Roblox age-check rules** (3 pts): Guild chat uses preset messages only ([[D-160 Preset Guild Chat]]) `safe-chat`
 - [ ] **Counter hints on Tower rule floors** (1 pt): The enemy preview says which effects a rule floor blocks `rule-hints`
 - [ ] **Day-by-day economy test in the nightly suite** (2 pts): The nightly tests report how many days players take to finish the campaign `day-sim`
 
