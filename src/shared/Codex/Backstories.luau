@@ -10,7 +10,7 @@ return {
 I trained the new recruits, too. Mostly I taught them one thing: you don't stand at a gate to stop people. You stand there so people know where to go.]==] },
 			{ title = [==[What I was doing]==], text = [==[The sky over the city went grey. Not cloudy. Grey, like someone had wiped the color off it. Something was coming over the hills, and the inner gates were already closed.
 
-So I held the Ninth open. Families ran past me with bags and babies and one very angry goose. A little recruit, the youngest I ever had, stood beside me with a shield too big for them. I told her to run. She didn't.
+So I held the Ninth open. Families ran past me with bags and babies and one very angry goose. A little recruit, the youngest I ever had, stood beside me with a shield too big for them. I told the kid to run. The kid didn't.
 
 The last family was nearly through. I set my feet. And then I was falling out of a different sky, and catching someone who was falling with me.
 
