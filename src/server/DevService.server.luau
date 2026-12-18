@@ -15,6 +15,7 @@ local HeroData = require(Shared.Combat:WaitForChild("HeroData"))
 local Progression = Shared:WaitForChild("Progression")
 local BossChallenge = require(Progression:WaitForChild("BossChallenge"))
 local Campaign = require(Progression:WaitForChild("Campaign"))
+local DuoTower = require(Progression:WaitForChild("DuoTower"))
 local Config = require(Progression:WaitForChild("Config"))
 local Rules = require(Progression:WaitForChild("Rules"))
 local Tower = require(Progression:WaitForChild("Tower"))
@@ -323,6 +324,7 @@ actions.towerFloor = function(_player, data, value)
 		setStage(data, Tower.UNLOCK_STAGE + 1)
 	end
 	data.towerBest = floor - 1
+	data.towerSeason.season, data.towerSeason.best = DuoTower.season(os.time()), floor - 1
 	return true, nil
 end
 
@@ -374,6 +376,7 @@ actions.resetSave = function(player, data)
 	data.duoCapsules = { checked = 0, seasons = {} }
 	data.stage, data.campaignDone, data.tutorialDone = 1, false, false
 	data.towerBest, data.bossWins = 0, 0
+	data.towerSeason = { season = 0, best = 0 }
 	data.pity = { Epic = 0, Legendary = 0, Mythic = 0 }
 	data.firstTenDone = false
 	data.lastOfflineClaim = os.time()

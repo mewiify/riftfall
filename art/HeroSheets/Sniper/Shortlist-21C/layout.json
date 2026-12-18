@@ -1,0 +1,187 @@
+{
+  "unit": "Sniper",
+  "design": "Night Blind",
+  "canvas": 1440,
+  "anchor": [
+    720,
+    1340
+  ],
+  "motionScale": 4,
+  "eye": [
+    199,
+    122,
+    113
+  ],
+  "hip": [
+    170,
+    218
+  ],
+  "origin": [
+    277,
+    282
+  ],
+  "layers": [
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "role": "Root",
+      "pivot": [
+        326,
+        321
+      ],
+      "hinge": [
+        170,
+        218
+      ],
+      "left": 354,
+      "top": 551,
+      "width": 725,
+      "height": 847,
+      "z": 0
+    },
+    {
+      "name": "BootR",
+      "file": "Parts/BootR.png",
+      "role": "Step",
+      "pivot": [
+        111,
+        62
+      ],
+      "hinge": [
+        211,
+        287
+      ],
+      "left": 733,
+      "top": 1086,
+      "width": 266,
+      "height": 252,
+      "z": 1
+    },
+    {
+      "name": "BootL",
+      "file": "Parts/BootL.png",
+      "role": "Foot",
+      "pivot": [
+        214,
+        83
+      ],
+      "hinge": [
+        155,
+        288
+      ],
+      "left": 406,
+      "top": 1069,
+      "width": 322,
+      "height": 280,
+      "z": 2
+    },
+    {
+      "name": "Feathers",
+      "file": "Parts/Feathers.png",
+      "role": "Tail",
+      "pivot": [
+        53,
+        17
+      ],
+      "hinge": [
+        216,
+        223
+      ],
+      "left": 811,
+      "top": 875,
+      "width": 243,
+      "height": 360,
+      "z": 3
+    },
+    {
+      "name": "Wing",
+      "file": "Parts/Wing.png",
+      "role": "Arm",
+      "pivot": [
+        82,
+        66
+      ],
+      "hinge": [
+        222,
+        166
+      ],
+      "left": 806,
+      "top": 598,
+      "width": 300,
+      "height": 417,
+      "z": 4
+    },
+    {
+      "name": "Mantle",
+      "file": "Parts/Mantle.png",
+      "role": "Off",
+      "pivot": [
+        400,
+        42
+      ],
+      "hinge": [
+        180,
+        155
+      ],
+      "left": 320,
+      "top": 578,
+      "width": 516,
+      "height": 743,
+      "z": 5
+    },
+    {
+      "name": "Barrel",
+      "file": "Parts/Barrel.png",
+      "role": "Weapon",
+      "pivot": [
+        39,
+        40
+      ],
+      "hinge": [
+        200,
+        206
+      ],
+      "left": 761,
+      "top": 784,
+      "width": 358,
+      "height": 368,
+      "z": 6
+    },
+    {
+      "name": "Owl",
+      "file": "Parts/Owl.png",
+      "role": "Charm",
+      "pivot": [
+        119,
+        40
+      ],
+      "hinge": [
+        182,
+        153
+      ],
+      "left": 609,
+      "top": 572,
+      "width": 175,
+      "height": 96,
+      "z": 7
+    },
+    {
+      "name": "Hood",
+      "file": "Parts/Hood.png",
+      "role": "Head",
+      "pivot": [
+        357,
+        516
+      ],
+      "hinge": [
+        183,
+        149
+      ],
+      "left": 375,
+      "top": 80,
+      "width": 690,
+      "height": 544,
+      "z": 8
+    }
+  ]
+}

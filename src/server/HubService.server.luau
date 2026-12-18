@@ -9,6 +9,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local RateLimit = require(script.Parent.RateLimit)
 local DailyRewards = require(script.Parent.DailyRewards)
 local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus
+local GoldBoost = require(script.Parent:WaitForChild("Shop"):WaitForChild("GoldBoost")) -- paid gold boosts
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Progression.Config)
 local Rules = require(Shared.Progression.Rules)
@@ -252,7 +253,7 @@ for action, key in { setTeam = "team", setTowerTeam = "towerTeam", setBossTeam =
 		end
 		if key == "towerTeam" then
 			-- Some floor rules limit who may fight on the next floor.
-			local problem = Tower.saveProblem(Tower.floor(data.towerBest + 1), PlayerData.modeTeam(data, key), team)
+			local problem = Tower.saveProblem(Tower.floor(PlayerData.towerSeasonBest(data) + 1), PlayerData.modeTeam(data, key), team)
 			if problem then
 				return false, problem
 			end
@@ -272,7 +273,7 @@ handlers.claimOffline = function(player, data)
 	if pay.minutes < 1 then
 		return false, "Nothing to collect yet"
 	end
-	local gold = math.floor(pay.gold * (1 + SocialServer.goldBonus(player)))
+	local gold = math.floor(pay.gold * (1 + GoldBoost.total(player, SocialServer.goldBonus(player))))
 	data.gold += gold
 	local joined = Rules.addXp(data, pay.xp)
 	data.afk.bonus -= pay.bonusUsed
@@ -337,6 +338,7 @@ if RunService:IsStudio() then
 		data.stage = math.max(data.stage, Tower.UNLOCK_STAGE + 1)
 		data.xp = math.max(data.xp, Config.PlayerXpPerLevel * (Config.SlotUnlocks[5] - 1))
 		data.towerBest = math.max(0, arg.floor // 1 - 1)
+		data.towerSeason.season, data.towerSeason.best = DuoTower.season(os.time()), data.towerBest
 		data.duoBest = math.max(0, (arg.duoFloor or arg.floor) // 1 - 1)
 		data.duoSeason.season, data.duoSeason.best = DuoTower.season(os.time()), data.duoBest
 		return true, nil

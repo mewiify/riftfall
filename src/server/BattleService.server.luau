@@ -33,6 +33,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local Codex = require(script.Parent.Codex)
 local Rejoin = require(script.Parent.Rejoin)
 local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus, Duo invite tags
+local GoldBoost = require(script.Parent:WaitForChild("Shop"):WaitForChild("GoldBoost")) -- paid gold boosts
 local DuoBoard = require(script.Parent.DuoBoard)
 local DuoQueue = require(script.Parent.DuoQueue) -- find a Duo partner in any server
 local EchoDuel = require(script.Parent.EchoDuel)
@@ -226,13 +227,13 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		end
 		if result then
 			-- Placeholder reward rule: gold, XP and cores on every win; most gems on the first clear, a few on a campaign replay.
-			-- A Tower floor can only be won once, so it always pays in full.
+			-- A Tower floor can be won once per season: it pays gems and gold again each season, cores only the first time ever.
 			local rewards: { [string]: any }? = nil
 			local firstClear = false
 			local current = PlayerData.get(session.player)
 			if result == "win" and current and boss then
 				firstClear = current.bossWins == 0
-				rewards = payBoss(current, SocialServer.goldBonus(session.player))
+				rewards = payBoss(current, GoldBoost.total(session.player, SocialServer.goldBonus(session.player)))
 			elseif result == "win" and current and winter then
 				-- Bells are saved right away, so a later loss keeps them. Every win pays, every run.
 				local run = session.winterRun
@@ -247,16 +248,18 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				local player, rounds = session.player, battle.round
 				task.spawn(WeeklyBoard.submit, player, rounds)
 			elseif result == "win" and current then
-				firstClear = if tower then index == current.towerBest + 1 else index == current.stage and not current.campaignDone
+				firstClear = if tower then index == PlayerData.towerSeasonBest(current) + 1 else index == current.stage and not current.campaignDone
 				local r = stage.rewards
-				local gold = math.floor(r.gold * (1 + SocialServer.goldBonus(session.player))) + (if firstClear then r.firstGold or 0 else 0)
-				local pay = { gold = gold, xp = r.xp, cores = r.cores, gems = if firstClear then r.gems elseif tower then 0 else Config.ReplayGems }
+				local gold = math.floor(r.gold * (1 + GoldBoost.total(session.player, SocialServer.goldBonus(session.player)))) + (if firstClear then r.firstGold or 0 else 0)
+				local cores = if tower and index <= current.towerBest then 0 else r.cores
+				local pay = { gold = gold, xp = r.xp, cores = cores, gems = if firstClear then r.gems elseif tower then 0 else Config.ReplayGems }
 				current.gold += pay.gold
 				current.cores += pay.cores
 				current.gems += pay.gems
 				rewards = { gold = pay.gold, xp = pay.xp, cores = pay.cores, gems = pay.gems, joined = Rules.addXp(current, pay.xp) }
 				if firstClear and tower then
-					current.towerBest = index
+					current.towerSeason.best = index
+					current.towerBest = math.max(current.towerBest, index)
 				elseif firstClear then
 					if current.stage < #Campaign then
 						current.stage += 1
@@ -639,7 +642,7 @@ local function runDuo(host: Session, guest: Session)
 		local rewards, firstClear = nil, false
 		local data = PlayerData.get(s.player)
 		if result == "win" and data then
-			rewards, firstClear = payDuo(data, index, floor, SocialServer.goldBonus(s.player))
+			rewards, firstClear = payDuo(data, index, floor, GoldBoost.total(s.player, SocialServer.goldBonus(s.player)))
 			-- Saving can take seconds, and the partner must not wait for it to be paid.
 			task.spawn(DuoBoard.submit, s.player, players[3 - table.find(players, s) :: number].player.Name, index, battle.round)
 		end
@@ -876,7 +879,7 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		if session.running or not data or not Tower.unlocked(data.stage, data.campaignDone) then
 			return
 		end
-		task.spawn(runBattle, session, "tower", data.towerBest + 1)
+		task.spawn(runBattle, session, "tower", PlayerData.towerSeasonBest(data) + 1)
 	elseif action == "startWinter" then
 		-- value: "continue" = next floor of this run, "skip" = new run from half the best floor,
 		-- anything else = new run from floor 1.

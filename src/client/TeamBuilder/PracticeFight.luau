@@ -15,6 +15,7 @@ local HeroData = require(Combat:WaitForChild("HeroData"))
 local Client = script.Parent.Parent
 local UIKit = require(Client:WaitForChild("UIKit"))
 local FloatText = require(Client:WaitForChild("FloatText"))
+local Shortlist = require(Client:WaitForChild("ShortlistArt"))
 local HeroArt = require(Client:WaitForChild("HeroArt")) :: { [string]: any }
 local Fields = require(Client:WaitForChild("Battlefields")) :: any
 
@@ -140,6 +141,8 @@ local function animate(cards: { [string]: any }, layer: Frame, events: { any }, 
 	local source: any = nil
 	local move = ""
 	local cheered = false
+	local flurryHit = 0
+	local attacker: any = nil
 	for _, e in events do
 		local from, to = cards[e.source], cards[e.target]
 		if e.type == "rallyGain" and from and from.unit.defId == "Drummer" and from.actor and to then
@@ -150,19 +153,35 @@ local function animate(cards: { [string]: any }, layer: Frame, events: { any }, 
 			end
 			from.art.cast(layer, from.body, to.body, opening, speed)
 		elseif e.type == "attack" or e.type == "ability" then
+			attacker, flurryHit = from, 0
 			source = if from and from.actor then from else nil
 			if source then
 				local clip
 				move, clip = clipFor(source, e, events, to)
 				source.actor.play(clip, speed, true)
-				if move == "IceArmor" or (source.unit.defId == "Warden" and (move == "Taunt" or move == "Bulwark")) then
+				if move == "IceArmor" or move == "Rewind" then
 					impact = source.art.cast(layer, source.body, source.body, move, speed)
 				end
 			elseif from then
 				from.lunge()
 			end
+		elseif e.type == "damage" and to and to == attacker and from and from ~= attacker
+			and from.actor and from.unit.defId == "Duelist" then
+			-- A practice dummy triggers the same counter as a campaign opponent.
+			local delayTime = impact + 0.09/speed
+			task.delay(delayTime, function()
+				if layer.Parent and from.body.Parent and to.body.Parent then
+					from.actor.play("StrikeBack", speed, true)
+					from.art.cast(layer, from.body, to.body, "StrikeBack", speed)
+				end
+			end)
+			impact = delayTime + from.art.impact("StrikeBack")/speed
 		elseif e.type == "damage" and e.amount > 0 and to and to.actor and from ~= source then
 			to.actor.play("Hit", speed)
+		end
+		impact=math.max(impact,Shortlist.support(e,from,to,layer,if source and from==source then move else nil,speed))
+		if source and move=="PullStrings" and e.type=="damage" and from and from~=source then
+			impact=math.max(impact,source.art.cast(layer,source.body,from.body,move,speed))
 		end
 		if source and from == source and to then
 			local id = source.unit.defId
@@ -178,7 +197,12 @@ local function animate(cards: { [string]: any }, layer: Frame, events: { any }, 
 				if id == "Acrobat" then
 					source.actor.target(to.body)
 				end
-				impact = math.max(impact, source.art.cast(layer, source.body, to.body, move, speed) or 0)
+				if id == "Duelist" and move == "Flurry" then
+					flurryHit += 1
+					impact = source.art.cast(layer, source.body, to.body, move, speed, flurryHit)
+				else
+					impact = math.max(impact, source.art.cast(layer, source.body, to.body, move, speed) or 0)
+				end
 			end
 		end
 	end
@@ -524,7 +548,7 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		return battle
 	end
 
-	local function loop(id: number, team: Layout, mult: { [string]: number })
+	local function loop(id: number, team: Layout, mult: { [string]: number }, joined: { [string]: boolean }?)
 		local function rest(seconds: number): boolean
 			task.wait(seconds)
 			return run == id
@@ -541,6 +565,16 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 			local counts = { Front = #team.Front, Back = #team.Back } :: { [string]: number }
 			for _, u in state.units do
 				buildCard(u, counts[u.row])
+			end
+			-- A hero who was just dragged onto the team makes an entrance, once.
+			if joined then
+				for _, card in cards do
+					local u = card.unit
+					if u.side == "P" and joined[u.defId] and card.actor and card.art and card.art.perform then
+						card.art.perform(field, card.body, "BattleEnter", options.speed())
+					end
+				end
+				joined = nil
 			end
 			local function play(events: { any })
 				local speed = options.speed()
@@ -690,6 +724,7 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 			link:Disconnect()
 		end
 		slot = target
+		local before = if stage.Visible then layout else nil -- only an edit while the page is open counts as joining
 		layout = team
 		local function follow()
 			local corner = target.AbsolutePosition - gui.AbsolutePosition
@@ -726,7 +761,22 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		if newKey ~= key then
 			key = newKey
 			run += 1
-			task.spawn(loop, run, team, mult)
+			local joined: { [string]: boolean }? = nil
+			if before then
+				local had = {}
+				for _, row in { before.Front, before.Back } do
+					for _, id in row do had[id] = true end
+				end
+				for _, row in { team.Front, team.Back } do
+					for _, id in row do
+						if not had[id] then
+							joined = joined or {}
+							;(joined :: any)[id] = true
+						end
+					end
+				end
+			end
+			task.spawn(loop, run, team, mult, joined)
 		end
 	end
 
