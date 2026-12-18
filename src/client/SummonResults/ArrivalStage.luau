@@ -1,6 +1,7 @@
 -- The hero reveals: silhouette, impact, signature move, close-up, name plate, then a closing card of light.
 local P=require(script.Parent.ArrivalPlan)
 local UI=require(script.Parent.Parent.UIKit)
+local SketchCard=require(script.Parent.Parent.SketchCard)
 local art=require(script.Parent.GateArt)
 local element=require(script.Parent.ArrivalFX)
 local e=P.ease
@@ -43,13 +44,22 @@ local function hero(root,v)
 	local rig=box(root,v.id)
 	local actor
 	if v.spec then actor=require(script.Parent.ArrivalPuppet)(rig,v.id) end
+	-- Heroes without cutout art get a pencil sketch card with an "Art coming" tag.
+	-- It is drawn once at 300 x 440 and scaled with the rig every frame.
+	local sketch,sketchFit
 	if not actor then
-		-- Heroes without cutout art get their rarity gem and passive icon
-		local gem=icon(rig,v.tier,2)
-		gem.Size=uv(.46,.46)
-		local mark=icon(rig,if UI.hasIcon(v.passive) then v.passive else "Passive",3)
-		mark.Size=uv(.22,.22)
-		mark.Position=uv(.5,.57)
+		sketch=Instance.new("CanvasGroup")
+		sketch.Name="SketchGroup"
+		sketch.BackgroundTransparency=1
+		sketch.Size=uv(1,1)
+		sketch.ZIndex=2
+		sketch.Parent=rig
+		local inner=box(sketch,"SketchFit")
+		inner.AnchorPoint=xy(.5,.5)
+		inner.Position=uv(.5,.5)
+		inner.Size=px(300,440)
+		sketchFit=Instance.new("UIScale",inner)
+		SketchCard.draw(inner,v.tier,{w=300,h=440,z=2})
 	end
 	local images={}
 	for _,p in rig:GetDescendants() do
@@ -167,6 +177,10 @@ local function hero(root,v)
 			end
 		end
 		local shown=(if reduced then e(0,.52,u) else e(v.start,v.start+.14,u))*(1-fold)
+		if sketch then
+			sketchFit.Scale=height*L.k*.8/440
+			sketch.GroupTransparency=1-shown
+		end
 		for _,p in images do
 			local lag=math.clamp(1-p.Position.Y.Scale,0,1)*.1
 			local value=if reduced then 1 else e(lag,lag+.1,a)

@@ -6,6 +6,7 @@ local CaptureService = game:GetService("CaptureService")
 local StormCaller = require(script.Parent:WaitForChild("StormCallerArt"))
 local Drummer = require(script.Parent:WaitForChild("DrummerArt"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local SketchCard = require(script.Parent:WaitForChild("SketchCard"))
 local Config = require(Shared.Progression.Config)
 local Heroes = require(Shared.Combat.HeroData)
 local index = require(script:WaitForChild("SheetIndex"))
@@ -85,10 +86,8 @@ local function card(root, result, position)
 	label(holder,string.upper(tier),9,23,116,16,3)
 	local passive = def.passive.id
 	local skill = def.abilities[1] and UIKit.abilityKey(def.abilities[1].id)
-	if not hasPortrait then
-		UIKit.icon(if UIKit.hasIcon(passive) then passive else "Passive",{
-			Position=UDim2.fromOffset(12,145),Size=UDim2.fromOffset(110,110),ZIndex=4
-		}).Parent=holder
+	if not hasPortrait then -- no art yet: a pencil sketch with an "Art coming" tag
+		SketchCard.draw(holder,tier,{x=9,y=50,w=116,h=268,z=3})
 	end
 	local title = label(holder,def.name,5,347,124,25,4)
 	if #def.name>10 and def.name:find(" ") then

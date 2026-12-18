@@ -12,6 +12,7 @@ local Config = require(Shared.Progression.Config) :: any
 local Rules = require(Shared.Progression.Rules) :: any
 local Heroes = require(Shared.Combat.HeroData) :: { [string]: any }
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local SketchCard = require(script.Parent:WaitForChild("SketchCard"))
 local Keywords = require(script.Parent:WaitForChild("Keywords"))
 local Backstory = require(script.Parent:WaitForChild("Backstory"))
 local PracticeFight = require(script:WaitForChild("PracticeFight"))
@@ -51,8 +52,8 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			ui.label(b, d.name, 9, 102, 111, 21, WHITE).TextStrokeTransparency = 0.5
 		else
 			ui.picture(b, "Token" .. d.rarity, 0, 0, 129, 139, 1)
-			ui.icon(b, d.passive.id, 22, 7, 85)
-			ui.label(b, d.name, 9, 94, 111, 23, WHITE)
+			SketchCard.draw(b, d.rarity, { x = 8, y = 6, w = 113, h = 92, z = 1, tag = false })
+			ui.label(b, d.name, 9, 98, 111, 23, WHITE)
 		end
 	end
 
@@ -167,7 +168,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 						ui.picture(box, "Tile" .. id, x + 6, y, 75, 81, 3)
 					else
 						ui.picture(box, "Token" .. d.rarity, x + 6, y, 75, 81, 3)
-						ui.icon(box, d.passive.id, x + 19, y + 14, 49)
+						SketchCard.draw(box, d.rarity, { x = x + 11, y = y + 5, w = 65, h = 71, z = 3, tag = false })
 					end
 					local helped = d.rowBuff[row] ~= nil
 					ui.label(box, d.name, x + 94, y + (if helped then 26 else 14), 220, 28, if helped then WHITE else MIST, true)
@@ -400,7 +401,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			ui.picture(face, "Tile" .. id, 0, 0, 148, 159, 1)
 		else
 			ui.picture(face, "Token" .. d.rarity, 0, 0, 148, 159, 1)
-			ui.icon(face, d.passive.id, 24, 18, 100)
+			SketchCard.draw(face, d.rarity, { x = 8, y = 8, w = 132, h = 143, z = 1 })
 		end
 		if ui.hasPicture("Card" .. id) then -- heroes with art can show off their moves
 			local open = ui.hit(face, "Showcase", 0, 0, 148, 159, function()
