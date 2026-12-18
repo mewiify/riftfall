@@ -12,7 +12,7 @@ Each pass of [[Story Bible]] gets an honest critique here, and the next pass ans
 
 ## Pass 1 (outline, 2026-12-17)
 
-**What it was.** A grieving inventor, Morrow, built the Mess to conquer his world's clocks and turn time back. His son smashed the control watch and set the Mess loose. Morrow summons heroes; their victories feed the Rift. Behind it: a future Morrow who won. Guard has lived through it before. The Timekeeper is the son and the Riftwalker is the lost wife.
+**What it was.** A grieving inventor, Morrow, built the Strays to conquer his world's clocks and turn time back. His son smashed the control watch and set the Strays loose. Morrow summons heroes; their victories feed the Rift. Behind it: a future Morrow who won. Guard has lived through it before. The Timekeeper is the son and the Riftwalker is the lost wife.
 
 **Critique.**
 1. **Too familiar.** A grieving father, a time loop and a lost family is a well-worn anime shape. The story needed one idea nobody has seen.
@@ -25,8 +25,8 @@ Each pass of [[Story Bible]] gets an honest critique here, and the next pass ans
 **What pass 2 changed.**
 1. Made **Leftovers** the original core idea: moments that can be lifted out of time and built into creatures. Loops became one secret among seven instead of the engine.
 2. Added the **hinge moment** rule: every hero was taken at the most important second of their life. Gave each of the 28 a thread into the mystery.
-3. Theme: **you can't undo a moment, you can only carry it forward.** Morrow, the heroes and the Mess all face it.
-4. Each defeated Mess frees a small, sweet moment (a knee bandaged, a game of hide-and-seek) that falls into the Rift. The player feels it through Herbalist's Leftover notes.
+3. Theme: **you can't undo a moment, you can only carry it forward.** Morrow, the heroes and the Strays all face it.
+4. Each defeated Stray frees a small, sweet moment (a knee bandaged, a game of hide-and-seek) that falls into the Rift. The player feels it through Herbalist's Leftover notes.
 5. Soft words: "lost", "gone", "set free". Wren is lost, not dead. The town lost an hour, not its people.
 6. The Summoner, Morrow's "Spare Hand", with a deliberately unanswered question.
 
@@ -206,4 +206,6 @@ Earl asked for a full audit that learns from popular stories. Full audit: [[Stor
 
 **2026-12-17 07:55Z:** Per the Codex thread (Earl's card): backstory entries unlock at 1, 3 and 5 stars; Guard's "...Again." line at 5 stars. The Codex is one button with Combos, Enemies, Laws and Archive tabs.
 
-**2026-12-18 03:51Z:** Earl picked a new tutorial line on a Core gameplay card, since the Grunt art shows human swordsmen: "Hired swords. Someone's paying them to keep the Mess spreading, and they hit hard." Story follow-up (approved by Earl on a card, 03:52Z): Grunts are human sellswords hired by the Grey Men and paid in grey coins (lifted moments); Morrow didn't hire them (1-1: "I don't hire. I build."). The Grunt Codex note was rewritten to match.
+**2026-12-18 03:51Z:** Earl picked a new tutorial line on a Core gameplay card, since the Grunt art shows human swordsmen: "Hired swords. Someone's paying them to keep the Strays spreading, and they hit hard." Story follow-up (approved by Earl on a card, 03:52Z): Grunts are human sellswords hired by the Grey Men and paid in grey coins (lifted moments); Morrow didn't hire them (1-1: "I don't hire. I build."). The Grunt Codex note was rewritten to match.
+
+**2026-12-18 03:53Z:** Earl renamed "the Mess" to **the Strays** (card; it sounded like cleaning your room). Renamed in every story file, including "Mess Boss", which is now "Stray Boss" (the in-game enemy name is Campaign's call). Lowercase "mess" in Morrow's joke "a slightly bigger mess" is kept on purpose.

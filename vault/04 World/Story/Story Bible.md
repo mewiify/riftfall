@@ -7,13 +7,13 @@ tags: [story, lore]
 ---
 # Riftfall Story Bible (approved, pass 8)
 
-> ✅ **Approved by Earl, 2026-12-17 07:00Z** ("approve everything else"), after approving Tomorrow (D-130) and the Grey Men (D-131). Sniper is a man and Alchemist is a woman (Earl). Builds on D-040, D-043 and D-044. Changes from here on need Earl's, Gabr's or Spencer's OK. How the story appears in the game (Codex, Archive, art clues, stage names) is decided by each area thread. Each pass is critiqued in [[Story Critique Log]]. Pass 4 applies [[Story Audit]] (techniques learned from popular stories, plus an originality check). Full bios are in [[Hero Bios]] and campaign scripts in [[Chapter 1 Script]].
+> ✅ **Approved by Earl, 2026-12-17 07:00Z** ("approve everything else"), after approving Tomorrow (D-130) and the Grey Men (D-131). Sniper is a man and Alchemist is a woman (Earl). Builds on D-040, D-043 and D-044. **2026-12-18 (Earl):** the monsters are renamed from "the Mess" to **the Strays**, and Grunts are human sellswords hired by the Grey Men. Changes from here on need Earl's, Gabr's or Spencer's OK. How the story appears in the game (Codex, Archive, art clues, stage names) is decided by each area thread. Each pass is critiqued in [[Story Critique Log]]. Pass 4 applies [[Story Audit]] (techniques learned from popular stories, plus an originality check). Full bios are in [[Hero Bios]] and campaign scripts in [[Chapter 1 Script]].
 
 ## At a glance (one page)
 
 - **World:** Wending, a cozy world of clocks and bells where time is something you can hold. Its bells secretly keep time stitched shut. Four o'clock hasn't rung in years.
-- **Villain:** Ansel Morrow, a funny, rude, forgetful clockmaker. He built the Mess to seize the great clocks and turn time back to the day he lost his wife (the Grey Hour), a disaster he caused and then cut out of his own memory.
-- **Enemies:** the Mess, creatures built around Leftovers (small lost moments). Beating one sets its moment free, and the moment falls into the Rift.
+- **Villain:** Ansel Morrow, a funny, rude, forgetful clockmaker. He built the Strays to seize the great clocks and turn time back to the day he lost his wife (the Grey Hour), a disaster he caused and then cut out of his own memory.
+- **Enemies:** the Strays, creatures built around Leftovers (small lost moments). Beating one sets its moment free, and the moment falls into the Rift.
 - **Heroes:** 28 people pulled from other worlds and times, each at the biggest moment of their life (their hinge moment). They want to go home and finish it.
 - **Twist (approved):** the freed moments feed the Rift, and behind it waits **Tomorrow**, a Morrow from a timeline where he won and became a world-eating machine of undone days.
 - **Hidden family:** the two Mythics are Morrow's son (Timekeeper, Tobin) and wife (Riftwalker, Wren).
@@ -32,7 +32,7 @@ tags: [story, lore]
 | **Tomorrow** | A huge, scary Morrow in the Rift ✅ | A Morrow who won and kept undoing time |
 | **The Grey Men** ✅ (approved by Earl 2026-12-17, D-131) | Strangers in grey coats in other worlds | Tomorrow's servants: lifted moments walking as people |
 | **The Bellkeepers** | Old monks in carvings | Sealed the First Tear 300 years ago with bells; Bellringer was one |
-| **The Mess** | Goofy scrap monsters | Built around Leftovers, some of them Morrow's own |
+| **The Strays** | Goofy scrap monsters | Built around Leftovers, some of them Morrow's own |
 | **The Held** | Frozen villagers | Alive, stuck between two ticks since Tobin smashed the watch |
 
 ---
@@ -61,9 +61,9 @@ The villain wants to undo one terrible day. Every hero was pulled out of the mos
 ## 1. The story a 5-year-old hears
 
 > A grumpy inventor named **Morrow** built a lot of monsters to help him take over his world.
-> The monsters ran away and made a giant **Mess** everywhere.
+> The monsters ran away. Now they wander everywhere, lost and breaking things. People call them the **Strays**.
 > So Morrow opened a magic crack in the sky, the **Rift**, and pulled in heroes from other worlds to clean it up.
-> The heroes want to go home, and the Mess is blocking the way.
+> The heroes want to go home, and the Strays are blocking the way.
 > Every time the heroes win, the crack glows brighter.
 > Morrow says that's good. Morrow is not telling the whole truth.
 > At the very end, the crack opens all the way, and something big looks through.
@@ -72,7 +72,7 @@ The villain wants to undo one terrible day. Every hero was pulled out of the mos
 That's the whole launch story at the surface. Five chapters, one sentence each:
 
 1. **The Glade.** You arrive, the monsters attack, and a rude inventor offers you a deal.
-2. **The Spill.** A village is buried in Mess, and the monsters seem sad, like they used to be something nice.
+2. **The Spill.** A village is overrun by Strays, and the monsters seem sad, like they used to be something nice.
 3. **The Frozen Harbor.** A whole frozen town from another world fell through the crack. The crack is pulling in more than heroes.
 4. **The Clockworks.** In Morrow's old factory you find a little boy's drawings, and Morrow gets very angry when you ask about them.
 5. **The Workshop.** The biggest monster is made of Morrow's worst memory. When you beat it, he remembers what he did. Then the crack opens.
@@ -101,8 +101,8 @@ When Tobin smashed the master watch, the blast froze every town near the Worksho
 ### The Laws of Moments
 Wending's magic has rules. Players can learn them, predict with them and argue about them. Each law appears somewhere in the game in plain words (bios, Codex, Morrow's notes).
 
-1. **A moment can be lifted out of time, but it never stops wanting to happen.** That's why each Mess creature repeats one action.
-2. **A moment for a moment.** Whoever lifts a moment pays with one of their own, and the moment chooses which. Morrow has lifted thousands. He has paid with almost every memory of his wife's face. The moments he paid with didn't simply vanish. Some became Leftovers too, so part of the Mess is made of Morrow himself (the chapter 2 boss is built around him tucking Tobin into bed).
+1. **A moment can be lifted out of time, but it never stops wanting to happen.** That's why each Stray repeats one action.
+2. **A moment for a moment.** Whoever lifts a moment pays with one of their own, and the moment chooses which. Morrow has lifted thousands. He has paid with almost every memory of his wife's face. The moments he paid with didn't simply vanish. Some became Leftovers too, so some of the Strays are made of Morrow himself (the chapter 2 boss is built around him tucking Tobin into bed).
 3. **A freed moment falls.** The Rift is the deepest place there is to fall. That's why victories feed it.
 4. **The Rift is drawn to change.** It pulls people out of their hinge moments, in any world and at any time. It doesn't care about *when*: Warden came from 20 years after Guard, and Bellringer from 300 years before Morrow.
 5. **Nothing happens by luck.** Same cause, same result. (This is why battles have no dice.)
@@ -137,7 +137,7 @@ Ever since, every town in Wending has a great clock and a Bell of the Hour. Peop
 - "Don't touch that. Don't touch *that* either. Just... stand in the glowing circle and try not to die."
 - "Oh, a combo! Do it again. For science."
 
-**Story.** He really did build the Mess to take over Wending. He wanted control of every great clock in the world, because together they could turn time back. He tells everyone it was conquest because conquest sounds less embarrassing than grief.
+**Story.** He really did build the Strays to take over Wending. He wanted control of every great clock in the world, because together they could turn time back. He tells everyone it was conquest because conquest sounds less embarrassing than grief.
 
 But grief is only half of him. Long before he lost anything, Morrow wanted to be **the man who opened the worlds**. He wanted his name on the door. The Grey Hour didn't come from love; it came from pride, and he still has plenty. Even now, part of him is thrilled every time the Rift grows. That hunger is the part of him that could become Tomorrow.
 
@@ -158,19 +158,19 @@ But grief is only half of him. Long before he lost anything, Morrow wanted to be
 | 5 | Confesses, then faces Tomorrow | The memory he cut out comes home |
 **What he needs:** to remember, and to stop.
 
-### The Mess (the enemies)
+### The Strays (the enemies)
 **Surface.** Goofy, lumpy, patched-together monsters made of scrap, goo and glowing clock parts. They waddle, bonk and spit. Easy to fight, easy to laugh at. The basic ones are the Slinger and Brute; the stranger ones are the Mender, Shieldbearer, Spitter and Lurker.
 
-**Grunts are not Mess.** ✅ (approved by Earl 2026-12-18) They're ragged human sellswords who march alongside the Mess. Kid version: "Bad guys who got paid to help the monsters." Story: someone is paying them to keep the Mess spreading, and it isn't Morrow ("I don't *hire*. I *build*."). Deep: they're hired by the **Grey Men**, and paid in **grey coins**, each one a small lifted moment, a happy minute stolen from someone else. That's why they keep fighting: the coins feel wonderful for a minute, then fade. Beaten Grunts run away; they aren't freed Leftovers, so they don't feed the Rift. The Grey Men want the Mess to keep spreading, because more Mess means more victories, and more victories mean a fuller Rift.
+**Grunts are not Strays.** ✅ (approved by Earl 2026-12-18) They're ragged human sellswords who march alongside the Strays. Kid version: "Bad guys who got paid to help the monsters." Story: someone is paying them to keep the Strays spreading, and it isn't Morrow ("I don't *hire*. I *build*."). Deep: they're hired by the **Grey Men**, and paid in **grey coins**, each one a small lifted moment, a happy minute stolen from someone else. That's why they keep fighting: the coins feel wonderful for a minute, then fade. Beaten Grunts run away; they aren't freed Leftovers, so they don't feed the Rift. The Grey Men want the Strays to keep spreading, because more Strays means more victories, and more victories mean a fuller Rift.
 
 **Story.** Morrow built them as tireless workers and soldiers. When his control broke, they ran wild. They're not evil: they just don't know what they are, and they're drawn to the Rift like moths to a lamp.
 
-**Deep: they are made of Leftovers.** Each Mess creature is built around a **Leftover**, a moment that Morrow lifted out of time. Moments want to happen. A Leftover wrapped in scrap keeps trying to do the thing it was, over and over:
+**Deep: they are made of Leftovers.** Each Stray is built around a **Leftover**, a moment that Morrow lifted out of time. Moments want to happen. A Leftover wrapped in scrap keeps trying to do the thing it was, over and over:
 - The **Mender** was built around a moment when a father bandaged his daughter's knee. It heals because that's all it remembers how to do.
 - The **Lurker** was built around a game of hide-and-seek that never finished. It sneaks to the back because it's still hiding.
 - The **Shieldbearer** was built around someone holding a door shut in a storm.
 
-**The cruel engine of the story:** when a Mess creature is defeated, its Leftover is set free. Free moments fall toward the Rift and feed it. That's why every victory makes the crack glow brighter. Morrow knows this. He built the whole plan around it.
+**The cruel engine of the story:** when a Stray is defeated, its Leftover is set free. Free moments fall toward the Rift and feed it. That's why every victory makes the crack glow brighter. Morrow knows this. He built the whole plan around it.
 
 > A 5-year-old hears: "The monsters are made of old lost moments. When you beat them, the moments float up to the crack."
 > A lore hunter hears: "Every fight in the game is a little death of a memory, and the player has been feeding them to a god."
@@ -178,9 +178,9 @@ But grief is only half of him. Long before he lost anything, Morrow wanted to be
 ### Tobin Morrow, the Timekeeper (Mythic, shard hero)
 **Surface.** A small boy with a giant broken pocket watch. Quiet, odd, says things before they happen.
 
-**Story.** Morrow's son. When Tobin learned what his father was building and what it would cost (to turn the world back, the clocks would have to swallow everyone else's moments too), he smashed the master watch that controlled the Mess. The watch broke, the Mess broke loose, and Tobin broke with it.
+**Story.** Morrow's son. When Tobin learned what his father was building and what it would cost (to turn the world back, the clocks would have to swallow everyone else's moments too), he smashed the master watch that controlled the Strays. The watch broke, the Strays broke loose, and Tobin broke with it.
 
-**Deep.** Tobin was scattered through time. Pieces of him are stuck in the gaps between seconds. He is the reason Wending's hour has an extra tick (see "The 61st Tick"). Some of his pieces were swallowed by the strongest Mess, which is why the **Clock Boss** drops Timekeeper shards. Collect five, and the rift can pull him back together.
+**Deep.** Tobin was scattered through time. Pieces of him are stuck in the gaps between seconds. He is the reason Wending's hour has an extra tick (see "The 61st Tick"). Some of his pieces were swallowed by the strongest Stray, which is why the **Clock Boss** drops Timekeeper shards. Collect five, and the rift can pull him back together.
 
 He hasn't aged since that day. He undoes an ally's defeat once per battle because he has undone things before: whenever the Rift gets close to opening all the way, Tobin rewinds everything back to the first summoning. He is the only one who remembers every time. (See "The Rewinds".)
 
@@ -226,9 +226,9 @@ This is the order things really happened. The player learns it out of order, in 
 3. **The letters.** Wren wants to see other worlds. Together they try to fold a Leftover into a door. Their first success is tiny: a slot just big enough for a letter. They send letters into the dark. One letter is answered, in purple ink, by someone in another world (the Alchemist). Her reply says: *"Whatever you are doing, stop. Something on this side is listening."*
 4. **The Grey Hour.** Wren begs him to wait. Morrow ignores the warning, because a guild of clockmakers is coming to see his work that evening and he wants it finished first. He builds a bigger door. At **3:59** one afternoon he opens it. For one hour, the whole town turns grey and silent, as if the hour itself was eaten. When color comes back at **4:59**, Wren is gone and the town has lost an hour it can never remember. Every clock in Wending skips four o'clock forever after.
 5. **The cut.** Morrow cannot live with knowing he did it. So he does the one thing only he can do: he lifts the memory of opening the door out of his own head. That Leftover is the heaviest he ever made. He locks it in the deepest jar in the Workshop. Afterwards he truly believes the Grey Hour was a disaster that *happened to him*.
-6. **The plan.** He decides to turn time back to the morning before the Grey Hour. One clock isn't enough; he needs every great clock in Wending wound together. He builds an army out of Leftovers (the Mess) to take the clocks by force, and announces that he's conquering the world.
-7. **Tobin's choice.** Tobin finds out that turning Wending back would swallow everyone else's moments too: every birthday, every first word, everything since. He takes the master watch that commands the Mess and smashes it. The blast scatters him through time and turns the Mess loose. They swarm the countryside, and the "Mess" begins.
-8. **The Rift.** Alone, hunted by his own creations, Morrow uses the broken watch to tear the old door open again: the Rift. He has a new plan. Heroes from other worlds will defeat the Mess. Every defeated creature frees a Leftover. Every freed Leftover feeds the Rift. When the Rift is full, he can step through it to the morning before the Grey Hour.
+6. **The plan.** He decides to turn time back to the morning before the Grey Hour. One clock isn't enough; he needs every great clock in Wending wound together. He builds an army out of Leftovers (the Strays) to take the clocks by force, and announces that he's conquering the world.
+7. **Tobin's choice.** Tobin finds out that turning Wending back would swallow everyone else's moments too: every birthday, every first word, everything since. He takes the master watch that commands the Strays and smashes it. The blast scatters him through time and turns the Strays loose. They swarm the countryside, and people start calling them the Strays.
+8. **The Rift.** Alone, hunted by his own creations, Morrow uses the broken watch to tear the old door open again: the Rift. He has a new plan. Heroes from other worlds will defeat the Strays. Every defeated creature frees a Leftover. Every freed Leftover feeds the Rift. When the Rift is full, he can step through it to the morning before the Grey Hour.
 9. **The first summoning.** The Rift pulls in Guard. Then the Summoner. The game begins.
 10. **The Rewinds (hidden).** This has happened before. Each time the Rift nears full, Tobin, from the gaps between seconds, rewinds everything to step 9. Each rewind costs him. Each rewind, the Rift opens a little easier than before, because whatever is on the other side is getting closer. **This launch campaign takes place in the last rewind Tobin can afford.** At the end of chapter 5 he has nothing left to rewind with, so he does the only other thing he can: he holds the moment still.
 
@@ -269,8 +269,8 @@ Every system in the game has a reason in the story. None of this changes how the
 | **No random rolls** | Nothing in Wending happens by luck. Same cause, same result. A loss is a puzzle, not bad dice. |
 | **60-turn limit; the attacker loses** | Since the Grey Hour, no fight in Wending can last longer than an hour. When the sixtieth tick passes, the hour runs out and the attacker's chance is gone. |
 | **Rift meter / Surge** (blueprint draft) | Combos shake loose bigger Leftovers. The Rift drinks them, and for a moment it pushes back. Morrow is delighted every time. Later the player learns why. |
-| **Offline rewards** | The Mess keeps leaking while you're away, and the heroes keep cleaning. |
-| **Replaying cleared stages** | The Mess keeps coming back to the same places because Leftovers fall back toward where they came from. (Deep: and because this has all happened before.) |
+| **Offline rewards** | The Strays keep leaking while you're away, and the heroes keep cleaning. |
+| **Replaying cleared stages** | The Strays keep coming back to the same places because Leftovers fall back toward where they came from. (Deep: and because this has all happened before.) |
 | **Tower** | Morrow's "Tidy Tower" (working label): a tower where he stacks the Leftovers he hasn't sorted. The higher you climb, the older and stranger the moments. |
 | **Boss Challenge (Clock Boss)** | The Clock Boss swallowed pieces of Tobin. That's why it "never skips a turn" (time can't be skipped inside it) and why it can drop Timekeeper shards. |
 | **Duo Tower** | The Rift sometimes holds two Summoners at once. Nobody, including Morrow, knows why. (Deep: overlapping rewinds.) |
@@ -293,16 +293,16 @@ Delivery (approved in spirit by D-043, format from the blueprint draft): a few s
 **Beats.**
 - **Opening (tutorial).** The player falls out of the sky. Guard catches them. "Easy. I've got you. Stand behind me." (Deep: Guard catches the player before they've even appeared, as if Guard knew exactly where to stand.)
 - **1-1.** Morrow appears in a puff of smoke, coughs, and looks disappointed. "You're the hero? Fine. Fine! The rift's been very picky lately."
-- **1-5.** Morrow makes the deal. "Here's how this works. My creations, the Mess, are clogging the Rift. Clean them up, the Rift opens wider, and you all go home. Everyone wins. Mostly me."
-- **1-8.** A hero asks why the defeated Mess float up into the sky. Morrow: "Recycling."
-- **1-10 boss (Mess Boss).** After the win, the Rift brightens. Morrow, alone, very quietly: "Good. Good. Just a little more."
+- **1-5.** Morrow makes the deal. "Here's how this works. My creations, the Strays, are clogging the Rift. Round them up, the Rift opens wider, and you all go home. Everyone wins. Mostly me."
+- **1-8.** A hero asks why the defeated Strays float up into the sky. Morrow: "Recycling."
+- **1-10 boss (Stray Boss).** After the win, the Rift brightens. Morrow, alone, very quietly: "Good. Good. Just a little more."
 
 **Hidden.** The Glade's windmill has **"M & S"** carved on a post with the S scratched out. Stage names spell nothing yet (lore hunters will check; that's fine).
 
 ### Chapter 2: The Spill
 *Full script: [[Chapter 2 Script]]. Where the script and these beats differ, the script is newer.*
 **Place.** Puddleby (working label), a village buried in failed inventions and goo.
-**Surface goal.** Clear the Mess out of the frozen village, and find out how to wake its people.
+**Surface goal.** Clear the Strays out of the frozen village, and find out how to wake its people.
 **Teaches.** Healers, Poison, enemies that reach the back row.
 
 **Beats.**
@@ -330,8 +330,8 @@ Delivery (approved in spirit by D-043, format from the blueprint draft): a few s
 
 ### Chapter 4: The Clockworks
 *Full script: [[Chapter 4 Script]]. Where the script and these beats differ, the script is newer.*
-**Place.** Morrow's old factory, where the Mess were built. Conveyor belts, empty jars, half-built creatures, and in one corner a small bedroom.
-**Surface goal.** Shut down the factory so it can't make more Mess.
+**Place.** Morrow's old factory, where the Strays were built. Conveyor belts, empty jars, half-built creatures, and in one corner a small bedroom.
+**Surface goal.** Shut down the factory so it can't make more Strays.
 **Teaches.** Cooldowns and timing.
 
 **Beats.**
@@ -375,7 +375,7 @@ These are the big answers. Each one is spread over at least three clues. Some ar
 
 | # | Secret | Launch status |
 |---|---|---|
-| 1 | The Mess are made of moments cut out of time, and defeating them feeds the Rift. | Strongly hinted; confirmed in chapter 5 |
+| 1 | The Strays are made of moments cut out of time, and defeating them feeds the Rift. | Strongly hinted; confirmed in chapter 5 |
 | 2 | Morrow caused the Grey Hour and cut out his own memory of it. | Revealed at the end of chapter 5 |
 | 3 | The Timekeeper is Morrow's son, Tobin. | Hinted for four chapters; confirmed in the last scene, when Morrow says "Tobin?" |
 | 4 | The Riftwalker is Morrow's wife, Wren. | Hinted only; meant to be argued about |
@@ -403,15 +403,15 @@ Where each clue lives. Items marked ⚙ need art or UI work and must go through 
 - **Sniper's crossbow** carries the same gear-and-M mark as Morrow's tools.
 
 ### Words
-- **Enemy Codex: Leftover notes.** Each Mess enemy gets a one-line note, written by the Herbalist, who can feel the moment inside it:
-  - Grunt: *"Not Mess. People. Their pockets are full of grey coins, and each coin feels like somebody else's happy afternoon."*
+- **Enemy Codex: Leftover notes.** Each Stray enemy gets a one-line note, written by the Herbalist, who can feel the moment inside it:
+  - Grunt: *"Not Strays. People. Their pockets are full of grey coins, and each coin feels like somebody else's happy afternoon."*
   - Slinger: *"A boy skipping stones. He got to six."*
   - Brute: *"Somebody carrying a piano up a hill for a friend."*
   - Mender: *"A father bandaging a knee. 'There. All better.'"*
   - Shieldbearer: *"Someone holding a door shut in a storm so the others could sleep."*
   - Spitter: *"A sister spitting cherry pits at her brother. She won."*
   - Lurker: *"Hide-and-seek. Nobody came to find them."*
-  - Mess Boss: *"Too many moments packed into one. It hurts to touch."*
+  - Stray Boss: *"Too many moments packed into one. It hurts to touch."*
   - Clock Boss: *"There's a child in this one. I can hear him counting."*
 - **Acrostics.** Chapter 3 stage names spell WRENISHERE; chapter 4 spell TOBINLIVES. Suggested chapter 4 names: **T**ick Hall, **O**il Stairs, **B**elt Nine, **I**dle Yard, **N**ursery, **L**ast Shift, **I**nventory, **V**ault of Jars, **E**ngine Floor, **S**pring Room.
 - **The Alchemist's letter.** Her third bio entry is the reply she sent Morrow, in full.
@@ -440,14 +440,14 @@ Each hero's three backstory entries (unlocked at 1, 3 and 5 stars; Earl's choice
 |---|---|---|---|
 | **Guard** | Ninefold Gate, a city of walls | Holding the last gate open while families escaped | First summoned, every time. Tally marks. Says "again". |
 | **Stoker** | The Underforge, a city inside a giant engine | Choosing not to feed a captured living flame into the great furnace | The flame he spared was Pyre. Neither knows yet. |
-| **Herbalist** | Greenreach, where plants grow from memories | Planting her grandmother's last seed | Can feel the moments inside the Mess. Writes the Leftover notes. |
+| **Herbalist** | Greenreach, where plants grow from memories | Planting her grandmother's last seed | Can feel the moments inside the Strays. Writes the Leftover notes. |
 | **Brewer** | The Bubbling Spires, a floating school | Falling asleep in his final exam | Thinks this is all a dream. His dream diary describes things from earlier rewinds. |
 | **Skater** | Hask, a sea of ice (the Frozen Harbor) | Racing across the harbor as the ice split | Came through with the harbor. |
 | **Drummer** | Tumbledrum, a festival that never ends | Playing the festival's first-ever last beat | Hears the 61st tick. |
 | **Falconer** | Highwatch, a cliff country | Following her falcon into a storm that didn't look natural | Her grumpy falcon can see rifts, and is far older than a falcon should be. |
 | **Mason** | Stonehold | Setting the last stone in his village wall | Notices names carved under the Workshop's floor stones: everyone in town who can't remember four o'clock. |
 | **Brawler** | Cog-and-Gutter, a city of gangs | About to throw a fight he was paid to lose | Trusts nobody, especially Morrow. First to call him a liar out loud. |
-| **Tracker** | Wetcanopy, a jungle of giant leaves | Hunting a creature no one else could see | It was a Leftover that leaked into his world: proof the Mess spreads. |
+| **Tracker** | Wetcanopy, a jungle of giant leaves | Hunting a creature no one else could see | It was a Leftover that leaked into his world: proof the Strays spread. |
 | **Acrobat** | The Circus of Nowhere, which travels between worlds | The last step on the high wire | Knew the Puppeteer before. Knows the circus has crossed the Rift's path before. |
 | **Beekeeper** | The Hive Kingdom | The old queen's final flight | Bees can smell time. They swarm wherever Timekeeper shards are. |
 | **Ice Fisher** | Hask | His hook caught something huge under the ice | He didn't hook the Rift. Wren, passing through, grabbed his line to slow her fall. |
@@ -457,7 +457,7 @@ Each hero's three backstory entries (unlocked at 1, 3 and 5 stars; Earl's choice
 | **Warden** | Ninefold Gate, from 20 years later | Standing at Guard's grave | Knows how Guard dies. Won't say. Protects Guard harder than anyone. |
 | **Storm Caller** | The Skyward Isles | Calling a storm to sink an invading fleet | The storm went through the Rift with her. She thinks the Grey sky over Wending is that storm, still raging. |
 | **Duelist** | The Rose Duchies | About to lower his sword and apologize to his brother | Has never said "I'm sorry". Sees himself in Morrow and pushes him to confess. |
-| **Puppeteer** | The Circus of Nowhere | Cutting the strings | The wooden double is the real Puppeteer; the "person" is the puppet who came alive. Understands the Mess better than anyone: made things that want to be real. |
+| **Puppeteer** | The Circus of Nowhere | Cutting the strings | The wooden double is the real Puppeteer; the "person" is the puppet who came alive. Understands the Strays better than anyone: made things that want to be real. |
 | **Sniper** | Wending (local) | Walking out of Morrow's factory for good | Morrow's former apprentice. Knew Tobin. Built his crossbow from factory scraps. |
 | **Lamplighter** | The Lantern Roads, the paths between worlds | Lighting the way for a lost traveler | That traveler was a stitched-together wanderer. He's met the Riftwalker before. |
 | **Pyre** | The Ashen Hearth, a world of living fire | Escaping the furnace | Was the flame Stoker spared. Burns hotter near Leftovers. |
@@ -502,7 +502,7 @@ Tomorrow lives outside time, so this is the order he *reached*, not a calendar. 
 | 6 | The Ninefold Gate | A grey sky; something comes over the hills (Guard, Warden) | He reaches for Guard in every rewind. The city survives; Guard never comes home. |
 | 7 | Halbrook | A grey knight takes Pell (Lancer) | *(Grey Men, approved)* His servants begin collecting hinge moments by hand. |
 | 8 | Cog-and-Gutter | A grey-coated man fixes a fight (Brawler) | *(Grey Men, approved)* Another hinge moment, arranged on purpose. |
-| 9 | Wetcanopy | An invisible creature (Tracker) | A Leftover pushed out through a crack, testing whether the Mess can spread. |
+| 9 | Wetcanopy | An invisible creature (Tracker) | A Leftover pushed out through a crack, testing whether the Strays can spread. |
 | 10 | The Skyward Isles | A fleet with grey sails (Storm Caller) | *(Grey Men, approved)* The first world he tried to take by force. |
 
 **Rule for future writers:** a new world can be touched by Tomorrow only if it gets a grey sign *and* a hinge moment. Never show Tomorrow himself outside Wending until arc 3.
@@ -511,8 +511,8 @@ Tomorrow lives outside time, so this is the order he *reached*, not a calendar. 
 
 Lore videos grow when it's clear the writers know the ending. This is the plan. Only arc 1 is in the launch game.
 
-### Arc 1: The Mess (launch, chapters 1-5)
-Clean up the Mess and find the frozen towns. Morrow cracks one chapter at a time, remembers what he did, and Tomorrow is revealed. Tobin **holds** the moment.
+### Arc 1: The Strays (launch, chapters 1-5)
+Round up the Strays and find the frozen towns. Morrow cracks one chapter at a time, remembers what he did, and Tomorrow is revealed. Tobin **holds** the moment.
 **Kid version:** "The grumpy inventor was hiding a big scary future version of himself."
 
 ### Arc 2: The Held Moment (chapters 6-10)
@@ -576,7 +576,7 @@ Big choices first:
 2. **Timekeeper = Tobin, Morrow's son.**
 3. **Riftwalker = Wren, Morrow's wife.**
 4. **The Rewinds** and Guard as the first-summoned, every time.
-5. **Leftovers**: the Mess are made of moments cut out of time.
+5. **Leftovers**: the Strays are made of moments cut out of time.
 6. **Names**: Ansel Morrow, Wending, Tobin, Wren, the Grey Hour, Tomorrow.
 7. **The hinge moment rule** for every hero.
 8. **Chapter beats** (section 7), and the chapter places and boss labels from the blueprint.

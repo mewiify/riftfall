@@ -5,7 +5,7 @@ updated: 2026-12-17
 ---
 # Models and Textures
 
-Shared inventory for Riftfall. [[Models and Textures#Pyre|Pyre]] · [[Models and Textures#Tracker|Tracker]] · [[Models and Textures#Warden|Warden]] · [[Models and Textures#Stoker|Stoker]] · [[Models and Textures#Guard|Guard]] · [[Models and Textures#Herbalist|Herbalist]] · [[Models and Textures#Brawler|Brawler]] · [[Models and Textures#Skater|Skater]] · [[Models and Textures#Sniper|Sniper]] · [[Models and Textures#Alchemist|Alchemist]] · [[Models and Textures#Frost Knight|Frost Knight]] · [[Models and Textures#Acrobat|Acrobat]] · [[Models and Textures#Beekeeper|Beekeeper]] · [[Models and Textures#Drummer|Drummer]] · [[Models and Textures#Storm Caller|Storm Caller]] · [[Models and Textures#Riftwalker|Riftwalker]] · [[Models and Textures#Interface|Interface]] See [[Art Direction]] for the project's visual style.
+Shared inventory for Riftfall. [[Models and Textures#Pyre|Pyre]] · [[Models and Textures#Tracker|Tracker]] · [[Models and Textures#Warden|Warden]] · [[Models and Textures#Stoker|Stoker]] · [[Models and Textures#Guard|Guard]] · [[Models and Textures#Herbalist|Herbalist]] · [[Models and Textures#Brawler|Brawler]] · [[Models and Textures#Skater|Skater]] · [[Models and Textures#Sniper|Sniper]] · [[Models and Textures#Alchemist|Alchemist]] · [[Models and Textures#Frost Knight|Frost Knight]] · [[Models and Textures#Acrobat|Acrobat]] · [[Models and Textures#Beekeeper|Beekeeper]] · [[Models and Textures#Drummer|Drummer]] · [[Models and Textures#Storm Caller|Storm Caller]] · [[Models and Textures#Riftwalker|Riftwalker]] · [[Models and Textures#Duelist|Duelist]] · [[Models and Textures#Interface|Interface]] See [[Art Direction]] for the project's visual style.
 
 ## Pyre
 
@@ -894,6 +894,35 @@ The main Studio place passed local client checks with temporary party and battle
 
 [Battle](Assets/Riftwalker/v2/Battle.jpg) · [Party](Assets/Riftwalker/v2/Roster.jpg) · [Locked index](Assets/Riftwalker/v2/Index.jpg) · [Details](Assets/Riftwalker/v2/Showcase.jpg) · [Summon](Assets/Riftwalker/v2/Summon.jpg) · [Studio results](Assets/Riftwalker/v2/Studio-checks.json)
 
+## Duelist
+
+### Duelist v1 · Approved · 2026-12-17
+
+Earl approved the isolated front-row Duelist beside Guard. His swept black hair, crimson tips, rose at the throat, lined cape and thorned rapier carry through the portraits and motion. His forward thrust faces right. The hilt, blade and glove share a pivot. See [[D-157 Duelist v1]], [[D-095 Guard Art Standard]] and [[D-125 Hero Card Standard]].
+
+![[Assets/Duelist/v1/Duelist-v1-Sheet.png|880]]
+
+[Original reference](Assets/Duelist/v1/Concepts/reference.png) · [Approved master](Assets/Duelist/v1/Concepts/Duelist-v1.png) · [Guard, master and rig comparison](Assets/Duelist/v1/Rig-Comparison.png) · [Pose studies](Assets/Duelist/v1/Poses/) · [Six clips together](Assets/Duelist/v1/Duelist-v1-Motion.webp)
+
+[Layered PSD](Assets/Duelist/v1/Rig/Duelist-v1.psd) · [Assembled rig](Assets/Duelist/v1/Rig/Assembled.png) · [24 parts](Assets/Duelist/v1/Rig/Parts/) · [Face swaps](Assets/Duelist/v1/Rig/Faces/) · [Pivots](Assets/Duelist/v1/Rig/layout.json) · [Motion data](Assets/Duelist/v1/Rig/motion.json) · [Packed atlas](Assets/Duelist/v1/Rig/Atlas.png) · [Six effects](Assets/Duelist/v1/Spells/) · [Attack and skill icons](Assets/Duelist/v1/Icons/) · [Portraits](Assets/Duelist/v1/Portraits/)
+
+| Clip | Frames at 24 fps | Visual cue, counted from zero |
+| --- | ---: | --- |
+| [Idle](Assets/Duelist/v1/Animation/Idle.webp) | 48 | Planted stance with hair and cape sway |
+| [Attack](Assets/Duelist/v1/Animation/Attack.webp) | 36 | Thrust on frame 10 |
+| [En Garde](Assets/Duelist/v1/Animation/EnGarde.webp) | 48 | Upright blade and thorns on frame 16 |
+| [Flurry](Assets/Duelist/v1/Animation/Flurry.webp) | 48 | Separate hits on 9, 15 and 21 |
+| [Strike Back](Assets/Duelist/v1/Animation/StrikeBack.webp) | 24 | Counterthrust on frame 6 |
+| [Hit](Assets/Duelist/v1/Animation/Hit.webp) | 12 | Recoil and return |
+
+[216 transparent frames and sampled sheets](Assets/Duelist/v1/Animation/) · [Frame map](Assets/Duelist/v1/Animation/clips.json) · [Contact sheet](Assets/Duelist/v1/audit.png) · [Three card views beside Acrobat and Beekeeper](Assets/Duelist/v1/Duelist-Cards.png)
+
+**Main place review** · [Battle](Assets/Duelist/v1/Battle.jpg) · [Roster](Assets/Duelist/v1/Roster.jpg) · [Locked index](Assets/Duelist/v1/Index.jpg) · [Unit details](Assets/Duelist/v1/Unit.jpg) · [Moves](Assets/Duelist/v1/Showcase.jpg) · [Reveal](Assets/Duelist/v1/Reveal.jpg) · [Studio checks](Assets/Duelist/v1/Studio-checks.json)
+
+The main Riftfall Studio test used local sample teams and the existing battle engine. The normal hit, two-turn taunt, three Flurry contacts and counter returned to idle at 1×, 2× and 3×. The Units practice fight also plays the counter and separate Flurry effects. No changes to the existing Epic kit or combat values. The client uses the embedded parts atlas pending group asset registration. No upload or publication.
+
+**Live source** · Desktop/Auto Battler/Riftfall Game holds `art/HeroSheets/Duelist/Parts.png`, `art/UnitPortraits/{Duelist.png,Focus.json,Compose.cjs}`, and the packed Hub and Summon art. Under `src/client`, see `DuelistArt`, `HeroArt`, `BattleUI.client`, `HubUI.client`, `HubView`, `TeamBuilder`, `TeamBuilder/PracticeFight`, `PyreShowcase` and `SummonResults`. Use the [17 December source snapshot](Assets/Duelist/v1/Source%202026-12-17/), [build sources](Assets/Duelist/v1/Build/), [Godot scene and controller](Assets/Duelist/v1/Godot/art/heroes/duelist/) and [preview instructions](Assets/Duelist/v1/Start%20here.txt). The Godot project uses `res://art/heroes/duelist/Preview.tscn`.
+
 ## Grunt
 
 ### Grunt v1 · Approved enemy · 2026-12-15
@@ -923,6 +952,12 @@ Grunt alternates slash and lunge on his existing basic attack. Both take 36 fram
 Godot passed leftward impact, interruption and recovery checks at 1×, 2× and 3×. Studio used an isolated client battle screen with local BattleEngine events and server actions disabled. Guard and Pyre faced Grunt and Slinger. At each speed seven attacks produced seven correctly timed effects on the intended targets. All 11 art modules loaded. Physical phones and published servers remain untested.
 
 ## Interface
+
+### Duelist cards · 2026-12-17
+
+The shared builder adds Duelist to the Epic roster, upper-body cards and summon results. The compact Units panel shows the upper-body card inside its rarity frame. See [[Models and Textures#Duelist|Duelist]] for the full pack.
+
+[Comparison](Assets/Duelist/v1/Duelist-Cards.png) · [Roster](Assets/Duelist/v1/Roster.jpg) · [Unit details](Assets/Duelist/v1/Unit.jpg) · [Summon](Assets/Duelist/v1/Reveal.jpg) · [Dated source](Assets/Duelist/v1/Source%202026-12-17/)
 
 ### Hero card standard · 2026-12-16
 
