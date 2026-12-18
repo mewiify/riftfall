@@ -180,16 +180,27 @@ assert(result == "win" and turns > 0, "five heroes must beat stage 1")
 -- The guided first battle starts mid-fight, and following Guard (or only attacking) still wins
 do
 	local Tutorial = require(Shared.Progression.Tutorial)
-	local lost = 0
+	local lost, ticked = 0, 0
 	for run = 1, 300 do
 		local battle = BattleEngine.new(Tutorial.TEAM, Tutorial.ENEMIES, { enemyScale = Tutorial.ENEMY_SCALE, enemyHpScale = Tutorial.ENEMY_HP_SCALE })
 		Tutorial.setScene(battle)
 		for _, u in battle.units do
 			assert(u.hp > 0 and u.hp < u.maxHp, "everyone starts hurt")
+			assert(u.shield > 0 or u.regen ~= nil or #u.poisons > 0 or u.marked, u.name .. " starts with no effect on it")
+			assert(#u.burns == 0, "nobody starts Burning, or Stoker's double hit comes before Pyre teaches it")
 		end
 		local listen = run % 2 == 0 -- half follow every lesson, half only use basic attacks
 		local taught, over = {}, nil
+		local herbalist
+		for _, u in battle.units do
+			herbalist = if u.def.id == "Herbalist" then u else herbalist
+		end
 		while not over do
+			if battle.round == 4 and not taught.ticked then
+				taught.ticked = true -- the effects she arrived with run out like any others
+				ticked += 1
+				assert(#herbalist.poisons == 0, "the starting Poison wore off")
+			end
 			if battle.round == 1 and #battle.queue == 0 and not taught.guest then
 				taught.guest = true
 				battle:addHero(Tutorial.GUEST.hero, Tutorial.GUEST.row)
@@ -213,6 +224,7 @@ do
 		end
 	end
 	assert(lost == 0, lost .. " of 300 guided first battles were lost")
+	assert(ticked > 0, "no guided first battle reached round 4")
 end
 
 -- Codes: each works once, until its last day

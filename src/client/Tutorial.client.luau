@@ -34,9 +34,13 @@ for _, odds in Config.RarityOdds do
 	end
 end
 local STEPS: { [string]: Step } = {
-	-- The player has just fallen into this fight (Earl, 2026-12-18). Draft words, waiting for Earl's OK.
+	-- The player has just fallen into this fight (Earl, 2026-12-18). The "outsider" line is Earl's,
+	-- "mess" is from the Chapter 1 script, the rest follow on from them.
 	fallen = { text = "You shouldn't be here. Where'd you come from?", tap = true, face = "Hit" },
 	reply = { text = "I... I don't know. There was a light, and then I was falling.", tap = true, who = "Player" },
+	outsider = { text = "You definitely don't look like you're from around here.", tap = true },
+	where = { text = "Where is here? And what are those things?", tap = true, who = "Player" },
+	mess = { text = "Those are the Mess. They look silly. They hit hard.", tap = true, face = "Hit" },
 	easy = { text = "Easy. I've got you. Stand behind me.", tap = true, move = "Protect" },
 	hello = { text = "I'm Guard. Let me show you how to fight.", tap = true, face = "Smile" },
 	turns = { text = "This bar shows whose turn is next. The fastest go first.", look = "TurnOrder", tap = true },
