@@ -1,6 +1,7 @@
 -- Keep full resolution, but only allocate the visible card regions on the image heap.
 local function makeRegionCache(decode)
 	local pages, items = {}, {}
+	local warned = false
 	local function acquire(name, id, rect)
 		local entry = items[id]
 		if not entry then
@@ -21,7 +22,16 @@ local function makeRegionCache(decode)
 				for row=0,h-1 do
 					buffer.copy(rgba,row*w*4,page.pixels,((rect[3]+row)*page.stride+rect[2])*4,w*4)
 				end
-				local image = assert(game:GetService("AssetService"):CreateEditableImage({Size=size}),"Card memory unavailable")
+				-- CreateEditableImage returns nil when the device's image memory is full. Draw nothing for this
+				-- card instead of stopping the hub or the summon screen, and try again next time it is shown.
+				local image = game:GetService("AssetService"):CreateEditableImage({Size=size})
+				if not image then
+					if not warned then
+						warned = true
+						warn("Card memory unavailable, some cards are drawn blank")
+					end
+					return Content.none, function() end
+				end
 				image:WritePixelsBuffer(Vector2.zero,size,rgba)
 				entry = {image=image,source=Content.fromObject(image),count=0}
 				items[id] = entry
