@@ -159,9 +159,9 @@ fn detail(store: &[([u8; 5], f32)], names: &[String], rarity: &[String]) -> Deta
 
 /// Random teams made the same way as the game's TeamPower.random: 2 front heroes from the heroes with a
 /// front row buff (not Pyre), 3 back heroes from those with a back row buff, no hero twice, each row sorted.
-struct TeamMaker { front: Vec<u8>, back: Vec<u8>, rng: u64 }
+pub struct TeamMaker { front: Vec<u8>, back: Vec<u8>, rng: u64 }
 impl TeamMaker {
-    fn new(d: &Data, names: &[String], seed: u64) -> TeamMaker {
+    pub fn new(d: &Data, names: &[String], seed: u64) -> TeamMaker {
         let pick = |row: usize| (0..names.len() as u8).filter(|&i| d.defs[d.hero(&names[i as usize])].row_buff[row].is_some() && !(row == 1 && names[i as usize] == "Pyre")).collect();
         TeamMaker { front: pick(1), back: pick(3), rng: seed | 1 }
     }
@@ -173,7 +173,7 @@ impl TeamMaker {
         z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
         ((z ^ (z >> 31)) % n as u64) as usize
     }
-    fn team(&mut self) -> [u8; 5] {
+    pub fn team(&mut self) -> [u8; 5] {
         let mut m = [u8::MAX; 5];
         let mut k = 0;
         for (pool, count) in [(self.front.clone(), 2), (self.back.clone(), 3)] {
