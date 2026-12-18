@@ -61,7 +61,7 @@ local Campaign: { Stage } = {
 	{ name = "4-7", enemies = { Front = { "Shieldbearer", "Shieldbearer" }, Back = { "Spitter", "Slinger", "Mender" } }, scale = 5.4, rewards = { gold = 1240, gems = 330, xp = 410, cores = 5 } },
 	{ name = "4-8", enemies = { Front = { "Brute", "Brute" }, Back = { "Spitter", "Spitter", "Mender" } }, scale = 4.9, rewards = { gold = 1280, gems = 330, xp = 420, cores = 5 } },
 	{ name = "4-9", enemies = { Front = { "Lurker", "Shieldbearer" }, Back = { "Slinger", "Slinger", "Mender" } }, scale = 5.7, rewards = { gold = 1320, gems = 330, xp = 430, cores = 5 } },
-	{ name = "4-10 Boss", enemies = { Front = { "Boss", "Brute" }, Back = { "Slinger", "Slinger", "Mender" } }, scale = 2.6, rewards = { gold = 2000, gems = 330, xp = 650, cores = 6 } },
+	{ name = "4-10 Boss", enemies = { Front = { "Boss", "Brute" }, Back = { "Slinger", "Slinger", "Mender" } }, scale = 2.45, rewards = { gold = 2000, gems = 330, xp = 650, cores = 6 } },
 
 	-- Chapter 5: the same enemies in new mixes.
 	{ name = "5-1", enemies = { Front = { "Lurker", "Brute" }, Back = { "Spitter", "Slinger", "Slinger" } }, scale = 5.2, rewards = { gold = 1360, gems = 330, xp = 450, cores = 5 } },
@@ -83,7 +83,7 @@ local ROUND_LIMITS = {
 	5, 7, 8, 7, 7, 8, 8, 8, 8, 13, -- chapter 1
 	10, 12, 9, 14, 10, 15, 12, 13, 14, 17, -- chapter 2
 	9, 10, 9, 10, 12, 10, 13, 12, 14, 13, -- chapter 3
-	10, 12, 9, 12, 10, 13, 15, 13, 14, 14, -- chapter 4
+	10, 12, 9, 12, 10, 13, 15, 13, 14, 13, -- chapter 4 (4-10: 14 -> 13 after the boss was eased, Earl 2026-12-18)
 	9, 10, 9, 9, 12, 10, 10, 12, 12, 14, -- chapter 5
 }
 for i, stage in Campaign do
