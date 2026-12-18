@@ -1,0 +1,682 @@
+//! Riftfall Battle Sim: the desktop app. Opens, brings itself up to date with the game on GitHub (see
+//! update.rs), then measures heroes and teams with the exact Rust copy of the fight rules.
+#![cfg_attr(windows, windows_subsystem = "windows")]
+mod update;
+
+use battle_sim::data::Data;
+use battle_sim::engine::{Layout, Outcome, P};
+use battle_sim::power::{self, Evaluator, Foe, Group, Report, Setup};
+use battle_sim::smart;
+use eframe::egui::{self, Color32, RichText};
+use egui_extras::{Column, TableBuilder};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Instant;
+use update::{Paths, Phase, Shared};
+
+fn main() -> eframe::Result {
+    update::tidy();
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default().with_title("Riftfall Battle Sim").with_inner_size([1180.0, 780.0]).with_min_inner_size([820.0, 520.0]),
+        ..Default::default()
+    };
+    eframe::run_native("Riftfall Battle Sim", options, Box::new(|cc| Ok(Box::new(App::new(cc)))))
+}
+
+// ---- background jobs --------------------------------------------------------------------------
+
+enum Output {
+    Balance { report: Report, evo: Evo },
+    Compare { before: Report, after: Report, evo: Evo, changes: Vec<(String, f64)> },
+    Team { s: [f64; 3], score: f64, beats: Option<f64>, evo: Evo },
+    Fight(FightLog),
+}
+
+struct Job {
+    label: String,
+    done: Arc<AtomicUsize>,
+    total: usize,
+    started: Instant,
+    out: Arc<Mutex<Option<(Output, f64)>>>, // result and fights per second
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Evo { None, A, B }
+impl Evo {
+    fn arg(self) -> Option<String> { match self { Evo::None => None, Evo::A => Some("A".into()), Evo::B => Some("B".into()) } }
+    fn label(self) -> &'static str { match self { Evo::None => "Not evolved", Evo::A => "Everyone on path A", Evo::B => "Everyone on path B" } }
+}
+
+// ---- one fight, turn by turn ------------------------------------------------------------------
+
+#[derive(Clone)]
+struct UnitView { name: String, side: u8, hp: f64, max: f64, shield: f64, alive: bool, tags: Vec<&'static str> }
+struct TurnView { turn: i32, round: i32, actor: String, action: String, units: Vec<UnitView> }
+struct FightLog { title: String, result: String, turns: Vec<TurnView> }
+
+fn snapshot(b: &battle_sim::engine::Battle) -> Vec<UnitView> {
+    b.units.iter().map(|u| {
+        let mut tags = Vec::new();
+        if u.shield > 0.0 { tags.push("Shield"); }
+        if u.burning() { tags.push("Burn"); }
+        if u.poisoned() { tags.push("Poison"); }
+        if u.marked { tags.push("Mark"); }
+        if u.chill > 0 { tags.push("Chill"); }
+        if u.frozen { tags.push("Frozen"); }
+        if u.rally > 0 { tags.push("Rally"); }
+        if u.regen.is_some() { tags.push("Regen"); }
+        if u.trapped > 0 { tags.push("Trapped"); }
+        if u.taunt > 0 { tags.push("Taunt"); }
+        UnitView { name: u.def.name.clone(), side: u.side, hp: u.hp, max: u.max_hp, shield: u.shield, alive: u.alive, tags }
+    }).collect()
+}
+
+fn play_fight(d: &Data, evo: Evo, team: &Layout, foe: &Foe, scale: f64, title: String) -> FightLog {
+    let s = Setup::new(d, evo.arg());
+    let mut b = power::foe_battle(d, &s, team, foe, scale);
+    let mut sc = smart::Scratch::new(&b);
+    let mut turns = vec![TurnView { turn: 0, round: 0, actor: String::new(), action: "Start".into(), units: snapshot(&b) }];
+    let result = loop {
+        let can = b.start_turn();
+        let actor = b.current.map(|i| {
+            let u = &b.units[i as usize];
+            format!("{} {}", if u.side == P { "Your" } else { "Enemy" }, u.def.name)
+        }).unwrap_or_default();
+        let mut action = if can { "attacks".to_string() } else { "can't act (frozen, trapped or a damage-over-time took it out)".to_string() };
+        if can {
+            let ui = b.current.unwrap();
+            let choice = if b.smart_applies(ui) { smart::play(&mut b, &mut sc) } else { b.resolve_action(None); None };
+            if let Some(c) = choice { if c > 0 { action = format!("uses {:?}", b.units[ui as usize].def.abilities[c - 1].id); } }
+        }
+        let r = b.end_turn();
+        turns.push(TurnView { turn: b.turn, round: b.round, actor, action, units: snapshot(&b) });
+        if let Some(r) = r { break r; }
+        if turns.len() > 5000 { break Outcome::Draw; }
+    };
+    let result = match result { Outcome::Win => "Your team wins", Outcome::Lose => "Your team loses", Outcome::Draw => "Draw" }.to_string();
+    FightLog { title, result: format!("{result} after {} turns", b.turn), turns }
+}
+
+// ---- the app ----------------------------------------------------------------------------------
+
+#[derive(PartialEq, Clone, Copy)]
+enum Tab { Balance, Changes, Team, Fight, Updates }
+
+#[derive(Clone, PartialEq)]
+struct Change { scope: String, target: String, field: String, value: f64 }
+
+struct App {
+    paths: Paths,
+    status: Shared,
+    loaded: bool,
+    data: Option<Arc<Data>>,
+    eval: Option<Arc<Mutex<Evaluator>>>,
+    heroes: Vec<String>,
+    foes: Vec<(String, usize)>,
+    tab: Tab,
+    evo: Evo,
+    job: Option<Job>,
+    balance: Option<(Report, Evo)>,
+    sort: (usize, bool),
+    compare: Option<(Report, Report, Evo, Vec<(String, f64)>)>,
+    changes: Vec<Change>,
+    team: [String; 5],
+    team_result: Option<([f64; 3], f64, Option<f64>, Evo)>,
+    foe_pick: usize,
+    scale: f64,
+    fight: Option<FightLog>,
+    fight_turn: usize,
+    threads: usize,
+}
+
+impl App {
+    fn new(cc: &eframe::CreationContext) -> App {
+        let mut style = (*cc.egui_ctx.global_style()).clone();
+        style.spacing.item_spacing = egui::vec2(8.0, 6.0);
+        cc.egui_ctx.set_global_style(style);
+        let paths = Paths::find();
+        let status = update::new_status();
+        let (p, s, ctx) = (paths.clone(), status.clone(), cc.egui_ctx.clone());
+        std::thread::spawn(move || update::update(p, s, ctx));
+        App {
+            paths, status, loaded: false, data: None, eval: None, heroes: Vec::new(), foes: Vec::new(), tab: Tab::Balance,
+            evo: Evo::None, job: None, balance: None, sort: (2, true), compare: None, changes: Vec::new(),
+            team: ["Guard".into(), "Warden".into(), "Tracker".into(), "Pyre".into(), "Stoker".into()], team_result: None,
+            foe_pick: 0, scale: 1.0, fight: None, fight_turn: 0,
+            threads: std::thread::available_parallelism().map_or(4, |n| n.get()),
+        }
+    }
+
+    fn load(&mut self, ctx: &egui::Context) {
+        let d = Data::load(&self.paths.data.to_string_lossy());
+        let teams = power::read_teams(&self.paths.teams.to_string_lossy());
+        let mut heroes: Vec<String> = d.heroes.keys().cloned().collect();
+        heroes.sort();
+        let mut counts = [0usize; 3];
+        self.foes = power::foes(&d).iter().enumerate().map(|(i, f)| {
+            counts[f.group as usize] += 1;
+            let names: Vec<String> = f.team.rows.iter().flatten().cloned().collect();
+            let g = match f.group { Group::Camp => "Campaign", Group::Pvp => "PvP", Group::Boss => "Boss" };
+            (format!("{g} {}: {}", counts[f.group as usize], names.join(", ")), i)
+        }).collect();
+        self.heroes = heroes;
+        self.eval = Some(Arc::new(Mutex::new(Evaluator::new(d.clone(), teams, self.threads))));
+        self.data = Some(Arc::new(d));
+        self.loaded = true;
+        // Check the Rust copy against the game code in the background (a few seconds)
+        let (p, s, c) = (self.paths.clone(), self.status.clone(), ctx.clone());
+        std::thread::spawn(move || update::exactness_check(p, s, c, 150));
+        self.start_balance(ctx);
+    }
+
+    fn start<F: FnOnce(&AtomicUsize) -> Output + Send + 'static>(&mut self, ctx: &egui::Context, label: &str, total_fights: usize, f: F) {
+        if self.job.is_some() { return; }
+        let done = Arc::new(AtomicUsize::new(0));
+        let out = Arc::new(Mutex::new(None));
+        let (d2, o2, c2) = (done.clone(), out.clone(), ctx.clone());
+        std::thread::spawn(move || {
+            let t = Instant::now();
+            let r = f(&d2);
+            let rate = d2.load(Ordering::Relaxed) as f64 / t.elapsed().as_secs_f64().max(1e-6);
+            *o2.lock().unwrap() = Some((r, rate));
+            c2.request_repaint();
+        });
+        self.job = Some(Job { label: label.into(), done, total: total_fights, started: Instant::now(), out });
+    }
+
+    fn fights_per_team(&self) -> usize {
+        let d = self.data.as_ref().unwrap();
+        d.team_power.foes.len() * d.team_power.steps as usize
+    }
+
+    fn start_balance(&mut self, ctx: &egui::Context) {
+        let Some(ev) = self.eval.clone() else { return };
+        let evo = self.evo;
+        let per = self.fights_per_team();
+        let n = ev.lock().unwrap().list.len();
+        self.start(ctx, "Measuring every hero", n * per, move |done| {
+            let counter = AtomicUsize::new(0);
+            let mut guard = ev.lock().unwrap();
+            let e: &mut Evaluator = &mut guard;
+            let st = std::thread::scope(|s| {
+                let h = s.spawn(|| e.strengths(&[], evo.arg(), Some(&counter)));
+                while !h.is_finished() { done.store(counter.load(Ordering::Relaxed) * per, Ordering::Relaxed); std::thread::sleep(std::time::Duration::from_millis(50)); }
+                h.join().unwrap()
+            });
+            done.store(st.len() * per, Ordering::Relaxed);
+            let r = RAW;
+            Output::Balance { report: power::report(&e.base, &e.list, &st, &r), evo }
+        });
+    }
+
+    fn change_list(&self) -> Vec<(String, f64)> {
+        self.changes.iter().map(|c| (key_of(c), c.value)).collect()
+    }
+
+    fn start_compare(&mut self, ctx: &egui::Context) {
+        let Some(ev) = self.eval.clone() else { return };
+        let (evo, changes, per) = (self.evo, self.change_list(), self.fights_per_team());
+        let n = ev.lock().unwrap().list.len();
+        self.start(ctx, "Trying your changes", 2 * n * per, move |done| {
+            let counter = AtomicUsize::new(0);
+            let mut guard = ev.lock().unwrap();
+            let e: &mut Evaluator = &mut guard;
+            let (before, after) = std::thread::scope(|s| {
+                let h = s.spawn(|| {
+                    let b = e.strengths(&[], evo.arg(), Some(&counter));
+                    let a = e.strengths(&changes, evo.arg(), Some(&counter));
+                    (b, a)
+                });
+                while !h.is_finished() { done.store(counter.load(Ordering::Relaxed) * per, Ordering::Relaxed); std::thread::sleep(std::time::Duration::from_millis(50)); }
+                h.join().unwrap()
+            });
+            let r = RAW;
+            let d2 = e.data_with(&changes);
+            Output::Compare { before: power::report(&e.base, &e.list, &before, &r), after: power::report(&d2, &e.list, &after, &r), evo, changes }
+        });
+    }
+
+    fn team_layout(&self) -> Layout {
+        Layout { rows: [self.team[..2].to_vec(), Vec::new(), self.team[2..].to_vec()] }
+    }
+
+    fn start_team(&mut self, ctx: &egui::Context) {
+        let (Some(d), Some(ev)) = (self.data.clone(), self.eval.clone()) else { return };
+        let (evo, team, per) = (self.evo, self.team_layout(), self.fights_per_team());
+        self.start(ctx, "Measuring your team", per, move |done| {
+            let s = Setup::new(&d, evo.arg());
+            let foes = power::foes(&d);
+            let st = power::strength(&d, &s, &team, &foes, &mut None);
+            done.store(per, Ordering::Relaxed);
+            // Compare with the random teams (their results are cached after the balance table ran)
+            let mut e = ev.lock().unwrap();
+            let all = e.strengths(&[], evo.arg(), None);
+            let w = [0.4, 0.4, 0.2];
+            let score = |x: &[f64; 3]| (0..3).map(|g| w[g] * x[g]).sum::<f64>();
+            let mine = score(&st);
+            let avg = all.iter().map(|x| score(x)).sum::<f64>() / all.len().max(1) as f64;
+            let beats = all.iter().filter(|x| score(x) < mine).count() as f64 / all.len().max(1) as f64;
+            Output::Team { s: st, score: mine - avg, beats: Some(beats), evo }
+        });
+    }
+
+    fn start_fight(&mut self, ctx: &egui::Context) {
+        let Some(d) = self.data.clone() else { return };
+        let (evo, team, scale) = (self.evo, self.team_layout(), self.scale);
+        let Some((label, fi)) = self.foes.get(self.foe_pick).cloned() else { return };
+        self.start(ctx, "Playing the fight", 1, move |done| {
+            let foes = power::foes(&d);
+            let log = play_fight(&d, evo, &team, &foes[fi], scale, format!("{} vs {label} (enemies x{scale:.2})", team.rows.iter().flatten().cloned().collect::<Vec<_>>().join(", ")));
+            done.store(1, Ordering::Relaxed);
+            Output::Fight(log)
+        });
+    }
+
+    fn finish_job(&mut self) {
+        let Some(job) = &self.job else { return };
+        let Some((out, _rate)) = job.out.lock().unwrap().take() else { return };
+        self.job = None;
+        match out {
+            Output::Balance { report, evo } => self.balance = Some((report, evo)),
+            Output::Compare { before, after, evo, changes } => self.compare = Some((before, after, evo, changes)),
+            Output::Team { s, score, beats, evo } => self.team_result = Some((s, score, beats, evo)),
+            Output::Fight(log) => { self.fight_turn = log.turns.len().saturating_sub(1); self.fight = Some(log); }
+        }
+    }
+}
+
+fn key_of(c: &Change) -> String {
+    if c.scope == "HeroData" { format!("HeroData.{}.{}", c.target, c.field) } else { format!("{}.{}", c.scope, c.field) }
+}
+
+fn rarity_color(r: &str) -> Color32 {
+    match r {
+        "Common" => Color32::from_rgb(160, 160, 160),
+        "Rare" => Color32::from_rgb(80, 150, 255),
+        "Epic" => Color32::from_rgb(180, 100, 255),
+        "Legendary" => Color32::from_rgb(255, 170, 40),
+        "Mythic" => Color32::from_rgb(255, 80, 120),
+        _ => Color32::GRAY,
+    }
+}
+
+/// A bar centred on zero: green to the right (stronger), red to the left (weaker).
+fn value_bar(ui: &mut egui::Ui, v: f64, range: f64) {
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(160.0, 14.0), egui::Sense::hover());
+    let p = ui.painter();
+    p.rect_filled(rect, 2.0, ui.visuals().extreme_bg_color);
+    let mid = rect.center().x;
+    let frac = (v / range.max(1e-9)).clamp(-1.0, 1.0) as f32;
+    let x = mid + frac * rect.width() / 2.0;
+    let bar = egui::Rect::from_min_max(egui::pos2(mid.min(x), rect.top() + 2.0), egui::pos2(mid.max(x), rect.bottom() - 2.0));
+    p.rect_filled(bar, 1.0, if v >= 0.0 { Color32::from_rgb(70, 190, 110) } else { Color32::from_rgb(220, 80, 80) });
+    p.line_segment([egui::pos2(mid, rect.top()), egui::pos2(mid, rect.bottom())], (1.0, ui.visuals().weak_text_color()));
+}
+
+/// Results are on a log scale (how much the enemies can be scaled up before the team loses);
+/// shown as a percentage: +10% = beats enemies 10% stronger.
+fn pct(v: f64) -> String { format!("{:+.1}%", (v.exp() - 1.0) * 100.0) }
+
+/// Campaign, PvP and bosses added up 40/40/20 on their own scale (no averaging by spread), so a hero's
+/// number reads directly as "% stronger enemies its teams beat".
+const RAW: [f64; 6] = [0.0, 1.0, 0.0, 1.0, 0.0, 1.0];
+
+impl eframe::App for App {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        let status = self.status.lock().unwrap().clone();
+        if status.phase == Phase::Restarting { ctx.send_viewport_cmd(egui::ViewportCommand::Close); }
+        if status.phase == Phase::Ready && !self.loaded { self.load(&ctx); }
+        self.finish_job();
+        if self.job.is_some() || status.checking { ctx.request_repaint_after(std::time::Duration::from_millis(100)); }
+
+        egui::Panel::top("top").show(ui, |ui| {
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                ui.heading(RichText::new("Riftfall Battle Sim").strong());
+                ui.separator();
+                match status.phase {
+                    Phase::Working | Phase::Restarting => { ui.spinner(); ui.label(&status.step); }
+                    Phase::Failed => { ui.colored_label(Color32::from_rgb(230, 90, 90), &status.step); }
+                    Phase::Ready => {
+                        ui.label(RichText::new(format!("Game: {}", status.commit)).weak());
+                        if status.new_commits > 0 { ui.colored_label(Color32::from_rgb(90, 200, 120), format!("{} new", status.new_commits)); }
+                    }
+                }
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    match (&status.check, status.checking) {
+                        (_, true) => { ui.label("Checking it matches the game..."); ui.spinner(); }
+                        (Some(Ok(n)), _) => { ui.colored_label(Color32::from_rgb(90, 200, 120), format!("✔ Matches the game ({n} fights)")); }
+                        (Some(Err(_)), _) => { if ui.add(egui::Button::new(RichText::new("✖ Differs from the game").color(Color32::from_rgb(230, 90, 90)))).clicked() { self.tab = Tab::Updates; } }
+                        _ => {}
+                    }
+                });
+            });
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                for (t, name) in [(Tab::Balance, "Hero balance"), (Tab::Changes, "Try changes"), (Tab::Team, "Team tester"), (Tab::Fight, "Watch a fight"), (Tab::Updates, "Updates")] {
+                    ui.selectable_value(&mut self.tab, t, RichText::new(name).size(15.0));
+                }
+                ui.separator();
+                ui.label("Evolution:");
+                egui::ComboBox::from_id_salt("evo").selected_text(self.evo.label()).show_ui(ui, |ui| {
+                    for e in [Evo::None, Evo::A, Evo::B] { ui.selectable_value(&mut self.evo, e, e.label()); }
+                });
+            });
+            ui.add_space(4.0);
+        });
+
+        if let Some(job) = &self.job {
+            let (label, done, total, secs) = (job.label.clone(), job.done.load(Ordering::Relaxed), job.total, job.started.elapsed().as_secs_f64());
+            egui::Panel::bottom("job").show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    ui.label(&label);
+                    ui.add(egui::ProgressBar::new(done as f32 / total.max(1) as f32).desired_width(300.0).show_percentage());
+                    if secs > 0.3 && done > 0 { ui.label(RichText::new(format!("{:.0}k fights/s", done as f64 / secs / 1000.0)).weak()); }
+                });
+            });
+        }
+
+        egui::CentralPanel::default().show(ui, |ui| {
+            if !self.loaded && self.tab != Tab::Updates {
+                ui.add_space(40.0);
+                ui.vertical_centered(|ui| {
+                    if status.phase == Phase::Failed {
+                        ui.colored_label(Color32::from_rgb(230, 90, 90), RichText::new(&status.step).size(16.0));
+                        ui.label("Open the Updates tab for details.");
+                    } else {
+                        ui.spinner();
+                        ui.label(RichText::new(&status.step).size(16.0));
+                    }
+                });
+                return;
+            }
+            match self.tab {
+                Tab::Balance => self.balance_tab(ui, &ctx),
+                Tab::Changes => self.changes_tab(ui, &ctx),
+                Tab::Team => self.team_tab(ui, &ctx),
+                Tab::Fight => self.fight_tab(ui, &ctx),
+                Tab::Updates => updates_tab(ui, &status, &self.paths),
+            }
+        });
+    }
+}
+
+impl App {
+    fn balance_tab(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        ui.horizontal(|ui| {
+            let n = self.eval.as_ref().map_or(0, |e| e.lock().map(|e| e.list.len()).unwrap_or(0));
+            if ui.add_enabled(self.job.is_none(), egui::Button::new("▶ Measure all heroes")).clicked() { self.start_balance(ctx); }
+            ui.label(RichText::new(format!("{n} random teams x {} fights each, real rules and Smart Auto", self.fights_per_team())).weak());
+        });
+        let Some((r, evo)) = &self.balance else { return };
+        if *evo != self.evo { ui.colored_label(Color32::from_rgb(230, 180, 60), format!("Showing: {}. Press Measure for the evolution picked above.", evo.label())); }
+        ui.horizontal(|ui| {
+            ui.label(format!("Average team beats campaign enemies x{:.2} as strong", r.camp.exp()));
+            ui.separator();
+            ui.label(format!("Best 2% of teams without Mythics that have a Legendary: {:.0}%", r.cores * 100.0));
+        });
+        ui.label(RichText::new("Strength = how much stronger the enemies can be, compared with an average team, for teams with this hero in them (campaign 40%, PvP 40%, bosses 20%). Best teams = the same for this hero's best 3% of teams. Top 2% = share of the strongest 2% of teams (without Timekeeper) that include the hero.").weak().small());
+        ui.add_space(4.0);
+        let mut rows: Vec<&power::HeroRow> = r.heroes.iter().collect();
+        let (col, desc) = self.sort;
+        rows.sort_by(|a, b| {
+            let o = match col {
+                0 => a.name.cmp(&b.name),
+                1 => rarity_rank(&a.rarity).cmp(&rarity_rank(&b.rarity)).then(a.name.cmp(&b.name)),
+                2 => a.value.partial_cmp(&b.value).unwrap_or(std::cmp::Ordering::Equal),
+                3 => a.top.partial_cmp(&b.top).unwrap_or(std::cmp::Ordering::Equal),
+                _ => a.share.partial_cmp(&b.share).unwrap_or(std::cmp::Ordering::Equal),
+            };
+            if desc { o.reverse() } else { o }
+        });
+        let range = rows.iter().map(|h| h.value.abs()).fold(0.0, f64::max);
+        let mut new_sort = self.sort;
+        let header = |ui: &mut egui::Ui, i: usize, name: &str, s: &mut (usize, bool)| {
+            let arrow = if s.0 == i { if s.1 { " ⏷" } else { " ⏶" } } else { "" };
+            if ui.button(RichText::new(format!("{name}{arrow}")).strong()).clicked() { *s = if s.0 == i { (i, !s.1) } else { (i, i >= 2) }; }
+        };
+        TableBuilder::new(ui).striped(true).column(Column::exact(130.0)).column(Column::exact(90.0)).column(Column::exact(250.0))
+            .column(Column::exact(110.0)).column(Column::exact(90.0)).column(Column::remainder())
+            .header(26.0, |mut h| {
+                h.col(|ui| header(ui, 0, "Hero", &mut new_sort));
+                h.col(|ui| header(ui, 1, "Rarity", &mut new_sort));
+                h.col(|ui| header(ui, 2, "Strength", &mut new_sort));
+                h.col(|ui| header(ui, 3, "Best teams", &mut new_sort));
+                h.col(|ui| header(ui, 4, "Top 2%", &mut new_sort));
+                h.col(|ui| { ui.label(RichText::new("Teams").strong()); });
+            })
+            .body(|body| {
+                body.rows(22.0, rows.len(), |mut row| {
+                    let h = rows[row.index()];
+                    row.col(|ui| { ui.label(RichText::new(&h.name).strong()); });
+                    row.col(|ui| { ui.colored_label(rarity_color(&h.rarity), &h.rarity); });
+                    row.col(|ui| { ui.horizontal(|ui| { value_bar(ui, h.value, range); ui.label(pct(h.value)); }); });
+                    row.col(|ui| { ui.label(if h.top.is_finite() { pct(h.top - r.mu) } else { "-".into() }); });
+                    row.col(|ui| { ui.label(format!("{:.0}%", h.share * 100.0)); });
+                    row.col(|ui| { ui.label(RichText::new(h.teams.to_string()).weak()); });
+                });
+            });
+        self.sort = new_sort;
+        if !r.pairs.is_empty() {
+            ui.add_space(6.0);
+            ui.label(RichText::new("Mythic pairs (extra strength when both are in the same team):").strong());
+            ui.horizontal_wrapped(|ui| { for (a, b, v) in &r.pairs { ui.label(format!("{a} + {b}: {}", pct(*v))); ui.separator(); } });
+        }
+    }
+
+    fn changes_tab(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        let Some(d) = self.data.clone() else { return };
+        ui.label("Change any numbers, then press Try. Every hero is measured before and after, on the same random teams. Nothing here changes the game.");
+        ui.add_space(4.0);
+        let mut remove = None;
+        for (i, c) in self.changes.iter_mut().enumerate() {
+            ui.horizontal(|ui| {
+                egui::ComboBox::from_id_salt(("scope", i)).width(110.0).selected_text(scope_label(&c.scope)).show_ui(ui, |ui| {
+                    for s in ["HeroData", "Effects", "Tuning", "Evolutions", "SmartAuto"] {
+                        if ui.selectable_value(&mut c.scope, s.to_string(), scope_label(s)).clicked() { c.field.clear(); }
+                    }
+                });
+                if c.scope == "HeroData" {
+                    egui::ComboBox::from_id_salt(("hero", i)).width(130.0).selected_text(&c.target).show_ui(ui, |ui| {
+                        for h in &self.heroes { if ui.selectable_value(&mut c.target, h.clone(), h).clicked() { c.field.clear(); } }
+                    });
+                }
+                let fields = fields_for(&d, c);
+                if !fields.iter().any(|f| f.0 == c.field) {
+                    if let Some(f) = fields.first() { c.field = f.0.clone(); c.value = f.2; }
+                }
+                let current = fields.iter().find(|f| f.0 == c.field).cloned();
+                egui::ComboBox::from_id_salt(("field", i)).width(230.0).selected_text(current.as_ref().map_or(String::new(), |f| f.1.clone())).show_ui(ui, |ui| {
+                    for f in &fields { if ui.selectable_label(c.field == f.0, &f.1).clicked() { c.field = f.0.clone(); c.value = f.2; } }
+                });
+                if let Some(f) = &current { ui.label(RichText::new(format!("now {}", trim(f.2))).weak()); }
+                ui.label("→");
+                let sp = drag_speed(c.value);
+                ui.add(egui::DragValue::new(&mut c.value).speed(sp));
+                if ui.small_button("✖").clicked() { remove = Some(i); }
+            });
+        }
+        if let Some(i) = remove { self.changes.remove(i); }
+        ui.horizontal(|ui| {
+            if ui.button("+ Add a change").clicked() {
+                let target = self.changes.last().map_or_else(|| self.heroes.first().cloned().unwrap_or_default(), |c| c.target.clone());
+                self.changes.push(Change { scope: "HeroData".into(), target, field: String::new(), value: 0.0 });
+            }
+            if ui.add_enabled(self.job.is_none() && !self.changes.is_empty(), egui::Button::new("▶ Try")).clicked() { self.start_compare(ctx); }
+        });
+        let Some((before, after, evo, changes)) = &self.compare else { return };
+        ui.separator();
+        ui.label(RichText::new(format!("Result for: {}  ({})", changes.iter().map(|(k, v)| format!("{k} = {}", trim(*v))).collect::<Vec<_>>().join(", "), evo.label())).strong());
+        ui.label(format!("Average team beats campaign enemies x{:.2} → x{:.2} as strong", before.camp.exp(), after.camp.exp()));
+        let mut rows: Vec<(&power::HeroRow, &power::HeroRow)> = before.heroes.iter().zip(&after.heroes).collect();
+        rows.sort_by(|a, b| (b.1.value - b.0.value).abs().partial_cmp(&(a.1.value - a.0.value).abs()).unwrap_or(std::cmp::Ordering::Equal));
+        let range = rows.iter().map(|(_, a)| a.value.abs()).fold(0.0, f64::max);
+        TableBuilder::new(ui).striped(true).column(Column::exact(130.0)).column(Column::exact(90.0)).column(Column::exact(90.0))
+            .column(Column::exact(250.0)).column(Column::exact(90.0)).column(Column::remainder())
+            .header(24.0, |mut h| {
+                for n in ["Hero", "Rarity", "Before", "After", "Change", "Top 2% before → after"] { h.col(|ui| { ui.label(RichText::new(n).strong()); }); }
+            })
+            .body(|body| {
+                body.rows(22.0, rows.len(), |mut row| {
+                    let (b, a) = rows[row.index()];
+                    let delta = a.value - b.value;
+                    row.col(|ui| { ui.label(RichText::new(&b.name).strong()); });
+                    row.col(|ui| { ui.colored_label(rarity_color(&b.rarity), &b.rarity); });
+                    row.col(|ui| { ui.label(pct(b.value)); });
+                    row.col(|ui| { ui.horizontal(|ui| { value_bar(ui, a.value, range); ui.label(pct(a.value)); }); });
+                    row.col(|ui| {
+                        let c = if delta.abs() < 0.0005 { ui.visuals().weak_text_color() } else if delta > 0.0 { Color32::from_rgb(90, 200, 120) } else { Color32::from_rgb(230, 90, 90) };
+                        ui.colored_label(c, pct(delta));
+                    });
+                    row.col(|ui| { ui.label(format!("{:.0}% → {:.0}%", b.share * 100.0, a.share * 100.0)); });
+                });
+            });
+    }
+
+    fn team_picker(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal(|ui| {
+            for (i, slot) in self.team.iter_mut().enumerate() {
+                if i == 0 { ui.label(RichText::new("Front:").strong()); }
+                if i == 2 { ui.separator(); ui.label(RichText::new("Back:").strong()); }
+                egui::ComboBox::from_id_salt(("slot", i)).width(120.0).selected_text(slot.as_str()).show_ui(ui, |ui| {
+                    for h in &self.heroes { ui.selectable_value(slot, h.clone(), h); }
+                });
+            }
+        });
+    }
+
+    fn team_tab(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        ui.label("Pick a team of 5 and measure it against the same opponents the balance table uses.");
+        self.team_picker(ui);
+        let dup = { let mut t = self.team.to_vec(); t.sort(); t.dedup(); t.len() < 5 };
+        ui.horizontal(|ui| {
+            if ui.add_enabled(self.job.is_none() && !dup, egui::Button::new("▶ Measure team")).clicked() { self.start_team(ctx); }
+            if dup { ui.colored_label(Color32::from_rgb(230, 180, 60), "Each hero can only be in the team once."); }
+        });
+        if let Some((s, score, beats, evo)) = &self.team_result {
+            ui.separator();
+            ui.label(RichText::new(evo.label()).weak());
+            egui::Grid::new("team").num_columns(2).spacing([24.0, 6.0]).show(ui, |ui| {
+                ui.label("Campaign (how much tougher enemies it can beat)"); ui.label(RichText::new(format!("x{:.2}", s[0].exp())).strong()); ui.end_row();
+                ui.label("PvP (how much stronger the PvP panel can be)"); ui.label(RichText::new(format!("x{:.2}", s[1].exp())).strong()); ui.end_row();
+                ui.label("Bosses (how much stronger the bosses can be)"); ui.label(RichText::new(format!("x{:.2}", s[2].exp())).strong()); ui.end_row();
+                ui.label("Overall, compared with an average random team"); ui.label(RichText::new(pct(*score)).strong()); ui.end_row();
+                if let Some(b) = beats { ui.label("Stronger than"); ui.label(RichText::new(format!("{:.1}% of random teams", b * 100.0)).strong()); ui.end_row(); }
+            });
+        }
+    }
+
+    fn fight_tab(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        ui.label("Play one fight with your team (from Team tester) and watch every turn.");
+        self.team_picker(ui);
+        ui.horizontal(|ui| {
+            ui.label("Against:");
+            let sel = self.foes.get(self.foe_pick).map_or(String::new(), |f| f.0.clone());
+            egui::ComboBox::from_id_salt("foe").width(420.0).selected_text(sel).show_ui(ui, |ui| {
+                for (i, (name, _)) in self.foes.iter().enumerate() { ui.selectable_value(&mut self.foe_pick, i, name); }
+            });
+            ui.label("Enemy strength x");
+            ui.add(egui::DragValue::new(&mut self.scale).speed(0.01).range(0.05..=50.0));
+            if ui.add_enabled(self.job.is_none(), egui::Button::new("▶ Fight")).clicked() { self.start_fight(ctx); }
+        });
+        let Some(log) = &self.fight else { return };
+        ui.separator();
+        ui.label(RichText::new(&log.title).strong());
+        ui.label(RichText::new(&log.result).size(16.0).color(if log.result.contains("wins") { Color32::from_rgb(90, 200, 120) } else { Color32::from_rgb(230, 90, 90) }));
+        let last = log.turns.len() - 1;
+        ui.horizontal(|ui| {
+            if ui.button("⏮").clicked() { self.fight_turn = 0; }
+            if ui.button("◀").clicked() { self.fight_turn = self.fight_turn.saturating_sub(1); }
+            ui.add(egui::Slider::new(&mut self.fight_turn, 0..=last).text("turn"));
+            if ui.button("▶").clicked() { self.fight_turn = (self.fight_turn + 1).min(last); }
+            if ui.button("⏭").clicked() { self.fight_turn = last; }
+        });
+        let t = &log.turns[self.fight_turn.min(last)];
+        ui.label(RichText::new(if t.turn == 0 { "Start of the fight".to_string() } else { format!("Round {}, turn {}: {} {}", t.round, t.turn, t.actor, t.action) }).size(15.0));
+        ui.columns(2, |cols| {
+            for (ci, side) in [(0usize, P), (1, battle_sim::engine::E)] {
+                let ui = &mut cols[ci];
+                ui.label(RichText::new(if side == P { "Your team" } else { "Enemies" }).strong());
+                for u in t.units.iter().filter(|u| u.side == side) {
+                    ui.horizontal(|ui| {
+                        ui.add_sized([110.0, 18.0], egui::Label::new(if u.alive { RichText::new(&u.name) } else { RichText::new(&u.name).strikethrough().weak() }));
+                        let f = (u.hp / u.max.max(1.0)).clamp(0.0, 1.0) as f32;
+                        ui.add(egui::ProgressBar::new(f).desired_width(150.0).fill(if f > 0.5 { Color32::from_rgb(70, 170, 90) } else if f > 0.25 { Color32::from_rgb(210, 170, 50) } else { Color32::from_rgb(200, 70, 70) })
+                            .text(format!("{:.0} / {:.0}", u.hp.max(0.0), u.max)));
+                        if u.shield > 0.0 { ui.label(RichText::new(format!("+{:.0}", u.shield)).color(Color32::from_rgb(120, 180, 255))); }
+                        for tag in &u.tags { if *tag != "Shield" { ui.label(RichText::new(*tag).small().color(tag_color(tag))); } }
+                    });
+                }
+            }
+        });
+        ui.separator();
+        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+            for (i, t) in log.turns.iter().enumerate().skip(1) {
+                let text = format!("R{} T{}  {} {}", t.round, t.turn, t.actor, t.action);
+                if ui.selectable_label(i == self.fight_turn, text).clicked() { self.fight_turn = i; }
+            }
+        });
+    }
+}
+
+fn updates_tab(ui: &mut egui::Ui, st: &update::Status, p: &Paths) {
+    ui.label(RichText::new("Every time it opens, the app gets the newest game files from GitHub (main), rebuilds itself if the fight code changed, reads the hero numbers straight from the game code, and plays random fights in both the game code and here to check they match.").weak());
+    ui.add_space(4.0);
+    ui.label(format!("Game version: {}", st.commit));
+    match &st.check {
+        Some(Ok(n)) => { ui.colored_label(Color32::from_rgb(90, 200, 120), format!("✔ {n} random fights played exactly the same here as in the game code.")); }
+        Some(Err(e)) => { ui.colored_label(Color32::from_rgb(230, 90, 90), format!("✖ {e}")); }
+        None => {}
+    }
+    ui.label(RichText::new(format!("App folder: {}", p.root.display())).weak());
+    ui.separator();
+    egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+        for l in &st.log { ui.label(l); }
+    });
+}
+
+fn tag_color(t: &str) -> Color32 {
+    match t {
+        "Burn" => Color32::from_rgb(255, 130, 50), "Poison" => Color32::from_rgb(120, 200, 70), "Mark" => Color32::from_rgb(230, 80, 80),
+        "Chill" | "Frozen" => Color32::from_rgb(120, 200, 255), "Rally" => Color32::from_rgb(255, 200, 60), "Regen" => Color32::from_rgb(90, 220, 150),
+        "Trapped" => Color32::from_rgb(200, 160, 255), _ => Color32::GRAY,
+    }
+}
+
+fn rarity_rank(r: &str) -> u8 { match r { "Common" => 0, "Rare" => 1, "Epic" => 2, "Legendary" => 3, "Mythic" => 4, _ => 5 } }
+fn scope_label(s: &str) -> &'static str {
+    match s { "HeroData" => "Hero", "Effects" => "Effect", "Tuning" => "Fight tuning", "Evolutions" => "Evolution tuning", _ => "Smart Auto weight" }
+}
+fn trim(v: f64) -> String { let s = format!("{v:.4}"); s.trim_end_matches('0').trim_end_matches('.').to_string() }
+fn drag_speed(v: f64) -> f64 { if v.abs() >= 50.0 { 1.0 } else if v.abs() >= 5.0 { 0.1 } else { 0.01 } }
+
+/// (key part, label, current value) for each number a change can set.
+fn fields_for(d: &Data, c: &Change) -> Vec<(String, String, f64)> {
+    let map = |m: &std::collections::HashMap<String, f64>| {
+        let mut v: Vec<(String, String, f64)> = m.iter().map(|(k, x)| (k.clone(), k.clone(), *x)).collect();
+        v.sort_by(|a, b| a.0.cmp(&b.0));
+        v
+    };
+    match c.scope.as_str() {
+        "Effects" => map(&d.effects),
+        "Tuning" => map(&d.tuning),
+        "Evolutions" => map(&d.evo_tuning),
+        "SmartAuto" => map(&d.raw_weights),
+        _ => {
+            let Some(&i) = d.heroes.get(&c.target) else { return Vec::new() };
+            let x = &d.defs[i];
+            let mut v = vec![("hp".into(), "Health".into(), x.hp), ("atk".into(), "Attack".into(), x.atk), ("spd".into(), "Speed".into(), x.spd)];
+            if x.has_value { v.push(("passive.value".into(), format!("Passive {:?}: value", x.passive), x.value)); }
+            if x.team != 0.0 { v.push(("passive.team".into(), format!("Passive {:?}: team bonus", x.passive), x.team)); }
+            if x.has_turns { v.push(("passive.turns".into(), format!("Passive {:?}: turns", x.passive), x.turns)); }
+            if x.ambush_value != 0.0 { v.push(("passive.ambushValue".into(), "First-strike bonus".into(), x.ambush_value)); }
+            for (n, a) in x.abilities.iter().enumerate() {
+                if a.has_value { v.push((format!("abilities.{}.value", n + 1), format!("{:?}: value", a.id), a.value)); }
+                v.push((format!("abilities.{}.cooldown", n + 1), format!("{:?}: cooldown", a.id), a.cooldown as f64));
+            }
+            v
+        }
+    }
+}

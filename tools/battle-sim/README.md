@@ -85,19 +85,54 @@ On a 4-core cloud container, 2,000 teams x 112 TeamPower fights (224,000 fights,
 | | time | fights/s |
 |---|---|---|
 | Lune (game code, 4 processes) | ~11 min (from 200 teams in 68 s) | ~330 |
-| **battle-sim** | 1.7 s | ~130,000 |
-| fast.c EXACT (fewer rules) | 1.2 s | ~190,000 |
-| fast.c QUICK (estimate) | 0.6 s | ~400,000 |
+| **battle-sim** (`-C target-cpu=native`) | 1.4 s | ~164,000 |
+| fast.c EXACT (no evolutions, Tower rules or Duo) | 1.2 s | ~190,000 |
+| fast.c QUICK (an estimate) | 0.6 s | ~400,000 |
 
-`serve` reuses earlier results, so trying a change to one hero takes a fraction of that.
-For a little more speed on your own PC: `RUSTFLAGS="-C target-cpu=native" cargo build --release`.
+One thread: ~33,600 fights/s. Speed-ups that kept it exact: living units kept as a bitmask per side (no
+list scans), Smart Auto reuses its two spare battles and score buffers instead of copying or clearing
+them, and skips re-checking a move it already knows is allowed. `serve` and the app reuse earlier
+results, so trying a change to one hero only replays the fights that hero is in.
+
+## Desktop app (Windows)
+
+`riftfall-sim` is a window app on top of the same engine. Tabs: **Hero balance** (every hero's strength
+over 2,000 random teams, sortable), **Try changes** (change any hero, effect, tuning or Smart Auto number
+and see every hero before and after), **Team tester** (one team vs the same opponents, and how many random
+teams it beats), **Watch a fight** (one fight turn by turn with health bars and effects), **Updates**.
+Evolution (none, all A, all B) applies to every tab.
+
+Every time it opens it updates itself (`src/bin/riftfall-sim/update.rs`):
+1. `git fetch` + reset its own clone to GitHub `main` (in `%LOCALAPPDATA%\RiftfallSim\repo`, never
+   anyone's working folder),
+2. if `tools/battle-sim` changed since it was built, runs `cargo build` and restarts as the new version,
+3. re-exports `data.json` from the game code with Lune (downloads Lune 0.11.2 once if needed) and picks
+   the random teams again when HeroData changed,
+4. plays 150 random fights in the game code and in Rust and shows "Matches the game" or what differs.
+
+Install (needs git with access to the repo, and Rust):
+
+```
+git clone https://github.com/mewiify/riftfall.git %LOCALAPPDATA%\RiftfallSim\repo
+cd %LOCALAPPDATA%\RiftfallSim\repo\tools\battle-sim
+set RUSTFLAGS=-C target-cpu=native
+cargo build --release --features app --bin riftfall-sim
+mkdir %LOCALAPPDATA%\RiftfallSim\app
+copy target\release\riftfall-sim.exe %LOCALAPPDATA%\RiftfallSim\app\RiftfallSim.exe
+git -C %LOCALAPPDATA%\RiftfallSim\repo rev-parse HEAD:tools/battle-sim > %LOCALAPPDATA%\RiftfallSim\built_tree.txt
+```
+
+Then make a desktop shortcut to `%LOCALAPPDATA%\RiftfallSim\app\RiftfallSim.exe`. A different repo URL can
+go in `%LOCALAPPDATA%\RiftfallSim\repo_url.txt`. It also runs on Linux (`~/.local/share/RiftfallSim`).
 
 ## How the code is laid out
 
 - `src/data.rs`: reads `data.json` (made by `tests/lune/sim_export.luau`), change keys
 - `src/engine.rs`: BattleEngine + Evolutions hooks
 - `src/smart.rs`: SmartAuto
-- `src/power.rs`: TeamPower, `teams`, `serve`, `bench`
+- `src/power.rs`: TeamPower, `teams`, `serve` (Evaluator with result cache), `bench`
+- `src/trace.rs`: the per-turn trace used for the exactness proof
+- `src/bin/riftfall-sim/`: the desktop app (`main.rs` screens, `update.rs` self-update)
 - `src/spec.rs`, `src/main.rs`: specs files and the command line
 
 Exactness details that matter when you port a rule change: Lua loops over a fresh list snapshot
