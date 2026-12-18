@@ -30,6 +30,7 @@ jobs:
             src/shared
             src/server
             tests
+            docs
       - name: Get Lune
         run: |
           curl -fsSLo lune.zip https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-linux-x86_64.zip
