@@ -2,7 +2,10 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Encoding = game:GetService("EncodingService")
 
-local StormCaller = require(script.Parent:WaitForChild("StormCallerArt"))
+local Duelist = require(script.Parent:WaitForChild("DuelistArt"))
+local Riftwalker = require(script.Parent:WaitForChild("RiftwalkerArt"))
+local Shortlist = require(script.Parent:WaitForChild("ShortlistArt"))
+local StormCaller = Shortlist.heroes.StormCaller
 local Drummer = require(script.Parent:WaitForChild("DrummerArt"))
 local Beekeeper = require(script.Parent:WaitForChild("BeekeeperArt"))
 local Acrobat = require(script.Parent:WaitForChild("AcrobatArt"))
@@ -151,7 +154,31 @@ local function label(p,s,x,y,w,h,c,left,title)
  if title then l.TextStrokeTransparency=.6 l.TextStrokeColor3=Color3.fromHex("050C1D") end
  return l
 end
+local duelIcons={StrikeBack=3,EnGarde=1,Flurry=2}
+local riftIcons={RiftPower=4,Unravel=1,RiftTear=2,VoidStep=3}
 local function icon(p,key,x,y,s)
+ local slot=Shortlist.skills[key]
+ if slot then
+  local o=slot[1].icon(p,slot[2])
+  o.Position=pos(x+s/2,y+s/2)
+  o.Size=pos(s,s)
+  o.ZIndex=4
+  return o
+ end
+ if duelIcons[key] and Duelist.ready then
+  local o=Duelist.icon(p,duelIcons[key])
+  o.Position=pos(x+s/2,y+s/2)
+  o.Size=pos(s,s)
+  o.ZIndex=4
+  return o
+ end
+ if riftIcons[key] and Riftwalker.ready then
+  local o=Riftwalker.icon(p,riftIcons[key])
+  o.Position=pos(x+s/2,y+s/2)
+  o.Size=pos(s,s)
+  o.ZIndex=4
+  return o
+ end
  if (key=="ChainLightning" or key=="StaticField" or key=="Thunderclap") and StormCaller.ready then
   local o=StormCaller.icon(p,if key=="ChainLightning" then 3 elseif key=="StaticField" then 1 else 2)
   o.Position=pos(x+s/2,y+s/2)

@@ -9,6 +9,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local RateLimit = require(script.Parent.RateLimit)
 local DailyRewards = require(script.Parent.DailyRewards)
 local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus
+local GoldBoost = require(script.Parent:WaitForChild("Shop"):WaitForChild("GoldBoost")) -- paid gold boosts
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Progression.Config)
 local Rules = require(Shared.Progression.Rules)
@@ -275,7 +276,7 @@ handlers.claimOffline = function(player, data)
 	if pay.minutes < 1 then
 		return false, "Nothing to collect yet"
 	end
-	local gold = math.floor(pay.gold * (1 + SocialServer.goldBonus(player)))
+	local gold = math.floor(pay.gold * (1 + GoldBoost.total(player, SocialServer.goldBonus(player))))
 	data.gold += gold
 	local joined = Rules.addXp(data, pay.xp)
 	data.afk.bonus -= pay.bonusUsed
