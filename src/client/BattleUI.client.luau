@@ -36,6 +36,7 @@ visuals.Grunt = require(script.Parent:WaitForChild("GruntArt")) -- enemy art is 
 -- Heroes whose moves need special handling below.
 local Pyre = HeroArt.Pyre
 local Guard = HeroArt.Guard
+local Riftwalker = HeroArt.Riftwalker
 local StormCaller = HeroArt.StormCaller
 local Drummer = HeroArt.Drummer
 local Beekeeper = HeroArt.Beekeeper
@@ -83,45 +84,146 @@ root.ZIndex = 2
 local dim = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = COLORS.bg, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = -4 })
 dim.Parent = backdrop
 
--- Top: stage name + info
+-- Battle banner and turn order share the navigation palette and the stage's safe width.
+local fightNote = ""
 local banner = make("Frame", {
-	Position = UDim2.fromScale(0.25, 0.01),
-	Size = UDim2.fromScale(0.5, 0.085),
-	BackgroundColor3 = COLORS.panel,
-}, { corner(0.25), UIKit.outline(3), UIKit.shade(0.7) })
+	Name = "BattleHeader", Visible = false, Position = UDim2.fromScale(0.255, 0.011),
+	Size = UDim2.fromScale(0.49, 0.146), BackgroundTransparency = 0.04,
+}, { corner(0.11) })
+UIKit.panel(banner)
 banner.Parent = root
-local stageName = label({ Position = UDim2.fromScale(0, 0.06), Size = UDim2.fromScale(1, 0.52), Text = "Riftfall", MaxText = 32 })
+
+local stageName = label({
+	Name = "StageName", Text = "Riftfall", Font = Enum.Font.Merriweather, Outline = false,
+	Position = UDim2.fromScale(0.087, 0.045), Size = UDim2.fromScale(0.62, 0.316),
+	TextXAlignment = Enum.TextXAlignment.Left, MaxText = 29,
+})
 stageName.Parent = banner
 local stageInfo = label({
-	Position = UDim2.fromScale(0, 0.55),
-	Size = UDim2.fromScale(1, 0.4),
-	Text = "",
-	TextColor3 = COLORS.muted,
-	MaxText = 18,
+	Name = "Round", Text = "", TextColor3 = COLORS.active, Outline = false,
+	Position = UDim2.fromScale(0.745, 0.068), Size = UDim2.fromScale(0.225, 0.27),
+	TextXAlignment = Enum.TextXAlignment.Right, MaxText = 21,
 })
 stageInfo.Parent = banner
--- The title sits in the middle until there is a round to show under it.
-local function placeTitle()
-	stageName.Position = UDim2.fromScale(0, if stageInfo.Text == "" then 0.24 else 0.06)
-end
-stageInfo:GetPropertyChangedSignal("Text"):Connect(placeTitle)
-local fightNote = "" -- a Tower floor's rule, shown beside the round
-placeTitle()
-
--- Turn order strip under the banner (D-013: visible turn order)
+local modifier = label({
+	Name = "FightRule", Text = "", TextColor3 = COLORS.text, MaxText = 17, Outline = false,
+	Position = UDim2.fromScale(0.022, 0.321), Size = UDim2.fromScale(0.956, 0.182),
+	TextXAlignment = Enum.TextXAlignment.Left, Visible = false,
+})
+modifier.Parent = banner
 local turnStrip = make("Frame", {
-	Name = "TurnOrder",
-	Position = UDim2.fromScale(0.25, 0.1),
-	Size = UDim2.fromScale(0.5, 0.05),
-	BackgroundTransparency = 1,
+	Name = "TurnOrder", BackgroundTransparency = 1,
+	Position = UDim2.fromScale(0.019, 0.407), Size = UDim2.fromScale(0.962, 0.51),
 }, {
 	make("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		Padding = UDim.new(0.01, 0),
+		FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0.018, 0),
 	}),
 })
-turnStrip.Parent = root
+turnStrip.Parent = banner
+
+local function diamond(parent: GuiObject, x: number, y: number, size: number): Frame
+	local gem = make("Frame", {
+		Name = "Diamond", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY, Size = UDim2.fromScale(size, size),
+		Rotation = 45, BackgroundColor3 = COLORS.active, BorderSizePixel = 0, ZIndex = 4,
+	})
+	gem.Parent = parent
+	return gem
+end
+
+do
+	local emblem = UIKit.icon("Campaign", {
+		Name = "BattleEmblem", Position = UDim2.fromScale(0.018, 0.054), Size = UDim2.fromScale(0.057, 0.298),
+	})
+	emblem.Parent = banner
+	local rule = make("Frame", {
+		Name = "GoldRule", BackgroundColor3 = COLORS.active, BackgroundTransparency = 0.44, BorderSizePixel = 0,
+	})
+	rule.Parent = banner
+	local startMark = diamond(banner, 0, 0.203, 0.05)
+	local endMark = diamond(banner, 0, 0.203, 0.05)
+	-- Fit the divider to the rendered text, including long campaign names and Tower modifiers.
+	local function fit()
+		local width = banner.AbsoluteSize.X
+		local left = stageName.Position.X.Scale * width + stageName.TextBounds.X + 0.036 * width
+		local right = 0.934 * width - stageInfo.TextBounds.X
+		rule.Visible = right - left > width * 0.055
+		startMark.Visible, endMark.Visible = rule.Visible, rule.Visible
+		local mid = if modifier.Visible then 0.167 else 0.203
+		emblem.Position = UDim2.fromScale(0.018, mid - 0.149)
+		rule.Position = UDim2.new(0, left, mid, 0)
+		rule.Size = UDim2.fromOffset(math.max(0, right - left), UIKit.px(1.5))
+		startMark.Position = rule.Position
+		endMark.Position = UDim2.new(0, right, mid, 0)
+	end
+	stageName:GetPropertyChangedSignal("TextBounds"):Connect(fit)
+	stageInfo:GetPropertyChangedSignal("TextBounds"):Connect(fit)
+	modifier:GetPropertyChangedSignal("Visible"):Connect(fit)
+	banner:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+end
+
+local function setRound(round: number)
+	banner.Visible = true
+	local hasRule = fightNote ~= ""
+	stageName.Position = UDim2.fromScale(0.087, if hasRule then 0.036 else 0.045)
+	stageName.Size = UDim2.fromScale(0.62, if hasRule then 0.262 else 0.316)
+	stageInfo.Position = UDim2.fromScale(0.745, if hasRule then 0.047 else 0.068)
+	stageInfo.Size = UDim2.fromScale(0.225, if hasRule then 0.24 else 0.27)
+	stageInfo.Text = string.format("Round %d", math.max(1, round))
+	modifier.Text, modifier.Visible = fightNote, hasRule
+	turnStrip.Position = UDim2.fromScale(0.019, if hasRule then 0.539 else 0.407)
+	turnStrip.Size = UDim2.fromScale(0.962, if hasRule then 0.398 else 0.51)
+end
+
+-- Reuse each slot until its occupant changes. Repeated units can occupy several slots.
+local slots: {Frame} = {}
+local function clearTurns()
+	for _, slot in slots do slot:Destroy() end
+	table.clear(slots)
+end
+
+local function drawTurn(i: number, unit: {[string]: any}, count: number)
+	local first = i == 1
+	local ally = unit.side == "P"
+	local key = unit.defId .. ":" .. unit.side .. ":" .. unit.name
+	local slot = slots[i]
+	if not slot or slot:GetAttribute("Occupant") ~= key then
+		if slot then slot:Destroy() end
+		local edge = if ally then Color3.fromHex("86C2ED") else Color3.fromHex("F49388")
+		local high = if ally then Color3.fromHex("496F9E") else Color3.fromHex("AD5661")
+		local low = if ally then Color3.fromHex("152D52") else Color3.fromHex("4A2035")
+		slot = make("Frame", {
+			Name = "Turn" .. i, LayoutOrder = i, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
+		}, {
+			corner(0.16), UIKit.outline(if first then 3 else 1.5, if first then COLORS.active else edge),
+			make("UIGradient", { Rotation = 90, Color = ColorSequence.new(high, low) }),
+		})
+		slot:SetAttribute("Occupant", key)
+		local face = make("Frame", {
+			Name = "Portrait", BackgroundTransparency = 1, ClipsDescendants = true,
+			Position = UDim2.fromScale(0.025, 0.025), Size = UDim2.fromScale(0.95, 0.95),
+		})
+		face.Parent = slot
+		local portrait = if hasArt(unit.defId) then visuals[unit.defId].icon(face, 0, 1.13) else nil
+		if not portrait then
+			label({ Name = "UnitName", Text = unit.name, Size = UDim2.fromScale(1, 1),
+				TextWrapped = true, MaxText = 16 }).Parent = face
+		end
+		if first then
+			local active = diamond(slot, 0.5, 1, 0.17)
+			UIKit.outline(1.5, COLORS.outline).Parent = active
+			diamond(active, 0.5, 0.5, 0.46).BackgroundColor3 = COLORS.panel
+		end
+		slot.Parent = turnStrip
+		slots[i] = slot
+	end
+	local width = (1 - 0.018 * (count - 1)) / math.max(8, count)
+	slot.Size = UDim2.fromScale(width * (if first then 1.14 else 0.978), if first then 1 else 0.88)
+end
+
 
 -- Top-left settings
 local settingsButton = button({ Position = UDim2.fromScale(0.01, 0.015), Size = UDim2.fromScale(0.07, 0.06), Text = "", Icon = "Settings", IconSide = "Only" })
@@ -360,11 +462,8 @@ local function clearBattle()
 		p.frame:Destroy()
 	end
 	portraits = {}
-	for _, child in turnStrip:GetChildren() do
-		if child:IsA("TextLabel") then
-			child:Destroy()
-		end
-	end
+	clearTurns()
+	banner.Visible = false
 	cardArt:ClearAllChildren()
 	bottomBar.Visible = false
 	snapshot = nil
@@ -794,8 +893,8 @@ local function buildPortraits(state: { [string]: any })
 			make("UIAspectRatioConstraint", { AspectRatio = 1 }).Parent = dot
 			dot.Parent = dotsRow
 			local skillKey = UIKit.abilityKey(ability.id)
-			if u.defId == "StormCaller" and StormCaller.ready then
-				local glyph = StormCaller.icon(dot,i,.9)
+			if (u.defId == "StormCaller" or u.defId == "Riftwalker") and hasArt(u.defId) then
+				local glyph = visuals[u.defId].icon(dot,i,.9)
 				glyph.Name = "SpellIcon"
 				glyph.ZIndex = 4
 			elseif UIKit.hasIcon(skillKey) then
@@ -902,32 +1001,20 @@ local function render(state: { [string]: any })
 		end
 	end
 
-	for _, child in turnStrip:GetChildren() do
-		if child:IsA("TextLabel") then
-			child:Destroy()
+	local count = #state.upcoming
+	local shown = 0
+	for _, id in state.upcoming do
+		local unit = unitById[id]
+		if unit then
+			shown += 1
+			drawTurn(shown, unit, count)
 		end
 	end
-	for i, id in state.upcoming do
-		local u = unitById[id]
-		if u then
-			local chip = label({
-				Size = UDim2.fromScale(0.11, 1),
-				Text = u.name,
-				LayoutOrder = i,
-				BackgroundTransparency = 0,
-				BackgroundColor3 = if u.side == "P" then Color3.fromRGB(44, 108, 190) else Color3.fromRGB(176, 46, 62),
-				MaxText = 16,
-			})
-			corner(0.3).Parent = chip
-			UIKit.outline(if i == 1 then 3 else 2, if i == 1 then COLORS.active else nil).Parent = chip
-			if hasArt(u.defId) then
-				chip.Text = ""
-				visuals[u.defId].icon(chip, 0, 1)
-			end
-			chip.Parent = turnStrip
-		end
+	for i = #slots, shown + 1, -1 do
+		slots[i]:Destroy()
+		table.remove(slots, i)
 	end
-	stageInfo.Text = string.format("Round %d", math.max(1, state.round)) .. (if fightNote ~= "" then "   " .. fightNote else "")
+	setRound(state.round)
 end
 
 -- Animations --------------------------------------------------------------------------
@@ -996,13 +1083,27 @@ local function describe(e: { [string]: any }): string?
 	return nil
 end
 
+-- Riftwalker steps out of a seam in the battlefield when he first appears.
+local function riftEntrance(ids: { [string]: boolean }?)
+	if not (Riftwalker and Riftwalker.perform) then return end
+	for id, card in cards do
+		if card.art == Riftwalker and card.actor and (ids == nil or ids[id]) then
+			Riftwalker.perform(battlefield, card.body, "BattleEnter", speed)
+		end
+	end
+end
+
 local function playAnimations(events: { any }): number
 	local impact = 0
 	local move = ""
 	local source: string? = nil
 	local rallied = {}
 	local primary: string? = nil
+	local hexed = {} -- enemies that just got a debuff, for Riftwalker's passive
 	for _,event in events do
+		if event.type == "burnApplied" or event.type == "poisonApplied" or event.type == "chillApplied" then
+			table.insert(hexed, event.target)
+		end
 		if event.type == "rallyGain" then
 			-- One flourish per performer and one note for each actual recipient.
 			local playerCard, ally = cards[event.source], cards[event.target]
@@ -1024,6 +1125,9 @@ local function playAnimations(events: { any }): number
 					card.actor.play(move, speed)
 				elseif card.art == Guard then
 					card.actor.play(move, speed)
+				elseif card.art == Riftwalker then
+					move = if move == "Rift Tear" then "RiftTear" elseif move == "Void Step" then "VoidStep" else move
+					card.actor.play(move,speed,true)
 				elseif card.art == StormCaller then
 					primary = event.target
 					move = if move == "Static Field" then "StaticField" else move
@@ -1115,6 +1219,22 @@ local function playAnimations(events: { any }): number
 				else
 					impact = cards[source].art.cast(battlefield, cards[source].body, cards[event.target].body, move, speed)
 				end
+			end
+		end
+	end
+	-- Rift Power: each new debuff flies to every Riftwalker on the other side as a thread.
+	if #hexed > 0 and Riftwalker and Riftwalker.passive then
+		for id, card in cards do
+			local u = unitById[id]
+			if card.art == Riftwalker and card.actor and u and u.hp > 0 then
+				local bodies = {}
+				for _, target in hexed do
+					local t, c = unitById[target], cards[target]
+					if t and c and t.side ~= u.side and #bodies < 3 and not table.find(bodies, c.body) then
+						table.insert(bodies, c.body)
+					end
+				end
+				if #bodies > 0 then Riftwalker.passive(battlefield, card.body, bodies, speed) end
 			end
 		end
 	end
@@ -1409,6 +1529,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		buildPortraits(message.state)
 		bottomBar.Visible = true
 		render(message.state)
+		riftEntrance()
 	elseif kind == "join" then -- a new teammate runs in from the left, and the others make room
 		local from = {}
 		for id, card in cards do
@@ -1425,6 +1546,11 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			card.frame.Position = from[id] or UDim2.fromScale(-0.3, to.Y.Scale)
 			TweenService:Create(card.frame, TweenInfo.new(0.6, Enum.EasingStyle.Quad), { Position = to }):Play()
 		end
+		local joined = {}
+		for id in cards do
+			if not from[id] then joined[id] = true end
+		end
+		riftEntrance(joined)
 	elseif kind == "turn" or kind == "action" then
 		-- In Duo Tower the timer may have picked for us, or the partner chose early: the prompt and countdown are over.
 		timerToken += 1
@@ -1467,6 +1593,14 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		attackButton.Visible = false
 		resetEndButton()
 		endButton.Visible = false
+		if message.result == "win" and Riftwalker and Riftwalker.perform then
+			for id, card in cards do
+				local u = unitById[id]
+				if card.art == Riftwalker and card.actor and u and u.side == "P" and u.hp > 0 then
+					Riftwalker.perform(battlefield, card.body, "Victory", 1)
+				end
+			end
+		end
 		logLabel.Text = if message.result == "win" then "Victory!"
 			elseif message.result == "quit" then "Battle ended"
 			elseif message.result == "draw" then "Draw"
