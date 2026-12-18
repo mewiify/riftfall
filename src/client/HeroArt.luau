@@ -4,7 +4,7 @@
 
 local IDS = {
 	"Pyre", "Tracker", "Warden", "Stoker", "Guard", "Herbalist", "Brawler", "Skater", "Sniper",
-	"StormCaller", "Drummer", "Beekeeper", "Acrobat", "FrostKnight", "Alchemist",
+	"Riftwalker", "StormCaller", "Drummer", "Beekeeper", "Acrobat", "FrostKnight", "Alchemist",
 }
 
 local HeroArt: { [string]: any } = {}
