@@ -25,8 +25,38 @@ Social.GuildMaxRequests = 30
 Social.GuildMaxOfficers = 3
 Social.LeaderAwayDays = 7 -- after this long away, the leader role passes on
 Social.ChatKeep = 50 -- guild chat messages kept
-Social.ChatMax = 150 -- longest chat message
 Social.ChatCooldown = 2 -- seconds between a player's messages
+
+-- Guild chat is tap-to-send preset lines only at launch, no free typing (Earl, 2026-12-18): Roblox's
+-- age-check chat rules apply to free text, and our cross-server chat can't run those checks.
+-- Earl OK'd these 16 lines 2026-12-18. Ids are saved in chat history, so keep an id when changing its text.
+Social.ChatPresets = {
+	{ id = "hi", text = "Hi!" },
+	{ id = "bye", text = "Bye!" },
+	{ id = "welcome", text = "Welcome to the guild!" },
+	{ id = "gg", text = "GG!" },
+	{ id = "thanks", text = "Thanks!" },
+	{ id = "nice", text = "Nice job!" },
+	{ id = "luck", text = "Good luck!" },
+	{ id = "yes", text = "Yes" },
+	{ id = "no", text = "No" },
+	{ id = "brb", text = "Be right back" },
+	{ id = "duo", text = "Duo Tower?" },
+	{ id = "join", text = "Join my server!" },
+	{ id = "help", text = "Need help?" },
+	{ id = "stuck", text = "I'm stuck on a stage" },
+	{ id = "checkin", text = "Don't forget to check in!" },
+	{ id = "gift", text = "Sent you a gift!" },
+}
+
+function Social.chatPreset(id: any): string?
+	for _, preset in Social.ChatPresets do
+		if preset.id == id then
+			return preset.text
+		end
+	end
+	return nil
+end
 
 -- Guild activity: a daily check-in, plus a share of the player XP members earn.
 Social.CheckInXp = 20 -- guild XP for a member's daily check-in
