@@ -6,7 +6,8 @@ return {
         Spotlight = {1024, 678, 14},
         SpotlightP1_ = {1024, 678, 13},
         SpotlightP2_ = {1024, 678, 15},
-        SpotlightP3_ = {768, 678, 13},
+        SpotlightP3_ = {1024, 678, 16},
+        SpotlightP4_ = {256, 678, 3},
     },
     Rects = {
         EnemyGrunt = {"Party", 3, 921, 100, 100},
@@ -87,5 +88,9 @@ return {
         CardDrummer = {"SpotlightP3_", 256, 0, 256, 522},
         TileStormCaller = {"SpotlightP3_", 288, 522, 144, 156},
         CardStormCaller = {"SpotlightP3_", 512, 0, 256, 522},
+        TileRiftwalker = {"SpotlightP3_", 432, 522, 144, 156},
+        CardRiftwalker = {"SpotlightP3_", 768, 0, 256, 522},
+        TileDuelist = {"SpotlightP4_", 0, 522, 144, 156},
+        CardDuelist = {"SpotlightP4_", 0, 0, 256, 522},
     },
 }

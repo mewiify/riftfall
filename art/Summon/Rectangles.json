@@ -257,5 +257,19 @@
     0,
     160,
     505
+  ],
+  "RevealRiftwalker": [
+    "SpotlightP2_",
+    480,
+    0,
+    160,
+    505
+  ],
+  "RevealDuelist": [
+    "SpotlightP2_",
+    640,
+    0,
+    160,
+    505
   ]
 }

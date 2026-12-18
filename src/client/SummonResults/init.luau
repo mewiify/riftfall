@@ -3,6 +3,8 @@ local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Encoding = game:GetService("EncodingService")
 local CaptureService = game:GetService("CaptureService")
+local Duelist = require(script.Parent:WaitForChild("DuelistArt"))
+local Riftwalker = require(script.Parent:WaitForChild("RiftwalkerArt"))
 local StormCaller = require(script.Parent:WaitForChild("StormCallerArt"))
 local Drummer = require(script.Parent:WaitForChild("DrummerArt"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
@@ -97,8 +99,8 @@ local function card(root, result, position)
 		title.Size=UDim2.fromOffset(124,52)
 	end
 	picture(holder,"Seal"..tier,37,389,60,60,4)
-	if passive=="ChainLightning" and StormCaller.ready then
-		local mark=StormCaller.icon(holder,3)
+	if (passive=="StrikeBack" and Duelist.ready) or (passive=="ChainLightning" and StormCaller.ready) or (passive=="RiftPower" and Riftwalker.ready) then
+		local mark=if passive=="StrikeBack" then Duelist.icon(holder,3) elseif passive=="RiftPower" then Riftwalker.icon(holder,4) else StormCaller.icon(holder,3)
 		mark.Position=UDim2.fromOffset(67,419)
 		mark.Size=UDim2.fromOffset(42,42)
 		mark.ZIndex=5

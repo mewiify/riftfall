@@ -4,7 +4,7 @@ local HeroArt = require(script.Parent:WaitForChild("HeroArt"))
 local Pyre, Guard, Drummer, Alchemist, Sniper = HeroArt.Pyre, HeroArt.Guard, HeroArt.Drummer, HeroArt.Alchemist, HeroArt.Sniper
 local Skater, Herbalist, Stoker, Warden, Tracker = HeroArt.Skater, HeroArt.Herbalist, HeroArt.Stoker, HeroArt.Warden, HeroArt.Tracker
 -- Heroes whose title says more than their suggested row.
-local ROLES = {Pyre="FIRE MAGE", Warden="GUARDIAN", Herbalist="SUPPORT", FrostKnight="EITHER ROW"}
+local ROLES = {Pyre="FIRE MAGE", Warden="GUARDIAN", Herbalist="SUPPORT", FrostKnight="EITHER ROW", Riftwalker="EITHER ROW"}
 local Keywords = require(script.Parent.Keywords)
 local function add(parent, item)
 	item.Parent = parent
@@ -29,6 +29,8 @@ local function btn(parent,x,y,w,h,str,c)
 end
 return function(root,hero)
 	local sniper = hero.id == "Sniper"
+	local duelist = hero.id == "Duelist"
+	local rift = hero.id == "Riftwalker"
 	local storm = hero.id == "StormCaller"
 	local drummer = hero.id == "Drummer"
 	local keeper = hero.id == "Beekeeper"
@@ -90,14 +92,18 @@ return function(root,hero)
 	btn(left,.525,.835,.41,.125,"Take hit",UI.COLORS.panelLight).Activated:Connect(function() play("Hit") end)
 	local role = ROLES[hero.id] or (if hero.row == "Front" then "FRONTLINE" else "BACK ROW")
 	label(right,0,0,.99,.06,"RIFTFALL     /     "..string.upper(hero.rarity).."     /     "..role,15,gold)
-	local title = label(right,0,.065,.43,.145,hero.name,if storm then 41 else 54,ivory)
+	local title = label(right,0,.065,.43,.145,hero.name,if storm or rift then 41 else 54,ivory)
 	title.Font = Enum.Font.Antique
 	label(right,.42,.075,.57,.1,string.format("%d HP    %d ATK    %d SPD",hero.hp,hero.atk,hero.spd),18,light)
-	if storm or drummer or keeper or frost or acrobat then
+	if duelist or rift or storm or drummer or keeper or frost or acrobat then
 		local box = add(right,UI.make("Frame",{BackgroundTransparency=1,Position=UDim2.fromScale(.01,.195),Size=UDim2.fromScale(.1,.11)}))
-		Art.icon(box,3)
+		Art.icon(box,if rift then 4 else 3)
+		if duelist then
+			local trigger = add(box,UI.make("TextButton",{Name="PreviewCounter",Text="",BackgroundTransparency=1,Size=UDim2.fromScale(1,1),ZIndex=5}))
+			trigger.Activated:Connect(function() play("StrikeBack") end)
+		end
 	end
-	local passive = label(right,if storm or drummer or keeper or frost or acrobat then .125 else 0,.205,if storm or drummer or keeper or frost or acrobat then .87 else 1,.09,Keywords.mark(hero.passive.text),18,ivory)
+	local passive = label(right,if duelist or rift or storm or drummer or keeper or frost or acrobat then .125 else 0,.205,if duelist or rift or storm or drummer or keeper or frost or acrobat then .87 else 1,.09,Keywords.mark(hero.passive.text),18,ivory)
 	passive.RichText = true
 	Keywords.attach(passive)
 	for i,ability in hero.abilities do
@@ -114,7 +120,7 @@ return function(root,hero)
 		desc.RichText = true
 		Keywords.attach(desc)
 		desc.Font = Enum.Font.Gotham
-		row.Activated:Connect(function() play(if storm or keeper or acrobat or frost or alchemist or sniper or guardian or guard or Art == Pyre then ability.id else "Ability") end)
+		row.Activated:Connect(function() play(if duelist or rift or storm or keeper or acrobat or frost or alchemist or sniper or guardian or guard or Art == Pyre then ability.id else "Ability") end)
 	end
 	if drummer then
 		local row = btn(right,0,.34,1,.16,"",plum)
