@@ -20,6 +20,7 @@ local WinterTower = require(Progression:WaitForChild("WinterTower"))
 local WeeklyChallenge = require(Progression:WaitForChild("WeeklyChallenge"))
 local RunService = game:GetService("RunService")
 local HeroData = require(ReplicatedStorage.Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
+local SaveMigrations = require(script.Parent.SaveMigrations)
 
 local function starterHeroes()
 	local heroes = {}
@@ -75,6 +76,10 @@ local TEMPLATE = {
 	weekly = { paid = 0 },
 	weeklyTeam = { Front = {} :: { string }, Back = {} :: { string } },
 	combos = {} :: { [string]: boolean }, -- Codex combos found, by name (Earl OK'd this save entry 2026-12-17)
+	-- Gabr OK'd these two entries 2026-12-18 (SaveMigrations). version = upkeep steps this save has had; 0 also for
+	-- saves from before it existed. retiredHeroes = heroes whose id is not in the game right now, kept whole.
+	version = 0,
+	retiredHeroes = {} :: { [string]: any },
 }
 
 local store = ProfileStore.New("RiftfallPlayers_v1", TEMPLATE)
@@ -301,13 +306,10 @@ function PlayerData.view(player: Player): { [string]: any }?
 	}
 end
 
--- Keeps old saves working when a hero leaves the game: drops it and adds any missing starter.
+-- Keeps old saves working when a hero leaves the game: puts it aside in retiredHeroes (it comes back if the hero
+-- returns) and adds any missing starter.
 local function updateRoster(data: any)
-	for id in table.clone(data.heroes) do
-		if not HeroData[id] then
-			data.heroes[id] = nil
-		end
-	end
+	SaveMigrations.keepHeroes(data, HeroData)
 	for id, hero in starterHeroes() do
 		if not data.heroes[id] then
 			data.heroes[id] = hero
@@ -347,6 +349,9 @@ local function onPlayerAdded(player: Player)
 	end
 	profile:AddUserId(player.UserId)
 	profile:Reconcile()
+	if SaveMigrations.run(profile.Data) == "newer" then
+		warn("Save for " .. player.UserId .. " is from a newer version of the game; left as it is")
+	end
 	updateRoster(profile.Data)
 	updateCampaign(profile.Data)
 	profile.OnSessionEnd:Connect(function()

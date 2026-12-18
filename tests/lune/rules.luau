@@ -1,5 +1,5 @@
 -- Runs every rule test without Studio: `lune run tests/lune/rules` in the repo folder. Any broken rule stops it with an error.
 local load = require("./roblox")
-for _, name in { "rules", "dailies", "winter", "duo" } do
+for _, name in { "rules", "dailies", "winter", "duo", "saves" } do
 	load("tests/" .. name .. ".luau")
 end
