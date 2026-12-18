@@ -55,8 +55,8 @@ impl Setup {
     }
 }
 
-/// TeamPower's wins(): one fight on Auto. True if side P wins.
-pub fn wins<'a>(d: &'a Data, s: &Setup, team: &Layout, foe: &Foe, scale: f64, sc: &mut Option<Scratch<'a>>) -> bool {
+/// The battle TeamPower's wins() plays: the team at LEVEL against one opponent scaled by `scale`.
+pub fn foe_battle<'a>(d: &'a Data, s: &Setup, team: &Layout, foe: &Foe, scale: f64) -> Battle<'a> {
     let mut o = Options { tie_first: foe.tie, ..Default::default() };
     // heroMult lists every hero at LEVEL; enemyMult every hero at LEVEL * scale
     o.hero_mult_all = Some(s.level);
@@ -69,7 +69,12 @@ pub fn wins<'a>(d: &'a Data, s: &Setup, team: &Layout, foe: &Foe, scale: f64, sc
     } else {
         o.enemy_scale = Some(scale);
     }
-    let mut b = Battle::new(d, team, &foe.team, &o);
+    Battle::new(d, team, &foe.team, &o)
+}
+
+/// TeamPower's wins(): one fight on Auto. True if side P wins.
+pub fn wins<'a>(d: &'a Data, s: &Setup, team: &Layout, foe: &Foe, scale: f64, sc: &mut Option<Scratch<'a>>) -> bool {
+    let mut b = foe_battle(d, s, team, foe, scale);
     let sc = sc.get_or_insert_with(|| Scratch::new(&b));
     smart::run(&mut b, sc) == Outcome::Win
 }
@@ -99,7 +104,7 @@ pub fn read_teams(path: &str) -> Vec<Layout> {
     }).collect()
 }
 
-fn team_name(t: &Layout) -> String { format!("{}|{}", t.rows[0].join(","), t.rows[2].join(",")) }
+pub fn team_name(t: &Layout) -> String { format!("{}|{}", t.rows[0].join(","), t.rows[2].join(",")) }
 
 pub fn teams_cmd(data: &str, teams: &str, out: &str, threads: usize, rest: &[String]) {
     let mut d = Data::load(data);
@@ -174,45 +179,37 @@ fn layout_key(d: &Data, t: &Layout, h: &mut DefaultHasher) {
     }
 }
 
-/// `battle-sim serve DATA TEAMS THREADS`, then commands on stdin, like fast.exe:
-///   ref M S M S M S          average and spread used to add up campaign, PvP and bosses
-///   eval [KEY VALUE ...]     one line of results (see report)
-///   dump FILE [KEY VALUE ...] one line per team, like tests/lune/teams
-/// Results seen before are reused: asking again with one hero changed only replays that hero's fights.
-pub fn serve(data: &str, teams: &str, threads: usize) {
-    let base = Data::load(data);
-    let list = read_teams(teams);
-    let nf = foes(&base).len();
-    let mut cache: Vec<[(u64, f64); 2]> = vec![[(0, 0.0); 2]; list.len() * nf];
-    let mut reference = [0.0, 1.0, 0.0, 1.0, 0.0, 1.0];
-    let stdin = std::io::stdin();
-    for line in stdin.lock().lines() {
-        let line = line.unwrap();
-        let w: Vec<&str> = line.split_whitespace().collect();
-        if w.is_empty() { continue; }
-        let mut d = base.clone();
-        let mut evo = None;
-        let mut at = 1;
-        let mut out = None;
-        match w[0] {
-            "ref" => { for i in 0..6 { reference[i] = w[1 + i].parse().unwrap(); } continue; }
-            "dump" => { out = Some(w[1].to_string()); at = 2; }
-            "eval" => {}
-            _ => { eprintln!("unknown command {}", w[0]); continue; }
-        }
-        while at + 1 < w.len() + 1 && at < w.len() {
-            if let Some(e) = w[at].strip_prefix("evo=") { evo = Some(e.to_string()); at += 1; continue; }
-            d.set(w[at], w[at + 1].parse().expect("number"));
-            at += 2;
-        }
+/// Measures a fixed list of teams again and again with changed numbers, reusing every result it has seen:
+/// asking again with one hero changed only replays the fights that hero is in (`serve` and the desktop app).
+pub struct Evaluator {
+    pub base: Data,
+    pub list: Vec<Layout>,
+    pub threads: usize,
+    nf: usize,
+    cache: Vec<[(u64, f64); 2]>,
+}
+impl Evaluator {
+    pub fn new(base: Data, list: Vec<Layout>, threads: usize) -> Evaluator {
+        let nf = foes(&base).len();
+        Evaluator { cache: vec![[(0, 0.0); 2]; list.len() * nf], base, list, threads: threads.max(1), nf }
+    }
+    /// The data with changes applied (keys as in `Data::set`).
+    pub fn data_with(&self, changes: &[(String, f64)]) -> Data {
+        let mut d = self.base.clone();
+        for (k, v) in changes { d.set(k, *v); }
+        d
+    }
+    /// Strength of every team (campaign, PvP, boss). `done` counts finished teams, for a progress bar.
+    pub fn strengths(&mut self, changes: &[(String, f64)], evo: Option<String>, done: Option<&AtomicUsize>) -> Vec<[f64; 3]> {
+        let d = self.data_with(changes);
+        let nf = self.nf;
         let foes = foes(&d);
         let s = Setup::new(&d, evo.clone());
         let ck = consts_key(&d) ^ evo.as_ref().map_or(0, |e| { let mut h = DefaultHasher::new(); e.hash(&mut h); h.finish() });
-        let team_keys: Vec<u64> = list.iter().map(|t| { let mut h = DefaultHasher::new(); ck.hash(&mut h); layout_key(&d, t, &mut h); h.finish() }).collect();
+        let team_keys: Vec<u64> = self.list.iter().map(|t| { let mut h = DefaultHasher::new(); ck.hash(&mut h); layout_key(&d, t, &mut h); h.finish() }).collect();
         let foe_keys: Vec<u64> = foes.iter().map(|f| { let mut h = DefaultHasher::new(); layout_key(&d, &f.team, &mut h); (f.group as u8, f.tie, f.low.to_bits(), f.high.to_bits()).hash(&mut h); h.finish() }).collect();
-        let dref = &d;
-        let cache_ref = &cache;
-        let res: Vec<(Vec<(usize, u64, f64)>, [f64; 3])> = parallel(list.len(), threads, |t| {
+        let (dref, cache_ref, list) = (&d, &self.cache, &self.list);
+        let res: Vec<(Vec<(usize, u64, f64)>, [f64; 3])> = parallel(list.len(), self.threads, |t| {
             let mut sc = None;
             let mut sum = [0.0; 3];
             let mut n = [0usize; 3];
@@ -228,22 +225,81 @@ pub fn serve(data: &str, teams: &str, threads: usize) {
                 sum[f.group as usize] += r;
                 n[f.group as usize] += 1;
             }
+            if let Some(c) = done { c.fetch_add(1, Ordering::Relaxed); }
             (fresh, [sum[0] / n[0] as f64, sum[1] / n[1] as f64, sum[2] / n[2] as f64])
         });
-        let mut strengths = Vec::with_capacity(list.len());
+        let mut strengths = Vec::with_capacity(self.list.len());
         for (t, (fresh, st)) in res.into_iter().enumerate() {
-            for (fi, key, r) in fresh { let c = &mut cache[t * nf + fi]; c[1] = c[0]; c[0] = (key, r); }
+            for (fi, key, r) in fresh { let c = &mut self.cache[t * nf + fi]; c[1] = c[0]; c[0] = (key, r); }
             strengths.push(st);
         }
+        strengths
+    }
+}
+
+/// `battle-sim serve DATA TEAMS THREADS`, then commands on stdin, like fast.exe:
+///   ref M S M S M S          average and spread used to add up campaign, PvP and bosses
+///   eval [KEY VALUE ...]     one line of results (see report)
+///   dump FILE [KEY VALUE ...] one line per team, like tests/lune/teams
+/// Results seen before are reused: asking again with one hero changed only replays that hero's fights.
+pub fn serve(data: &str, teams: &str, threads: usize) {
+    let mut ev = Evaluator::new(Data::load(data), read_teams(teams), threads);
+    let mut reference = [0.0, 1.0, 0.0, 1.0, 0.0, 1.0];
+    let stdin = std::io::stdin();
+    for line in stdin.lock().lines() {
+        let line = line.unwrap();
+        let w: Vec<&str> = line.split_whitespace().collect();
+        if w.is_empty() { continue; }
+        let mut evo = None;
+        let mut at = 1;
+        let mut out = None;
+        match w[0] {
+            "ref" => { for i in 0..6 { reference[i] = w[1 + i].parse().unwrap(); } continue; }
+            "dump" => { out = Some(w[1].to_string()); at = 2; }
+            "eval" => {}
+            _ => { eprintln!("unknown command {}", w[0]); continue; }
+        }
+        let mut changes = Vec::new();
+        while at < w.len() {
+            if let Some(e) = w[at].strip_prefix("evo=") { evo = Some(e.to_string()); at += 1; continue; }
+            changes.push((w[at].to_string(), w[at + 1].parse().expect("number")));
+            at += 2;
+        }
+        let strengths = ev.strengths(&changes, evo, None);
         match out {
             Some(path) => {
                 let mut f = std::io::BufWriter::new(std::fs::File::create(&path).expect("dump file"));
-                for (t, r) in list.iter().zip(&strengths) { writeln!(f, "{} {:.4} {:.4} {:.4}", team_name(t), r[0], r[1], r[2]).unwrap(); }
+                for (t, r) in ev.list.iter().zip(&strengths) { writeln!(f, "{} {:.4} {:.4} {:.4}", team_name(t), r[0], r[1], r[2]).unwrap(); }
                 println!("ok 0");
             }
-            None => report(&d, &list, &strengths, &reference),
+            None => println!("{}", report(&ev.base, &ev.list, &strengths, &reference).line()),
         }
         std::io::stdout().flush().unwrap();
+    }
+}
+
+/// Average and spread of each group over a list of strengths: a `ref` line that makes every group count
+/// the same (used by the app when no reference is given).
+pub fn reference_of(st: &[[f64; 3]]) -> [f64; 6] {
+    let n = st.len().max(1) as f64;
+    let mut r = [0.0; 6];
+    for g in 0..3 {
+        let m = st.iter().map(|s| s[g]).sum::<f64>() / n;
+        let v = st.iter().map(|s| (s[g] - m) * (s[g] - m)).sum::<f64>() / n;
+        r[2 * g] = m;
+        r[2 * g + 1] = v.sqrt().max(1e-9);
+    }
+    r
+}
+
+pub struct HeroRow { pub name: String, pub rarity: String, pub value: f64, pub top: f64, pub share: f64, pub teams: usize }
+pub struct Report { pub camp: f64, pub cores: f64, pub mu: f64, pub heroes: Vec<HeroRow>, pub pairs: Vec<(String, String, f64)>, pub totals: Vec<f64> }
+impl Report {
+    pub fn line(&self) -> String {
+        let mut line = format!("{:.6} {:.6} {:.6} 0", self.camp, self.cores, self.mu);
+        for h in &self.heroes { line += &format!(" {} {:.5} {:.5} {:.5}", h.name, h.value, h.top, h.share); }
+        for p in &self.pairs { line += &format!(" pair {:.5}", p.2); }
+        line
     }
 }
 
@@ -251,7 +307,7 @@ pub fn serve(data: &str, teams: &str, threads: usize) {
 /// Mythics, average, 0 (fast.c's overflow count; this engine has no limits), then per hero: NAME, value with
 /// random teammates, value in its best 3% of teams, share of the best 2% without Timekeeper, then
 /// "pair X" for each two Mythics.
-fn report(d: &Data, list: &[Layout], st: &[[f64; 3]], r: &[f64; 6]) {
+pub fn report(d: &Data, list: &[Layout], st: &[[f64; 3]], r: &[f64; 6]) -> Report {
     let w = [0.4, 0.4, 0.2];
     let n = list.len();
     let tot: Vec<f64> = st.iter().map(|s| (0..3).map(|g| w[g] * (s[g] - r[2 * g]) / r[2 * g + 1]).sum()).collect();
@@ -284,12 +340,13 @@ fn report(d: &Data, list: &[Layout], st: &[[f64; 3]], r: &[f64; 6]) {
         if !has_tk && seen1 < lim { seen1 += 1; for &a in &m { in1[a] += 1; } }
         if !myth && seen2 < lim { seen2 += 1; cores += leg as usize; }
     }
-    let mut line = format!("{:.6} {:.6} {:.6} 0", camp, cores as f64 / lim as f64, mu);
-    for i in 0..h {
-        line += &format!(" {} {:.5} {:.5} {:.5}", names[i], sum[i] / cnt[i] as f64 - mu, top[i] / k1[i] as f64, in1[i] as f64 / lim as f64);
-    }
+    let heroes = (0..h).map(|i| HeroRow {
+        name: names[i].clone(), rarity: rarity(i).to_string(), value: sum[i] / cnt[i] as f64 - mu,
+        top: top[i] / k1[i] as f64, share: in1[i] as f64 / lim as f64, teams: cnt[i],
+    }).collect();
+    let mut pairs = Vec::new();
     for i in 0..h { for j in 0..i { if rarity(i) == "Mythic" && rarity(j) == "Mythic" {
-        line += &format!(" pair {:.5}", pair[i][j] / pn[i][j] as f64 - sum[i] / cnt[i] as f64 - sum[j] / cnt[j] as f64 + mu);
+        pairs.push((names[i].clone(), names[j].clone(), pair[i][j] / pn[i][j] as f64 - sum[i] / cnt[i] as f64 - sum[j] / cnt[j] as f64 + mu));
     } } }
-    println!("{line}");
+    Report { camp, cores: cores as f64 / lim as f64, mu, heroes, pairs, totals: tot }
 }
