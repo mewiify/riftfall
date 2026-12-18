@@ -50,7 +50,7 @@ local function summonOne(p, force)
 		p.pity[r] = if RANK[rarity] >= RANK[r] then 0 else p.pity[r] + 1
 	end
 	local pool = pools[rarity]
-	Rules.grantHero(p.heroes, pool[p.rng:NextInteger(1, #pool)])
+	Rules.grantHero(p.heroes, pool[p.rng:NextInteger(1, #pool)], p)
 	return RANK[rarity]
 end
 local function tenPull(p, guarantee)

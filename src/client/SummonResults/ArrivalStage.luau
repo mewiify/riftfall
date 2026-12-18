@@ -109,6 +109,10 @@ local function hero(root,v)
 	local badge=write(plate,"NEW","NEW",17) -- above the name, so it never covers a long one
 	badge.AnchorPoint=xy(.5,.5)
 	badge.Size=px(84,32)
+	if v.spare and not v.fresh then -- a spare copy of a max-star hero turned into Rift Cores
+		badge.Text="+"..v.spare.." Rift Cores (spare copy)"
+		badge.Size=px(330,32)
+	end
 	badge.BackgroundColor3=rgb(255,224,150)
 	badge.TextColor3=rgb(30,24,60)
 	Instance.new("UICorner",badge).CornerRadius=UDim.new(0,7)
@@ -220,7 +224,7 @@ local function hero(root,v)
 		name.TextTransparency=1-alpha
 		name.TextStrokeTransparency=1-.45*alpha
 		rarity.TextTransparency=1-alpha
-		badge.Visible=v.fresh and b>=.13
+		badge.Visible=(v.fresh or v.spare~=nil) and b>=.13
 		badge.Position=uv(.5,.5)+px(0,-86+drop)
 		local pop=if reduced then alpha else e(.13,.3,b)*(1-fold)
 		badge.BackgroundTransparency=1-pop

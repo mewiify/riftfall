@@ -451,6 +451,9 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		end
 		-- Buy one copy with Rift Cores (Rules.copyCost); it counts like a summoned duplicate.
 		local price, why = Rules.copyCost(id)
+		if price and h.dupes >= Rules.copiesKept(h, id) then -- a bought copy would turn straight into Rift Cores
+			price, why = nil, Rules.MAX_STARS_NOTE
+		end
 		local cores = (c.state and c.state.cores) or 0
 		if price then
 			local enough = cores >= price
