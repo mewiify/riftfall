@@ -5,6 +5,20 @@ local tween = game:GetService("TweenService")
 local debris = game:GetService("Debris")
 local enc = game:GetService("EncodingService")
 local book = {heroes={}, enemies={}, skills={}}
+local SIZE = 768
+local clipBook = {}
+local pixelSpecs = {}
+-- Icons and faces need only a small corner of a unit's 768 px sheet. Crop them into their own small
+-- images so a summon, a hero list or a story portrait never holds whole sheets in image memory.
+local cropRegion = require(script.Parent:WaitForChild("CardRegions"))(function(id)
+	local spec = pixelSpecs[id]
+	local blocks = {}
+	local folder = script:WaitForChild(spec.dir)
+	for i=1,spec.chunks do blocks[i] = require(folder:WaitForChild("Pixels"..i)) end
+	local data = enc:DecompressBuffer(enc:Base64Decode(buffer.fromstring(table.concat(blocks))),Enum.CompressionAlgorithm.Zstd)
+	assert(buffer.len(data)==SIZE*SIZE*4,"Corrupt "..id.." texture")
+	return data, SIZE
+end)
 
 local function unpackData(folder,key,n)
 	local blocks = {}
@@ -18,8 +32,10 @@ local function unit(id,spec)
 	local count = 0
 	local function load()
 		local folder=script:WaitForChild(spec.dir)
+		clips=clips or clipBook[id]
 		if not clips then
 			clips=game:GetService("HttpService"):JSONDecode(buffer.tostring(unpackData(folder,"Clips",1)))
+			clipBook[id]=clips
 		end
 		if not sheet then
 			local data=unpackData(folder,"Pixels",spec.chunks)
@@ -66,6 +82,7 @@ local function unit(id,spec)
 		table.insert(art.iconKeys,idx)
 		if spec.hero then book.skills[k]={art,idx} end
 	end
+	pixelSpecs[id]=spec
 	function art.icon(parent,idx,scale)
 		local v=Instance.new("ImageLabel")
 		v.AnchorPoint=Vector2.new(.5,.5)
@@ -73,11 +90,19 @@ local function unit(id,spec)
 		v.Position=UDim2.fromScale(.5,.5)
 		v.Size=UDim2.fromScale(scale or 1,scale or 1)
 		v.ScaleType=Enum.ScaleType.Fit
-		if own(v) then
-			v.ImageContent=Content.fromObject(sheet)
-			local key=if not idx or idx==0 then "Face" else "skill"..(spec.keys[idx+1] or spec.keys[1] or "Attack")
-			region(v,key)
-		end
+		local key=if not idx or idx==0 then "Face" else "skill"..(spec.keys[idx+1] or spec.keys[1] or "Attack")
+		local ok,reason=pcall(function()
+			if not clips then
+				clips=clipBook[id] or game:GetService("HttpService"):JSONDecode(buffer.tostring(unpackData(script:WaitForChild(spec.dir),"Clips",1)))
+				clipBook[id]=clips
+			end
+			local a=assert(clips.regions[key],"No "..key.." region")
+			local content,release=cropRegion(id,id.."/"..key,{id,a[1],a[2],a[3],a[4]})
+			v.ImageContent=content
+			v.Destroying:Once(release)
+		end)
+		if not ok then warn("Unable to draw "..id,reason) end
+		v.Name=key
 		v.Parent=parent
 		return v
 	end
@@ -190,6 +215,14 @@ end
 for id,spec in index do
 	local list=if spec.hero then book.heroes else book.enemies
 	list[id]=unit(id,spec)
+end
+-- The Fire Dancer replaces the body rig. Keep the existing spell art and contact times.
+if book.heroes.Pyre then
+	local spells = require(script.Parent:WaitForChild("PyreArt"))
+	local dancer = book.heroes.Pyre
+	dancer.cast = spells.cast
+	dancer.impact = spells.impact
+	dancer.attackCue = spells.impact("Attack")
 end
 function book.forUnit(u)
 	if u.defId=="Brute" and (u.slot or 1)%2==0 then return book.enemies.BruteBreaker end

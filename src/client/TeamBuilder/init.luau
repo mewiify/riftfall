@@ -5,6 +5,8 @@
 -- helpers; this module only draws and calls back.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GuiService = game:GetService("GuiService")
+local TweenService = game:GetService("TweenService")
 local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -409,6 +411,72 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 	local brass = Color3.fromHex("BA884D")
 	local ivory = Color3.fromHex("FFF1BE")
 
+	local function animateSweep(target: TextLabel, sweep: UIGradient)
+		sweep.Rotation = 12
+		sweep.Offset, sweep.Parent = Vector2.new(-0.78, 0), target
+		local tween = TweenService:Create(sweep, TweenInfo.new(3.6, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), {
+			Offset = Vector2.new(0.78, 0),
+		})
+		target.Destroying:Once(function()
+			tween:Cancel()
+			tween:Destroy()
+		end)
+		tween:Play()
+	end
+
+	-- Active abilities can have no effect keywords. Give their names the same slow sweep.
+	local function abilityShimmer(title: TextLabel)
+		if GuiService.ReducedMotionEnabled then
+			return
+		end
+		title.TextColor3 = Color3.new(1, 1, 1)
+		local sweep = Instance.new("UIGradient")
+		sweep.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, ivory),
+			ColorSequenceKeypoint.new(0.35, ivory),
+			ColorSequenceKeypoint.new(0.46, GOLD),
+			ColorSequenceKeypoint.new(0.53, WHITE),
+			ColorSequenceKeypoint.new(0.67, ivory),
+			ColorSequenceKeypoint.new(1, ivory),
+		})
+		animateSweep(title, sweep)
+	end
+
+	-- Match the original wrapping exactly. The second pass only paints the underlined
+	-- words, so the effect colours and tooltip hit targets stay on the original label.
+	local function shimmer(label: TextLabel)
+		if GuiService.ReducedMotionEnabled then
+			return
+		end
+		local hidden = '<font transparency="1">'
+		local mask, count = label.Text:gsub('<font color="#%x+"><u>(.-)</u></font>', '</font><u>%1</u>' .. hidden)
+		if count == 0 then
+			return
+		end
+		local shine = label:Clone()
+		shine.Name = "KeywordLight"
+		shine.Text = hidden .. mask .. "</font>"
+		shine.TextColor3 = Color3.new(1, 1, 1)
+		shine.Position, shine.Size = pos(0, 0), UDim2.fromScale(1, 1)
+		shine.Active, shine.Selectable = false, false
+		shine.Parent = label
+
+		local sweep = Instance.new("UIGradient")
+		sweep.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.39, 1),
+			NumberSequenceKeypoint.new(0.5, 0.52),
+			NumberSequenceKeypoint.new(0.61, 1),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		animateSweep(shine, sweep)
+	end
+
+	local function bold(label: TextLabel)
+		local font = label.FontFace
+		label.FontFace = Font.new(font.Family, Enum.FontWeight.Bold, font.Style)
+	end
+
 	local function skills(face: Frame, d: any, c: any, accent: Color3)
 		local entries = { d.passive }
 		for _, ability in d.abilities do
@@ -429,7 +497,8 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		for i, skill in entries do
 			local title = if i == 1 then "Passive" else skill.name
 			local key = if i == 1 then skill.id elseif i == #entries then "ATK" else UIKit.abilityKey(skill.id)
-			local textHeight = TextService:GetTextSize(skill.text, size, Enum.Font.GothamMedium, Vector2.new(if compact then 314 else 335, 3000)).Y + (if compact then 12 else 5)
+			local font = if i == #entries then Enum.Font.GothamMedium else Enum.Font.GothamBold
+			local textHeight = TextService:GetTextSize(skill.text, size, font, Vector2.new(if compact then 314 else 335, 3000)).Y + (if compact then 12 else 5)
 			local rowHeight = math.max(76, 42 + textHeight)
 			local row = ui.hit(list, "Skill" .. i, 2, at + 2, 420, rowHeight, function()
 				c.modal(title, Keywords.explain(skill.text), nil, nil, true)
@@ -438,15 +507,20 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			plate.BackgroundTransparency = 0.14
 			ui.picture(row, "Skill_slot", 5, 10, 62, 62, 2)
 			ui.icon(row, key, 13, 18, 46)
-			ui.label(row, title, 70, 6, if skill.cooldown then 224 else 335, 29, ivory, true, true)
+			local heading = ui.label(row, title, 70, 6, if skill.cooldown then 224 else 335, 29, ivory, true, true)
+			bold(heading)
+			if i > 1 and i < #entries then
+				abilityShimmer(heading)
+			end
 			if skill.cooldown then
 				ui.label(row, "Every " .. skill.cooldown .. " turns", 298, 9, 111, 22, accent)
 			end
 			local text = ui.label(row, "", 70, 39, 341, textHeight, WHITE, true)
-			text.Font = Enum.Font.GothamMedium
+			text.Font = font
 			text.TextScaled, text.TextWrapped, text.RichText = false, true, true
 			text.TextSize, text.TextYAlignment = size, Enum.TextYAlignment.Top
 			text.Text = Keywords.mark(skill.text)
+			shimmer(text)
 			Keywords.attach(text)
 			at += rowHeight + 8
 		end
@@ -479,9 +553,14 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		-- at its original aspect, with the common eye line above the first skill.
 		local hasArt = ui.hasPicture("Card" .. id)
 		if hasArt then
-			local image = ui.picture(art, "Card" .. id, 0, 0, 446, 758, 1)
-			image.ImageRectOffset, image.ImageRectSize = Vector2.new(8, 48), Vector2.new(240, 408)
-			Instance.new("UICorner", image).CornerRadius = UDim.new(0, 21)
+			local image = ui.picture(art, "Card" .. id, 23, 0, 400, 700, 1)
+			image.ImageRectOffset, image.ImageRectSize = Vector2.new(8, 35), Vector2.new(240, 420)
+			local edges = Instance.new("UIGradient")
+			edges.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.11, 0),
+				NumberSequenceKeypoint.new(0.89, 0), NumberSequenceKeypoint.new(1, 1),
+			})
+			edges.Parent = image
 		elseif ui.hasPicture("Tile" .. id) then
 			ui.picture(art, "Tile" .. id, 20, 44, 406, 440, 1)
 		else
@@ -493,7 +572,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		})
 		local ribbon = panel(face, "Nameplate", 42, 19, 406, 87, 3, 15, ink)
 		ribbon.BackgroundTransparency = 0.1
-		ui.label(ribbon, d.name, 81, 4, 309, 48, WHITE, true, true)
+		bold(ui.label(ribbon, d.name, 81, 4, 309, 48, WHITE, true, true))
 		ui.label(ribbon, string.upper(d.rarity .. "   /   " .. d.class), 82, 54, 220, 24, accent, true)
 		ui.label(ribbon, "Lv. " .. h.level, 302, 54, 93, 24, GOLD)
 		local seal = panel(face, "Health", 14, 14, 99, 99, 5, 50, Color3.new(1, 1, 1), GOLD, 5)
