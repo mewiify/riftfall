@@ -77,13 +77,26 @@ fails(function() Events.check("Winter", true) end, "the file must be a table")
 broken(function(e) e.tower = nil end, "tower must be a table")
 broken(function(e) e.tower.growth = nil end, "tower.growth must be a number")
 broken(function(e) e.banner.pullCost = "100" end, "banner.pullCost must be a number")
-broken(function(e) e.banner.chance = 101 end, "banner.chance")
+broken(function(e) e.banner.chance = 1 end, "unknown field banner.chance") -- odds live in SummonTable.luau
+fails(function() local e = copy(Winter) e.id = "Nowhere" Events.check("Nowhere", e) end, "SummonTable.luau has no odds", "Nowhere")
 broken(function(e) e.banner.pullCost = 0 end, "banner.pullCost")
 broken(function(e) e.banner.heros = {} end, "unknown field banner.heros")
 broken(function(e) e.banner.heroes = { "Guard" } end, "Guard needs event = true")
 broken(function(e) e.start = 5 end, "both start and finish")
 broken(function(e) e.start, e.finish = 5, 5 end, "finish must be later")
 broken(function(e) e.id = "Winer" end, "id must be")
+broken(function(e) e.tower.rules = {} end, "tower.rules is empty")
+broken(function(e) e.tower.rules = { "Chilled", "Frozen" } end, "tower.rules[2]", "Frozen")
+broken(function(e) e.tower.rules = { "Proof" } end, "tower.rules[1]")
+broken(function(e) e.tower.rules = { "HalfHealing", "Swift", "Regrowth" } end, "HalfHealing and Regrowth", "never share")
+broken(function(e) e.tower.milestones = { { floor = 10, gems = 1 }, { floor = 10, gems = 1 } } end, "milestones[2].floor")
+broken(function(e) e.tower.milestones = { { floor = 2.5, gems = 1 } } end, "milestones[1].floor")
+broken(function(e) e.tower.milestones = { { floor = 5, gem = 1 } } end, "unknown field gem")
+broken(function(e) e.tower.milestones = { { floor = 5, gems = -1 } } end, "milestones[1].gems")
+broken(function(e) e.tower.milestones = { { floor = 5 } } end, "pays nothing")
+broken(function(e) e.tower.everyFloorAfter = { floor = 40, gems = 1 } end, "everyFloorAfter.floor")
+broken(function(e) e.tower.everyFloorAfter = { floor = 50 } end, "everyFloorAfter pays nothing")
+broken(function(e) e.tower.everyFloorAfter = { floor = 50, gold = 1.5 } end, "everyFloorAfter.gold")
 
 -- The template has exactly the right fields, and is refused until it is filled in.
 local blank = require("./roblox")("docs/event-template.luau")
@@ -91,7 +104,7 @@ fails(function() Events.check("Spring", blank) end, "src/shared/Events/Spring.lu
 local function sameFields(a, b, path)
 	for k, v in a do
 		assert(b[k] ~= nil, `docs/event-template.luau and Events/Winter.luau differ at {path}{k}`)
-		if type(v) == "table" and k ~= "heroes" then
+		if type(v) == "table" and k ~= "heroes" and k ~= "rules" and k ~= "milestones" then -- lists, not fields
 			sameFields(v, b[k], path .. k .. ".")
 		end
 	end

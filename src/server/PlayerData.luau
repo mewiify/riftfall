@@ -91,6 +91,22 @@ local TEMPLATE = {
 
 local store = ProfileStore.New("RiftfallPlayers_v1", TEMPLATE)
 
+-- The save key of a player. Every read and session of a player's save uses this one key.
+local function keyOf(userId: number): string
+	return "User_" .. userId
+end
+
+local function deepCopy(value: any): any
+	if type(value) ~= "table" then
+		return value
+	end
+	local copy = {}
+	for k, v in value do
+		copy[k] = deepCopy(v)
+	end
+	return copy
+end
+
 local PlayerData = {}
 local profiles: { [Player]: any } = {}
 local loaded = Instance.new("BindableEvent")
@@ -361,7 +377,7 @@ local function updateCampaign(data: any)
 end
 
 local function onPlayerAdded(player: Player)
-	local profile = store:StartSessionAsync("User_" .. player.UserId, {
+	local profile = store:StartSessionAsync(keyOf(player.UserId), {
 		Cancel = function()
 			return player.Parent ~= Players
 		end,
@@ -379,7 +395,9 @@ local function onPlayerAdded(player: Player)
 	updateCampaign(profile.Data)
 	profile.OnSessionEnd:Connect(function()
 		profiles[player] = nil
-		player:Kick("Your data was loaded on another server. Please rejoin.")
+		if not ProfileStore.IsClosing then -- a server shutting down shows Roblox's own message instead
+			player:Kick("Your data was loaded on another server. Please rejoin.")
+		end
 	end)
 	if player.Parent ~= Players then
 		profile:EndSession()
@@ -391,6 +409,17 @@ local function onPlayerAdded(player: Player)
 	end
 	profiles[player] = profile
 	loaded:Fire()
+end
+
+-- For the private-test wipe only (BetaWipe, DevService). Reads a player's save without starting a session: a
+-- ProfileStore view with .Data and :SetAsync(), or nil if the player has no save. Changes nothing by itself.
+function PlayerData.readOffline(userId: number): any?
+	return store:GetAsync(keyOf(userId))
+end
+
+-- A brand new save, exactly as the template makes it (a copy, so changing it changes no one else's).
+function PlayerData.freshSave(): any
+	return deepCopy(TEMPLATE)
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
