@@ -31,12 +31,12 @@ local ACTOR_SCALE = 1.39 * 1.5
 local SPOTS = {
 	Front = {
 		{ { 0.74, 0.76 } },
-		{ { 0.66, 0.66 }, { 0.86, 0.86 } },
+		{ { 0.66, 0.64 }, { 0.86, 0.80 } },
 	},
 	Back = {
 		{ { 0.30, 0.72 } },
-		{ { 0.18, 0.64 }, { 0.40, 0.84 } },
-		{ { 0.11, 0.62 }, { 0.28, 0.86 }, { 0.45, 0.62 } },
+		{ { 0.18, 0.62 }, { 0.40, 0.80 } },
+		{ { 0.11, 0.60 }, { 0.28, 0.80 }, { 0.45, 0.60 } },
 	},
 }
 local CROWD_SCALE = 0.88 -- heroes are drawn a little smaller once four or five share the scene
@@ -267,11 +267,11 @@ function HubScene.new()
 			Name = "Name" .. id,
 			BackgroundTransparency = 1,
 			AnchorPoint = Vector2.new(0.5, 0),
-			Size = UDim2.fromOffset(300, 60),
+			Size = UDim2.fromOffset(200, 60),
 			Font = Enum.Font.GothamBold,
 			RichText = true,
 			TextScaled = false,
-			TextWrapped = false,
+			TextWrapped = true, -- long names (Snowglobe Keeper) take two lines instead of running into a neighbour
 			TextYAlignment = Enum.TextYAlignment.Top,
 			TextColor3 = Color3.fromHex("FFF8E9"),
 			TextStrokeTransparency = 0.35,
@@ -342,11 +342,12 @@ function HubScene.new()
 				end
 			end
 		end
-		-- Phones: names are drawn larger so they stay readable after the hub shrinks to the screen.
-		local camera = workspace.CurrentCamera
-		local small = camera ~= nil and camera.ViewportSize.Y < 600
-		local nameSize = if small then 46 else 28
-		local levelSize = if small then 36 else 22
+		-- Names are sized by how small the hub is drawn (phones, upright or not), so a name is never
+		-- under about 15 real pixels. Example numbers.
+		local holder = parent :: any
+		local drawn = if holder:IsA("GuiObject") and holder.Size.X.Offset > 0 then holder.AbsoluteSize.X / holder.Size.X.Offset else 1
+		local nameSize = math.clamp(math.ceil(15 / math.max(drawn, 0.05)), 28, 46)
+		local levelSize = math.floor(nameSize * 0.78)
 		local crowd = #order >= 4
 		local cardSize = if crowd then UDim2.fromOffset(CARD.X * CROWD_SCALE, CARD.Y * CROWD_SCALE) else UDim2.fromOffset(CARD.X, CARD.Y)
 		for id, spot in spots do
@@ -363,8 +364,15 @@ function HubScene.new()
 			u.frame.Size = cardSize
 			u.name.Visible = true
 			u.name.TextSize = nameSize
-			u.name.Size = UDim2.fromOffset(320, nameSize + levelSize + 6)
-			u.name.Position = UDim2.new(spot.x, 0, spot.y, math.floor(cardSize.Y.Offset * 0.1))
+			-- Room for a name on two lines plus the level. The block never goes below the scene, so it
+			-- stays clear of the Edit party button under it.
+			local width = 236 -- narrower than the gap between neighbours: long names wrap instead
+			local block = nameSize * 2 + levelSize + 8
+			u.name.Size = UDim2.fromOffset(width, block)
+			local below = spot.y * SIZE.Y + cardSize.Y.Offset * 0.1
+			local top = math.min(below, SIZE.Y - block)
+			u.name.TextYAlignment = if top < below then Enum.TextYAlignment.Bottom else Enum.TextYAlignment.Top
+			u.name.Position = UDim2.new(spot.x, 0, 0, math.floor(top))
 			local h = opts.owned[id]
 			local d = opts.heroes[id]
 			local text = d and d.name or id
