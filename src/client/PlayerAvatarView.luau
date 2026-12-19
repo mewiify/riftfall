@@ -43,12 +43,25 @@ export type View = {
 	destroy: (self: View) -> (),
 }
 
-local function headshot(parent: Frame, userId: number): ImageLabel
+local function headshot(parent: Frame, userId: number, span: { top: number, bottom: number }?): ImageLabel
 	local image = Instance.new("ImageLabel")
 	image.Name = "Headshot"
 	image.BackgroundTransparency = 1
 	image.Size = UDim2.fromScale(1, 1)
 	image.ScaleType = Enum.ScaleType.Fit
+	if span then
+		-- A spanned view is much bigger than the avatar inside it (the tutorial's reaches past the screen's
+		-- edges), so a picture filling it drew a giant head until the 3D avatar loaded. Put the bust where
+		-- the avatar's head and shoulders will stand instead.
+		local tall = (span.bottom - span.top) * 0.45
+		image.AnchorPoint = Vector2.new(0.5, 0)
+		image.Position = UDim2.fromScale(0.5, span.top)
+		image.Size = UDim2.fromScale(1, tall)
+		local square = Instance.new("UIAspectRatioConstraint")
+		square.AspectRatio = 1
+		square.DominantAxis = Enum.DominantAxis.Height
+		square.Parent = image
+	end
 	image.ZIndex = parent.ZIndex + 1
 	image.Parent = parent
 	task.spawn(function()
@@ -140,7 +153,7 @@ function PlayerAvatarView.new(frame: Frame, options: { userId: number?, full: bo
 	local self = setmetatable({
 		frame = frame,
 		viewport = nil,
-		headshot = headshot(frame, id),
+		headshot = headshot(frame, id, options and options.span),
 		rig = nil,
 		tracks = {},
 		active = true,

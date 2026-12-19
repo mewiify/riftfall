@@ -46,6 +46,7 @@ static double *K(const char *n) {
 }
 static double W_DAMAGE, W_KILL, W_HEAL, W_SHIELD, W_LOSS, W_DOTS, W_DEBUFF, W_BUFF, W_CONTROL, W_TEMPO, W_CDS, W_COMBO, W_COST;
 static double CHILL_SLOW, CHILL_T, FLARE_T, RALLY_T, POISON_RATIO, BURN_RATIO, BURN_T, REGEN_RATIO, REGEN_T, PYRE_T, POISON_T, MARK_BONUS, SHIELD_RED, RALLY_BONUS, WEAKEN, PROTECT_R, FRONT_R, BULWARK_R, CLASH, GLOBE_T, TAUNT_T, GUARD_RED, KEEP_T, BOSS_SH;
+static double AU_BONUS, AU_TAUNT, AU_ENGARDE, AU_KEEP, AU_GLOBE; // AutoUse.luau: Smart Auto's bonus and the numbers in its ability conditions
 static void loadConsts(void) {
 	CHILL_SLOW = *K("Effects.CHILL_SLOW"); CHILL_T = *K("Effects.CHILL_TICKS"); FLARE_T = *K("Effects.FLARE_BURN_TICKS"); RALLY_T = *K("Effects.RALLY_TICKS");
 	POISON_RATIO = *K("Effects.POISON_RATIO"); BURN_RATIO = *K("Effects.BURN_RATIO"); BURN_T = *K("Effects.BURN_TICKS"); REGEN_RATIO = *K("Effects.REGEN_RATIO");
@@ -56,6 +57,7 @@ static void loadConsts(void) {
 	W_DOTS = *K("SmartAuto.dots"); W_DEBUFF = *K("SmartAuto.debuff"); W_BUFF = *K("SmartAuto.buff"); W_CONTROL = *K("SmartAuto.control"); W_TEMPO = *K("SmartAuto.tempo");
 	W_CDS = *K("SmartAuto.cooldowns"); W_COMBO = *K("SmartAuto.combo"); W_COST = *K("SmartAuto.cost");
 	TAUNT_T = *K("Tuning.TAUNT_TURNS"); GUARD_RED = *K("Tuning.GUARD_DAMAGE_REDUCTION"); KEEP_T = *K("Tuning.KEEPSAKE_TURNS"); BOSS_SH = *K("Tuning.BOSS_SHIELD");
+	AU_BONUS = *K("AutoUse.BONUS"); AU_TAUNT = *K("AutoUse.Taunt.below"); AU_ENGARDE = *K("AutoUse.EnGarde.below"); AU_KEEP = *K("AutoUse.Keepsake.below"); AU_GLOBE = *K("AutoUse.Snowglobe.atLeast");
 }
 typedef struct { double dmg; int ticks, src; } Dot;
 typedef struct {
@@ -385,6 +387,42 @@ static double smartScore(const Battle *B, const Before *P, const Battle *S, int 
 	return W_DAMAGE * damage + W_KILL * kill + W_HEAL * heal + W_SHIELD * shield - W_LOSS * loss + W_DOTS * dots + W_DEBUFF * debuff
 		+ W_BUFF * buff + W_CONTROL * control + W_TEMPO * tempo + W_CDS * cds + W_COMBO * S->combos - W_COST * cooldown;
 }
+// AutoUse conditions (src/shared/Combat/AutoUse.luau, checked as SmartAuto.conditionMet does, on the battle before the move).
+// When an ability's condition holds, Smart Auto adds AU_BONUS to its score. Only hero abilities with a condition are here; the rest are "scored".
+static int allyLow(const Battle *B, int ui, int row, double below) { // another living ally (in row, if row) under below of max health
+	List l = aliveOn(B, B->u[ui].side);
+	EACH(l) if (k != (unsigned)ui && (!row || B->u[k].row == row) && B->u[k].hp / B->u[k].maxHp < below) return 1;
+	return 0;
+}
+static int enemyActsNext(const Battle *B, int ui, int atLeast) { // the strongest enemy that can still act gets a turn before mine (BattleEngine.upcoming)
+	int foe = !B->u[ui].side, s = -1, seen = 0, count = B->n * 2 + 2, ord[12], m = 0;
+	if (__builtin_popcount(aliveOn(B, foe)) < atLeast) return 0;
+	List l = hittable(B, foe);
+	EACH(l) if (!B->u[k].frozen && (s < 0 || B->u[k].atk > B->u[s].atk)) s = k;
+	if (s < 0) return 0;
+	for (int i = 0; i < B->nq && seen < count; i++) {
+		int id = B->q[i]; if (!B->u[id].alive) continue;
+		if (id == ui) return 0;
+		if (id == s) return 1;
+		seen++;
+	}
+	for (int i = 0; i < B->n; i++) if (B->u[i].alive) { // next round's order
+		int at = m++;
+		while (at > 0 && before(&B->u[i], &B->u[ord[at - 1]], !B->tie)) { ord[at] = ord[at - 1]; at--; }
+		ord[at] = i;
+	}
+	while (seen < count && m > 0) for (int j = 0; j < m && seen < count; j++) {
+		if (ord[j] == ui) return 0;
+		if (ord[j] == s) return 1;
+		seen++;
+	}
+	return 0;
+}
+static double autoUse(const Battle *B, int ui, int id) {
+	int on = id == A_Taunt ? allyLow(B, ui, BACK, AU_TAUNT) : id == A_EnGarde ? allyLow(B, ui, BACK, AU_ENGARDE)
+		: id == A_Keepsake ? allyLow(B, ui, 0, AU_KEEP) : id == A_Snowglobe ? enemyActsNext(B, ui, (int)AU_GLOBE) : 0;
+	return on ? AU_BONUS : 0;
+}
 // Plays the best move: the winning trial already is the battle after that move, so it becomes the battle
 // (the three buffers swap roles; each one's scratch pointers always name the other two).
 // Returns the battle to go on with, or 0 if no option scored (then the caller plays a basic attack, as before).
@@ -395,6 +433,7 @@ static Battle *smartPlay(Battle *B, int ui) { // only called when at least one a
 		if (i >= 0 && !ready(B, ui, i)) continue;
 		cloneBattle(S, B); S->combos = 0; act(S, ui, i);
 		double s = smartScore(B, &P, S, u->side, i >= 0 ? u->d->ab[i].cooldown : 0);
+		if (i >= 0) s += autoUse(B, ui, u->d->ab[i].id);
 		if (s > bestScore + 1e-9) { bestScore = s; found = 1; Battle *t = S; S = Best; Best = t; } // ties keep the earlier choice
 	}
 	if (!found) return 0;
@@ -811,6 +850,7 @@ static int quickChoose(Battle *B, int ui, int first) { // first: the first ready
 		damage *= perFoeHp; kill *= perFoeAtk; heal *= perAllyHp; shield *= perAllyHp; dots *= perFoeHp;
 		double score = W_DAMAGE * damage + W_KILL * kill + W_HEAL * heal + W_SHIELD * shield + W_DOTS * dots + W_DEBUFF * debuff
 			+ W_BUFF * buff + W_TEMPO * E.tempo + W_CDS * cds + W_COMBO * E.combos - W_COST * (o >= 0 ? u->d->ab[o].cooldown : 0);
+		if (o >= 0) score += autoUse(B, ui, u->d->ab[o].id);
 		if (score > bestScore + 1e-9) { best = o; bestScore = score; }
 	}
 	return best;
