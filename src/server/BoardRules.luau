@@ -84,7 +84,7 @@ end
 function BoardRules.pickFriends(owner: number, gameFriends: { any }?, robloxFriends: { any }?, cap: number): { number }
 	local out: { number } = {}
 	local seen: { [number]: boolean } = { [owner] = true }
-	for _, list in { gameFriends or {}, robloxFriends or {} } do
+	for _, list in { gameFriends or {} :: { any }, robloxFriends or {} :: { any } } do
 		for _, value in list do
 			if #out >= cap then
 				return out

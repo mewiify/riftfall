@@ -120,6 +120,7 @@ export type Battle = typeof(setmetatable(
 		suddenDeathShown: number, -- last round whose sudden-death notice was sent
 		usingAbility: string?, -- id of the ability being used right now (Evolution hooks)
 		noRescue: string?, -- id of the unit the current hit may not be rescued (Evolution: Execution)
+		tieFirst: string, -- the side that wins speed ties this round
 	},
 	BattleEngine
 ))
