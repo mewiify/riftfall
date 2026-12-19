@@ -23,6 +23,8 @@ local TOPIC = "RiftfallSocial"
 local PRESENCE_SECONDS = 150
 local CHAT_SECONDS = 30 * 86400
 local INDEX_SECONDS = 45 * 86400 -- the longest MemoryStore allows
+local PARTY = "RiftfallParty_v1" -- MemoryStore: "P_<partyId>" party, "U_<userId>" party id, "I_<userId>" invites
+local PARTY_SECONDS = 3 * 3600 -- parties are for one session; the leader's server keeps them alive
 
 local live = true -- false = memory only
 local memory: { [string]: { [string]: any } } = {}
@@ -154,6 +156,7 @@ end
 local presenceMap = if live then MemoryStoreService:GetHashMap(PRESENCE) else nil
 local chatMap = if live then MemoryStoreService:GetHashMap(CHAT) else nil
 local indexMap = if live then MemoryStoreService:GetSortedMap(INDEX) else nil
+local partyMap = if live then MemoryStoreService:GetHashMap(PARTY) else nil
 
 function Stores.setPresence(userId: number, value: any?)
 	if not presenceMap then
@@ -237,6 +240,47 @@ function Stores.topGuilds(count: number): { any }
 	local result = {}
 	for _, item in indexMap:GetRangeAsync(Enum.SortDirection.Descending, count) do
 		table.insert(result, item.value)
+	end
+	return result
+end
+
+-- Parties (session only, nothing saved: approved by Earl 2026-12-19) -----------------------------
+
+-- Reads one party entry. kind = "P" (a party by id), "U" (the party id of a user), "I" (a user's invites).
+function Stores.getParty(kind: string, id: string): any
+	local key = kind .. "_" .. id
+	if not partyMap then
+		return deepCopy(mem(PARTY)[key])
+	end
+	return partyMap:GetAsync(key)
+end
+
+-- Changes one party entry like `update` (return nil to leave it alone, false to delete it).
+function Stores.updateParty(kind: string, id: string, change: (any) -> any): any
+	local key = kind .. "_" .. id
+	if not partyMap then
+		local result = change(deepCopy(mem(PARTY)[key]))
+		if result == false then
+			mem(PARTY)[key] = nil
+			return nil
+		elseif result ~= nil then
+			mem(PARTY)[key] = deepCopy(result)
+		end
+		return result
+	end
+	local result = nil
+	local removeIt = false
+	partyMap:UpdateAsync(key, function(old)
+		result = change(old)
+		removeIt = result == false
+		if removeIt then
+			return nil
+		end
+		return result
+	end, PARTY_SECONDS)
+	if removeIt then
+		partyMap:RemoveAsync(key)
+		return nil
 	end
 	return result
 end
