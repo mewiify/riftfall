@@ -1469,7 +1469,11 @@ partyView = function(player: Player): (any, { any })
 	if okInv and type(inv) == "table" then
 		for id, invite in inv do
 			if now() - (invite.at or 0) < Social.PartyInviteSeconds then
-				table.insert(invites, { id = id, from = invite.from, fromId = invite.fromId, at = invite.at })
+				-- Hide invites to parties that have already ended.
+				local okP, invited = pcall(Stores.getParty, "P", id)
+				if not okP or not partyGone(invited) then
+					table.insert(invites, { id = id, from = invite.from, fromId = invite.fromId, at = invite.at })
+				end
 			end
 		end
 	end
@@ -1585,15 +1589,18 @@ actions.partyAccept = function(player, arg)
 	end
 	local inv = Stores.getParty("I", key(player.UserId))
 	local invite = if type(inv) == "table" then inv[arg] else nil
-	dropInvite(player.UserId, arg)
 	if not invite or now() - (invite.at or 0) >= Social.PartyInviteSeconds then
+		dropInvite(player.UserId, arg)
 		return false, "That invite ran out"
 	end
 	local current = partyOf(player.UserId)
+	if current and current ~= arg then
+		-- Keep the invite: they can leave their party and then join this one.
+		return false, "Leave your party first"
+	end
+	dropInvite(player.UserId, arg)
 	if current == arg then
 		return false, "You're already in that party"
-	elseif current then
-		return false, "Leave your party first"
 	end
 	local problem: string? = nil
 	local party = Stores.updateParty("P", arg, function(old)
@@ -1847,7 +1854,9 @@ request.OnServerInvoke = function(player: Player, action: any, arg: any): any
 		return { ok = false, message = "Something went wrong, try again" }
 	end
 	local reply: any = { ok = success, message = if type(result) == "string" then result else nil, result = result }
-	if success and action ~= "state" and action ~= "refresh" and action ~= "profile" and action ~= "browse" and action ~= "search" and action ~= "chatHistory" then
+	local changes = action ~= "state" and action ~= "refresh" and action ~= "profile" and action ~= "browse" and action ~= "search" and action ~= "chatHistory"
+	-- A refused party action can still mean an invite ran out or a party ended: send fresh state.
+	if changes and (success or string.sub(action, 1, 5) == "party") then
 		lastList[player] = nil
 		reply.state = state(player)
 	end
