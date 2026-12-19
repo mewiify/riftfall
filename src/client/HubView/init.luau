@@ -53,6 +53,7 @@ local function picture(p,id,x,y,w,h,z)
 end
 
 local Rules=require(Shared.Progression.Rules)
+local UnitFilter=require(Shared.Progression.UnitFilter)
 local Featured=require(Shared.Progression.Featured)
 local Evolution=require(Shared.Progression.Evolution)
 local Evolutions=require(Shared.Combat.Evolutions)
@@ -436,7 +437,7 @@ function View.new(player,dispatch,battleGui,legacy)
  local bg=fill(hit(gui,"Backdrop",-500,-500,0,0,nil,1),ink)
  bg.Size=UDim2.new(1,1000,1,1000)
  local state,mode,which,stage,result,battle
- local draft,dirty,owned,detail,fromList,folio,filter,all,scroll,dialog
+ local draft,dirty,owned,detail,fromList,folio,filters,all,scroll,dialog
  local width,height,portrait,offset
  local unitsSeen=false
  -- Where a new player should go next, worked out from their progress (Earl, 2026-12-17): Campaign after the
@@ -1034,9 +1035,9 @@ function View.new(player,dispatch,battleGui,legacy)
   function() return battleGui:GetAttribute("BattleSpeed") or 1 end,
   function(id) selectHero(id,rowList(draft)) end)
  local function team(l,r)
-  builder.paint(l,r,portrait,{state=state,owned=owned,which=which,draft=draft,dirty=dirty,detail=detail,list=fromList,all=all,filter=filter,scroll=scroll,
+  builder.paint(l,r,portrait,{state=state,owned=owned,which=which,draft=draft,dirty=dirty,detail=detail,list=fromList,all=all,filters=filters,scroll=scroll,
    select=selectHero,heading=function(n) heading=n end,place=place,change=change,levelButton=levelButton,modal=modal,nav=nav,back=back,
-   filterBy=function(key) filter=key scroll=0 draw() end,
+   filterBy=function(kind,value) if kind then filters[kind]=value end scroll=0 draw() end,
    toggleAll=function() all=not all scroll=0 draw() end,
    scrolled=function(y) scroll=y end,
    fill=function(t) draft=t dirty=true draw() end,
@@ -1646,7 +1647,7 @@ function View.new(player,dispatch,battleGui,legacy)
   owned={}
   for _,h in data.heroes do owned[h.id]=h end
   if reset then
-   detail=nil folio=nil dirty=false dialog=nil filter="All" all=page=="index" scroll=0
+   detail=nil folio=nil dirty=false dialog=nil filters=UnitFilter.fresh(filters and filters.sort) all=page=="index" scroll=0
   end
   if not dirty then draft=clone(data[team] or data.team) end
   if not gui.Enabled and not failed then dip() end

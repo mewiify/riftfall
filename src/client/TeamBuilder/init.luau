@@ -10,8 +10,8 @@ local TweenService = game:GetService("TweenService")
 local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Config = require(Shared.Progression.Config) :: any
 local Rules = require(Shared.Progression.Rules) :: any
+local UnitFilter = require(Shared.Progression.UnitFilter)
 local Heroes = require(Shared.Combat.HeroData) :: { [string]: any }
 local Evolutions = require(Shared.Combat.Evolutions) :: any
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
@@ -297,26 +297,63 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		ui.picture(p, "Roster_panel", 24, 0, 693, 752, 1)
 		ui.label(p, if c.all then "Hero index" else "Roster", 78, 36, 363, 46, WHITE, true, true)
 		ui.action(p, "Index", if c.all then "Owned" else "Index", "Index", 475, 25, 192, 69, c.toggleAll)
-		for i, key in { "All", "Front", "Back" } do
-			local b = ui.hit(p, "Filter" .. key, 70 + (i - 1) * 199, 102, 199, 63, function()
-				c.filterBy(key)
+		local filters: UnitFilter.Filters = c.filters
+		-- Row tabs, then Filter and Sort buttons that both open one popup (like the unit inventory in tower defense
+		-- games): classes and rarities switch on and off, several at once, and the sort order is picked there.
+		for i, key in UnitFilter.ROWS do
+			local b = ui.hit(p, "Filter" .. key, 70 + (i - 1) * 132, 102, 132, 63, function()
+				c.filterBy("row", key)
 			end)
-			ui.picture(b, if c.filter == key then "Tab_on" else "Tab_off", 0, 0, 199, 63, 1)
-			ui.label(b, key, 5, 13, 189, 30, if c.filter == key then MINT else MIST)
+			ui.picture(b, if filters.row == key then "Tab_on" else "Tab_off", 0, 0, 132, 63, 1)
+			ui.label(b, key, 5, 13, 122, 30, if filters.row == key then MINT else MIST)
 		end
-		local ids = {}
-		for id, d in Heroes do
-			if (c.all or owned[id]) and (c.filter == "All" or d.row == c.filter or (d.rowBuff.Front and d.rowBuff.Back)) then
-				table.insert(ids, id)
+		local function chips(box: Frame, title: string, y: number, list: { string }, on: (string) -> boolean, tap: (string) -> ())
+			ui.label(box, title, 60, y, 300, 30, GOLD, false, true)
+			local w = if #list > 4 then 124 else 154
+			for i, value in list do
+				local b = ui.hit(box, title .. value, 60 + (i - 1) * (w + (if #list > 4 then 7 else 10)), y + 36, w, 56, function()
+					tap(value)
+				end)
+				ui.picture(b, if on(value) then "Tab_on" else "Tab_off", 0, 0, w, 56, 1)
+				ui.label(b, value, 6, 13, w - 12, 28, if on(value) then MINT else MIST)
 			end
 		end
-		table.sort(ids, function(a, b)
-			local x, y = Config.RarityRank[Heroes[a].rarity], Config.RarityRank[Heroes[b].rarity]
-			if x ~= y then
-				return x > y
-			end
-			return a < b
-		end)
+		local function popup()
+			c.modal("Filter and sort", "", nil, nil, nil, function(box: Frame)
+				chips(box, "Sort by", 116, UnitFilter.SORTS, function(v)
+					return filters.sort == v
+				end, function(v)
+					c.filterBy("sort", v)
+				end)
+				chips(box, "Class", 222, UnitFilter.CLASSES, function(v)
+					return filters.classes[v] == true
+				end, function(v)
+					UnitFilter.toggle(filters.classes, v)
+					c.filterBy()
+				end)
+				chips(box, "Rarity", 328, UnitFilter.RARITIES, function(v)
+					return filters.rarities[v] == true
+				end, function(v)
+					UnitFilter.toggle(filters.rarities, v)
+					c.filterBy()
+				end)
+				if UnitFilter.count(filters) > 0 then
+					ui.action(box, "ClearFilters", "Clear", "Remove", 540, 32, 180, 62, function()
+						UnitFilter.clear(filters)
+						c.filterBy()
+					end)
+				end
+			end)
+		end
+		local active = UnitFilter.count(filters) > 0
+		local fb = ui.hit(p, "FilterButton", 472, 102, 104, 63, popup)
+		ui.picture(fb, if active then "Tab_on" else "Tab_off", 0, 0, 104, 63, 1)
+		ui.label(fb, UnitFilter.caption(filters), 6, 15, 92, 26, if active then MINT else MIST)
+		local sb = ui.hit(p, "SortButton", 578, 102, 104, 63, popup)
+		ui.picture(sb, "Tab_off", 0, 0, 104, 63, 1)
+		ui.label(sb, "By " .. string.lower(filters.sort), 6, 15, 92, 26, MIST)
+		-- Heroes in the party being edited come first (Gabr: equipped units at the top, not scattered).
+		local ids = UnitFilter.list(Heroes, owned, c.all, filters, UnitFilter.equipped(c.draft))
 		local mine = {} -- what the arrows on a card step through
 		for _, id in ids do
 			if owned[id] then
