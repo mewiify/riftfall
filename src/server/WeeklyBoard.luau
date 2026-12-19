@@ -1,7 +1,7 @@
 --!strict
 -- Weekly rule challenge leaderboard: each player's fewest rounds to win this week's fight.
--- One OrderedDataStore per week, so every week starts empty. Also counts how many players won,
--- so rewards can pay the top 50% and 10% (WeeklyChallenge.reward).
+-- One OrderedDataStore per week, so every week starts empty. Also counts how many players reached each
+-- score (WeeklyTally), so rewards can pay the top 50% and 10% (WeeklyChallenge.reward) at the exact rank.
 -- Without data store access (Studio with API access off) it keeps scores in memory for this server.
 -- Not wired up yet: BattleService and HubUI are claimed by other branches (see docs/WORKING_ON.md).
 
@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local WeeklyChallenge =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("WeeklyChallenge"))
 local StoreCache = require(script.Parent:WaitForChild("StoreCache"))
+local WeeklyTally = require(script.Parent:WaitForChild("WeeklyTally"))
 
 local WeeklyBoard = {}
 
@@ -22,8 +23,10 @@ local AFTER_WIN_SECONDS = 10 -- a new score shows up on this server's board with
 export type Entry = { rank: number, name: string, rounds: number, userId: number }
 
 local stores: { [number]: OrderedDataStore } = {}
-local counts: DataStore? = nil
+local tallies: DataStore? = nil
 local memory: { [number]: { [string]: number } } = {}
+-- A finished week's tallies don't change, so payouts on this server share one read of them.
+local tallyCache = StoreCache.new(600, 10)
 -- The top rows of each week. Audit fix (2026-12-19): requests that arrive together share one read, a failed
 -- read is remembered for FAIL_SECONDS, and a new win only shortens the cache instead of clearing it. Before,
 -- one player could spam the board button after a win (or during an outage) and use up the server's
@@ -37,7 +40,7 @@ local function storeFor(week: number): OrderedDataStore?
 	end
 	local ok = pcall(function()
 		stores[week] = DataStoreService:GetOrderedDataStore("RiftfallWeekly_W" .. week)
-		counts = counts or DataStoreService:GetDataStore("RiftfallWeeklyCount")
+		tallies = tallies or DataStoreService:GetDataStore("RiftfallWeeklyTally")
 	end)
 	return if ok then stores[week] else nil
 end
@@ -63,23 +66,33 @@ function WeeklyBoard.submit(player: Player, rounds: number)
 	local week = WeeklyBoard.week()
 	local score = WeeklyChallenge.score(rounds)
 	local key = tostring(player.UserId)
-	local first = false
+	local before: number? = nil
+	local improved = false
 	local saved = false
 	local store = storeFor(week)
 	if store then
 		saved = pcall(function()
 			store:UpdateAsync(key, function(old: number?)
-				first = old == nil
-				if old and old >= score then
-					return nil
-				end
-				return score
+				before = old
+				improved = old == nil or old < score
+				return if improved then score else nil
 			end)
 		end)
-		if saved and first and counts then
-			pcall(function()
-				(counts :: DataStore):IncrementAsync("W" .. week, 1)
-			end)
+		local tallyStore = tallies
+		if saved and improved and tallyStore then
+			-- Retried, since a missed count would make every rank below this score one too good.
+			local tallyKey = WeeklyTally.key(week, WeeklyTally.shard(player.UserId))
+			for attempt = 1, 3 do
+				local ok = pcall(function()
+					tallyStore:UpdateAsync(tallyKey, function(old)
+						return WeeklyTally.move(old, before, score)
+					end)
+				end)
+				if ok then
+					break
+				end
+				task.wait(attempt * 2)
+			end
 		end
 	end
 	if not saved then
@@ -148,25 +161,22 @@ function WeeklyBoard.friends(userIds: { number }, week: number?): { Entry }
 	return out
 end
 
--- A player's rank and the number of winners in a finished week, for WeeklyChallenge.reward.
--- Returns nil if it could not be read (try again later), or rank 0 if the player did not win.
+-- A player's rank and the number of winners in a finished week, for WeeklyChallenge.reward. Exact at any
+-- size: players who share a score share a rank. Returns nil if it could not be read (try again later), or
+-- rank 0 if the player did not win.
 function WeeklyBoard.placement(userId: number, week: number): (number?, number)
 	local store = storeFor(week)
 	local key = tostring(userId)
 	if not store then
-		local list = {}
-		for k, v in memory[week] or {} do
-			table.insert(list, { k = k, v = v })
+		local mine = (memory[week] or {})[key]
+		if mine == nil then
+			return 0, 0
 		end
-		table.sort(list, function(a, b)
-			return a.v > b.v
-		end)
-		for i, row in list do
-			if row.k == key then
-				return i, #list
-			end
+		local tally: WeeklyTally.Tally = {}
+		for _, v in memory[week] do
+			WeeklyTally.move(tally, nil, v)
 		end
-		return 0, #list
+		return WeeklyTally.rank({ tally }, mine)
 	end
 	local ok, mine = pcall(function()
 		return store:GetAsync(key)
@@ -177,11 +187,30 @@ function WeeklyBoard.placement(userId: number, week: number): (number?, number)
 	if mine == nil then
 		return 0, 0
 	end
-	local total = 0
-	local okCount = pcall(function()
-		total = if counts then (counts :: DataStore):GetAsync("W" .. week) or 0 else 0
+	local tallyStore = tallies
+	if not tallyStore then
+		return nil, 0
+	end
+	local okTally, all = tallyCache:get(week, function()
+		local list = {}
+		for shard = 0, WeeklyTally.SHARDS - 1 do
+			list[shard + 1] = tallyStore:GetAsync(WeeklyTally.key(week, shard)) or {}
+		end
+		return true, list
 	end)
-	-- Rank = players with a better score + 1. Exact for the top 50, an estimate past it.
+	if not okTally then
+		return nil, 0
+	end
+	local rank, total = WeeklyTally.rank(all, mine)
+	if total > 0 then
+		return rank, total
+	end
+	-- No tallies (a week from before they existed): the old way, the winner count plus better players from
+	-- the sorted board, exact up to 1,000 better players.
+	local old = 0
+	local okCount = pcall(function()
+		old = DataStoreService:GetDataStore("RiftfallWeeklyCount"):GetAsync("W" .. week) or 0
+	end)
 	local better = 0
 	local okRank = pcall(function()
 		local pages = store:GetSortedAsync(false, 100, mine + 1)
@@ -193,10 +222,10 @@ function WeeklyBoard.placement(userId: number, week: number): (number?, number)
 			pages:AdvanceToNextPageAsync()
 		end
 	end)
-	if not okCount or not okRank then
+	if not okRank or not okCount then
 		return nil, 0
 	end
-	return better + 1, math.max(total, better + 1)
+	return better + 1, math.max(old, better + 1)
 end
 
 return WeeklyBoard
