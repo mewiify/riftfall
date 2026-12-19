@@ -320,5 +320,19 @@
     0,
     160,
     505
+  ],
+  "RevealMason": [
+    "SpotlightP4_",
+    0,
+    0,
+    160,
+    505
+  ],
+  "RevealIceFisher": [
+    "SpotlightP4_",
+    160,
+    0,
+    160,
+    505
   ]
 }

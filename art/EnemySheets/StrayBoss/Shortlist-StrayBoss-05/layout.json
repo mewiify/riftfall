@@ -1,0 +1,133 @@
+{
+  "unit": "Boss",
+  "design": "Cyclops Smith",
+  "canvas": 1440,
+  "anchor": [
+    720,
+    1340
+  ],
+  "motionScale": 4,
+  "eye": [
+    188.57860520094562,
+    107.10874704491725,
+    93.53191489361701
+  ],
+  "hip": [
+    166,
+    217
+  ],
+  "origin": [
+    237,
+    64
+  ],
+  "layers": [
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "role": "Root",
+      "pivot": [
+        424,
+        443
+      ],
+      "hinge": [
+        166,
+        217
+      ],
+      "left": 240,
+      "top": 425,
+      "width": 839,
+      "height": 757,
+      "z": 0
+    },
+    {
+      "name": "Feet",
+      "file": "Parts/Feet.png",
+      "role": "Foot",
+      "pivot": [
+        283,
+        93
+      ],
+      "hinge": [
+        168,
+        284
+      ],
+      "left": 389,
+      "top": 1043,
+      "width": 694,
+      "height": 263,
+      "z": 1
+    },
+    {
+      "name": "Tools",
+      "file": "Parts/Tools.png",
+      "role": "Tail",
+      "pivot": [
+        80,
+        67
+      ],
+      "hinge": [
+        224,
+        206
+      ],
+      "left": 816,
+      "top": 757,
+      "width": 207,
+      "height": 339,
+      "z": 2
+    },
+    {
+      "name": "Fist",
+      "file": "Parts/Fist.png",
+      "role": "Off",
+      "pivot": [
+        64,
+        134
+      ],
+      "hinge": [
+        236,
+        157
+      ],
+      "left": 880,
+      "top": 494,
+      "width": 324,
+      "height": 550,
+      "z": 3
+    },
+    {
+      "name": "Head",
+      "file": "Parts/Head.png",
+      "role": "Head",
+      "pivot": [
+        167,
+        228
+      ],
+      "hinge": [
+        174,
+        129
+      ],
+      "left": 529,
+      "top": 288,
+      "width": 400,
+      "height": 268,
+      "z": 4
+    },
+    {
+      "name": "Hammer",
+      "file": "Parts/Hammer.png",
+      "role": "Arm",
+      "pivot": [
+        177,
+        475
+      ],
+      "hinge": [
+        105,
+        148
+      ],
+      "left": 243,
+      "top": 117,
+      "width": 951,
+      "height": 538,
+      "z": 5
+    }
+  ]
+}
