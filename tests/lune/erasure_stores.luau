@@ -5,7 +5,7 @@ local fs = require("@lune/fs")
 
 -- Each file that opens a store, and text it must still contain for DataErasure.luau to be right.
 local KNOWN = {
-	["src/server/PlayerData.luau"] = { 'ProfileStore.New("RiftfallPlayers_v1"', '"User_" .. player.UserId' },
+	["src/server/PlayerData.luau"] = { 'ProfileStore.New("RiftfallPlayers_v1"', '"User_" ..' }, -- "User_" .. UserId, inline or in keyOf (PR 205)
 	["src/server/DuoBoard.luau"] = {
 		'GetOrderedDataStore("RiftfallDuo_S" .. season)',
 		'GetDataStore("RiftfallDuoPartner_S" .. season)',
