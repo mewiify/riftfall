@@ -36,4 +36,16 @@ function SocialChecks.canKick(guild: any, byId: number, targetId: number, ranks:
 	return myRank >= (ranks.Officer or 2) and (ranks[theirs.role] or 0) < myRank
 end
 
+-- Which of `count` message topics a social message goes on (0 to count - 1): the same guild or player
+-- always uses the same topic, and different ones spread out.
+function SocialChecks.topic(data: any, count: number): number
+	local id = if type(data) == "table" then data.g or data.u else nil
+	local text = tostring(id or "")
+	local hash = 0
+	for i = 1, #text do
+		hash = (hash * 31 + string.byte(text, i)) % 16777216
+	end
+	return hash % count
+end
+
 return SocialChecks

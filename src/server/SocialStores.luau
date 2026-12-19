@@ -11,6 +11,7 @@ local MessagingService = game:GetService("MessagingService")
 local RunService = game:GetService("RunService")
 
 local StoreCache = require(script.Parent.StoreCache)
+local SocialChecks = require(script.Parent.SocialChecks)
 
 local Stores = {}
 
@@ -267,7 +268,19 @@ end
 -- Cross-server messages ------------------------------------------------------------------
 
 local handlers: { (any) -> () } = {}
-local subscribed = false
+-- Messages are spread over TOPICS topics (by guild or user id), because MessagingService lets every
+-- server together receive only about 10 + 20 x servers messages a minute on one topic, and every friend,
+-- guild and chat change sends one (audit, 2026-12-19).
+local TOPICS = 8
+local subscribed: { [number]: boolean } = {}
+
+local function topicOf(data: any): number
+	return SocialChecks.topic(data, TOPICS)
+end
+
+local function topicName(index: number): string
+	return if index == 0 then TOPIC else TOPIC .. index
+end
 
 function Stores.onMessage(handler: (any) -> ())
 	table.insert(handlers, handler)
@@ -281,9 +294,10 @@ end
 
 -- Sends a message to every server, this one included.
 function Stores.broadcast(data: any)
-	if subscribed then
+	local index = topicOf(data)
+	if subscribed[index] then
 		local ok = pcall(function()
-			MessagingService:PublishAsync(TOPIC, data)
+			MessagingService:PublishAsync(topicName(index), data)
 		end)
 		if ok then
 			return -- this server hears its own message through the subscription
@@ -293,17 +307,19 @@ function Stores.broadcast(data: any)
 end
 
 if live then
-	task.spawn(function()
-		local ok, err = pcall(function()
-			MessagingService:SubscribeAsync(TOPIC, function(message)
-				deliver(message.Data)
+	for index = 0, TOPICS - 1 do
+		task.spawn(function()
+			local ok, err = pcall(function()
+				MessagingService:SubscribeAsync(topicName(index), function(message)
+					deliver(message.Data)
+				end)
 			end)
+			subscribed[index] = ok
+			if not ok then
+				warn("Social: could not listen for other servers", topicName(index), err)
+			end
 		end)
-		subscribed = ok
-		if not ok then
-			warn("Social: could not listen for other servers", err)
-		end
-	end)
+	end
 end
 
 return Stores

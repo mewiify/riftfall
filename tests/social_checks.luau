@@ -56,3 +56,21 @@ cache:get(777, read)
 assert(reads == 2, "read again once stale")
 
 print("social checks passed")
+
+-- Message topics: one guild or player always lands on the same topic, and many spread over all of them.
+do
+	assert(SocialChecks.topic({ k = "guild", g = "abc123" }, 8) == SocialChecks.topic({ k = "chat", g = "abc123" }, 8))
+	assert(SocialChecks.topic({ k = "party" }, 8) == 0, "messages with no id use the first topic")
+	local used = {}
+	for id = 1, 200 do
+		local t = SocialChecks.topic({ k = "user", u = 1000000 + id }, 8)
+		assert(t >= 0 and t < 8)
+		used[t] = true
+	end
+	local n = 0
+	for _ in used do
+		n += 1
+	end
+	assert(n == 8, "200 players spread over all 8 topics")
+	print("social topic checks passed")
+end
