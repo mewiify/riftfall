@@ -368,6 +368,12 @@ do
 			"The buttons on the sides move between Campaign, Modes, Units, Summon and the rest.",
 			"Close, or a tap on the dark background, closes a window. Esc opens Roblox's menu.",
 		} },
+		{ "Keyboard (in battle)", {
+			"Space: Attack",
+			"1, 2, 3: the hero's first, second and third ability, when ready",
+			"A: switch Auto on or off",
+			"S: change the battle speed",
+		} },
 		{ "Controller", {
 			"Move between buttons with the left stick or the d-pad, and press A to choose.",
 		} },
