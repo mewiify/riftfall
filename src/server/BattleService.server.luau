@@ -78,6 +78,7 @@ type Session = {
 	winterRun: EventTower.Run?, -- the event tower run in progress; a loss or quit ends it
 	inEcho: boolean, -- the running fight is an Echo Duel (live PvP)
 	echoOpponent: Player?,
+	codexUnits: { [string]: boolean }?, -- set during Duo and Echo fights: this player's own heroes (Codex credit)
 	tipHold: number?, -- os.clock() until which a first-time tip pop-up holds a solo fight (Tips.luau)
 }
 
@@ -85,7 +86,7 @@ local sessions: { [Player]: Session } = {}
 
 local function send(session: Session, message: { [string]: any })
 	if not session.closed then
-		message.codex = Codex.record(session.player, message.events) -- new Codex combos, shown as a toast
+		message.codex = Codex.record(session.player, message.events, session.codexUnits) -- new Codex combos, shown as a toast
 		battleEvent:FireClient(session.player, message)
 	end
 end
@@ -771,6 +772,12 @@ local function duoAction(session: Session, action: string, value: any): boolean
 		local theirLock = if fromData then PlayerData.duoLockedPartner(fromData) else nil
 		if theirLock and theirLock ~= player.UserId and refreshLock(from) then
 			theirLock = nil
+		end
+		-- refreshLock can wait on a data store read, so check that both are still here before pairing them.
+		-- Before (audit, 2026-12-19), a player could be paired with someone who left during that wait and
+		-- stay stuck with a partner who would never come back.
+		if from.Parent == nil or player.Parent == nil or session.closed or (other and other.closed) then
+			return true
 		end
 		if value.accept == true and ((myLock and myLock ~= from.UserId) or (theirLock and theirLock ~= player.UserId)) then
 			send(session, { type = "duoNote", text = "One of you is already locked with another partner this season." })
