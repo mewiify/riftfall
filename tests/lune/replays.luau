@@ -169,7 +169,7 @@ for name, result in fights do
 end
 table.sort(changed)
 if #changed > 0 then
-	error(string.format("%d of %d replayed fights changed:\n%s", #changed, n, table.concat(changed, "\n", 1, math.min(10, #changed))))
+	error(string.format("%d of %d replayed fights changed. If that was the point: lune run tests/lune/replays update\n%s", #changed, n, table.concat(changed, "\n", 1, math.min(10, #changed))))
 end
 print(string.format("replays: all %d fights play exactly as recorded", n))
 return nil
