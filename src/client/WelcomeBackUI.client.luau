@@ -40,7 +40,7 @@ local card = make("Frame", {
 	Size = UDim2.fromScale(0.46, 0.5),
 	BackgroundColor3 = COLORS.panel,
 	ZIndex = 2,
-}, { UIKit.corner(0.05), UIKit.outline(4), UIKit.shade(0.72) })
+}, { UIKit.corner(0.05) :: Instance, UIKit.outline(4), UIKit.shade(0.72) })
 card.Parent = stage
 UIKit.panel(card)
 
