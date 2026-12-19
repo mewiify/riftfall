@@ -1,0 +1,202 @@
+--!strict
+-- Runs one Duo Tower fight on the server, and gives a player who dropped out their heroes back.
+-- Two players fight one battle together (D-070): each picks moves for their own heroes only (D-063), with a
+-- 10 second timer before auto picks (approved 2026-12-17). Auto also plays for a player who has left.
+-- A seat belongs to a UserId and is free only while that player is gone, so nobody else can take it.
+-- BattleService sets the fight up, owns the sessions and pays the rewards.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BattleEngine = require(Shared:WaitForChild("Combat"):WaitForChild("BattleEngine"))
+local BattleStats = require(Shared:WaitForChild("Combat"):WaitForChild("BattleStats"))
+local DuoTower = require(Shared:WaitForChild("Progression"):WaitForChild("DuoTower"))
+
+local DuoFight = {}
+
+-- The parts of BattleService's player session a Duo fight uses.
+export type Session = {
+	player: Player,
+	auto: boolean,
+	speed: number,
+	running: boolean,
+	waitingFor: string?,
+	quit: boolean,
+	choiceSignal: BindableEvent,
+	closed: boolean,
+	waitToken: {}?,
+	duoPartner: Player?,
+	duoHost: boolean,
+	inDuo: boolean,
+}
+
+export type Deps = {
+	send: (Session, { [string]: any }) -> (),
+	setFighting: (Player, boolean) -> (),
+	-- Called once for each player who is here when the fight ends. Pays a win; returns the rewards and first clear.
+	finish: (Session, partnerName: string, result: string, rounds: number) -> ({ [string]: any }?, boolean),
+	delays: { start: number, turn: number, action: number },
+}
+
+type Fight = { players: { Session }, seat: (number) -> () }
+local live: { [number]: Fight } = {} -- running fights by UserId
+
+-- info: the floor number, its name and its rule text. Returns the sessions that held the seats at the end.
+function DuoFight.run(host: Session, guest: Session, battle: any, info: { index: number, name: string, rules: string }, deps: Deps): { Session }
+	local send, delays = deps.send, deps.delays
+	local stats = BattleStats.new(battle)
+	local players = { host, guest } -- index = the owner number of their heroes. A rejoin swaps in the new session.
+	local function both(message: { [string]: any })
+		for _, s in players do
+			send(s, message)
+		end
+	end
+	local function gone(s: Session): boolean
+		return s.closed or s.duoPartner == nil
+	end
+	local function quit(): boolean
+		return players[1].quit or players[2].quit
+	end
+
+	-- Puts a player into the fight as it stands now.
+	local function seat(i: number)
+		local s = players[i]
+		s.running = true
+		s.inDuo = true
+		s.quit = false
+		deps.setFighting(s.player, true)
+		send(s, {
+			type = "start",
+			mode = "duo",
+			fight = info.index,
+			name = info.name,
+			info = info.rules,
+			you = i,
+			partner = players[3 - i].player.DisplayName,
+			state = battle:snapshot(),
+			auto = s.auto,
+		})
+	end
+	local fight: Fight = { players = players, seat = seat }
+	for i, s in players do
+		live[s.player.UserId] = fight
+		seat(i)
+	end
+	task.wait(delays.start)
+
+	local result: string? = nil
+	while not (players[1].closed and players[2].closed) do
+		local events, canAct = battle:startTurn()
+		stats:record(events)
+		both({ type = "turn", events = events, state = battle:snapshot() })
+		task.wait(delays.turn / players[1].speed)
+
+		if canAct and not quit() then
+			local choice: number? = nil
+			local unit = battle.current :: BattleEngine.Unit
+			local owner = if unit.side == "P" then players[unit.owner] else nil
+			-- A player who left the fight has their heroes played by auto.
+			if owner and not gone(owner) and battle:needsChoice(owner.auto) then
+				local watcher = players[3 - unit.owner]
+				local token = {}
+				owner.waitToken = token
+				owner.waitingFor = unit.id
+				send(owner, { type = "await", unit = unit.id, ready = battle:readyAbilities(unit), seconds = DuoTower.TURN_SECONDS })
+				send(watcher, { type = "partnerTurn", unit = unit.id, seconds = DuoTower.TURN_SECONDS })
+				task.delay(DuoTower.TURN_SECONDS, function()
+					if owner.waitToken == token then
+						owner.choiceSignal:Fire(nil) -- time is up: auto picks
+					end
+				end)
+				choice = owner.choiceSignal.Event:Wait()
+				owner.waitToken = nil
+				owner.waitingFor = nil
+			end
+			if not quit() then
+				local actionEvents = battle:resolveAction(choice)
+				stats:record(actionEvents)
+				both({ type = "action", events = actionEvents, state = battle:snapshot() })
+				task.wait(delays.action / players[1].speed)
+			end
+		end
+
+		result = battle:endTurn()
+		if not result and quit() then
+			result = "quit"
+		end
+		if result then
+			break
+		end
+	end
+
+	-- The seats close before anyone is paid, so a late rejoin can't join the payout.
+	for id, f in live do
+		if f == fight then
+			live[id] = nil
+		end
+	end
+	local final = result or "quit"
+	for i, s in players do
+		if s.closed then
+			continue -- not here at the end: no rewards
+		end
+		local rewards, firstClear = deps.finish(s, players[3 - i].player.Name, final, battle.round)
+		send(s, {
+			type = "end",
+			result = final,
+			mode = "duo",
+			fight = info.index,
+			rewards = rewards,
+			firstClear = firstClear,
+			turns = battle.round,
+			hitLimit = result == "lose" and battle.round > battle.roundLimit,
+			stats = stats:summary(),
+			you = i,
+		})
+		s.running = false
+		s.inDuo = false
+		deps.setFighting(s.player, false)
+	end
+	-- If one of them is gone at the end, the pair splits up now.
+	if players[1].closed or players[2].closed then
+		for _, s in players do
+			s.duoPartner = nil
+			s.duoHost = false
+		end
+	end
+	return players
+end
+
+-- The running fight and seat this user left, if any.
+local function leftSeat(userId: number): (Fight?, number)
+	local fight = live[userId]
+	if fight then
+		for i, s in fight.players do
+			if s.player.UserId == userId and s.closed then
+				return fight, i
+			end
+		end
+	end
+	return nil, 0
+end
+
+function DuoFight.hasSeat(userId: number): boolean
+	return leftSeat(userId) ~= nil
+end
+
+-- Gives a returning player their seat back. False if they have no running fight, or are already in it.
+function DuoFight.rejoin(session: Session, send: (Session, { [string]: any }) -> ()): boolean
+	local fight, i = leftSeat(session.player.UserId)
+	if not fight or session.running or session.duoPartner then
+		return false
+	end
+	local partner = fight.players[3 - i]
+	fight.players[i] = session
+	session.duoPartner, session.duoHost = partner.player, i == 1
+	partner.duoPartner = session.player
+	fight.seat(i)
+	send(partner, { type = "duoNote", text = session.player.DisplayName .. " is back." })
+	return true
+end
+
+return DuoFight

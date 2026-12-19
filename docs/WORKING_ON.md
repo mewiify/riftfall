@@ -6,4 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Claude (for Gabr) | xcreativenamex/update1-red-dots | Update 1: dots on the menu when something is waiting | src/client/HubView/init.luau (menu), src/shared/Progression/NavAlerts.luau, tests/navalerts.luau | 2026-12-19 |
+| Earl (Claude, results thread) | `earl/results-retry` | Results screen: Retry, Next stage, Repeat, combos, why you lost | `src/client/Results.luau`, new `src/shared/Combat/FightTally.luau`, new `src/shared/Progression/LossReason.luau`, the fight-end handler and one tally line in `HubUI.client.luau`, one test block in `tests/rules.luau` | 2026-12-19 |
