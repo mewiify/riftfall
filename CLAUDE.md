@@ -31,10 +31,15 @@ Rojo (`default.project.json`) maps the four `src/` folders into the game.
 Run from the repo root. `rokit install` gets Lune.
 - `lune run tests/lune/rules`: the rule checks (`tests/rules.luau`, `dailies`, `winter`,
   `duo`). CI runs it on pull requests that touch `src/` or `tests/`.
+- `lune run tests/lint/run`: selene lint and luau-lsp type check on `src/`. Only issues that aren't in
+  `tests/lint/baseline.json` fail; `--update` accepts the current ones. CI runs it on pull requests.
 - `lune run tests/nightly/run`: the quick whole-game check to run before merging. Add `full`
   for the overnight set. Details and baseline updates: `tests/nightly/README.md`.
 - The other `tests/lune/*.luau` files are balance and tuning simulations, not pass/fail tests.
-- Check UI and anything that needs players in your own local Studio place.
+- `lune run tests/headless/run`: boots the real server scripts on a fake Roblox with test players
+  (join, save, shop, outages, server hops). CI runs it on pull requests too. Use it before opening
+  Studio. Details: `tests/headless/README.md`.
+- Check looks, feel and anything the headless checks can't in your own local Studio place.
 
 ## Start of every session
 1. Check `git status`. If there are uncommitted changes you did not make, stop and ask.

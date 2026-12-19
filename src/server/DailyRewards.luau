@@ -7,6 +7,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PlayerData = require(script.Parent.PlayerData)
+local GuildGoals = require(script.Parent.GuildGoals)
 local Progression = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression")
 local Dailies = require(Progression:WaitForChild("Dailies"))
 local Tower = require(Progression:WaitForChild("Tower"))
@@ -79,6 +80,7 @@ function DailyRewards.battleEnded(player: Player, mode: string, result: string, 
 	if mode == "tutorial" or result == "quit" then
 		return
 	end
+	GuildGoals.battleEnded(player, mode, result, summary) -- guild weekly goals
 	local data = PlayerData.get(player)
 	if not data then
 		return

@@ -5,16 +5,17 @@
 -- helpers; this module only draws and calls back.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Config = require(Shared.Progression.Config) :: any
 local Rules = require(Shared.Progression.Rules) :: any
+local UnitFilter = require(Shared.Progression.UnitFilter)
 local Heroes = require(Shared.Combat.HeroData) :: { [string]: any }
 local Evolutions = require(Shared.Combat.Evolutions) :: any
+local NewHeroes = require(Shared.Progression.NewHeroes)
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local Settings = require(script.Parent:WaitForChild("Settings")) -- reducedMotion(): the player's choice, or the device's
 local SketchCard = require(script.Parent:WaitForChild("SketchCard"))
 local Keywords = require(script.Parent:WaitForChild("Keywords"))
 local Backstory = require(script.Parent:WaitForChild("Backstory"))
@@ -29,6 +30,25 @@ local TEAMS = { { "team", "Campaign" }, { "towerTeam", "Tower" }, { "bossTeam", 
 local OPEN = { towerTeam = "towerOpen", bossTeam = "bossOpen", duoTeam = "duoOpen" }
 
 local TeamBuilder = {}
+
+-- The red NEW tag on heroes from the latest update (NewHeroes). Used on the unit tiles, the unit card and the
+-- Summon page's featured heroes.
+function TeamBuilder.newTag(parent: Instance, x: number, y: number, w: number, h: number, z: number): TextLabel
+	local tag = UIKit.label({
+		Name = "New",
+		Text = "NEW",
+		Position = pos(x, y),
+		Size = pos(w, h),
+		ZIndex = z,
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Color3.fromHex("E0464C"),
+		TextColor3 = WHITE,
+		MaxText = 100,
+	})
+	UIKit.corner(0.35).Parent = tag
+	tag.Parent = parent
+	return tag
+end
 
 -- ui: HubView's drawing helpers. gui: its screen. speed(): the battle speed setting.
 -- pick(id): a hero was tapped in the practice fight.
@@ -297,26 +317,63 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		ui.picture(p, "Roster_panel", 24, 0, 693, 752, 1)
 		ui.label(p, if c.all then "Hero index" else "Roster", 78, 36, 363, 46, WHITE, true, true)
 		ui.action(p, "Index", if c.all then "Owned" else "Index", "Index", 475, 25, 192, 69, c.toggleAll)
-		for i, key in { "All", "Front", "Back" } do
-			local b = ui.hit(p, "Filter" .. key, 70 + (i - 1) * 199, 102, 199, 63, function()
-				c.filterBy(key)
+		local filters: UnitFilter.Filters = c.filters
+		-- Row tabs, then Filter and Sort buttons that both open one popup (like the unit inventory in tower defense
+		-- games): classes and rarities switch on and off, several at once, and the sort order is picked there.
+		for i, key in UnitFilter.ROWS do
+			local b = ui.hit(p, "Filter" .. key, 70 + (i - 1) * 132, 102, 132, 63, function()
+				c.filterBy("row", key)
 			end)
-			ui.picture(b, if c.filter == key then "Tab_on" else "Tab_off", 0, 0, 199, 63, 1)
-			ui.label(b, key, 5, 13, 189, 30, if c.filter == key then MINT else MIST)
+			ui.picture(b, if filters.row == key then "Tab_on" else "Tab_off", 0, 0, 132, 63, 1)
+			ui.label(b, key, 5, 13, 122, 30, if filters.row == key then MINT else MIST)
 		end
-		local ids = {}
-		for id, d in Heroes do
-			if (c.all or owned[id]) and (c.filter == "All" or d.row == c.filter or (d.rowBuff.Front and d.rowBuff.Back)) then
-				table.insert(ids, id)
+		local function chips(box: Frame, title: string, y: number, list: { string }, on: (string) -> boolean, tap: (string) -> ())
+			ui.label(box, title, 60, y, 300, 30, GOLD, false, true)
+			local w = if #list > 4 then 124 else 154
+			for i, value in list do
+				local b = ui.hit(box, title .. value, 60 + (i - 1) * (w + (if #list > 4 then 7 else 10)), y + 36, w, 56, function()
+					tap(value)
+				end)
+				ui.picture(b, if on(value) then "Tab_on" else "Tab_off", 0, 0, w, 56, 1)
+				ui.label(b, value, 6, 13, w - 12, 28, if on(value) then MINT else MIST)
 			end
 		end
-		table.sort(ids, function(a, b)
-			local x, y = Config.RarityRank[Heroes[a].rarity], Config.RarityRank[Heroes[b].rarity]
-			if x ~= y then
-				return x > y
-			end
-			return a < b
-		end)
+		local function popup()
+			c.modal("Filter and sort", "", nil, nil, nil, function(box: Frame)
+				chips(box, "Sort by", 116, UnitFilter.SORTS, function(v)
+					return filters.sort == v
+				end, function(v)
+					c.filterBy("sort", v)
+				end)
+				chips(box, "Class", 222, UnitFilter.CLASSES, function(v)
+					return filters.classes[v] == true
+				end, function(v)
+					UnitFilter.toggle(filters.classes, v)
+					c.filterBy()
+				end)
+				chips(box, "Rarity", 328, UnitFilter.RARITIES, function(v)
+					return filters.rarities[v] == true
+				end, function(v)
+					UnitFilter.toggle(filters.rarities, v)
+					c.filterBy()
+				end)
+				if UnitFilter.count(filters) > 0 then
+					ui.action(box, "ClearFilters", "Clear", "Remove", 540, 32, 180, 62, function()
+						UnitFilter.clear(filters)
+						c.filterBy()
+					end)
+				end
+			end)
+		end
+		local active = UnitFilter.count(filters) > 0
+		local fb = ui.hit(p, "FilterButton", 472, 102, 104, 63, popup)
+		ui.picture(fb, if active then "Tab_on" else "Tab_off", 0, 0, 104, 63, 1)
+		ui.label(fb, UnitFilter.caption(filters), 6, 15, 92, 26, if active then MINT else MIST)
+		local sb = ui.hit(p, "SortButton", 578, 102, 104, 63, popup)
+		ui.picture(sb, "Tab_off", 0, 0, 104, 63, 1)
+		ui.label(sb, "By " .. string.lower(filters.sort), 6, 15, 92, 26, MIST)
+		-- Heroes in the party being edited come first (Gabr: equipped units at the top, not scattered).
+		local ids = UnitFilter.list(Heroes, owned, c.all, filters, UnitFilter.equipped(c.draft))
 		local mine = {} -- what the arrows on a card step through
 		for _, id in ids do
 			if owned[id] then
@@ -364,6 +421,9 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 				cover.BackgroundTransparency = 0.08
 				UIKit.make("UICorner", { CornerRadius = UDim.new(0, 16) }).Parent = cover
 				ui.icon(b, "Lock", 41, 46, 47).ZIndex = 7
+			end
+			if NewHeroes.isNew(id, workspace:GetServerTimeNow()) then -- heroes from the latest update (Update 1)
+				TeamBuilder.newTag(b, 70, 7, 52, 22, 8)
 			end
 		end
 		list.CanvasPosition = Vector2.new(0, c.scroll)
@@ -426,7 +486,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 
 	-- Active abilities can have no effect keywords. Give their names the same slow sweep.
 	local function abilityShimmer(title: TextLabel)
-		if GuiService.ReducedMotionEnabled then
+		if Settings.reducedMotion() then
 			return
 		end
 		title.TextColor3 = Color3.new(1, 1, 1)
@@ -445,7 +505,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 	-- Match the original wrapping exactly. The second pass only paints the underlined
 	-- words, so the effect colours and tooltip hit targets stay on the original label.
 	local function shimmer(label: TextLabel)
-		if GuiService.ReducedMotionEnabled then
+		if Settings.reducedMotion() then
 			return
 		end
 		local hidden = '<font transparency="1">'
@@ -575,6 +635,9 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		bold(ui.label(ribbon, d.name, 81, 4, 309, 48, WHITE, true, true))
 		ui.label(ribbon, string.upper(d.rarity .. "   /   " .. d.class), 82, 54, 220, 24, accent, true)
 		ui.label(ribbon, "Lv. " .. h.level, 302, 54, 93, 24, GOLD)
+		if NewHeroes.isNew(id, workspace:GetServerTimeNow()) then -- heroes from the latest update (Update 1)
+			TeamBuilder.newTag(ribbon, 330, -13, 66, 28, 18)
+		end
 		local seal = panel(face, "Health", 14, 14, 99, 99, 5, 50, Color3.new(1, 1, 1), GOLD, 5)
 		gradient(seal, Color3.fromHex("9E434B"), Color3.fromHex("3D1427"))
 		ui.label(seal, ui.num(math.floor(d.hp * h.mult)), 6, 13, 87, 39, WHITE, false, true)
