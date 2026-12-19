@@ -5,7 +5,7 @@
 -- DataErasureLive.luau. Checked by tests/erasure.luau and tests/lune/erasure_stores.luau.
 --
 -- Erases: the ProfileStore save, the Duo Tower board (score and partner, every season up to now), the
--- Duo partner-lock record, the weekly challenge board (every week up to now), the social record
+-- Duo partner-lock record, the friends board's Tower scores (every season up to now), the weekly challenge board (every week up to now), the social record
 -- (friends, gifts, card), the player's guild membership and guild chat lines, and their presence.
 -- Running it twice is safe: the second run finds nothing left. Anything that fails is listed in the
 -- report so it can be run again.
@@ -21,6 +21,7 @@ DataErasure.PROFILE_STORE = "RiftfallPlayers_v1" -- PlayerData.luau, key "User_<
 DataErasure.DUO = "RiftfallDuo_S" -- DuoBoard.luau, ordered, one per season, key "<userId>"
 DataErasure.DUO_PARTNER = "RiftfallDuoPartner_S" -- DuoBoard.luau, one per season, key "<userId>"
 DataErasure.DUO_SEEN = "RiftfallDuoSeen_v1" -- DuoBoard.luau, key "u<userId>"
+DataErasure.TOWER = "RiftfallTower_S" -- SocialBoards.luau (friends board, PR 206), ordered, one per Tower season (= Duo season), key "<userId>"
 DataErasure.WEEKLY = "RiftfallWeekly_W" -- WeeklyBoard.luau, ordered, one per week, key "<userId>"
 DataErasure.SOCIAL = "RiftfallSocial_v1" -- SocialStores.luau, key "S_<userId>"
 DataErasure.GUILDS = "RiftfallGuilds_v1" -- SocialStores.luau, key "G_<guildId>"
@@ -272,10 +273,12 @@ function DataErasure.erase(rawUserId: any, access: Access): (Report?, string?)
 		end
 	end
 
-	-- 3. Duo Tower: the board and partner for every season so far, and the partner-lock record.
+	-- 3. Duo Tower: the board and partner for every season so far, and the partner-lock record. Also the
+	-- friends board's Tower score, which uses the same seasons. (The guild board only keeps guild totals.)
 	for season = 0, math.max(0, math.floor(access.duoSeason)) do
 		remove(access.ordered, DataErasure.DUO .. season, id)
 		remove(access.data, DataErasure.DUO_PARTNER .. season, id)
+		remove(access.ordered, DataErasure.TOWER .. season, id)
 	end
 	remove(access.data, DataErasure.DUO_SEEN, "u" .. id)
 

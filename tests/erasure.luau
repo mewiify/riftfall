@@ -95,6 +95,7 @@ local function filled(aRole: string): any
 		for season = 0, 2 do
 			w.access.ordered("RiftfallDuo_S" .. season).rows[tostring(id)] = 100 + season
 			w.access.data("RiftfallDuoPartner_S" .. season).rows[tostring(id)] = "partner" .. season
+			w.access.ordered("RiftfallTower_S" .. season).rows[tostring(id)] = 10 + season
 		end
 		w.access.data("RiftfallDuoSeen_v1").rows["u" .. id] = { at = 5, partner = 0 }
 		for week = 1, 3 do
@@ -157,6 +158,7 @@ do
 	for season = 0, 2 do
 		assert(table.find(report.cleared, "RiftfallDuo_S" .. season .. "/" .. A), "duo season " .. season)
 		assert(table.find(report.cleared, "RiftfallDuoPartner_S" .. season .. "/" .. A))
+		assert(table.find(report.cleared, "RiftfallTower_S" .. season .. "/" .. A), "friends board season " .. season)
 	end
 	for week = 1, 3 do
 		assert(table.find(report.cleared, "RiftfallWeekly_W" .. week .. "/" .. A), "week " .. week)
