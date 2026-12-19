@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Gabr (Claude) | xcreativenamex/audit-input-checks | Pre-launch audit: request input checks | src/shared/Progression/Expeditions.luau, src/server/DailyService.server.luau | 2026-12-19 |
