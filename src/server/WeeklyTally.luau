@@ -28,7 +28,7 @@ function WeeklyTally.move(tally: any, old: number?, new: number): Tally
 	if old ~= nil then
 		local k = tostring(old)
 		local left = (t[k] or 0) - 1
-		t[k] = if left > 0 then left else nil
+		t[k] = if left > 0 then left else nil :: any
 	end
 	local k = tostring(new)
 	t[k] = (t[k] or 0) + 1

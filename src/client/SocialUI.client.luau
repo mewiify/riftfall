@@ -598,13 +598,13 @@ local function drawFriends()
 			end)
 			table.insert(list, look)
 			if not other.isFriend then
-				local add = button(if other.requested then "Asked" else "Add", if other.requested then COLORS.cooling else COLORS.green, 70)
-				add.Activated:Connect(function()
+				local addButton = button(if other.requested then "Asked" else "Add", if other.requested then COLORS.cooling else COLORS.green, 70)
+				addButton.Activated:Connect(function()
 					if not other.requested then
 						act("addFriend", other.userId)
 					end
 				end)
-				table.insert(list, add)
+				table.insert(list, addButton)
 			end
 			rowButtons(r, list)
 		end
@@ -640,9 +640,9 @@ local function drawFriends()
 			end
 		end)
 		table.insert(list, gift)
-		local invite = if friend.place ~= "offline" then partyButton(friend.userId) else nil
-		if invite then
-			table.insert(list, invite)
+		local inviteButton = if friend.place ~= "offline" then partyButton(friend.userId) else nil
+		if inviteButton then
+			table.insert(list, inviteButton)
 		end
 		if friend.canJoin then
 			local join = button("Join", COLORS.blue, 70)

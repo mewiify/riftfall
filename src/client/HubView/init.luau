@@ -1588,7 +1588,7 @@ function View.new(player,dispatch,battleGui,legacy)
   -- Your team in the chapter scene, under the left panel of the campaign page only.
   if mode=="campaign" and not detail and not folio and not legacy[mode] then
    scene.show(screen,{team=state.team,owned=owned,heroes=Heroes,ground=content,card=art,x=start_,y=253+95,z=1,
-    tap=function(b,id,list) Motion.pressed=b selectHero(id,list) end,
+    tap=function(b,id,list) Motion.pressed=b; selectHero(id,list) end,
     free=state.slots-#rowList(state.team),add=function() nav("units") end})
    local root=scene.root()
    if root then keep[root]=true end

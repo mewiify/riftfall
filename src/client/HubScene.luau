@@ -99,7 +99,7 @@ function HubScene.new()
 	local root: Frame? = nil
 	local ground: ImageLabel? = nil
 	local units: { [string]: { frame: TextButton, name: TextLabel, actor: any } } = {}
-	local empties: { [string]: TextButton } = {}
+	local empties: { TextButton } = {}
 	local addFn: (() -> ())? = nil
 	local tapFn: ((GuiObject, string, { string }) -> ())? = nil
 	local order: { string } = {}
