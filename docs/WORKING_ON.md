@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude, hero art audit) | earl/summon-full-body | Summon reveal and story portraits use current hero art | src/client/SummonResults/ArrivalStage.luau, src/client/DialogueUI.luau | 2026-12-19 |
