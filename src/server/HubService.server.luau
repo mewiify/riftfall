@@ -15,6 +15,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Progression.Config)
 local Rules = require(Shared.Progression.Rules)
 local Featured = require(Shared.Progression.Featured)
+local Summoning = require(Shared.Progression.Summoning)
 local Tower = require(Shared.Progression.Tower)
 local Campaign = require(Shared.Progression.Campaign)
 local StageStars = require(Shared.Progression.StageStars)
@@ -33,50 +34,11 @@ hubRequest.Parent = remotes
 local rng = Random.new()
 local allow = RateLimit.new(20, 1)
 
-local function rollRarity(): string
-	local roll = rng:NextNumber(0, 100)
-	local total = 0
-	for _, entry in Config.RarityOdds do
-		total += entry.chance
-		if roll < total then
-			return entry.rarity
-		end
-	end
-	return Config.RarityOdds[1].rarity
-end
-
-local function atLeast(rarity: string, minimum: string): string
-	if Config.RarityRank[rarity] >= Config.RarityRank[minimum] then
-		return rarity
-	end
-	return minimum
-end
-
 -- One summon, with pity per rarity (D-032). Returns the hero id and whether it was new.
 -- featuredAt = the time that decides the featured heroes, or nil for none (the event banner).
 local function summonOne(data: PlayerData.Data, forceAtLeast: string?, featuredAt: number?): (string, string, boolean, number)
-	local rarity = rollRarity()
-	if forceAtLeast then
-		rarity = atLeast(rarity, forceAtLeast)
-	end
-	-- Higher pity wins; pity counts summons since the last hero of that rarity or better.
-	local due: string? = nil
-	if data.pity.Mythic + 1 >= Config.Pity.Mythic then
-		due = "Mythic"
-	elseif data.pity.Legendary + 1 >= Config.Pity.Legendary then
-		due = "Legendary"
-	elseif data.pity.Epic + 1 >= Config.Pity.Epic then
-		due = "Epic"
-	end
-	if due then
-		rarity = atLeast(rarity, due)
-	end
-	local rank = Config.RarityRank[rarity]
-	data.pity.Epic = if rank >= Config.RarityRank.Epic then 0 else data.pity.Epic + 1
-	data.pity.Legendary = if rank >= Config.RarityRank.Legendary then 0 else data.pity.Legendary + 1
-	data.pity.Mythic = if rank >= Config.RarityRank.Mythic then 0 else data.pity.Mythic + 1
-
-	local heroId = Featured.pick(rarity, featuredAt, rng, rarity == due)
+	local rarity, fromPity = Summoning.rollRarity(data.pity, rng, forceAtLeast)
+	local heroId = Featured.pick(rarity, featuredAt, rng, fromPity)
 	local isNew, spare = Rules.grantHero(data.heroes, heroId, data) -- spare: Rift Cores from a spare max-star copy
 	return heroId, rarity, isNew, spare
 end
