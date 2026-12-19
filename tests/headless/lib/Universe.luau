@@ -18,7 +18,7 @@ local Universe = {}
 Universe.__index = Universe
 
 -- opts: studio (default false), apiAccess (default true; Studio only), epoch (Unix time at the start; default now),
--- placeId, products ({ [id] = { name, price } }), config (ConfigService values), frames (default true),
+-- placeId, placeVersion, products ({ [id] = { name, price } }), config (ConfigService values), frames (default true),
 -- verbose (print game output), device ("pc" or "phone").
 function Universe.new(opts: any?): any
 	opts = opts or {}
@@ -30,6 +30,7 @@ function Universe.new(opts: any?): any
 	self.apiAccess = opts.apiAccess ~= false
 	self.placeId = opts.placeId or 133210415075813
 	self.gameId = opts.gameId or 9000001
+	self.placeVersion = opts.placeVersion or 1 -- new servers start on this; older ones can be made with server({ placeVersion })
 	self.creatorId = opts.creatorId or 1
 	self.maxPlayers = opts.maxPlayers or 12
 	self.device = opts.device or "pc"

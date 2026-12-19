@@ -5,7 +5,6 @@
 -- helpers; this module only draws and calls back.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 local TextService = game:GetService("TextService")
 
@@ -16,6 +15,7 @@ local Heroes = require(Shared.Combat.HeroData) :: { [string]: any }
 local Evolutions = require(Shared.Combat.Evolutions) :: any
 local NewHeroes = require(Shared.Progression.NewHeroes)
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local Settings = require(script.Parent:WaitForChild("Settings")) -- reducedMotion(): the player's choice, or the device's
 local SketchCard = require(script.Parent:WaitForChild("SketchCard"))
 local Keywords = require(script.Parent:WaitForChild("Keywords"))
 local Backstory = require(script.Parent:WaitForChild("Backstory"))
@@ -486,7 +486,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 
 	-- Active abilities can have no effect keywords. Give their names the same slow sweep.
 	local function abilityShimmer(title: TextLabel)
-		if GuiService.ReducedMotionEnabled then
+		if Settings.reducedMotion() then
 			return
 		end
 		title.TextColor3 = Color3.new(1, 1, 1)
@@ -505,7 +505,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 	-- Match the original wrapping exactly. The second pass only paints the underlined
 	-- words, so the effect colours and tooltip hit targets stay on the original label.
 	local function shimmer(label: TextLabel)
-		if GuiService.ReducedMotionEnabled then
+		if Settings.reducedMotion() then
 			return
 		end
 		local hidden = '<font transparency="1">'
