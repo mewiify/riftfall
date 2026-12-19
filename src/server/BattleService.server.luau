@@ -10,6 +10,7 @@ local BattleStats = require(Shared:WaitForChild("Combat"):WaitForChild("BattleSt
 local Progression = Shared:WaitForChild("Progression")
 local Afk = require(Progression:WaitForChild("Afk"))
 local Campaign = require(Progression:WaitForChild("Campaign"))
+local StageStars = require(Progression:WaitForChild("StageStars"))
 local Config = require(Progression:WaitForChild("Config"))
 local Tower = require(Progression:WaitForChild("Tower"))
 local DuoTower = require(Progression:WaitForChild("DuoTower"))
@@ -33,6 +34,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local Codex = require(script.Parent.Codex)
 local Rejoin = require(script.Parent.Rejoin)
 local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus, Duo invite tags
+local GoldBoost = require(script.Parent:WaitForChild("Shop"):WaitForChild("GoldBoost")) -- paid gold boosts
 local DuoBoard = require(script.Parent.DuoBoard)
 local DuoQueue = require(script.Parent.DuoQueue) -- find a Duo partner in any server
 local EchoDuel = require(script.Parent.EchoDuel)
@@ -58,6 +60,7 @@ type Session = {
 	quit: boolean, -- the player pressed Surrender
 	replay: boolean, -- fight the boss again after every win
 	replayWins: number, -- wins in a row on auto replay
+	campaignAuto: string?, -- after a campaign win: "replay" fights the same stage again, "next" the next stage
 	idle: boolean, -- no input for a long time, so rejoin after this fight
 	resume: Rejoin.Farm?, -- farming to pick up again after a rejoin
 	choiceSignal: BindableEvent,
@@ -70,6 +73,7 @@ type Session = {
 	winterRun: EventTower.Run?, -- the event tower run in progress; a loss or quit ends it
 	inEcho: boolean, -- the running fight is an Echo Duel (live PvP)
 	echoOpponent: Player?,
+	tipHold: number?, -- os.clock() until which a first-time tip pop-up holds a solo fight (Tips.luau)
 }
 
 local sessions: { [Player]: Session } = {}
@@ -98,10 +102,19 @@ local function payBoss(data: PlayerData.Data, goldBonus: number): { [string]: an
 		if data.shards >= BossChallenge.SHARDS_NEEDED then
 			data.shards -= BossChallenge.SHARDS_NEEDED
 			local id = BossChallenge.SHARD_HERO
-			rewards.unlocked = if Rules.grantHero(data.heroes, id) then "new" else "copy"
+			rewards.unlocked = if Rules.grantHero(data.heroes, id, data) then "new" else "copy"
 		end
 	end
 	return rewards
+end
+
+-- A first-time tip pop-up holds a solo fight while the player reads it. It can never hold one for long.
+local TIP_HOLD_MAX = 45
+local function waitForTip(session: Session)
+	while session.tipHold and os.clock() < session.tipHold and not session.closed and not session.quit do
+		task.wait(0.1)
+	end
+	session.tipHold = nil
 end
 
 local function heroMults(data: PlayerData.Data): { [string]: number }
@@ -114,8 +127,9 @@ end
 
 -- mode is "campaign", "tower", "boss", "winter" (event tower floor) or "weekly" (index = week number);
 -- index is the stage or floor.
--- Returns the result, or nil if the player left the game.
-local function runBattle(session: Session, mode: string, index: number, again: boolean?): string?
+-- Returns the result, or nil if the player left the game, and the campaign stage that auto replay or
+-- auto next stage goes on to, if any.
+local function runBattle(session: Session, mode: string, index: number, again: boolean?): (string?, number?)
 	local data = PlayerData.get(session.player)
 	if not data then
 		return nil
@@ -193,12 +207,15 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 	task.wait(BATTLE_START_DELAY)
 
 	local final: string? = nil
+	local chainTo: number? = nil
 	while not session.closed do
+		waitForTip(session)
 		local events, canAct = battle:startTurn()
 		stats:record(events)
 		send(session, { type = "turn", events = events, state = battle:snapshot() })
 		length += TURN_START_DELAY
 		task.wait(TURN_START_DELAY / session.speed)
+		waitForTip(session)
 
 		if canAct and not session.quit then
 			local choice: number? = nil
@@ -212,6 +229,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 					break
 				end
 			end
+			waitForTip(session)
 			if not session.quit then
 				local actionEvents = battle:resolveAction(choice)
 				stats:record(actionEvents)
@@ -234,7 +252,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 			local current = PlayerData.get(session.player)
 			if result == "win" and current and boss then
 				firstClear = current.bossWins == 0
-				rewards = payBoss(current, SocialServer.goldBonus(session.player))
+				rewards = payBoss(current, GoldBoost.total(session.player, SocialServer.goldBonus(session.player)))
 			elseif result == "win" and current and winter then
 				-- Bells are saved right away, so a later loss keeps them. Every win pays, every run.
 				local run = session.winterRun
@@ -252,7 +270,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 			elseif result == "win" and current then
 				firstClear = if tower then index == PlayerData.towerSeasonBest(current) + 1 else index == current.stage and not current.campaignDone
 				local r = stage.rewards
-				local gold = math.floor(r.gold * (1 + SocialServer.goldBonus(session.player))) + (if firstClear then r.firstGold or 0 else 0)
+				local gold = math.floor(r.gold * (1 + GoldBoost.total(session.player, SocialServer.goldBonus(session.player)))) + (if firstClear then r.firstGold or 0 else 0)
 				local cores = if tower and index <= current.towerBest then 0 else r.cores
 				local pay = { gold = gold, xp = r.xp, cores = cores, gems = if firstClear then r.gems elseif tower then 0 else Config.ReplayGems }
 				current.gold += pay.gold
@@ -271,6 +289,19 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				end
 				if not tower then
 					Afk.record(current.afk, PlayerData.highestCleared(current), index, length)
+					-- Stage stars: one for the win, one for losing no hero, one for winning within the round limit.
+					local lost = 0
+					for _, u in battle.units do
+						lost += if u.side == "P" and not u.alive then 1 else 0
+					end
+					local key = StageStars.key(index)
+					local earned = StageStars.earned(lost, battle.round, stage.roundLimit)
+					current.stageStars.stages[key] = math.max(current.stageStars.stages[key] or 0, earned)
+					local shown = rewards :: any -- for the results screen
+					shown.stars = earned
+					shown.starGoals = StageStars.goals(lost, battle.round, stage.roundLimit)
+					shown.bestStars = current.stageStars.stages[key]
+					shown.roundLimit = stage.roundLimit
 				end
 			end
 			final = result
@@ -284,9 +315,21 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				end
 				session.replayWins = if session.replay then session.replayWins + 1 else 0
 			end
+			-- Campaign auto replay / auto next stage: a win goes on to another fight, anything else stops it.
+			if mode == "campaign" and session.campaignAuto then
+				local last = if current then math.min(current.stage, #Campaign) else 0
+				if result == "win" and session.campaignAuto == "replay" then
+					chainTo = index
+				elseif result == "win" and session.campaignAuto == "next" and index + 1 <= last then
+					chainTo = index + 1
+				else
+					session.campaignAuto = nil -- a loss, End Battle, or no stage left to go on to
+				end
+			end
 			send(session, {
 				type = "end",
-				replay = boss and session.replay,
+				campaignAuto = if mode == "campaign" then session.campaignAuto or false else nil,
+				replay = (boss and session.replay) or chainTo ~= nil,
 				replayWins = session.replayWins,
 				result = result,
 				mode = mode,
@@ -304,7 +347,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 	end
 	session.running = false
 	PlayerData.setFighting(session.player, false)
-	return final
+	return final, chainTo
 end
 
 -- Fights the boss, again and again while auto replay is on and the team keeps winning.
@@ -325,6 +368,32 @@ local function runBoss(session: Session, wins: number?)
 		if not session.replay or session.closed then
 			-- Switched off during the pause, so the client is still waiting for a fight.
 			send(session, { type = "replayStopped" })
+			break
+		end
+	end
+end
+
+-- A campaign stage. With auto replay or auto next stage on, every win goes straight on to another fight
+-- (runBattle picks which), until a loss, End Battle, the switch going off, the last stage, or leaving.
+local function runCampaign(session: Session, index: number)
+	local again = false
+	while true do
+		local _, nextStage = runBattle(session, "campaign", index, again)
+		if not nextStage then
+			break
+		end
+		index, again = nextStage, true
+		session.running = true -- nothing else may start during the pause
+		task.wait(REPLAY_DELAY)
+		if session.idle and session.campaignAuto and not session.closed then
+			session.idle = false -- if this fails, the next idle notice tries again
+			if Rejoin.send(session.player, { speed = session.speed, wins = 0, stage = index, chain = session.campaignAuto }) then
+				break
+			end
+		end
+		session.running = false
+		if not session.campaignAuto or session.closed then
+			send(session, { type = "replayStopped", mode = "campaign" }) -- switched off during the pause
 			break
 		end
 	end
@@ -644,7 +713,7 @@ local function runDuo(host: Session, guest: Session)
 		local rewards, firstClear = nil, false
 		local data = PlayerData.get(s.player)
 		if result == "win" and data then
-			rewards, firstClear = payDuo(data, index, floor, SocialServer.goldBonus(s.player))
+			rewards, firstClear = payDuo(data, index, floor, GoldBoost.total(s.player, SocialServer.goldBonus(s.player)))
 			-- Saving can take seconds, and the partner must not wait for it to be paid.
 			task.spawn(DuoBoard.submit, s.player, players[3 - table.find(players, s) :: number].player.Name, index, battle.round)
 		end
@@ -855,6 +924,14 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		end
 		if PlayerData.needsTutorial(data) then
 			task.spawn(runTutorial, session)
+		elseif farm and farm.stage and farm.chain and farm.stage <= math.min(data.stage, #Campaign) then
+			-- Campaign auto replay / auto next stage carries on after an idle rejoin.
+			session.auto = true
+			session.campaignAuto = farm.chain
+			session.speed = farm.speed
+			send(session, { type = "auto", auto = true, speed = farm.speed })
+			send(session, { type = "campaignAuto", value = farm.chain })
+			task.spawn(runCampaign, session, farm.stage)
 		elseif farm and BossChallenge.unlocked(data.stage, data.campaignDone) then
 			session.auto = true
 			session.replay = true
@@ -874,7 +951,7 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		if not data or not (index >= 1 and index <= math.min(data.stage, #Campaign)) then
 			return
 		end
-		task.spawn(runBattle, session, "campaign", index)
+		task.spawn(runCampaign, session, index)
 	elseif action == "startTower" then
 		-- Always the next floor, so the client has nothing to choose.
 		local data = PlayerData.get(player)
@@ -933,6 +1010,19 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 				session.choiceSignal:Fire(nil)
 			end
 		end
+	elseif action == "setCampaignAuto" then
+		-- "replay", "next" or false. Only one can be on. Turning one on turns Auto on too.
+		if value ~= "replay" and value ~= "next" and value ~= false then
+			return
+		end
+		session.campaignAuto = value or nil
+		if value and not session.auto then
+			session.auto = true
+			send(session, { type = "auto", auto = true })
+			if session.waitingFor then
+				session.choiceSignal:Fire(nil)
+			end
+		end
 	elseif action == "guideNext" then
 		if typeof(value) == "string" and session.waitingFor == "guide:" .. value then
 			session.choiceSignal:Fire(nil)
@@ -949,6 +1039,7 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		session.choiceSignal:Fire(choice)
 	elseif action == "endBattle" then
 		session.replay = false
+		session.campaignAuto = nil
 		if session.running and not session.quit then
 			session.quit = true
 			if session.waitingFor then
@@ -969,6 +1060,12 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		if value == 1 or value == 2 or (value == 3 and player:GetAttribute("RiftPass") == true and not session.inDuo) then
 			session.speed = value
 		end
+	elseif action == "tipHold" then
+		-- Only solo fights wait: Duo and Echo Duels are shared with another player.
+		if typeof(value) ~= "boolean" or session.inDuo or session.inEcho then
+			return
+		end
+		session.tipHold = if value and session.running then os.clock() + TIP_HOLD_MAX else nil
 	elseif action == "setAuto" then
 		if typeof(value) ~= "boolean" then
 			return
@@ -1047,6 +1144,7 @@ local function onPlayerAdded(player: Player)
 		quit = false,
 		replay = false,
 		replayWins = 0,
+		campaignAuto = nil,
 		idle = false,
 		resume = Rejoin.arrived(player),
 		choiceSignal = Instance.new("BindableEvent"),

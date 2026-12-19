@@ -44,9 +44,14 @@ Config.LevelStatBonus = 0.08 -- +8% health and attack per level above 1
 Config.MaxStars = 5
 Config.StarStatBonus = 0.15 -- +15% health and attack per star above 1
 Config.DuplicatesPerStar = 1
+Config.StarGoldPerStar = 2500 -- star-ups also cost gold: this times the new star (to 4 stars 10,000, to 5 stars 12,500) (Earl, 2026-12-18)
+Config.StarGoldFrom = 4 -- stars below this are free of gold (2 and 3 stars cost copies only) (Earl, 2026-12-18)
 -- Rift Cores for one copy (duplicate) of an owned hero, by rarity. Approved by Earl ("Steep", 2026-12-18); numbers are placeholders like the rest.
 -- Shard heroes and event heroes can't be bought this way.
 Config.CoreCopyCost = { Common = 100, Rare = 300, Epic = 1000, Legendary = 3000, Mythic = 6000 } :: { [string]: number }
+-- A spare copy of a hero that is already max stars (and has the copies it needs to evolve) turns into these
+-- Rift Cores: 10% of the copy price (Earl, 2026-12-18).
+Config.CoreSpareCopy = { Common = 10, Rare = 30, Epic = 100, Legendary = 300, Mythic = 600 } :: { [string]: number }
 Config.LevelRefundRatio = 0.8 -- D-035 suggested ~80%
 Config.CoreLevels = { [15] = 1, [20] = 2 } -- going past these levels also costs Rift Cores
 
@@ -60,7 +65,7 @@ function Config.statMultiplier(level: number, stars: number): number
 end
 
 -- Player level and team slots (D-011 start with 3 slots; D-038/D-039 slots 4-5 unlock in the first few days)
-Config.PlayerXpPerLevel = 100
+Config.PlayerXpPerLevel = 100 -- XP from level 1 to 2; later levels need more, see Rules.xpNeeded
 Config.SlotUnlocks = { [3] = 1, [4] = 3, [5] = 5 } -- team slot -> player level needed
 
 function Config.teamSlots(playerLevel: number): number

@@ -76,6 +76,12 @@ local TEMPLATE = {
 	weekly = { paid = 0 },
 	weeklyTeam = { Front = {} :: { string }, Back = {} :: { string } },
 	combos = {} :: { [string]: boolean }, -- Codex combos found, by name (Earl OK'd this save entry 2026-12-17)
+	-- Stage stars (Earl OK'd this save entry 2026-12-18; old saves start at 0 stars). stages = best stars per
+	-- campaign stage, keyed by stage number as text ("12"); chests = chapter chests claimed, "chapter-chest" ("2-1").
+	stageStars = { stages = {} :: { [string]: number }, chests = {} :: { [string]: boolean } },
+	-- First-time tips already shown, by tip id from Shared/Progression/Tips (TipsService). Old saves start empty.
+	-- Earl OK'd this save entry 2026-12-18.
+	tips = {} :: { [string]: boolean },
 }
 
 local store = ProfileStore.New("RiftfallPlayers_v1", TEMPLATE)
@@ -255,8 +261,8 @@ function PlayerData.view(player: Player): { [string]: any }?
 		gems = data.gems,
 		cores = data.cores,
 		level = level,
-		xpInLevel = data.xp % Config.PlayerXpPerLevel,
-		xpPerLevel = Config.PlayerXpPerLevel,
+		xpInLevel = data.xp - Rules.xpForLevel(level),
+		xpPerLevel = Rules.xpNeeded(level),
 		slots = Config.teamSlots(level),
 		heroes = heroes,
 		team = data.team,
@@ -309,6 +315,7 @@ function PlayerData.view(player: Player): { [string]: any }?
 			nextDay = Expeditions.nextReset(data.expeditions.day),
 		},
 		combos = data.combos,
+		stageStars = data.stageStars, -- best stars per stage and chests claimed (StageStars.luau)
 	}
 end
 
