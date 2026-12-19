@@ -56,7 +56,7 @@ end
 
 -- Window --------------------------------------------------------------------------------
 
--- In battle, keep Shop next to Units. The hub has its own header shortcut.
+-- In battle, keep Shop next to Units (only when the battle screen has no top-row Shop button).
 -- It lives in the same screen layer as that button, so it scales and hides with it.
 local openButton = button({
 	Size = UDim2.fromOffset(100, 50),
@@ -75,6 +75,9 @@ local function unitsButton(): (GuiObject?, LayerCollector?)
 		return nil, nil
 	end
 	local battle = playerGui:FindFirstChild("RiftfallGui")
+	if battle and battle:FindFirstChild("TopShop", true) then
+		return nil, nil -- the battle screen has its own Shop button in the top row now, as the hub does
+	end
 	local nav = battle and battle:FindFirstChild("NavUnits", true)
 	if battle and nav and nav:IsA("GuiObject") and nav.Visible and (nav.Parent :: GuiObject).Visible then
 		return nav, battle :: LayerCollector
