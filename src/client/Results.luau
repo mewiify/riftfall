@@ -5,6 +5,7 @@ local player = game:GetService("Players").LocalPlayer
 local HeroData = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Combat.HeroData)
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local FightTally = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Combat"):WaitForChild("FightTally"))
+local BattleLog = require(script.Parent:WaitForChild("BattleLog"))
 
 local make, label, button, COLORS = UIKit.make, UIKit.label, UIKit.button, UIKit.COLORS
 local LEFT = Enum.TextXAlignment.Left
@@ -62,6 +63,14 @@ function Results.show(message: { [string]: any }, text: string, delay: number, a
 	panel.Parent = UIKit.stage(gui)
 
 	local won = message.result == "win"
+	-- Details opens the battle log: damage split, effects, Shields, defeats, and the enemies too.
+	if type(message.stats) == "table" and #message.stats > 0 then
+		local details = button({ Name = "Details", Text = "Details", Position = UDim2.fromScale(0.8, 0.03), Size = UDim2.fromScale(0.17, 0.08), MaxText = 22, ZIndex = 3 })
+		details.Activated:Connect(function()
+			BattleLog.show(message)
+		end)
+		details.Parent = panel
+	end
 	label({ Position = UDim2.fromScale(0.05, 0.02), Size = UDim2.fromScale(0.9, 0.12), Font = Enum.Font.Merriweather, Outline = false, Text = if won then "Victory" else "Defeat", TextColor3 = if won then COLORS.active else Color3.fromHex("FF9993"), MaxText = 52 }).Parent = panel
 	-- A defeat says what to do in plain words, shows team power against the stage, and has big buttons to
 	-- the weakest hero (Level up) and the party (Units). help comes from HubUI: { team, power, recommended?, weakest? }.
@@ -205,6 +214,7 @@ function Results.show(message: { [string]: any }, text: string, delay: number, a
 	end)
 
 	local pressed = done.Event:Wait()
+	BattleLog.close()
 	gui:Destroy()
 	if finish == done then
 		finish = nil

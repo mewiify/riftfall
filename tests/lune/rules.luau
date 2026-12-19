@@ -5,14 +5,14 @@ require("./roblox")("tests/duo_rejoin.luau") -- leaving and rejoining a Duo figh
 require("./roblox")("tests/saves.luau") -- save upkeep (src/server/SaveMigrations.luau)
 require("./roblox")("tests/security.luau") -- audit fixes: store caches, request limits, input checks
 local load = require("./roblox")
-for _, name in { "rules", "dailies", "winter", "duo", "stars", "tips", "featured", "autofill", "erasure", "heroes", "unitfilter", "navalerts", "newheroes", "seasonclock", "guildbrowse", "boards" } do
+for _, name in { "rules", "dailies", "winter", "duo", "stars", "tips", "featured", "autofill", "erasure", "heroes", "unitfilter", "navalerts", "newheroes", "seasonclock", "guildbrowse", "boards", "controller", "stat_lines" } do
 	load("tests/" .. name .. ".luau")
 end
 require("./events")
 require("./erasure_stores")
 load("tests/passives.luau")
 require("./replays")
-for _, name in { "rules", "dailies", "winter", "duo", "stars", "tips", "featured", "autofill" } do
+for _, name in { "rules", "dailies", "winter", "duo", "stars", "tips", "featured", "autofill", "welcome_back" } do
 	load("tests/" .. name .. ".luau")
 end
 require("./events")

@@ -881,6 +881,54 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 end)
 
+-- The hub has loaded and can follow a fight: pick up farming after an idle rejoin, or offer a Duo return.
+local function hubReady(session: Session)
+	local player = session.player
+	local farm = session.resume
+	session.resume = nil
+	local data = PlayerData.get(player)
+	if not data or session.running then
+		return
+	end
+	if farm and not PlayerData.needsTutorial(data) and Rejoin.outdated(farm) then
+		-- Roblox put the player on a server running an older game version: look for a newer one.
+		session.running = true -- nothing else may start while the move is tried
+		task.spawn(function()
+			if Rejoin.moveOn(player, farm) then
+				return
+			end
+			session.running = false
+			if session.closed then
+				return
+			end
+			farm.version = nil -- no newer server found, so farm on this one
+			session.resume = farm
+			hubReady(session)
+		end)
+		return
+	end
+	if PlayerData.needsTutorial(data) then
+		task.spawn(runTutorial, session)
+	elseif farm and farm.stage and farm.chain and farm.stage <= math.min(data.stage, #Campaign) then
+		-- Campaign auto replay / auto next stage carries on after an idle rejoin.
+		session.auto = true
+		session.campaignAuto = farm.chain
+		session.speed = farm.speed
+		send(session, { type = "auto", auto = true, speed = farm.speed })
+		send(session, { type = "campaignAuto", value = farm.chain })
+		task.spawn(runCampaign, session, farm.stage)
+	elseif farm and BossChallenge.unlocked(data.stage, data.campaignDone) then
+		session.auto = true
+		session.replay = true
+		session.speed = farm.speed
+		send(session, { type = "auto", auto = true, speed = farm.speed })
+		task.spawn(runBoss, session, farm.wins)
+	elseif PlayerData.duoLockedPartner(data) then -- only a player with a Duo partner can have a fight to go back to
+		local arrived: any = player:GetJoinData().TeleportData
+		task.spawn(duoReturn.offer, session :: any, typeof(arrived) == "table" and arrived.duoRejoin == true)
+	end
+end
+
 battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: any)
 	local session = sessions[player]
 	if not session or typeof(action) ~= "string" then
@@ -901,32 +949,7 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 	if action == "hello" then
 		send(session, { type = "menu", auto = session.auto })
 	elseif action == "ready" then -- the hub has loaded and can follow a fight
-		local farm = session.resume
-		session.resume = nil
-		local data = PlayerData.get(player)
-		if not data or session.running then
-			return
-		end
-		if PlayerData.needsTutorial(data) then
-			task.spawn(runTutorial, session)
-		elseif farm and farm.stage and farm.chain and farm.stage <= math.min(data.stage, #Campaign) then
-			-- Campaign auto replay / auto next stage carries on after an idle rejoin.
-			session.auto = true
-			session.campaignAuto = farm.chain
-			session.speed = farm.speed
-			send(session, { type = "auto", auto = true, speed = farm.speed })
-			send(session, { type = "campaignAuto", value = farm.chain })
-			task.spawn(runCampaign, session, farm.stage)
-		elseif farm and BossChallenge.unlocked(data.stage, data.campaignDone) then
-			session.auto = true
-			session.replay = true
-			session.speed = farm.speed
-			send(session, { type = "auto", auto = true, speed = farm.speed })
-			task.spawn(runBoss, session, farm.wins)
-		elseif PlayerData.duoLockedPartner(data) then -- only a player with a Duo partner can have a fight to go back to
-			local arrived: any = player:GetJoinData().TeleportData
-			task.spawn(duoReturn.offer, session :: any, typeof(arrived) == "table" and arrived.duoRejoin == true)
-		end
+		hubReady(session)
 	elseif action == "idle" then
 		session.idle = value == true
 	elseif action == "start" then

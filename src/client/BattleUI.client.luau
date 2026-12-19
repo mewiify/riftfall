@@ -381,8 +381,13 @@ local logLabel = label({
 logLabel.Parent = root
 -- In a battle, messages sit in the open ground between the two front lines, clear of every
 -- unit's name, HP bar and effects. In menus, notices sit on a dark plate under the page.
-logLabel.Position = UDim2.fromScale(0.405, 0.665)
-logLabel.Size = UDim2.fromScale(0.19, 0.12)
+-- Larger text (Settings > Display > Text size) makes this box wider and taller; its bottom edge stays put.
+local function placeLog()
+	local scale = UIKit.textScale()
+	logLabel.Size = UDim2.fromScale(0.19 * scale, 0.12 * scale)
+	logLabel.Position = UDim2.fromScale(0.5 - 0.095 * scale, 0.785 - 0.12 * scale) -- grows upward, clear of the hero bar
+end
+placeLog()
 local function placeToast()
 	local inBattle = gui:GetAttribute("Center") == "battle"
 	toast.Position = if inBattle then logLabel.Position else UDim2.fromScale(0.16, 0.885)
@@ -391,6 +396,12 @@ local function placeToast()
 end
 gui:GetAttributeChangedSignal("Center"):Connect(placeToast)
 placeToast()
+require(script.Parent:WaitForChild("Settings")).changed:Connect(function(key)
+	if key == "textSize" then
+		placeLog()
+		placeToast()
+	end
+end)
 toast:GetPropertyChangedSignal("Text"):Connect(function()
 	placeToast()
 	logLabel.Visible = toast.Text == "" and gui:GetAttribute("Tutorial") ~= true
@@ -594,7 +605,9 @@ local function showCard(defId: string, unit: { [string]: any }?)
 			table.insert(lines, if unit.rowBuffActive then "Row buff: active" else "Row buff: not active in this row")
 		end
 	end
-	local withArt = hasArt(defId)
+	-- With larger text on a phone, the words get the whole card instead of sharing it with the picture.
+	local roomy = UIKit.textScale() > 1 and gui.AbsoluteSize.Y < 600
+	local withArt = hasArt(defId) and not roomy
 	cardArt:ClearAllChildren()
 	if withArt then
 		local art=if unit then (Shortlist.forUnit(unit) or visuals[defId]) else visuals[defId]
@@ -1108,10 +1121,30 @@ local function floatText(id: string, text: string, color: Color3)
 	end
 end
 
+local Access = require(script.Parent:WaitForChild("Settings")) -- Reduce motion / Reduce effects
+
+-- Where ability pictures are drawn. With Reduce effects on (slower phones) they go to a hidden copy of the
+-- battlefield instead, so the timing of every move stays the same but nothing extra is drawn.
+local hiddenField: Frame? = nil
+local function fx(): GuiObject
+	if not Access.get("reducedEffects") then
+		return battlefield
+	end
+	if not hiddenField or not hiddenField.Parent then
+		hiddenField = make("Frame", { Name = "HiddenEffects", BackgroundTransparency = 1, Visible = false })
+	end
+	local hidden = hiddenField :: Frame
+	hidden.Position = battlefield.Position
+	hidden.Size = battlefield.Size
+	hidden.AnchorPoint = battlefield.AnchorPoint
+	hidden.Parent = battlefield.Parent
+	return hidden
+end
+
 local function lunge(id: string)
 	local card = cards[id]
-	if not card then
-		return
+	if not card or Access.reducedMotion() then
+		return -- Reduce motion: heroes act in place
 	end
 	local dir = if card.side == "P" then 0.12 else -0.12
 	local body = card.body
@@ -1212,7 +1245,7 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 					playerCard.actor.play(opening,speed,true)
 					rallied[event.source] = true
 				end
-				Drummer.cast(battlefield,playerCard.body,ally.body,opening,speed)
+				Drummer.cast(fx(),playerCard.body,ally.body,opening,speed)
 			end
 		elseif event.type == "attack" or event.type == "ability" then
 			attackerId = event.source
@@ -1230,7 +1263,7 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 						end
 					end
 					card.actor.play(move,speed,true)
-					if move=="Rewind" then impact=card.art.cast(battlefield,card.body,card.body,move,speed) end
+					if move=="Rewind" then impact=card.art.cast(fx(),card.body,card.body,move,speed) end
 				elseif card.art == Pyre then
 					card.actor.play(move, speed)
 				elseif card.art == Guard then
@@ -1251,7 +1284,7 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 					move = if move == "Glacier Cut" then "GlacierCut" elseif move == "Ice Armor" then "IceArmor" else move
 					card.actor.play(move,speed)
 					if move == "IceArmor" then
-						impact = FrostKnight.cast(battlefield,card.body,card.body,move,speed)
+						impact = FrostKnight.cast(fx(),card.body,card.body,move,speed)
 					end
 				elseif card.art == Alchemist then
 					move = if move == "Toxic Cloud" then "ToxicCloud" else move
@@ -1296,7 +1329,7 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 					if cards[defender] ~= counter or cards[attacker] ~= target then return end
 					if not counter.body.Parent or not target.body.Parent then return end
 					counter.actor.play("StrikeBack",rate,true)
-					local cue = Duelist.cast(battlefield,counter.body,target.body,"StrikeBack",rate)
+					local cue = Duelist.cast(fx(),counter.body,target.body,"StrikeBack",rate)
 					if target.actor and event.amount > 0 then
 						task.delay(cue,function()
 							if cards[attacker] == target and target.body.Parent then target.actor.play("Hit",rate) end
@@ -1322,26 +1355,26 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 		local recipient = cards[event.target]
 		impact = math.max(impact,Shortlist.support(event,sender,recipient,battlefield,if source and event.source==source then move else nil,speed))
 		if move=="PullStrings" and source and sender and event.type=="damage" and event.source~=source then
-			impact=math.max(impact,cards[source].art.cast(battlefield,cards[source].body,sender.body,move,speed))
+			impact=math.max(impact,cards[source].art.cast(fx(),cards[source].body,sender.body,move,speed))
 		end
 		if source and event.source == source and event.target and cards[event.target] then
 			if cards[source].art == Alchemist and move == "Catalyst" and event.type == "heal" and (event.amount or 0) > 0 then
-				Alchemist.heal(battlefield,cards[event.target].body,speed)
+				Alchemist.heal(fx(),cards[event.target].body,speed)
 			elseif cards[source].art == Skater and event.type == "chillApplied" then
-				Skater.chill(battlefield,cards[event.target].body,move,speed)
+				Skater.chill(fx(),cards[event.target].body,move,speed)
 			elseif cards[source].art == Herbalist and event.type == "regenGain" then
-				Herbalist.regen(battlefield, cards[event.target].body, speed)
+				Herbalist.regen(fx(), cards[event.target].body, speed)
 			elseif (move == "Protect" and event.type == "shieldGain")
 				or (move == "Flare" and event.type == "burnApplied")
 				or (move ~= "Flare" and event.type == "damage") then
 				if cards[source].art == Acrobat then cards[source].actor.target(cards[event.target].body) end
 				if cards[source].art == StormCaller and move == "Attack" and primary and cards[primary] and primary ~= event.target then
-					impact = math.max(impact,StormCaller.cast(battlefield,cards[primary].body,cards[event.target].body,"ChainLightning",speed))
+					impact = math.max(impact,StormCaller.cast(fx(),cards[primary].body,cards[event.target].body,"ChainLightning",speed))
 				elseif cards[source].art == Duelist then
-					impact = Duelist.cast(battlefield,cards[source].body,cards[event.target].body,move,speed,flurryHit)
+					impact = Duelist.cast(fx(),cards[source].body,cards[event.target].body,move,speed,flurryHit)
 					if move == "Flurry" then onContact(event,impact) end
 				else
-					impact = cards[source].art.cast(battlefield, cards[source].body, cards[event.target].body, move, speed)
+					impact = cards[source].art.cast(fx(), cards[source].body, cards[event.target].body, move, speed)
 				end
 			end
 		end
@@ -1358,7 +1391,7 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 						table.insert(bodies, c.body)
 					end
 				end
-				if #bodies > 0 then Riftwalker.passive(battlefield, card.body, bodies, speed) end
+				if #bodies > 0 then Riftwalker.passive(fx(), card.body, bodies, speed) end
 			end
 		end
 	end
@@ -1453,6 +1486,34 @@ local function toggleAuto()
 end
 autoButton.Activated:Connect(toggleAuto)
 
+-- Keyboard shortcuts (listed on the Controls page of Settings): Space attacks, 1 to 3 use the
+-- hero's abilities, A switches Auto, S changes the speed. Only when the matching button could be pressed.
+local ABILITY_KEYS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3 }
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed or not fighting or not gui.Enabled or UserInputService:GetFocusedTextBox() then
+		return
+	end
+	local key = input.KeyCode
+	if key == Enum.KeyCode.Space then
+		if awaitingUnit and attackButton.Visible then
+			choose(0)
+		end
+	elseif ABILITY_KEYS[key] then
+		local slot = ABILITY_KEYS[key]
+		if awaitingUnit and table.find(readyList, slot) then
+			choose(slot)
+		end
+	elseif key == Enum.KeyCode.A then
+		if autoButton.Visible then
+			toggleAuto()
+		end
+	elseif key == Enum.KeyCode.S then
+		if speedButton.Visible then
+			toggleSpeed()
+		end
+	end
+end)
+
 -- Both sets of controls use the same battle state and server requests.
 do
 	local controls = Instance.new("BindableEvent")
@@ -1507,9 +1568,16 @@ end
 
 -- Campaign fights: one button steps through Repeat off -> auto replay -> auto next stage. The switches are
 -- the player attributes AutoReplay / AutoNext (CampaignAuto.client.luau tells the server).
+-- It shares the Attack button's spot and steps aside whenever Attack shows (a turn chosen by hand), so the
+-- two never overlap at any screen size. No other spot is free: the log line and, on phones, Codex sit above.
 do
-	local repeatButton = button({ Position = UDim2.fromScale(0.765, 0.795), Size = UDim2.fromScale(0.105, 0.085), Text = "Repeat: OFF", Icon = "Replay", IconSide = "Left", Visible = false })
+	local repeatButton = button({ Name = "RepeatButton", Position = attackButton.Position, Size = attackButton.Size, Text = "Repeat: OFF", Icon = "Replay", IconSide = "Left", Visible = false })
 	repeatButton.Parent = root
+	local campaignFight = false
+	local function place()
+		repeatButton.Visible = campaignFight and not attackButton.Visible
+	end
+	attackButton:GetPropertyChangedSignal("Visible"):Connect(place)
 	local function showRepeat()
 		local again, onward = player:GetAttribute("AutoReplay") == true, player:GetAttribute("AutoNext") == true
 		repeatButton.Text = if again then "Replay: ON" elseif onward then "Next: ON" else "Repeat: OFF"
@@ -1528,9 +1596,11 @@ do
 	player:GetAttributeChangedSignal("AutoNext"):Connect(showRepeat)
 	battleEvent.OnClientEvent:Connect(function(message)
 		if message.type == "start" then
-			repeatButton.Visible = message.mode == "campaign"
+			campaignFight = message.mode == "campaign"
+			place()
 		elseif (message.type == "end" and not message.replay) or message.type == "replayStopped" then
-			repeatButton.Visible = false
+			campaignFight = false
+			place()
 		end
 	end)
 	showRepeat()
