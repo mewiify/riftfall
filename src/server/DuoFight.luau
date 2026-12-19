@@ -167,24 +167,36 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 	return players
 end
 
+-- The running fight and seat this user left, if any.
+local function leftSeat(userId: number): (Fight?, number)
+	local fight = live[userId]
+	if fight then
+		for i, s in fight.players do
+			if s.player.UserId == userId and s.closed then
+				return fight, i
+			end
+		end
+	end
+	return nil, 0
+end
+
+function DuoFight.hasSeat(userId: number): boolean
+	return leftSeat(userId) ~= nil
+end
+
 -- Gives a returning player their seat back. False if they have no running fight, or are already in it.
 function DuoFight.rejoin(session: Session, send: (Session, { [string]: any }) -> ()): boolean
-	local fight = live[session.player.UserId]
+	local fight, i = leftSeat(session.player.UserId)
 	if not fight or session.running or session.duoPartner then
 		return false
 	end
-	for i, old in fight.players do
-		if old.player.UserId == session.player.UserId and old.closed then
-			local partner = fight.players[3 - i]
-			fight.players[i] = session
-			session.duoPartner, session.duoHost = partner.player, i == 1
-			partner.duoPartner = session.player
-			fight.seat(i)
-			send(partner, { type = "duoNote", text = session.player.DisplayName .. " is back." })
-			return true
-		end
-	end
-	return false
+	local partner = fight.players[3 - i]
+	fight.players[i] = session
+	session.duoPartner, session.duoHost = partner.player, i == 1
+	partner.duoPartner = session.player
+	fight.seat(i)
+	send(partner, { type = "duoNote", text = session.player.DisplayName .. " is back." })
+	return true
 end
 
 return DuoFight

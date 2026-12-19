@@ -1,9 +1,11 @@
--- Leaving and rejoining a Duo fight (src/server/DuoFight.luau), with the real fight code and stand-in players.
+-- Leaving and rejoining a Duo fight (src/server/DuoFight.luau and DuoReturn.luau), with the real fight code and stand-in players.
 -- Run with `lune run tests/lune/rules`.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local BattleEngine = require(Shared.Combat.BattleEngine)
 local DuoTower = require(Shared.Progression.DuoTower)
-local DuoFight = require(game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("DuoFight"))
+local Server = game:GetService("ServerScriptService"):WaitForChild("Server")
+local DuoFight = require(Server:WaitForChild("DuoFight"))
+local DuoReturn = require(Server:WaitForChild("DuoReturn"))
 
 DuoTower.TURN_SECONDS = 0.2 -- nobody here should have to wait for the timer
 
@@ -223,6 +225,124 @@ do -- both leave one after the other, but one is back in time: the fight goes on
 		end
 	end)
 	assert(#r.paid == 1 and r.paid[1].s == back)
+end
+
+-- Asking first, and the note that tells other servers where the fight runs -------------------------------
+
+local function server(job: string, notes: any) -- one server's DuoReturn; notes are shared between servers
+	local moved = {}
+	local map = {
+		GetAsync = function(_, key) return notes[key] end,
+		SetAsync = function(_, key, value) notes[key] = value end,
+		RemoveAsync = function(_, key) notes[key] = nil end,
+	}
+	local function send(s, message)
+		if not s.closed then
+			table.insert(s.got, message)
+		end
+	end
+	local api = DuoReturn.new({ map = map, here = { job = job }, send = send, teleport = function(player, note)
+		table.insert(moved, { id = player.UserId, job = note.job })
+		return player.UserId ~= 9 -- player 9 can't be moved
+	end })
+	return { api = api, moved = moved, map = map }
+end
+
+do -- same server: nobody is put back before they say yes, "No thanks" leaves the seat free, and the note goes at the end
+	local notes = {}
+	local A = server("A", notes)
+	local back
+	local r = play(function(key, n, host, guest, send, s)
+		if key == "2await" and not guest.closed then
+			task.defer(function()
+				leave(guest)
+				A.api.left(2)
+			end)
+		elseif key == "1turn" and guest.closed and not back then
+			assert(notes["2"].job == "A" and not notes["1"], "only the one who left has a note")
+			local stranger = join(3)
+			A.api.offer(stranger, false)
+			A.api.answer(stranger, true)
+			A.api.offer(stranger, true)
+			assert(#stranger.got == 0 and not stranger.running, "a stranger is not asked and gets nothing")
+			local liar = join(3)
+			A.api.offer(liar, true) -- claims they already said yes
+			assert(not last(liar, "start") and last(liar, "duoNote"), "a faked yes gives a stranger nothing")
+			local no = join(2)
+			A.api.answer(no, true)
+			assert(not no.running, "an answer nobody asked for does nothing")
+			A.api.offer(no, false)
+			assert(last(no, "duoRejoin") and not no.running, "asked, not moved")
+			A.api.answer(no, false)
+			A.api.answer(no, true)
+			assert(not no.running and DuoFight.hasSeat(2), "No thanks is final for this visit, but the seat stays free")
+			back = join(2)
+			A.api.offer(back, false)
+			A.api.offer(back, false)
+			assert(#back.got == 1, "asked once")
+			A.api.answer(back, true)
+			assert(last(back, "start").you == 2 and back.running)
+		else
+			choose(key, n, host, guest, send, s)
+		end
+	end)
+	assert(#A.moved == 0 and #r.paid == 2 and r.seats[2] == back)
+	A.api.over({ 1, 2 })
+	assert(next(notes) == nil, "no notes left after the fight")
+end
+
+do -- another server: asked, then moved to the fight's server only after a yes
+	local notes = { ["1"] = { job = "A" }, ["9"] = { job = "A" } }
+	local B = server("B", notes)
+	local no, yes, gone, busy, stuck = join(1), join(1), join(1), join(1), join(9)
+	for _, s in { no, yes, gone, busy, stuck } do
+		B.api.offer(s, false)
+		assert(last(s, "duoRejoin"))
+	end
+	B.api.answer(no, false)
+	busy.running = true
+	B.api.answer(busy, true)
+	assert(#B.moved == 0)
+	B.api.answer(yes, true)
+	assert(#B.moved == 1 and B.moved[1].id == 1 and B.moved[1].job == "A")
+	B.api.answer(stuck, true)
+	assert(#B.moved == 2 and not stuck.running and last(stuck, "duoNote"), "a failed move lets them play on")
+	B.api.over({ 1 }) -- the fight ends while the pop-up is open
+	B.api.answer(gone, true)
+	assert(#B.moved == 2 and not gone.running and last(gone, "duoNote"))
+	local late = join(1)
+	B.api.offer(late, false)
+	assert(#late.got == 0, "nobody is asked about a fight that is over")
+	local arrived = join(1)
+	B.api.offer(arrived, true)
+	assert(last(arrived, "duoNote") and not arrived.running, "arrived too late")
+end
+
+do -- arriving in the fight's server after a yes there: straight into the seat, without a second question
+	local A = server("A", {})
+	local back
+	play(function(key, n, host, guest, send, s)
+		if key == "2await" and not guest.closed then
+			task.defer(leave, guest)
+		elseif key == "1turn" and guest.closed and not back then
+			back = join(2)
+			A.api.offer(back, true)
+		else
+			choose(key, n, host, guest, send, s)
+		end
+	end)
+	assert(last(back, "start").you == 2 and not last(back, "duoRejoin"))
+end
+
+do -- the fight ends while the note is still being written: the note must not stay behind
+	local notes = {}
+	local A = server("A", notes)
+	A.api.left(1) -- no running fight any more by the time SetAsync returns
+	assert(next(notes) == nil)
+	A.map.GetAsync = function() error("MemoryStore is down") end
+	local s = join(1)
+	A.api.offer(s, false)
+	assert(#s.got == 0)
 end
 
 DuoTower.TURN_SECONDS = 10
