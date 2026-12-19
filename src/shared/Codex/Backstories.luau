@@ -488,7 +488,7 @@ I know what's on the other side of the Rift. It's my dad. A dad who won. I'm hol
 Not yet. Not yet. Not yet.]==] },
 		},
 	},
-	-- DRAFT, not in the Hero Bios yet: needs an OK from Earl, Gabr or Spencer before it is canon.
+	-- Approved by Gabr, 2026-12-18. Not in the vault Hero Bios yet, so keep it if this file is generated again.
 	SnowglobeKeeper = {
 		card = [==[Careful with that one. Somebody's home.]==],
 		entries = {
