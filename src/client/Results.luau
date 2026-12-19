@@ -4,6 +4,7 @@
 local player = game:GetService("Players").LocalPlayer
 local HeroData = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Combat.HeroData)
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local FightTally = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Combat"):WaitForChild("FightTally"))
 
 local make, label, button, COLORS = UIKit.make, UIKit.label, UIKit.button, UIKit.COLORS
 local LEFT = Enum.TextXAlignment.Left
@@ -18,7 +19,9 @@ local COLUMNS: { { name: string, value: (any) -> number } } = {
 local Results = {}
 local finish: BindableEvent? = nil
 Results.last = nil :: { message: { [string]: any }, text: string }? -- the newest fight, for the Last battle button
-Results.jump = nil :: { hero: string? }? -- set when a defeat button was pressed: where the hub should go next
+-- Set when a button other than Continue was pressed, for the hub: { units = true, hero? } opens the party or a
+-- hero card, { stage = n } fights campaign stage n (Retry and Next stage).
+Results.jump = nil :: { units: boolean?, hero: string?, stage: number? }?
 
 -- 4200 -> "4,200"
 local function num(n: number): string
@@ -63,9 +66,16 @@ function Results.show(message: { [string]: any }, text: string, delay: number, a
 	-- A defeat says what to do in plain words, shows team power against the stage, and has big buttons to
 	-- the weakest hero (Level up) and the party (Units). help comes from HubUI: { team, power, recommended?, weakest? }.
 	local help = if not won and not again then message.help else nil
+	local nav = if not again then message.nav else nil -- campaign: { retry, next? } (HubUI)
+	-- The Codex combos the team landed, kept on the message so Last battle shows them again.
+	if message.combos == nil and not again then
+		message.combos = FightTally.comboText(FightTally.get().combos) or false
+	end
+	local combos = if type(message.combos) == "string" then "Combos: " .. message.combos else nil
 	local top = 0.225 -- where the stats table starts
 	if help then
-		label({ Name = "Hint", Position = UDim2.fromScale(0.05, 0.13), Size = UDim2.fromScale(0.9, 0.11), Text = (string.gsub(text, "^Defeat%. ", "")), TextWrapped = true, MaxText = 22 }).Parent = panel
+		-- The main reason for the loss (LossReason.luau), or the general hint.
+		label({ Name = "Hint", Position = UDim2.fromScale(0.05, 0.13), Size = UDim2.fromScale(0.9, 0.11), Text = help.reason or (string.gsub(text, "^Defeat%. ", "")), TextWrapped = true, MaxText = 22 }).Parent = panel
 		local short = help.recommended and help.power < help.recommended
 		local line = "Your power " .. num(help.power) .. (if help.recommended then "  /  Recommended " .. num(help.recommended) else "")
 		local power = label({ Name = "Power", Position = UDim2.fromScale(0.1, 0.245), Size = UDim2.fromScale(0.8, 0.065), Text = line, TextColor3 = if not help.recommended then COLORS.text elseif short then Color3.fromHex("FF8A80") else Color3.fromHex("7DFFA0"), MaxText = 24 })
@@ -73,6 +83,10 @@ function Results.show(message: { [string]: any }, text: string, delay: number, a
 		top = 0.33
 	else
 		label({ Position = UDim2.fromScale(0.05, 0.14), Size = UDim2.fromScale(0.9, 0.07), Text = (string.gsub(text, "^Defeat%. ", "")), MaxText = 22 }).Parent = panel
+	end
+	if combos then
+		label({ Name = "Combos", Position = UDim2.fromScale(0.1, top - 0.01), Size = UDim2.fromScale(0.8, 0.05), Text = combos, TextColor3 = COLORS.active, MaxText = 20 }).Parent = panel
+		top += 0.05
 	end
 
 	local rows = {}
@@ -113,7 +127,7 @@ function Results.show(message: { [string]: any }, text: string, delay: number, a
 		line.Parent = panel
 	end
 
-	local continue = button({ Name = "Continue", Text = if again then "Close" else "Continue", Position = UDim2.fromScale(0.36, 0.87), Size = UDim2.fromScale(0.28, 0.1), BackgroundColor3 = COLORS.green, MaxText = 28 })
+	local continue = button({ Name = "Continue", Text = if again then "Close" else "Continue", Position = UDim2.fromScale(if nav then 0.765 else 0.36, 0.87), Size = UDim2.fromScale(if nav then 0.205 else 0.28, 0.1), BackgroundColor3 = COLORS.green, MaxText = 28 })
 	continue.Activated:Connect(function()
 		done:Fire(true)
 	end)
@@ -122,7 +136,7 @@ function Results.show(message: { [string]: any }, text: string, delay: number, a
 		local function go(name: string, caption: string, icon: string, x: number, hero: string?)
 			local b = button({ Name = name, Text = caption, Icon = icon, IconSide = "Left", Position = UDim2.fromScale(x, 0.755), Size = UDim2.fromScale(0.42, 0.1), BackgroundColor3 = COLORS.yellow, MaxText = 28 })
 			b.Activated:Connect(function()
-				Results.jump = { hero = hero }
+				Results.jump = { units = true, hero = hero }
 				done:Fire(true)
 			end)
 			b.Parent = panel
@@ -131,6 +145,45 @@ function Results.show(message: { [string]: any }, text: string, delay: number, a
 			go("LevelUp", "Level up", "LevelUp", 0.06, help.weakest)
 		end
 		go("Units", "Units", "Units", if help.weakest then 0.52 else 0.29)
+	end
+	if nav then
+		-- Campaign: Retry the stage, go on to the Next stage, and the Repeat switch. Repeat is the same switch as
+		-- Replay on the campaign page and Repeat in battle (the AutoReplay attribute, CampaignAuto.client.luau):
+		-- on, a won fight starts again by itself.
+		local function icon(key: string): string?
+			return if UIKit.hasIcon(key) then key else nil
+		end
+		local function stageButton(name: string, caption: string, key: string, x: number, stage: number?)
+			local b = button({ Name = name, Text = caption, Icon = icon(key), IconSide = "Left", Position = UDim2.fromScale(x, 0.87), Size = UDim2.fromScale(0.205, 0.1), BackgroundColor3 = if stage then COLORS.yellow else COLORS.panelLight, MaxText = 26 })
+			if stage then
+				b.Activated:Connect(function()
+					Results.jump = { stage = stage }
+					done:Fire(true)
+				end)
+			else
+				b.AutoButtonColor = false
+				b.BackgroundTransparency = 0.45
+				b.TextColor3 = COLORS.muted
+			end
+			b.Parent = panel
+		end
+		stageButton("Retry", "Retry", "Reset", 0.03, nav.retry)
+		stageButton("Next", "Next stage", "AutoNext", 0.275, nav.next)
+		local repeatButton = button({ Name = "Repeat", Text = "", Icon = icon("Replay"), IconSide = "Left", Position = UDim2.fromScale(0.52, 0.87), Size = UDim2.fromScale(0.205, 0.1), MaxText = 26 })
+		local function showRepeat()
+			local on = player:GetAttribute("AutoReplay") == true
+			repeatButton.Text = if on then "Repeat: ON" else "Repeat: OFF"
+			repeatButton.BackgroundColor3 = if on then COLORS.green else COLORS.panelLight
+		end
+		repeatButton.Activated:Connect(function()
+			player:SetAttribute("AutoReplay", player:GetAttribute("AutoReplay") ~= true)
+		end)
+		local watch = player:GetAttributeChangedSignal("AutoReplay"):Connect(showRepeat)
+		repeatButton.Destroying:Connect(function()
+			watch:Disconnect()
+		end)
+		showRepeat()
+		repeatButton.Parent = panel
 	end
 	gui.Parent = player:WaitForChild("PlayerGui")
 	task.delay(delay, function() -- lets the last hit play out first

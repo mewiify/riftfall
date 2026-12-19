@@ -400,4 +400,50 @@ do
 	assert(Rules.recommendedPower(#Campaign + 1, 5) == nil, "no recommendation past the last stage")
 end
 
+-- The defeat screen's main reason: the first rule that fits wins
+do
+	local LossReason = require(Shared.Progression.LossReason)
+	local stats = { { side = "P", name = "Guard", damage = 1000, healing = 0 }, { side = "E", name = "Mender", damage = 500, healing = 200 } }
+	assert((LossReason.pick({ hitLimit = true, stats = stats })) == "time", "the round limit comes first")
+	stats[2].healing = 400
+	assert((LossReason.pick({ stats = stats })) == "healer", "enemy healing near your damage is the reason")
+	local key, text = LossReason.pick({ stats = stats })
+	assert(key == "healer" and string.find(text, "Mender", 1, true), "it names the healer")
+	stats[2].healing = 100
+	local hit = { by = "Boss", target = "Guard", amount = 500, maxHp = 1000 }
+	assert((LossReason.pick({ stats = stats, bigHit = hit })) == "bigHit", "a hit for half a hero's health")
+	hit.amount = 100
+	local fall = { name = "Guard", row = "Front", by = "Brute", round = 2, enemiesDown = 0 }
+	assert((LossReason.pick({ stats = stats, bigHit = hit, firstFall = fall })) == "frontLine", "the front line fell before any enemy")
+	fall.enemiesDown = 1
+	assert((LossReason.pick({ stats = stats, firstFall = fall, power = 900, recommended = 1000 })) == "power", "short on power")
+	assert((LossReason.pick({})) == "general", "nothing else fits")
+end
+
+-- The results screen's fight tally: Codex combos of the player's team, the biggest hit, the first hero lost
+do
+	local FightTally = require(Shared.Combat.FightTally)
+	local units = {
+		{ id = "P1", name = "Stoker", side = "P", row = "Front", maxHp = 1000 },
+		{ id = "P2", name = "Herbalist", side = "P", row = "Back", maxHp = 800 },
+		{ id = "E1", name = "Brute", side = "E", row = "Front", maxHp = 900 },
+	}
+	FightTally.track({ type = "start", state = { round = 1, units = units } })
+	FightTally.track({ type = "turn", state = { round = 1, units = units }, events = {
+		{ type = "codex", combo = "Kindling", source = "P1" },
+		{ type = "codex", combo = "Kindling", source = "P1" },
+		{ type = "codex", combo = "Shatter", source = "P2" },
+		{ type = "codex", combo = "Kindling", source = "E1" }, -- the enemy's never count
+		{ type = "damage", source = "E1", target = "P1", amount = 300 },
+		{ type = "damage", source = "E1", target = "P1", amount = 700 },
+		{ type = "defeat", target = "P1" },
+	} })
+	local tally = FightTally.get()
+	assert(FightTally.comboText(tally.combos) == "Kindling x2, Shatter x1", "combos, most first")
+	assert(tally.bigHit and tally.bigHit.amount == 700 and tally.bigHit.by == "Brute", "the biggest hit on the team")
+	assert(tally.firstFall and tally.firstFall.name == "Stoker" and tally.firstFall.by == "Brute" and tally.firstFall.enemiesDown == 0, "the first hero lost")
+	FightTally.track({ type = "start", state = { round = 1, units = units } })
+	assert(FightTally.comboText(FightTally.get().combos) == nil, "a new fight starts a new tally")
+end
+
 print("All rule tests passed")
