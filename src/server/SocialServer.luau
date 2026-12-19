@@ -23,6 +23,7 @@ local RateLimit = require(script.Parent.RateLimit)
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Social = require(Shared:WaitForChild("Social"):WaitForChild("Social"))
 local Rules = require(Shared:WaitForChild("Progression"):WaitForChild("Rules"))
+local HeroData = require(Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
 
 local SocialServer = {}
 
@@ -138,9 +139,28 @@ local function card(player: Player): any
 			power += Rules.power(id, data.heroes[id])
 		end
 	end
-	local heroCount = 0
-	for _ in data.heroes do
-		heroCount += 1
+	-- Index: heroes owned out of every hero in the game (the hub's Index lists all of HeroData).
+	local heroCount, indexTotal = 0, 0
+	local strongest = {}
+	for id in HeroData do
+		indexTotal += 1
+		local hero = data.heroes[id]
+		if hero then
+			heroCount += 1
+			table.insert(strongest, { id = id, level = hero.level, stars = hero.stars, power = Rules.power(id, hero) })
+		end
+	end
+	-- Top team: the 5 strongest heroes by power, whatever team they are in.
+	table.sort(strongest, function(a, b)
+		if a.power ~= b.power then
+			return a.power > b.power
+		end
+		return a.id < b.id
+	end)
+	local top, topPower = {}, 0
+	for i = 1, math.min(5, #strongest) do
+		table.insert(top, strongest[i])
+		topPower += strongest[i].power
 	end
 	return {
 		name = player.Name,
@@ -150,6 +170,9 @@ local function card(player: Player): any
 		towerBest = data.towerBest,
 		duoBest = data.duoBest,
 		heroes = heroCount,
+		indexTotal = indexTotal,
+		top = top,
+		topPower = math.floor(topPower),
 		power = math.floor(power),
 		team = { Front = row(data.team.Front), Back = row(data.team.Back) },
 		at = now(),
@@ -515,6 +538,19 @@ local function state(player: Player): any
 		guild = guildView(player),
 		shop = shop,
 		appliedTo = record.applied,
+		here = (function()
+			-- Everyone else in this server, so any player's profile is one tap away.
+			local list = {}
+			for _, other in Players:GetPlayers() do
+				if other ~= player then
+					table.insert(list, { userId = other.UserId, name = other.Name, display = other.DisplayName, isFriend = record.friends[key(other.UserId)] ~= nil or (robloxFriends[player] ~= nil and robloxFriends[player][other.UserId] ~= nil) })
+				end
+			end
+			table.sort(list, function(x, y)
+				return string.lower(x.name) < string.lower(y.name)
+			end)
+			return list
+		end)(),
 	}
 end
 
@@ -791,8 +827,26 @@ actions.claimGifts = function(player)
 	return true, `+{opened * Social.GiftGold} gold from {opened} gift{if opened == 1 then "" else "s"}`
 end
 
+-- Finds a player by username: someone in this server first, then Roblox.
+local function userIdFromName(name: any): number?
+	if type(name) ~= "string" or #name < 3 or #name > 20 then
+		return nil
+	end
+	for _, other in Players:GetPlayers() do
+		if string.lower(other.Name) == string.lower(name) then
+			return other.UserId
+		end
+	end
+	local ok, id = pcall(function()
+		return Players:GetUserIdFromNameAsync(name)
+	end)
+	return if ok then id else nil
+end
+
+-- Anyone's profile: by user id (from a list) or by username (typed). Players in this server are read
+-- live; others from the card their last server saved (players who never played have none).
 actions.profile = function(player, arg)
-	local target = userIdArg(arg)
+	local target = userIdArg(arg) or userIdFromName(arg)
 	if not target then
 		return false, "Pick a player"
 	end
