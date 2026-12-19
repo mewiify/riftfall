@@ -133,6 +133,8 @@ local function upgrade(p)
 		p.heroes[low].level += 1
 	end
 end
+-- The day-by-day economy test (tests/nightly/suites/days.luau) spends with the same rules.
+Sim.upgrade = upgrade
 
 -- A deep copy of a running fight. Hero and enemy definitions are shared, not copied.
 local function cloneFight(battle)

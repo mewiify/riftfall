@@ -15,6 +15,8 @@ local HeroData = require(script.Parent.Parent.Combat.HeroData)
 local Events = require(script.Parent.Parent.Events)
 local SummonTable = require(script.Parent.SummonTable)
 local Summoning = require(script.Parent.Summoning)
+local Featured = require(script.Parent.Featured)
+local Config = require(script.Parent.Config)
 
 local EventTower = {}
 
@@ -121,6 +123,28 @@ function EventTower.roll(event: Event, rng: Random): string?
 		return pool[rng:NextInteger(1, #pool)]
 	end
 	return nil
+end
+
+-- The chance of every hero on one pull of this event's banner, in percent, together exactly 100 (for the odds list
+-- players see before they spend; Roblox paid random items rules). Event heroes share the banner's Event chance
+-- (SummonTable.luau) evenly; the rest is a normal summon with the Rift odds and no featured heroes, as in
+-- HubService's winterSummon. Guarantees (pity) on the normal part come on top, as on the Rift banner.
+function EventTower.heroOdds(event: Event): { { id: string, rarity: string, chance: number, event: boolean } }
+	local odds = {}
+	local pool = EventTower.pool(event)
+	local eventShare = if #pool > 0 then Summoning.chance(event.id, "Event") else 0
+	for _, id in pool do
+		table.insert(odds, { id = id, rarity = (HeroData :: any)[id].rarity, chance = eventShare / #pool, event = true })
+	end
+	local normal = (100 - eventShare) / 100
+	for i = #Config.RarityOdds, 1, -1 do
+		local entry = Config.RarityOdds[i]
+		local rarityPool = Featured.pool(entry.rarity)
+		for _, id in rarityPool do
+			table.insert(odds, { id = id, rarity = entry.rarity, chance = normal * entry.chance / #rarityPool, event = false })
+		end
+	end
+	return odds
 end
 
 -- Bells needed for `count` pulls (1 or 10), or nil for any other count.

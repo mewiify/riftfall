@@ -1844,6 +1844,15 @@ Exp.buildEvents = function()
 	pullOne.Parent = bannerPanel
 	local pullTen = button({ Position = UDim2.fromScale(0.67, 0.8), Size = UDim2.fromScale(0.31, 0.15), Text = "", Icon = "Summon", BackgroundColor3 = COLORS.purple, MaxText = 24, ZIndex = 6 })
 	pullTen.Parent = bannerPanel
+	-- The chance of every hero on one pull, shown before players spend (like "Odds for each hero" on Summon).
+	Ev.oddsButton = button({ Position = UDim2.fromScale(0.62, 0.02), Size = UDim2.fromScale(0.2, 0.08), Text = "Odds for each hero", MaxText = 18, ZIndex = 6 })
+	Ev.oddsButton.Parent = bannerPanel
+	Ev.oddsList = make("Frame", { Position = UDim2.fromScale(0.45, 0.13), Size = UDim2.fromScale(0.53, 0.64), BackgroundColor3 = COLORS.inset, Visible = false, ZIndex = 20 }, { corner(0.03), UIKit.outline(3) })
+	Ev.oddsList.Parent = bannerPanel
+	Ev.oddsButton.Activated:Connect(function()
+		Ev.oddsList.Visible = not Ev.oddsList.Visible
+		Ev.oddsButton.Text = if Ev.oddsList.Visible then "Close odds" else "Odds for each hero"
+	end)
 
 	local function drawBanner()
 		if not view then
@@ -1874,6 +1883,16 @@ Exp.buildEvents = function()
 		pullOne.BackgroundColor3 = if w.bells >= w.pullCost then COLORS.purple else COLORS.cooling
 		pullTen.BackgroundColor3 = if w.bells >= w.tenCost then COLORS.purple else COLORS.cooling
 		cards[2].status.Text = string.format("%s %d", money.label, w.bells)
+		clear(Ev.oddsList)
+		local odds = EventTower.heroOdds(Ev.event)
+		local rows = math.ceil(#odds / 2)
+		for i, hero in odds do
+			label({
+				Position = UDim2.fromScale(0.03 + (i - 1) // rows * 0.49, 0.02 + (i - 1) % rows * 0.88 / rows), Size = UDim2.fromScale(0.46, 0.84 / rows), MaxText = 18, ZIndex = 21,
+				Text = string.format("%s%s  %.3f%%", HeroData[hero.id].name, if hero.event then " (event)" else "", hero.chance), TextColor3 = RARITY_COLORS[hero.rarity], TextXAlignment = Enum.TextXAlignment.Left,
+			}).Parent = Ev.oddsList
+		end
+		label({ Position = UDim2.fromScale(0.03, 0.92), Size = UDim2.fromScale(0.94, 0.06), Text = "Chance per pull, rounded. Together exactly 100%. No guarantee on event heroes.", TextColor3 = COLORS.muted, MaxText = 16, ZIndex = 21 }).Parent = Ev.oddsList
 	end
 
 	-- Weekly challenge
