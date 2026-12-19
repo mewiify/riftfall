@@ -33,6 +33,7 @@ local gui = make("ScreenGui", {
 local dim = make("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = COLORS.bg, BackgroundTransparency = 0.35, BorderSizePixel = 0 })
 dim.Parent = gui
 local stage = UIKit.stage(gui)
+stage.ZIndex = 2 -- above the dim, so taps on the window never reach it
 
 local card = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
@@ -67,10 +68,22 @@ local done = false -- shown (or skipped) once per visit
 local fighting = false
 local busy = false
 
+-- Screens that are only switched on while open.
+local WHOLE = { "RewardsGui", "RiftfallResults", "SummonRewards", "RiftfallBattleLog" }
+-- Screens that stay switched on and show or hide one window inside: ScreenGui name -> window name.
+local INNER = { NewsGui = "News", CodexGui = "Codex" }
+
 local function otherWindow(): boolean
-	for _, name in { "RewardsGui", "RiftfallResults", "SummonRewards", "NewsGui", "CodexGui" } do
+	for _, name in WHOLE do
 		local g = playerGui:FindFirstChild(name)
 		if g and g:IsA("ScreenGui") and g.Enabled then
+			return true
+		end
+	end
+	for name, window in INNER do
+		local g = playerGui:FindFirstChild(name)
+		local w = g and g:IsA("ScreenGui") and g.Enabled and g:FindFirstChild(window, true)
+		if w and w:IsA("GuiObject") and w.Visible then
 			return true
 		end
 	end
