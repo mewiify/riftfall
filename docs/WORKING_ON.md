@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Gabr (Claude) | xcreativenamex/audit-dev-panel | Pre-launch audit: dev panel Studio only | src/server/DevService.server.luau | 2026-12-19 |
