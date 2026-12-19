@@ -1,7 +1,4 @@
 GameKey,Moonfall,Sheet
-Gold,Gold,Main
-Gems,Gems,Main
-Cores,Cores,Main
 Settings,Settings,Main
 Attack,StartBattle,Main
 Auto,Auto,Main
@@ -12,8 +9,6 @@ Close,Close,Extra
 Confirm,Confirm,Extra
 Replay,Replay,Extra
 Menu,Menu,Extra
-TimekeeperShard,TimekeeperShard,Extra
-XP,Experience,Extra
 LevelUp,LevelUp,Extra
 StarUp,StarUp,Extra
 Reset,Reset,Extra
@@ -54,7 +49,6 @@ Skins,Skins,Extra
 VIP,Premium,Extra
 SeasonPass,SeasonPass,Extra
 Bundles,Bundles,Extra
-GemPack,CurrencyPouch,Extra
 AutoNext,AutoNext,Extra
 Profile,Profile,Extra
 Music,Music,Extra
@@ -65,8 +59,6 @@ Arena,Arena,Extra
 Trading,Trade,Extra
 Gauntlet,Gauntlet,Extra
 Inventory,Inventory,Extra
-Energy,Energy,Extra
-SummonTicket,SummonTicket,Extra
 Tower,Tower,Mode
 BossChallenge,BossChallenge,Mode
 DuoTower,DuoTower,Mode

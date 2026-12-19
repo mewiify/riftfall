@@ -59,6 +59,7 @@ type Session = {
 	quit: boolean, -- the player pressed Surrender
 	replay: boolean, -- fight the boss again after every win
 	replayWins: number, -- wins in a row on auto replay
+	campaignAuto: string?, -- after a campaign win: "replay" fights the same stage again, "next" the next stage
 	idle: boolean, -- no input for a long time, so rejoin after this fight
 	resume: Rejoin.Farm?, -- farming to pick up again after a rejoin
 	choiceSignal: BindableEvent,
@@ -115,8 +116,9 @@ end
 
 -- mode is "campaign", "tower", "boss", "winter" (Winter Tower floor) or "weekly" (index = week number);
 -- index is the stage or floor.
--- Returns the result, or nil if the player left the game.
-local function runBattle(session: Session, mode: string, index: number, again: boolean?): string?
+-- Returns the result, or nil if the player left the game, and the campaign stage that auto replay or
+-- auto next stage goes on to, if any.
+local function runBattle(session: Session, mode: string, index: number, again: boolean?): (string?, number?)
 	local data = PlayerData.get(session.player)
 	if not data then
 		return nil
@@ -193,6 +195,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 	task.wait(BATTLE_START_DELAY)
 
 	local final: string? = nil
+	local chainTo: number? = nil
 	while not session.closed do
 		local events, canAct = battle:startTurn()
 		stats:record(events)
@@ -296,9 +299,21 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				end
 				session.replayWins = if session.replay then session.replayWins + 1 else 0
 			end
+			-- Campaign auto replay / auto next stage: a win goes on to another fight, anything else stops it.
+			if mode == "campaign" and session.campaignAuto then
+				local last = if current then math.min(current.stage, #Campaign) else 0
+				if result == "win" and session.campaignAuto == "replay" then
+					chainTo = index
+				elseif result == "win" and session.campaignAuto == "next" and index + 1 <= last then
+					chainTo = index + 1
+				else
+					session.campaignAuto = nil -- a loss, End Battle, or no stage left to go on to
+				end
+			end
 			send(session, {
 				type = "end",
-				replay = boss and session.replay,
+				campaignAuto = if mode == "campaign" then session.campaignAuto or false else nil,
+				replay = (boss and session.replay) or chainTo ~= nil,
 				replayWins = session.replayWins,
 				result = result,
 				mode = mode,
@@ -316,7 +331,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 	end
 	session.running = false
 	PlayerData.setFighting(session.player, false)
-	return final
+	return final, chainTo
 end
 
 -- Fights the boss, again and again while auto replay is on and the team keeps winning.
@@ -337,6 +352,32 @@ local function runBoss(session: Session, wins: number?)
 		if not session.replay or session.closed then
 			-- Switched off during the pause, so the client is still waiting for a fight.
 			send(session, { type = "replayStopped" })
+			break
+		end
+	end
+end
+
+-- A campaign stage. With auto replay or auto next stage on, every win goes straight on to another fight
+-- (runBattle picks which), until a loss, End Battle, the switch going off, the last stage, or leaving.
+local function runCampaign(session: Session, index: number)
+	local again = false
+	while true do
+		local _, nextStage = runBattle(session, "campaign", index, again)
+		if not nextStage then
+			break
+		end
+		index, again = nextStage, true
+		session.running = true -- nothing else may start during the pause
+		task.wait(REPLAY_DELAY)
+		if session.idle and session.campaignAuto and not session.closed then
+			session.idle = false -- if this fails, the next idle notice tries again
+			if Rejoin.send(session.player, { speed = session.speed, wins = 0, stage = index, chain = session.campaignAuto }) then
+				break
+			end
+		end
+		session.running = false
+		if not session.campaignAuto or session.closed then
+			send(session, { type = "replayStopped", mode = "campaign" }) -- switched off during the pause
 			break
 		end
 	end
@@ -867,6 +908,14 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		end
 		if PlayerData.needsTutorial(data) then
 			task.spawn(runTutorial, session)
+		elseif farm and farm.stage and farm.chain and farm.stage <= math.min(data.stage, #Campaign) then
+			-- Campaign auto replay / auto next stage carries on after an idle rejoin.
+			session.auto = true
+			session.campaignAuto = farm.chain
+			session.speed = farm.speed
+			send(session, { type = "auto", auto = true, speed = farm.speed })
+			send(session, { type = "campaignAuto", value = farm.chain })
+			task.spawn(runCampaign, session, farm.stage)
 		elseif farm and BossChallenge.unlocked(data.stage, data.campaignDone) then
 			session.auto = true
 			session.replay = true
@@ -886,7 +935,7 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		if not data or not (index >= 1 and index <= math.min(data.stage, #Campaign)) then
 			return
 		end
-		task.spawn(runBattle, session, "campaign", index)
+		task.spawn(runCampaign, session, index)
 	elseif action == "startTower" then
 		-- Always the next floor, so the client has nothing to choose.
 		local data = PlayerData.get(player)
@@ -944,6 +993,19 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 				session.choiceSignal:Fire(nil)
 			end
 		end
+	elseif action == "setCampaignAuto" then
+		-- "replay", "next" or false. Only one can be on. Turning one on turns Auto on too.
+		if value ~= "replay" and value ~= "next" and value ~= false then
+			return
+		end
+		session.campaignAuto = value or nil
+		if value and not session.auto then
+			session.auto = true
+			send(session, { type = "auto", auto = true })
+			if session.waitingFor then
+				session.choiceSignal:Fire(nil)
+			end
+		end
 	elseif action == "guideNext" then
 		if typeof(value) == "string" and session.waitingFor == "guide:" .. value then
 			session.choiceSignal:Fire(nil)
@@ -960,6 +1022,7 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		session.choiceSignal:Fire(choice)
 	elseif action == "endBattle" then
 		session.replay = false
+		session.campaignAuto = nil
 		if session.running and not session.quit then
 			session.quit = true
 			if session.waitingFor then
@@ -1058,6 +1121,7 @@ local function onPlayerAdded(player: Player)
 		quit = false,
 		replay = false,
 		replayWins = 0,
+		campaignAuto = nil,
 		idle = false,
 		resume = Rejoin.arrived(player),
 		choiceSignal = Instance.new("BindableEvent"),

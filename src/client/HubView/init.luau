@@ -571,6 +571,8 @@ function View.new(player,dispatch,battleGui,legacy)
  end
  battleGui:GetAttributeChangedSignal("BattleSpeed"):Connect(refreshControls)
  battleGui:GetAttributeChangedSignal("BattleAuto"):Connect(refreshControls)
+ player:GetAttributeChangedSignal("AutoReplay"):Connect(refreshControls) -- campaign auto replay (CampaignAuto.client.luau)
+ player:GetAttributeChangedSignal("AutoNext"):Connect(refreshControls) -- campaign auto next stage
  local function modal(title,body,confirm,fn,explained,paint)
   dialog={title,body,confirm,fn,nil,explained,paint} -- the fifth one adds the Auto and Speed buttons, paint draws its own content
   draw()
@@ -655,6 +657,18 @@ function View.new(player,dispatch,battleGui,legacy)
   local speed=battleGui:GetAttribute("BattleSpeed") or 1
   deckButton(p,"Auto","Auto: "..(if auto then "ON" else "OFF"),"Auto",x,y,w,h,function() control("Auto") end,auto)
   deckButton(p,"Speed","Speed: "..speed.."x","Speed",x+w+16,y,w,h,function() control("Speed") end,speed>1)
+ end
+ -- Campaign auto replay and auto next stage: after a win the server starts the same stage again, or the
+ -- next one. Only one can be on; CampaignAuto.client.luau keeps the server and both switches in step.
+ local function repeats(p,x,y,w,h)
+  local again=player:GetAttribute("AutoReplay")==true
+  local onward=player:GetAttribute("AutoNext")==true
+  deckButton(p,"AutoReplay","Replay: "..(if again then "ON" else "OFF"),"Replay",x,y,w,h,function()
+   player:SetAttribute("AutoReplay",not again)
+  end,again)
+  deckButton(p,"AutoNext","Next: "..(if onward then "ON" else "OFF"),"AutoNext",x+w+16,y,w,h,function()
+   player:SetAttribute("AutoNext",not onward)
+  end,onward)
  end
  local function launch(key)
   if key=="claim" then
@@ -777,6 +791,10 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   if portrait then controls(screen,429,1951,211,84)
   else controls(screen,1576,1072,233,102) end
+  if mode=="campaign" then
+   if portrait then repeats(screen,4,1951,203,84) -- left of Auto, below the page ribbon
+   else repeats(screen,1078,1072,233,102) end
+  end
   if not legacy[mode] and (folio or mode~="units") then
    local header=surface(screen,"PageBar",x,153,panelW,86,"2A2C4C","151932",hex("857E86"),13,3)
    icon(header,if detail then "Units" elseif mode=="campaign" then "Campaign" elseif mode=="modes" then "Modes" elseif mode=="summon" then "Summon" elseif mode=="units" then "Units" else "Events",22,10,65)
@@ -1655,6 +1673,16 @@ function View.new(player,dispatch,battleGui,legacy)
    draw()
   end
  end
- return {render=render,entrance=entrance,hide=function() settle(true) unmount() gui.Enabled=false Fields.preview() end}
+ -- Opens a hero's card (the defeat screen's Level up button), after render has opened the Units page.
+ local function focus(id)
+  if not (owned and owned[id]) then return end
+  local list={}
+  for _,row in {"Front","Back"} do
+   for _,h in (draft and draft[row]) or {} do table.insert(list,h) end
+  end
+  if not table.find(list,id) then list={id} end
+  fromList=list folio=nil detail=id draw()
+ end
+ return {render=render,entrance=entrance,focus=focus,hide=function() settle(true) unmount() gui.Enabled=false Fields.preview() end}
 end
 return View

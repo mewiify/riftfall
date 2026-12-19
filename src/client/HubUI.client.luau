@@ -2491,7 +2491,7 @@ Exp.wireEvents()
 local IDLE_REJOIN = 13 * 60
 local idleSent = false
 player.Idled:Connect(function(seconds)
-	if replayOn and seconds >= IDLE_REJOIN then
+	if (replayOn or player:GetAttribute("AutoReplay") == true or player:GetAttribute("AutoNext") == true) and seconds >= IDLE_REJOIN then
 		idleSent = true
 		battleAction:FireServer("idle", true)
 	end
@@ -2537,10 +2537,14 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	end
 	if message.type == "start" and message.again then
 		inBattle = true -- auto replay: leave the player on whatever tab they are using
+		if message.mode == "campaign" and typeof(message.fight) == "number" and message.fight ~= selectedStage then
+			selectedStage = message.fight -- auto next stage moved on: the stage card follows
+			redraw()
+		end
 	elseif message.type == "replayStopped" then
 		inBattle = false
 		if not panelOpen() then
-			current = "boss"
+			current = if message.mode == "campaign" then "campaign" else "boss"
 			setCenter("panel")
 		end
 		redraw()
@@ -2605,9 +2609,25 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		elseif message.result == "quit" then
 			text = if duo then "The battle was ended. No rewards this time." else "You surrendered. No rewards this time."
 		else
+			-- Plain words for kids and new readers: "hero stars", not stage stars (playtest, 2026-12-18).
 			text = if message.hitLimit
-				then "Defeat: the fight went too long. Try leveling up or changing your team."
-				else "Defeat. Try leveling up, adding stars, or changing your team."
+				then "Defeat. The fight went too long. Level up your heroes, give them more hero stars, or try a different team."
+				else "Defeat. Your team needs to be stronger. Level up your heroes, give them more hero stars, or try a different team."
+			-- The defeat screen shows team power and buttons to the weakest hero and the party (Results.luau).
+			if view and not duo then
+				local key = if boss then "bossTeam" elseif tower then "towerTeam" else "team"
+				local team = view[key] or view.team
+				local owned, Rules = {}, require(Shared.Progression.Rules)
+				for _, h in view.heroes do
+					owned[h.id] = h
+				end
+				message.help = {
+					team = key,
+					power = Rules.teamPower(team, owned),
+					recommended = if message.mode == "campaign" then Rules.recommendedPower(message.fight, view.slots) else nil,
+					weakest = Rules.weakestHero(team, owned),
+				}
+			end
 		end
 		local target = if boss then bossResultLabel elseif duo then duoResultLabel elseif tower then towerResultLabel else resultLabel
 		target:SetAttribute("OutcomeIcon", if message.result == "win" then "Victory" elseif message.result == "quit" then "End" else "Defeat")
@@ -2644,6 +2664,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		elseif not require(script.Parent:WaitForChild("Results")).show(message, text, 1.2) then
 			return -- the next fight already started (the Duo partner was faster)
 		end
+		local jump = require(script.Parent:WaitForChild("Results")).jump -- a defeat button: the weakest hero or the party
 		if message.mode == "campaign" and message.firstClear and view then
 			while busy do
 				task.wait() -- a summon may be on screen
@@ -2651,7 +2672,10 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			require(script.Parent:WaitForChild("StoryScene")).play(message.fight, "after", view.team)
 		end
 		inBattle = false
-		if not panelOpen() then
+		if jump and message.help then
+			editing = message.help.team
+			open("units")
+		elseif not panelOpen() then
 			current = if boss then "boss" elseif duo then "duo" elseif tower then "tower" else "campaign"
 			setCenter("panel")
 		end
@@ -2667,16 +2691,10 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			end
 		end
 		redraw()
-		-- Rift Pass auto-next (switched on in the shop's Pass page): go straight on to the next campaign stage.
-		if res and view and message.result == "win" and message.firstClear and not (boss or duo or tower)
-			and player:GetAttribute("RiftPass") == true and player:GetAttribute("AutoNext") == true
-			and not view.campaignDone and current == "campaign" then
-			task.wait(1.2)
-			if not inBattle and current == "campaign" and player:GetAttribute("AutoNext") == true then
-				lastResult = ""
-				battleAction:FireServer("start", selectedStage)
-			end
+		if jump and jump.hero and styled and styled.focus then
+			styled.focus(jump.hero)
 		end
+		-- Auto next stage and auto replay are run by the server now (CampaignAuto.client.luau, free for everyone).
 	end
 end)
 

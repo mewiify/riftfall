@@ -5,6 +5,7 @@ local Config = require(script.Parent.Config)
 local HeroData = require(script.Parent.Parent.Combat.HeroData)
 local Evolution = require(script.Parent.Evolution)
 local Evolutions = require(script.Parent.Parent.Combat.Evolutions)
+local StagePower = require(script.Parent.StagePower)
 
 local Rules = {}
 
@@ -239,6 +240,44 @@ end
 
 function Rules.teamSize(team: Layout): number
 	return #team.Front + #team.Back
+end
+
+-- Team power: the power of every hero in the team added up (the number on each hero card).
+function Rules.teamPower(team: Layout, owned: { [string]: HeroSave }): number
+	local total = 0
+	for _, row in { team.Front, team.Back } do
+		for _, id in row do
+			if owned[id] then
+				total += Rules.power(id, owned[id])
+			end
+		end
+	end
+	return total
+end
+
+-- The team hero with the lowest power (the first one on a tie), or nil for an empty team.
+function Rules.weakestHero(team: Layout, owned: { [string]: HeroSave }): string?
+	local weakest, low = nil, math.huge
+	for _, row in { team.Front, team.Back } do
+		for _, id in row do
+			if owned[id] and Rules.power(id, owned[id]) < low then
+				weakest, low = id, Rules.power(id, owned[id])
+			end
+		end
+	end
+	return weakest
+end
+
+-- Recommended team power for campaign stage `stage` with `slots` team slots, or nil for no such stage.
+-- From the balance test (StagePower): the weakest stat multiplier that wins, for every slot, at the power
+-- of an average hero (to the nearest 100). With 3 slots it uses the 3-starter number where there is one.
+function Rules.recommendedPower(stage: number, slots: number): number?
+	local need = StagePower[stage]
+	if not need then
+		return nil
+	end
+	local mult = if slots <= 3 and need.starters then need.starters else need.all
+	return math.floor(5 * mult * math.max(1, slots) + 0.5) * 100
 end
 
 -- True for a plain list: keys 1 to #row and nothing else. `#row` skips text keys and can miscount

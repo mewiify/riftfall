@@ -376,6 +376,32 @@ impl<'a> Battle<'a> {
         b
     }
 
+    /// The same battle as `new` would make with every unit on `side` scaled by `mult` (attack and health,
+    /// as enemyScale / enemyMult do), for a battle that hasn't started and has no floor rules. TeamPower
+    /// builds each pairing once and rescales it for every step of its search instead of building it again.
+    pub fn rescale_side(&mut self, side: u8, mult: f64) {
+        assert!(!self.started && self.rules == 0, "rescale_side needs a fresh battle without rules");
+        let n = self.units.len();
+        for i in 0..n {
+            if self.units[i].side != side { continue; }
+            let base = Battle::make_unit(self.units[i].def, side, self.units[i].row, self.units[i].slot, self.units[i].owner);
+            let (mut max_hp, mut atk) = (base.max_hp, base.atk);
+            if mult != 1.0 { max_hp = floor(max_hp * mult); atk = floor(atk * mult); }
+            let u = &self.units[i];
+            if u.def.rarity == MYTHIC {
+                let others = (0..n).filter(|&j| j != i && self.units[j].side == side && self.units[j].owner == u.owner && self.units[j].def.rarity == MYTHIC).count() as f64;
+                if others > 0.0 {
+                    atk = floor(atk * (1.0 - self.c.mythic_clash * others));
+                    max_hp = floor(max_hp * (1.0 - self.c.mythic_clash * others));
+                }
+            }
+            let u = &mut self.units[i];
+            u.max_hp = max_hp;
+            u.hp = max_hp;
+            u.atk = atk;
+        }
+    }
+
     fn apply_rules(&mut self, rules: &[String]) {
         for r in rules { self.rules |= rule::parse(r); }
         let c = self.c;
