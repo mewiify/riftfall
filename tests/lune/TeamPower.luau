@@ -162,6 +162,13 @@ function TeamPower.export()
 	for key, v in require(Shared.Combat.SmartAuto).WEIGHTS do
 		row("const", "SmartAuto." .. key, v)
 	end
+	-- AutoUse: the bonus and the numbers in the hero ability conditions fast.c copies (tools/balance/fast.c, autoUse)
+	local AutoUse = require(Shared.Combat.AutoUse)
+	row("const", "AutoUse.BONUS", AutoUse.BONUS)
+	row("const", "AutoUse.Taunt.below", AutoUse.Abilities.Taunt.below)
+	row("const", "AutoUse.EnGarde.below", AutoUse.Abilities.EnGarde.below)
+	row("const", "AutoUse.Keepsake.below", AutoUse.Abilities.Keepsake.below)
+	row("const", "AutoUse.Snowglobe.atLeast", AutoUse.Abilities.Snowglobe.atLeast)
 	for _, g in GROUPS do
 		for _, foe in g[2] :: any do
 			row("foe", g[1], g[3], g[4], #foe.Front, #foe.Back, table.concat(foe.Front, " "), table.concat(foe.Back, " "))
