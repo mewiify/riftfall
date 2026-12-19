@@ -1,0 +1,49 @@
+# Checks that the C balance simulator (tools/balance/fast.c) still plays fights exactly like the game code, on pull
+# requests that change the fight rules or the simulator. A red run means fast.c is missing a rule change: update it to
+# match the Lua (see tools/balance/README.md). Needs no Studio and no secrets.
+name: Balance simulator check
+
+on:
+  pull_request:
+    paths:
+      - "src/shared/Combat/**"
+      - "tests/lune/export.luau"
+      - "tests/lune/teams.luau"
+      - "tools/balance/**"
+      - ".github/workflows/balance-parity.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: balance-parity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  parity:
+    runs-on: windows-latest # the simulator is Windows only
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            src/shared
+            tests
+            tools/balance
+      - name: Get Lune
+        run: |
+          curl -fsSLo lune.zip https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-windows-x86_64.zip
+          echo "6d57c0becb358e5865abc60a5b8c442f4a48e3882439c6e7c39f24216b623790  lune.zip" | sha256sum -c
+          7z x lune.zip -obin > /dev/null
+          cygpath -w "$PWD/bin" >> "$GITHUB_PATH"
+      - name: Build the simulator
+        run: |
+          pip install ziglang
+          python -m ziglang cc -O3 -march=native -o tools/balance/fast.exe tools/balance/fast.c
+      - name: Export the game data
+        run: lune run tests/lune/export
+      - name: Compare 140 teams with the game code
+        run: python tools/balance/check.py 140
