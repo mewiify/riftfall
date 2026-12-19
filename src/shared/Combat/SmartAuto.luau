@@ -11,6 +11,12 @@
 -- It plays for the player's side only, plus both sides of an Echo Duel. Enemies keep the old rule
 -- (first ready ability), so PvE difficulty only changes through the player playing better.
 -- The weights live in WEIGHTS and are tuned by tests/lune/smart_auto_tune.luau.
+--
+-- Some abilities are worth more than they measure right away (Taunt, traps, skipped turns). Each ability has
+-- one plain condition in AutoUse.luau; when it holds, the ability gets AutoUse.BONUS on top of its score, so
+-- Auto uses it. When no condition holds, the picks are exactly the measured ones.
+
+local AutoUse = require(script.Parent.AutoUse)
 
 local SmartAuto = {}
 
@@ -100,6 +106,82 @@ local function stopped(u: any): boolean
 	return u.frozen or (u.trapped or 0) > 0
 end
 
+-- Does an enemy have this effect (AutoUse.EFFECTS)?
+local function hasEffect(u: any, effect: string): boolean
+	if effect == "Burn" then
+		return #u.burns > 0
+	elseif effect == "Poison" then
+		return #u.poisons > 0
+	elseif effect == "Mark" then
+		return u.marked == true
+	elseif effect == "Chill" then
+		return u.chill > 0
+	elseif effect == "Shield" then
+		return u.shield > 0
+	elseif effect == "Rally" then
+		return u.rally > 0
+	elseif effect == "Regen" then
+		return u.regen ~= nil
+	elseif effect == "debuff" then
+		return bad(u) > 0
+	elseif effect == "buff" then
+		return u.shield > 0 or u.rally > 0 or u.regen ~= nil
+	end
+	return false
+end
+
+-- True when the ability's AutoUse condition holds right now for this unit. "scored" (and a missing entry) is never true.
+function SmartAuto.conditionMet(battle: any, unit: any, abilityId: string): boolean
+	local c = AutoUse.Abilities[abilityId]
+	if not c or c.when == "scored" then
+		return false
+	end
+	local foeSide = if unit.side == "P" then "E" else "P"
+	local foes = battle:aliveOn(foeSide)
+	if c.when == "allyLow" then
+		for _, ally in battle:aliveOn(unit.side) do
+			if ally ~= unit and (c.row == nil or ally.row == c.row) and ally.hp / ally.maxHp < (c.below or 0) then
+				return true
+			end
+		end
+		return false
+	elseif c.when == "enemyCount" then
+		return #foes >= (c.atLeast or 1)
+	elseif c.when == "enemiesWith" then
+		local n = 0
+		for _, foe in foes do
+			if hasEffect(foe, c.effect or "") then
+				n += 1
+			end
+		end
+		return n >= (c.atLeast or 1)
+	elseif c.when == "enemyActsNext" then
+		if #foes < (c.atLeast or 1) then
+			return false
+		end
+		-- The strongest enemy that can still be stopped (the one traps and skips pick).
+		local strongest: any = nil
+		for _, foe in battle:hittable(foeSide) do
+			if not stopped(foe) and (not strongest or foe.atk > strongest.atk) then
+				strongest = foe
+			end
+		end
+		if not strongest then
+			return false
+		end
+		-- Does it get a turn before mine comes round again?
+		for _, id in battle:upcoming(#battle.units * 2 + 2) do
+			if id == unit.id then
+				return false
+			elseif id == strongest.id then
+				return true
+			end
+		end
+		return false
+	end
+	return false
+end
+
 -- Measures what one move did, from the mover's side.
 function SmartAuto.measure(before: any, after: any, side: string, events: { any }): { [string]: number }
 	local f = {
@@ -186,7 +268,8 @@ end
 
 -- The move Smart Auto picks for the hero whose turn it is: an ability index, or 0 for a basic attack.
 -- Returns nil when there is nothing to choose (no ready ability), so the old rule applies.
-function SmartAuto.choose(battle: any, weights: { [string]: number }?): number?
+-- plain = true skips the AutoUse conditions (measured scores only), for tests and tuning.
+function SmartAuto.choose(battle: any, weights: { [string]: number }?, plain: boolean?): number?
 	local u = battle.current
 	if not u or not u.alive then
 		return nil
@@ -206,6 +289,9 @@ function SmartAuto.choose(battle: any, weights: { [string]: number }?): number?
 		if ok then
 			local cooldown = if option > 0 then (u.def.abilities[option].cooldown or 0) else 0
 			local s = SmartAuto.score(SmartAuto.measure(battle, sim, u.side, events), cooldown, weights)
+			if option > 0 and not plain and SmartAuto.conditionMet(battle, u, u.def.abilities[option].id) then
+				s += AutoUse.BONUS -- its AutoUse condition holds, so use it
+			end
 			-- Ties keep the earlier option, so a basic attack wins only when it is truly as good.
 			if s > bestScore + 1e-9 then
 				best, bestScore = option, s
