@@ -6,6 +6,36 @@ branches) and **Spencer** (spencersheire7-maker on GitHub, `spencer/` branches).
 These rules keep every copy in sync and stop us from overwriting
 each other. Human version: `CONTRIBUTING.md`.
 
+## Where things are
+Rojo (`default.project.json`) maps the four `src/` folders into the game.
+- `src/shared/` (ReplicatedStorage): `Combat/` battle rules and data (BattleEngine, Effects,
+  HeroData, EnemyData, SmartAuto, Evolutions), `Progression/` modes and economy (Config,
+  Campaign, Story, Tower, DuoTower, BossChallenge, Shop, Rules, Dailies, Expeditions),
+  `Codex/`, `Social/`, `Dev/`, `UpdateLog.luau`.
+- `src/server/` (ServerScriptService): `*Service.server.luau` scripts, `PlayerData.luau`
+  (saves, with `Packages/ProfileStore`), `Shop/`, queues and leaderboards.
+- `src/client/` (StarterPlayerScripts): `HubUI`, `BattleUI` and other `*UI.client.luau`
+  screens, `UIKit.luau`, and the generated art modules (`<Hero>Art/`, `ShortlistArt/`,
+  `HubView/`, `SummonResults/`, `Battlefields/`, `InterfaceArt/`). Do not hand-edit
+  generated art modules: rebuild them from `art/` (see `art/README.md`).
+- `src/first/Loading/` (ReplicatedFirst): the loading screen.
+- `art/`: source art and the scripts that pack it into `src/client`. Guide: `art/README.md`.
+- `tests/`: rule checks and simulations (see Testing below). `tools/balance/`: the C balancer
+  (`tools/balance/README.md`). `tools/sim/`: tuning sweeps.
+- `docs/`: `WORKING_ON.md` (claims), `DISCORD.md` (the Discord bot). `.github/`: CI and the bot.
+- `vault/`: read-only copy of Earl's design vault. Never edit it; see `vault/README.md`.
+  Design decisions are in `vault/08 Decisions/Decision Log.md`.
+- `AGENTS.md`: art style rules for icons and hero cards.
+
+## Testing
+Run from the repo root. `rokit install` gets Lune.
+- `lune run tests/lune/rules`: the rule checks (`tests/rules.luau`, `dailies`, `winter`,
+  `duo`). CI runs it on pull requests that touch `src/` or `tests/`.
+- `lune run tests/nightly/run`: the quick whole-game check to run before merging. Add `full`
+  for the overnight set. Details and baseline updates: `tests/nightly/README.md`.
+- The other `tests/lune/*.luau` files are balance and tuning simulations, not pass/fail tests.
+- Check UI and anything that needs players in your own local Studio place.
+
 ## Start of every session
 1. Check `git status`. If there are uncommitted changes you did not make, stop and ask.
 2. `git checkout main && git pull`. Never start work from a stale main.

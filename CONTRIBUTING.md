@@ -22,7 +22,7 @@ Three people, three Claude Codes, three clones, one repo. Claude Code reads
 3. `git checkout -b yourname/area-topic`.
 4. Add your claim line, commit, `git push -u origin yourname/area-topic`.
 5. Work, commit often, push before you stop.
-6. Changed fights, heroes, stages or rewards? `lune run tests/lune/rules` checks the rules in a second, without Studio. `lune run tests/lune/balance` plays hundreds of new players through the campaign.
+6. Changed fights, heroes, stages or rewards? `lune run tests/lune/rules` checks the rules in a second, without Studio. `lune run tests/nightly/run` is the quick whole-game check before merging. `lune run tests/lune/balance` plays hundreds of new players through the campaign.
 7. Done? `git fetch`, `git merge origin/main`, fix conflicts, test in Studio.
 8. Open a PR into `main`. Once it is tested and has no conflicts, merge it yourself. Remove your claim line.
 9. Before you stop, post a handoff comment on issue #6 (format is in the issue).
@@ -34,7 +34,7 @@ Three people, three Claude Codes, three clones, one repo. Claude Code reads
 - **See activity live:** on the repo page click Watch, then All Activity, so
   GitHub notifies you about every push, PR and handoff comment.
 - **Claim hotspot files first** (`HubUI`, `BattleUI`, `UIKit`, `BattleEngine`,
-  `Effects`, `HeroData`, `Config`, `PlayerData`, `default.project.json`).
+  `Effects`, `HeroData`, `Config`, `PlayerData`, `default.project.json`, `rokit.toml`).
 - **One Rojo sync per Studio place.** Each person has their own place. No Team Create.
 - **Studio edits go back into `src/`** and get committed, or they are lost.
 - **No publishing to Roblox without an OK from Earl, Gabr or Spencer**, and only from merged `main`.

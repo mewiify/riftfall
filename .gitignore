@@ -7,3 +7,10 @@ tools/balance/fast.exe
 tools/balance/*.pdb
 tools/balance/*.txt
 tools/balance/*.table
+
+# Local tool installs and OS files
+node_modules/
+package-lock.json
+Thumbs.db
+desktop.ini
+.DS_Store
