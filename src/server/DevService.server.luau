@@ -145,7 +145,7 @@ local function fixTeams(data: PlayerData.Data)
 end
 
 local function setPlayerLevel(data: PlayerData.Data, level: number)
-	data.xp = (level - 1) * Config.PlayerXpPerLevel
+	data.xp = Rules.xpForLevel(level)
 	fixTeams(data)
 end
 

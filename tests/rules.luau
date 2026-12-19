@@ -140,9 +140,10 @@ do
 
 	-- A slot that opens through XP is filled by the strongest hero not in the party
 	local level = Config.PlayerXpPerLevel
+	local four = Rules.xpForLevel(Config.SlotUnlocks[4])
 	owned.Tracker.level = 40
-	local data = { xp = 2 * level - 10, team = start(), heroes = owned }
-	assert(Rules.addXp(data, 5) == nil and Rules.teamSize(data.team) == 3 and data.xp == 2 * level - 5, "no new slot, nobody joins")
+	local data = { xp = four - 10, team = start(), heroes = owned }
+	assert(Rules.addXp(data, 5) == nil and Rules.teamSize(data.team) == 3 and data.xp == four - 5, "no new slot, nobody joins")
 	local joined = Rules.addXp(data, 5) :: { string }
 	assert(#joined == 1 and joined[1] == "Tracker" and Rules.joinedText(joined) == "Tracker joined your party!")
 	assert(Rules.teamSize(data.team) == 4 and data.team.Front[1] == "Guard" and data.team.Back[1] == "Herbalist")
@@ -153,6 +154,14 @@ do
 	assert(#(Rules.addXp(jump, 10 * level) :: { string }) == 2 and Rules.validTeam(jump.team, owned, 5), "two slots at once")
 	local few = { xp = 0, team = start(), heroes = { Guard = owned.Guard, Herbalist = owned.Herbalist, Stoker = owned.Stoker } }
 	assert(Rules.addXp(few, 10 * level) == nil and Rules.teamSize(few.team) == 3, "nobody left to join")
+
+	-- XP per level: 1 more each level, and past level 5 that increase grows by 1 each level
+	for at, more in { 0, 1, 2, 3, 4, 6, 9, 13, 18, 24 } do
+		assert(Rules.xpNeeded(at) == level + more, "XP needed at level " .. at)
+		local total = Rules.xpForLevel(at)
+		assert(Rules.playerLevel(total) == at, "reaches level " .. at)
+		assert(total == 0 or Rules.playerLevel(total - 1) == at - 1, "1 XP short of level " .. at)
+	end
 end
 
 -- Fight stats: Guard shields himself or a friend, Herbalist heals
