@@ -12,6 +12,7 @@ local Acrobat = require(script.Parent:WaitForChild("AcrobatArt"))
 local FrostKnight = require(script.Parent:WaitForChild("FrostKnightArt"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local SketchCard = require(script.Parent:WaitForChild("SketchCard"))
+local HubScene = require(script.Parent:WaitForChild("HubScene"))
 local Config = require(Shared.Progression.Config)
 local Heroes = require(Shared.Combat.HeroData)
 local index = require(script:WaitForChild("SheetIndex"))
@@ -457,6 +458,7 @@ function View.new(player,dispatch,battleGui,legacy)
  local shown,trip,seen      -- page on screen, running transition, popup already shown
  local heading=1            -- which way the last arrow pointed
  local keep={}              -- leaving objects that a rebuild must not clear
+ local scene=HubScene.new() -- the team standing in the chapter scene (campaign page), built once and reused
  local fieldUp=false
  local veilGui=Instance.new("ScreenGui")
  veilGui.Name="RiftfallVeil"
@@ -965,26 +967,6 @@ function View.new(player,dispatch,battleGui,legacy)
    pressable(b)
   end
  end
- local function lineup(p,t,y,edit)
-  local list=rowList(t)
-  local n=math.max(3,#list)
-  local w=math.min(247,795/n-12) -- shrink the banners for four or five heroes
-  local h=math.min(505,w*2.25)
-  for i,id in list do
-   banner(p,id,owned[id],rowOf(t,id),30+(i-1)*(795/n)+(795/n-w)/2,y+(500-h)/2,w,h,function() selectHero(id,list) end)
-  end
-  for i=#list+1,state.slots do
-   if i>n then break end
-   local x=30+(i-.5)*795/n
-   local b=hit(p,"Empty"..i,x-w/2,y+102,w,280,function()
-    if edit then modal("Add a hero","Choose a hero in your roster and select a row.") else nav("units") end
-   end)
-   picture(b,"Empty_slot",0,0,w,260,1)
-   icon(b,"EditTeam",w*.29,88,w*.42)
-  end
-  picture(p,"Coin_bar",676,38,149,51,2)
-  label(p,#list.." / "..state.slots,676,47,149,30,mint)
- end
  local function enemies(p,list,x,y,w,st)
   local size=math.min(106,(w-14*(#list-1))/#list)
   for i,id in list do
@@ -1012,7 +994,11 @@ function View.new(player,dispatch,battleGui,legacy)
   local st=Campaign[stage]
   local pay=st.rewards
   label(l,"YOUR PARTY",44,48,332,31,white,true)
-  lineup(l,state.team,119,false)
+  -- The team itself stands in the chapter scene under this panel (HubScene, placed in paint).
+  local list=rowList(state.team)
+  picture(l,"Coin_bar",676,38,149,51,2)
+  label(l,#list.." / "..state.slots,676,47,149,30,mint)
+  if #list==0 then label(l,"No heroes in your party yet.",130,330,600,40,mist) end
   action(l,"EditParty","Edit party","EditTeam",42,664,246,78,function() nav("units") end)
   local msg=label(l,if result=="" then "Select a hero to view their skills." else result,310,657,if Results.last then 290 else 510,81,white,true)
   if Results.last then action(l,"LastBattle","Last battle","Info",606,664,222,78,Results.reopen) end
@@ -1591,6 +1577,16 @@ function View.new(player,dispatch,battleGui,legacy)
   elseif mode=="summon" then summon(l,r)
   elseif mode=="campaign" then campaign(l,r)
   else event(l,r) end
+  -- Your team in the chapter scene, under the left panel of the campaign page only.
+  if mode=="campaign" and not detail and not folio and not legacy[mode] then
+   scene.show(screen,{team=state.team,owned=owned,heroes=Heroes,ground=content,card=art,x=start_,y=253+95,z=1,
+    tap=function(b,id,list) Motion.pressed=b selectHero(id,list) end,
+    free=state.slots-#rowList(state.team),add=function() nav("units") end})
+   local root=scene.root()
+   if root then keep[root]=true end
+  else
+   scene.hide(mode=="summon")
+  end
   for _,o in screen:GetChildren() do
    if o:IsA("GuiObject") and not keep[o] then
     if o.Name=="PageBar" then o:SetAttribute("Page",true)
@@ -1641,6 +1637,7 @@ function View.new(player,dispatch,battleGui,legacy)
    seen=nil
    local demo=gui:FindFirstChild("PyreShowcase")
    if demo then demo:Destroy() end
+   scene.hide()
    return
   end
   local pageKey=if page=="index" then "units" else page
@@ -1709,6 +1706,6 @@ function View.new(player,dispatch,battleGui,legacy)
   if not table.find(list,id) then list={id} end
   fromList=list folio=nil detail=id draw()
  end
- return {tickFeatured=function() if tickFeatured then tickFeatured() end end,render=render,entrance=entrance,focus=focus,hide=function() settle(true) unmount() gui.Enabled=false Fields.preview() end}
+ return {tickFeatured=function() if tickFeatured then tickFeatured() end end,render=render,entrance=entrance,focus=focus,hide=function() settle(true) unmount() scene.hide() gui.Enabled=false Fields.preview() end}
 end
 return View

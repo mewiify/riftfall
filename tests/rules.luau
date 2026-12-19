@@ -257,6 +257,59 @@ do
 	assert(odd and odd.gold == 0 and odd.gems == 0, "strange amounts pay nothing")
 end
 
+-- Group-only codes: pay only members of the group, and fail closed when the group can't be checked
+do
+	local codes = {
+		JOIN = { gems = 50, group = true },
+		THEIRS = { gems = 5, group = 777 },
+		BADGROUP = { gems = 5, group = "yes" },
+		HALF = { gems = 5, group = 1.5 },
+		OLDJOIN = { gems = 5, group = true, expires = "2020-01-01" },
+		OPEN = { gems = 1, group = false },
+	} :: any
+	local now = os.time({ year = 2026, month = 12, day = 20, hour = 12 })
+	local OWNER = 4242
+	local asked: { number } = {}
+	local function member(answer: boolean?, fails: boolean?)
+		return function(groupId: number): boolean?
+			table.insert(asked, groupId)
+			if fails then
+				error("Roblox is down")
+			end
+			return answer
+		end
+	end
+	local function check(code: string, m: any, used: { string }?, owner: number?)
+		return CodeRules.check(codes, used or {}, code, now, m, owner)
+	end
+	local pay = check("JOIN", member(true), nil, OWNER)
+	assert(pay and pay.gems == 50, "a group member gets a group code")
+	assert(asked[#asked] == OWNER, "group = true asks about the group that owns the game")
+	local none, why = check("JOIN", member(false), nil, OWNER)
+	assert(not none and why == CodeRules.JOIN_GROUP, "a player outside the group is told to join")
+	none, why = check("JOIN", member(nil), nil, OWNER)
+	assert(not none and why == CodeRules.GROUP_CHECK_FAILED, "a failed check asks to try again and pays nothing")
+	none, why = check("JOIN", member(true, true), nil, OWNER)
+	assert(not none and why == CodeRules.GROUP_CHECK_FAILED, "an error in the check pays nothing")
+	none = check("JOIN", member("yes" :: any), nil, OWNER)
+	assert(not none, "only a real true counts as a member")
+	assert(not check("JOIN", member(true), nil, nil), "group = true in a person-owned game never pays")
+	assert(not check("JOIN", nil, nil, OWNER), "no group check given: group codes never pay")
+	pay = check("THEIRS", member(true), nil, OWNER)
+	assert(pay and asked[#asked] == 777, "a group id asks about that group")
+	assert(not check("BADGROUP", member(true), nil, OWNER), "a group typo keeps the code closed")
+	assert(not check("HALF", member(true), nil, OWNER), "a group id must be a whole number")
+	local count = #asked
+	none, why = check("JOIN", member(true), { "JOIN" }, OWNER)
+	assert(not none and why == "You already used that code" and #asked == count, "a used code doesn't ask Roblox again")
+	none, why = check("OLDJOIN", member(true), nil, OWNER)
+	assert(not none and why == "That code has expired" and #asked == count, "an expired code doesn't ask Roblox")
+	pay = check("OPEN", nil, nil, nil)
+	assert(pay and pay.gems == 1 and #asked == count, "group = false is a normal code")
+	assert(CodeRules.check({ GIFT = { gems = 5 } } :: any, {}, "GIFT", now), "codes without a group work as before")
+	print("Group code checks passed")
+end
+
 -- Robux receipts: Roblox may send the same receipt again, and it must never pay twice
 do
 	local s = Shop.newSave()
@@ -398,6 +451,62 @@ do
 	end
 	assert((Rules.recommendedPower(#Campaign, 5) :: number) > (Rules.recommendedPower(1, 5) :: number), "the last stage needs more than the first")
 	assert(Rules.recommendedPower(#Campaign + 1, 5) == nil, "no recommendation past the last stage")
+end
+
+-- The defeat screen's main reason: the most specific one, with "Under-powered." first when power is well short
+do
+	local LossReason = require(Shared.Progression.LossReason)
+	local stats = { { side = "P", name = "Guard", damage = 1000, healing = 0 }, { side = "E", name = "Mender", damage = 500, healing = 200 } }
+	assert((LossReason.pick({ hitLimit = true, stats = stats })) == "time", "the round limit comes first")
+	stats[2].healing = 400
+	assert((LossReason.pick({ stats = stats })) == "healer", "enemy healing near your damage is the reason")
+	local key, text, under = LossReason.pick({ stats = stats })
+	assert(key == "healer" and string.find(text, "Mender", 1, true) and not under, "it names the healer")
+	stats[2].healing = 100
+	local hit = { by = "Boss", target = "Guard", amount = 500, maxHp = 1000 }
+	assert((LossReason.pick({ stats = stats, bigHit = hit })) == "bigHit", "a hit for half a hero's health")
+	-- Under-powered and a specific reason: both, power first
+	key, text, under = LossReason.pick({ stats = stats, bigHit = hit, power = 1485, recommended = 3200 })
+	assert(key == "bigHit" and under and string.sub(text, 1, #LossReason.UNDER + 1) == LossReason.UNDER .. " " and string.find(text, "Boss hit Guard", 1, true), "under-powered, then the big hit")
+	-- Close to recommended: only the specific reason
+	key, text, under = LossReason.pick({ stats = stats, bigHit = hit, power = 900, recommended = 1000 })
+	assert(key == "bigHit" and not under and not string.find(text, LossReason.UNDER, 1, true), "power close enough: no under-powered line")
+	hit.amount = 100
+	local fall = { name = "Guard", row = "Front", by = "Brute", round = 2, enemiesDown = 0 }
+	assert((LossReason.pick({ stats = stats, bigHit = hit, firstFall = fall })) == "frontLine", "the front line fell before any enemy")
+	fall.enemiesDown = 1
+	-- Under-powered and nothing specific: the general hint after it
+	key, text, under = LossReason.pick({ stats = stats, firstFall = fall, power = 500, recommended = 1000 })
+	assert(key == "general" and under and text == LossReason.UNDER .. " " .. LossReason.GENERAL, "under-powered plus the general hint")
+	key, text, under = LossReason.pick({})
+	assert(key == "general" and not under and text == LossReason.GENERAL, "nothing else fits")
+end
+
+
+-- The results screen's fight tally: Codex combos of the player's team, the biggest hit, the first hero lost
+do
+	local FightTally = require(Shared.Combat.FightTally)
+	local units = {
+		{ id = "P1", name = "Stoker", side = "P", row = "Front", maxHp = 1000 },
+		{ id = "P2", name = "Herbalist", side = "P", row = "Back", maxHp = 800 },
+		{ id = "E1", name = "Brute", side = "E", row = "Front", maxHp = 900 },
+	}
+	FightTally.track({ type = "start", state = { round = 1, units = units } })
+	FightTally.track({ type = "turn", state = { round = 1, units = units }, events = {
+		{ type = "codex", combo = "Kindling", source = "P1" },
+		{ type = "codex", combo = "Kindling", source = "P1" },
+		{ type = "codex", combo = "Shatter", source = "P2" },
+		{ type = "codex", combo = "Kindling", source = "E1" }, -- the enemy's never count
+		{ type = "damage", source = "E1", target = "P1", amount = 300 },
+		{ type = "damage", source = "E1", target = "P1", amount = 700 },
+		{ type = "defeat", target = "P1" },
+	} })
+	local tally = FightTally.get()
+	assert(FightTally.comboText(tally.combos) == "Kindling x2, Shatter x1", "combos, most first")
+	assert(tally.bigHit and tally.bigHit.amount == 700 and tally.bigHit.by == "Brute", "the biggest hit on the team")
+	assert(tally.firstFall and tally.firstFall.name == "Stoker" and tally.firstFall.by == "Brute" and tally.firstFall.enemiesDown == 0, "the first hero lost")
+	FightTally.track({ type = "start", state = { round = 1, units = units } })
+	assert(FightTally.comboText(FightTally.get().combos) == nil, "a new fight starts a new tally")
 end
 
 print("All rule tests passed")
