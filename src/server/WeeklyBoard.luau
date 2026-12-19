@@ -11,17 +11,24 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local WeeklyChallenge =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("WeeklyChallenge"))
+local StoreCache = require(script.Parent:WaitForChild("StoreCache"))
 
 local WeeklyBoard = {}
 
 local REFRESH_SECONDS = 60
+local FAIL_SECONDS = 10 -- after a failed read, wait this long before asking the data store again
+local AFTER_WIN_SECONDS = 10 -- a new score shows up on this server's board within this long
 
 export type Entry = { rank: number, name: string, rounds: number, userId: number }
 
 local stores: { [number]: OrderedDataStore } = {}
 local counts: DataStore? = nil
 local memory: { [number]: { [string]: number } } = {}
-local cache: { [number]: { at: number, top: { Entry } } } = {}
+-- The top rows of each week. Audit fix (2026-12-19): requests that arrive together share one read, a failed
+-- read is remembered for FAIL_SECONDS, and a new win only shortens the cache instead of clearing it. Before,
+-- one player could spam the board button after a win (or during an outage) and use up the server's
+-- sorted-read budget, which the Duo board and weekly payouts also need.
+local cache = StoreCache.new(REFRESH_SECONDS, FAIL_SECONDS)
 local names: { [number]: string } = {}
 
 local function storeFor(week: number): OrderedDataStore?
@@ -81,34 +88,10 @@ function WeeklyBoard.submit(player: Player, rounds: number)
 			memory[week][key] = score
 		end
 	end
-	cache[week] = nil
+	cache:expireIn(week, AFTER_WIN_SECONDS)
 end
 
-local function fetch(week: number): ({ Entry }, boolean)
-	local cached = cache[week]
-	if cached and os.clock() - cached.at < REFRESH_SECONDS then
-		return cached.top, true
-	end
-	local rows: { { key: string, value: number } } = {}
-	local store = storeFor(week)
-	local ok = false
-	if store then
-		ok = pcall(function()
-			local pages = store:GetSortedAsync(false, WeeklyChallenge.BOARD_SIZE)
-			for _, row in pages:GetCurrentPage() do
-				table.insert(rows, { key = row.key, value = row.value })
-			end
-		end)
-	end
-	if not ok then
-		rows = {}
-		for key, value in memory[week] or {} do
-			table.insert(rows, { key = key, value = value })
-		end
-		table.sort(rows, function(a, b)
-			return a.value > b.value
-		end)
-	end
+local function entries(rows: { { key: string, value: number } }): { Entry }
 	local top: { Entry } = {}
 	for i, row in rows do
 		if i > WeeklyChallenge.BOARD_SIZE then
@@ -117,11 +100,37 @@ local function fetch(week: number): ({ Entry }, boolean)
 		local userId = tonumber(row.key) or 0
 		table.insert(top, { rank = i, name = nameOf(userId), rounds = WeeklyChallenge.unscore(row.value), userId = userId })
 	end
-	local readable = ok or not store
-	if readable then
-		cache[week] = { at = os.clock(), top = top }
+	return top
+end
+
+local function fromMemory(week: number): { Entry }
+	local rows = {}
+	for key, value in memory[week] or {} do
+		table.insert(rows, { key = key, value = value })
 	end
-	return top, readable
+	table.sort(rows, function(a, b)
+		return a.value > b.value
+	end)
+	return entries(rows)
+end
+
+local function fetch(week: number): ({ Entry }, boolean)
+	local store = storeFor(week)
+	if not store then
+		return fromMemory(week), true -- Studio without data store access: this server's scores only
+	end
+	local ok, top = cache:get(week, function()
+		local rows: { { key: string, value: number } } = {}
+		local pages = store:GetSortedAsync(false, WeeklyChallenge.BOARD_SIZE)
+		for _, row in pages:GetCurrentPage() do
+			table.insert(rows, { key = row.key, value = row.value })
+		end
+		return true, entries(rows)
+	end)
+	if ok then
+		return top, true
+	end
+	return fromMemory(week), false -- the store failed: show what this server knows
 end
 
 function WeeklyBoard.top(week: number?): { Entry }

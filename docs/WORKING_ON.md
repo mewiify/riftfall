@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Gabr (Claude) | xcreativenamex/audit-weekly-board | Pre-launch audit: weekly board reads | src/server/WeeklyBoard.luau, StoreCache.luau | 2026-12-19 |
