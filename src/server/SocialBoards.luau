@@ -96,7 +96,7 @@ function SocialBoards.new(deps: Deps): Boards
 			return
 		end
 		busy[job] = true
-		local ok, problem = pcall(work)
+		local ok, problem = pcall(work :: () -> ...any)
 		busy[job] = nil
 		if not ok then
 			deps.log("Friends and guild boards:", problem)
@@ -156,7 +156,7 @@ function SocialBoards.new(deps: Deps): Boards
 		end
 		local best = score
 		local ok = pcall(function()
-			store:UpdateAsync(key, function(old: any)
+			store:UpdateAsync(key, function(old: any): number?
 				if BoardRules.validScore(old) and old >= score then
 					best = old
 					return nil -- keep the better score
@@ -191,7 +191,7 @@ function SocialBoards.new(deps: Deps): Boards
 			local old = guildIds[userId]
 			local ok, id = pcall(deps.guildIdOf, userId)
 			if ok then
-				guildIds[userId] = if type(id) == "string" and id ~= "" then id else nil
+				guildIds[userId] = if type(id) == "string" and id ~= "" then id else nil :: any
 			end
 			if guildIds[userId] then
 				dirty[guildIds[userId]] = true
@@ -390,7 +390,7 @@ function SocialBoards.new(deps: Deps): Boards
 					end
 				end)
 			else
-				for key, value in memoryGuilds[season] or {} do
+				for key, value in memoryGuilds[season] or ({} :: { [string]: number }) do
 					table.insert(rows, { key = key, value = value })
 				end
 			end

@@ -94,7 +94,7 @@ end
 -- goldBonus = the guild gold bonus (0 to 0.10), which only raises the gold.
 local function payBoss(data: PlayerData.Data, goldBonus: number): { [string]: any }
 	local pay = table.clone(if data.bossWins == 0 then BossChallenge.FIRST_WIN else BossChallenge.REWARDS)
-	pay.gold = math.floor(pay.gold * (1 + goldBonus))
+	pay.gold = math.floor((pay.gold :: number) * (1 + goldBonus))
 	data.bossWins += 1
 	data.gold += pay.gold
 	data.cores += pay.cores
@@ -476,7 +476,7 @@ local function runTutorial(session: Session)
 					if not taught[move.step] and move.hero == unit.def.id and possible then
 						show(move.step)
 						only = move.ability
-						ready = if only > 0 then { only } else {}
+						ready = if only > 0 then { only :: number } else {}
 						break
 					end
 				end
