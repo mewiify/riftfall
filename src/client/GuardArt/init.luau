@@ -11,7 +11,7 @@ local motion = require(script:WaitForChild("Motion"))
 local parts, atlas
 local users = 0
 
-local function build()
+local function towerPixels()
 	local enc = game:GetService("EncodingService")
 	local chunks = {}
 	for i = 1, 9 do
@@ -19,8 +19,15 @@ local function build()
 	end
 	local packed = enc:Base64Decode(buffer.fromstring(table.concat(chunks)))
 	local rgba = enc:DecompressBuffer(packed, Enum.CompressionAlgorithm.Zstd)
+	assert(buffer.len(rgba) == 896*896*4, "Guard atlas has the wrong size")
+	return rgba, 896
+end
+-- The small portrait is cropped into its own image, so lists and summons don't hold the whole atlas.
+local cropRegion = require(script.Parent:WaitForChild("CardRegions"))(towerPixels)
+
+local function build()
+	local rgba = towerPixels()
 	local size = Vector2.new(896, 896)
-	assert(buffer.len(rgba) == size.X*size.Y*4, "Guard atlas has the wrong size")
 	local img = assert(game:GetService("AssetService"):CreateEditableImage({Size=size}), "Guard image memory unavailable")
 	img:WritePixelsBuffer(Vector2.zero, size, rgba)
 	atlas, parts = img, Content.fromObject(img)
@@ -70,10 +77,12 @@ local function portrait(parent, scale)
 	frame.BackgroundTransparency = 1
 	frame.ClipsDescendants = true
 	Instance.new("UIAspectRatioConstraint", frame).AspectRatio = 1
-	if not acquire(frame) then frame:Destroy() return nil end
 	local rect = motion.regions.Portrait
-	local v = image(frame, parts, rect[3], UDim2.fromScale(.5,.5), UDim2.fromScale(1,1))
-	v.ImageRectOffset = Vector2.new(rect[1], rect[2])
+	local loaded, content, release = pcall(cropRegion, "Tower", "GuardPortrait", {"Tower", rect[1], rect[2], rect[3], rect[4] or rect[3]})
+	if not loaded then warn(content) frame:Destroy() return nil end
+	local v = image(frame, content, rect[3], UDim2.fromScale(.5,.5), UDim2.fromScale(1,1))
+	v.ImageRectSize = Vector2.zero -- the crop is the whole image
+	frame.Destroying:Once(release)
 	frame.Parent = parent
 	return frame
 end
