@@ -3,6 +3,7 @@
 -- A missing or broken file stops with an error that names the file and the field.
 
 local HeroData = require(script.Parent.Combat.HeroData)
+local SummonTable = require(script.Parent.Progression.SummonTable)
 
 local LIST = { "Winter" } -- file names, oldest first
 
@@ -36,7 +37,7 @@ export type Event = {
 		noHero: string,
 		pullCost: number,
 		tenPullCost: number,
-		chance: number,
+		chance: nil, -- moved to SummonTable.luau; PlayerData.view still copies this empty field
 		heroes: { string },
 	},
 }
@@ -56,7 +57,7 @@ local FIELDS: { [string]: any } = {
 	banner = {
 		name = "string", text = "string", color = "Color3", icon = "string",
 		heroKind = "string", heroCaption = "string", noHero = "string",
-		pullCost = "number", tenPullCost = "number", chance = "number", heroes = "table",
+		pullCost = "number", tenPullCost = "number", heroes = "table",
 	},
 }
 
@@ -102,8 +103,8 @@ function Events.check(name: string, data: any)
 		error(`{where}: finish must be later than start`, 0)
 	elseif data.banner.pullCost < 1 or data.banner.tenPullCost < 1 then
 		error(`{where}: banner.pullCost and banner.tenPullCost must be at least 1`, 0)
-	elseif data.banner.chance > 100 then
-		error(`{where}: banner.chance is a percent, 100 at most`, 0)
+	elseif not (SummonTable.banners :: any)[name] then
+		error(`{where}: src/shared/Progression/SummonTable.luau has no odds for banner {name}`, 0)
 	end
 	for _, id in data.banner.heroes do
 		local hero = (HeroData :: any)[id]
