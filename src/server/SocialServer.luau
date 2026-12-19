@@ -20,6 +20,7 @@ local TextService = game:GetService("TextService")
 local PlayerData = require(script.Parent.PlayerData)
 local Stores = require(script.Parent.SocialStores)
 local RateLimit = require(script.Parent.RateLimit)
+local Analytics = require(script.Parent.Analytics)
 local SocialChecks = require(script.Parent.SocialChecks)
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Social = require(Shared:WaitForChild("Social"):WaitForChild("Social"))
@@ -373,7 +374,7 @@ local function flushPoints(player: Player)
 		if given > 0 then
 			-- The guild already has the XP, so try a few times to give the matching coins.
 			for attempt = 1, 3 do
-				local paid = pcall(updateRecord, player.UserId, function(r)
+				local paid = pcall(updateRecord, player.UserId, function(r: any): any
 					r.coins += given
 					return r
 				end)
@@ -439,7 +440,7 @@ local function friendList(player: Player): { any }
 			add(userId, nil, if robloxFriends[player] and robloxFriends[player][userId] then "Both" else "Game")
 		end
 	end
-	for userId, name in robloxFriends[player] or {} do
+	for userId, name in robloxFriends[player] or ({} :: { [number]: string }) do
 		add(userId, name, "Roblox")
 	end
 	local order = { here = 1, online = 2, offline = 3 }
@@ -887,6 +888,7 @@ actions.claimGifts = function(player)
 		return false, "No gifts to open"
 	end
 	data.gold += opened * Social.GiftGold
+	Analytics:earned(player, data, "gold", opened * Social.GiftGold, "Gameplay", "friendGift")
 	return true, `+{opened * Social.GiftGold} gold from {opened} gift{if opened == 1 then "" else "s"}`
 end
 
@@ -983,7 +985,7 @@ local function enterGuild(userId: number, name: string, id: string, asRole: stri
 		return false, "Already in a guild"
 	end
 	local full = false
-	local wrote, guild = pcall(updateGuild, id, function(g)
+	local wrote, guild = pcall(updateGuild, id, function(g: any): any
 		g.requests = g.requests or {}
 		g.requests[key(userId)] = nil
 		if g.members[key(userId)] then
@@ -999,7 +1001,7 @@ local function enterGuild(userId: number, name: string, id: string, asRole: stri
 	if not wrote or not guild then
 		-- Undo the claim on the record, also when the guild write failed (before, a store error left the
 		-- record pointing at a guild that never added them).
-		pcall(updateRecord, userId, function(r)
+		pcall(updateRecord, userId, function(r: any): any
 			if r.guild ~= id then
 				return nil
 			end
@@ -1015,7 +1017,7 @@ local function enterGuild(userId: number, name: string, id: string, asRole: stri
 	-- without them in it yet, and clear the record. Set it again, so they aren't left in the guild's
 	-- member list with no guild of their own (audit, 2026-12-19).
 	local elsewhere = false
-	pcall(updateRecord, userId, function(r)
+	pcall(updateRecord, userId, function(r: any): any
 		elsewhere = r.guild ~= nil and r.guild ~= id
 		if r.guild ~= nil then
 			return nil
@@ -1089,7 +1091,7 @@ actions.createGuild = function(player, arg)
 		return false, "Another guild has that name"
 	end
 	-- Store errors below must not leave the name claimed by a guild that was never made.
-	local okCreate, created = pcall(Stores.updateGuild, id, function(old)
+	local okCreate, created = pcall(Stores.updateGuild, id, function(old: any): any
 		if old ~= nil then
 			return nil
 		end
@@ -1211,7 +1213,7 @@ actions.declineMember = function(player, arg)
 		end
 		return g
 	end)
-	pcall(updateRecord, target, function(r)
+	pcall(updateRecord, target, function(r: any): any
 		if r.applied ~= guild.id then
 			return nil
 		end
@@ -1448,7 +1450,7 @@ actions.buy = function(player, arg)
 	if PlayerData.get(player) ~= data then
 		-- They left (their save closed) while the coins were spent: give the coins back instead of paying
 		-- into a save that won't be written again.
-		pcall(updateRecord, player.UserId, function(r)
+		pcall(updateRecord, player.UserId, function(r: any): any
 			r.coins += item.cost
 			if r.shopWeek == week and (r.bought[item.id] or 0) > 0 then
 				r.bought[item.id] -= 1
@@ -1458,6 +1460,7 @@ actions.buy = function(player, arg)
 		return false, "Something went wrong, try again"
 	end
 	data.gold += item.gold or 0
+	Analytics:earned(player, data, "gold", item.gold, "Shop", "guild_" .. item.id)
 	data.cores += item.cores or 0
 	return true, `Bought {item.name}`
 end
@@ -1470,7 +1473,7 @@ actions.chatHistory = function(player)
 	local ok, list = pcall(Stores.getChat, guild.id)
 	-- Only preset lines are shown; anything else in an old history is dropped.
 	local shown = {}
-	for _, m in if ok then list else {} do
+	for _, m in if ok then list else {} :: { any } do
 		if type(m) == "table" and Social.chatPreset(m.p) then
 			table.insert(shown, m)
 		end
@@ -1498,6 +1501,8 @@ actions.chat = function(player, arg)
 	return true, nil
 end
 
+-- Guild weekly goals: adds the "guildGoals" and "claimGuildGoal" actions (see GuildGoals.luau).
+require(script.Parent.GuildGoals).attach(actions, { guild = myGuild, updateGuild = updateGuild, updateRecord = updateRecord, pingGuild = pingGuild })
 
 -- Parties ---------------------------------------------------------------------------------------
 -- Earl, 2026-12-19: "Session party, follow leader". Up to Social.PartyMax friends or guildmates.
@@ -1530,7 +1535,7 @@ local function pingParty(party: any, extra: { number }?)
 			table.insert(users, tonumber(id))
 		end
 	end
-	for _, userId in extra or {} do
+	for _, userId in extra or ({} :: { number }) do
 		table.insert(users, userId)
 	end
 	Stores.broadcast({ k = "party", users = users })
@@ -1684,7 +1689,7 @@ actions.partyInvite = function(player, arg)
 end
 
 local function dropInvite(userId: number, partyId: string)
-	pcall(Stores.updateParty, "I", key(userId), function(old)
+	pcall(Stores.updateParty, "I", key(userId), function(old: any): any
 		if type(old) ~= "table" or not old[partyId] then
 			return nil
 		end
@@ -1839,7 +1844,7 @@ end
 
 -- A party member arrived in this server: a leader moves the party here.
 local function partyArrived(player: Player)
-	local id, party = partyOf(player.UserId)
+	local id, _party = partyOf(player.UserId)
 	if not id then
 		return
 	end
@@ -1908,8 +1913,8 @@ local function partyKeepAlive(player: Player)
 				leftGame[uid] = true
 			end
 		end
-		local gone = {}
-		pcall(Stores.updateParty, "P", id, function(old)
+		local gone: { number } = {}
+		pcall(Stores.updateParty, "P", id, function(old: any): any
 			if type(old) ~= "table" then
 				return nil
 			end
@@ -1917,7 +1922,7 @@ local function partyKeepAlive(player: Player)
 			for uid in leftGame do
 				if old.members[uid] and old.members[uid].away then
 					old.members[uid] = nil
-					table.insert(gone, tonumber(uid))
+					table.insert(gone, tonumber(uid) :: number)
 				end
 			end
 			return old

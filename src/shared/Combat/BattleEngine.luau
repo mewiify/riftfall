@@ -120,6 +120,7 @@ export type Battle = typeof(setmetatable(
 		suddenDeathShown: number, -- last round whose sudden-death notice was sent
 		usingAbility: string?, -- id of the ability being used right now (Evolution hooks)
 		noRescue: string?, -- id of the unit the current hit may not be rescued (Evolution: Execution)
+		tieFirst: string, -- the side that wins speed ties this round
 	},
 	BattleEngine
 ))
@@ -647,6 +648,16 @@ local function weakest(list: { Unit }): Unit?
 	return best
 end
 
+-- An enemy of this side is in a snow globe (only one globe at a time, Encore's included).
+local function globeUp(self: Battle, side: string): boolean
+	for _, foe in self:aliveOn(other(side)) do
+		if foe.trapped > 0 then
+			return true
+		end
+	end
+	return false
+end
+
 function BattleEngine.readyAbilities(self: Battle, unit: Unit): { number }
 	local ready = {}
 	for i, cd in unit.cooldowns do
@@ -657,10 +668,12 @@ function BattleEngine.readyAbilities(self: Battle, unit: Unit): { number }
 			blocked = unit.shield > 0
 		elseif id == "Encore" then
 			local last = self.lastAbility[unit.side]
-			blocked = not last or ((last.id == "Bulwark" or last.id == "IceArmor") and unit.shield > 0)
+			blocked = not last
+				or ((last.id == "Bulwark" or last.id == "IceArmor") and unit.shield > 0)
+				or (last.id == "Snowglobe" and globeUp(self, unit.side)) -- one globe at a time
 		elseif id == "Catalyst" then
 			blocked = true
-			for _, foe in self:aliveOn(other(unit.side)) do
+			for _, foe in self:hittable(other(unit.side)) do -- Poison inside a snow globe can't be reached
 				blocked = blocked and #foe.poisons == 0
 			end
 		elseif id == "Tangle" then
@@ -682,13 +695,12 @@ function BattleEngine.readyAbilities(self: Battle, unit: Unit): { number }
 			end
 		elseif id == "FastForward" then
 			blocked = #self:aliveOn(unit.side) < 2
+		elseif id == "PullStrings" then
+			blocked = #self:hittable(other(unit.side)) < 2 -- the puppet needs an ally of its own to hit
 		elseif id == "Snowglobe" then
 			-- Only one globe up at a time.
 			local foes = self:hittable(other(unit.side))
-			blocked = #foes == 0
-			for _, foe in self:aliveOn(other(unit.side)) do
-				blocked = blocked or (foe.trapped > 0 and foe.trapSource == unit.id)
-			end
+			blocked = #foes == 0 or globeUp(self, unit.side)
 		elseif id == "Keepsake" then
 			blocked = true
 			for _, ally in self:hittable(unit.side) do
@@ -803,10 +815,13 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 						codex(events, "Outbreak", foe, target)
 					end
 					for _, victim in self:aliveOn(target.side) do
-						for _, p in target.poisons do
-							table.insert(victim.poisons, { dmg = p.dmg, ticks = Effects.POISON_TICKS + self.extraTurns, source = p.source })
+						-- Like any other Poison: not into a snow globe, not on a Poison-proof floor.
+						if victim.trapped == 0 and not self:immune(victim, "Poison", events) then
+							for _, p in target.poisons do
+								table.insert(victim.poisons, { dmg = p.dmg, ticks = Effects.POISON_TICKS + self.extraTurns, source = p.source })
+							end
+							table.insert(events, { type = "poisonApplied", target = victim.id, source = foe.id })
 						end
-						table.insert(events, { type = "poisonApplied", target = victim.id, source = foe.id })
 					end
 					break
 				end
@@ -914,13 +929,15 @@ end
 
 -- Copies bad effects without removing them. A copied Burn or Poison keeps its damage and turns.
 function BattleEngine.copyEffects(self: Battle, from: Unit, to: Unit, source: Unit, events: { Event })
-	if #from.burns > 0 then
+	-- Copies follow the same rules as new effects: none into a snow globe, none past a Burn- or Poison-proof floor.
+	local shut = not to.alive or (to.trapped > 0 and to.side ~= source.side)
+	if #from.burns > 0 and not shut and not self:immune(to, "Burn", events) then
 		for _, b in from.burns do
 			table.insert(to.burns, table.clone(b))
 		end
 		table.insert(events, { type = "burnApplied", target = to.id, source = source.id })
 	end
-	if #from.poisons > 0 then
+	if #from.poisons > 0 and not shut and not self:immune(to, "Poison", events) then
 		for _, p in from.poisons do
 			table.insert(to.poisons, table.clone(p))
 		end
@@ -1491,14 +1508,16 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 	elseif id == "PullStrings" then
 		local puppet = highestAttack(self:hittable(foeSide))
 		if puppet then
-			local victim: Unit = puppet
+			local victim: Unit? = nil
 			for _, foe in self:hittable(foeSide) do
 				if foe ~= puppet then
 					victim = foe
 					break
 				end
 			end
-			self:hit(puppet, victim, puppet.atk * (ability.value or 1), true, events)
+			if victim then -- never itself
+				self:hit(puppet, victim, puppet.atk * (ability.value or 1), true, events)
+			end
 		end
 	elseif id == "Tangle" then
 		local foes = self:hittable(foeSide)
@@ -1751,6 +1770,7 @@ local function beginTurn(self: Battle): ({ Event }, boolean)
 	if u.trapped > 0 then
 		-- Inside a snow globe: nothing ticks, the turn is skipped, and the last one breaks it.
 		u.trapped -= 1
+		u.skippedLast = true -- so Ice Fisher can't freeze it straight after: never two skipped turns in a row
 		table.insert(events, { type = "skipped", target = u.id, reason = "globe" })
 		if u.trapped == 0 then
 			self:breakOut(u, events)

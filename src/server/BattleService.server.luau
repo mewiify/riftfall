@@ -42,6 +42,7 @@ local DuoFight = require(script.Parent.DuoFight)
 local DuoReturn = require(script.Parent.DuoReturn) -- back to a Duo fight after dropping out
 local DuoQueue = require(script.Parent.DuoQueue) -- find a Duo partner in any server
 local EchoDuel = require(script.Parent.EchoDuel)
+local Analytics = require(script.Parent.Analytics)
 local DailyRewards = require(script.Parent.DailyRewards)
 local WeeklyBoard = require(script.Parent.WeeklyBoard)
 local EventTower = require(Progression:WaitForChild("EventTower"))
@@ -94,7 +95,7 @@ end
 -- goldBonus = the guild gold bonus (0 to 0.10), which only raises the gold.
 local function payBoss(data: PlayerData.Data, goldBonus: number): { [string]: any }
 	local pay = table.clone(if data.bossWins == 0 then BossChallenge.FIRST_WIN else BossChallenge.REWARDS)
-	pay.gold = math.floor(pay.gold * (1 + goldBonus))
+	pay.gold = math.floor((pay.gold :: number) * (1 + goldBonus))
 	data.bossWins += 1
 	data.gold += pay.gold
 	data.cores += pay.cores
@@ -274,8 +275,18 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				local save = PlayerData.eventSave(current, event)
 				save.bells += bells
 				firstClear = index > save.best
+				-- Floor rewards (event.tower.milestones) pay once per event, the first time the best floor passes them.
+				-- They are worked out from the saved best floor, so they need no save entry of their own.
+				local earned = EventTower.milestonesFor(event, save.best, index)
 				save.best = EventTower.newBest(save.best, index)
 				rewards = { bells = bells }
+				if #earned > 0 then
+					local pay = EventTower.milestoneTotal(earned)
+					current.gems += pay.gems
+					current.gold += pay.gold
+					current.cores += pay.cores
+					rewards.milestone = { gems = pay.gems, gold = pay.gold, cores = pay.cores }
+				end
 			elseif result == "win" and current and weekly then
 				firstClear = false
 				rewards = {}
@@ -318,6 +329,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 					shown.roundLimit = stage.roundLimit
 				end
 			end
+			Analytics:paid(session.player, current, rewards, "Gameplay", mode) -- campaign, Tower and boss gold and gems
 			final = result
 			DailyRewards.battleEnded(session.player, mode, result, stats:summary())
 			if winter and result ~= "win" then
@@ -476,7 +488,7 @@ local function runTutorial(session: Session)
 					if not taught[move.step] and move.hero == unit.def.id and possible then
 						show(move.step)
 						only = move.ability
-						ready = if only > 0 then { only } else {}
+						ready = if only > 0 then { only :: number } else {}
 						break
 					end
 				end
@@ -671,6 +683,7 @@ local function runDuo(host: Session, guest: Session)
 		local data = PlayerData.get(s.player)
 		if result == "win" and data then
 			rewards, firstClear = payDuo(data, index, floor, bonus)
+			Analytics:paid(s.player, data, rewards, "Gameplay", "duo")
 			-- Saving can take seconds, and the partner must not wait for it to be paid.
 			task.spawn(DuoBoard.submit, s.player, partnerName, index, rounds)
 		end
@@ -881,6 +894,54 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 end)
 
+-- The hub has loaded and can follow a fight: pick up farming after an idle rejoin, or offer a Duo return.
+local function hubReady(session: Session)
+	local player = session.player
+	local farm = session.resume
+	session.resume = nil
+	local data = PlayerData.get(player)
+	if not data or session.running then
+		return
+	end
+	if farm and not PlayerData.needsTutorial(data) and Rejoin.outdated(farm) then
+		-- Roblox put the player on a server running an older game version: look for a newer one.
+		session.running = true -- nothing else may start while the move is tried
+		task.spawn(function()
+			if Rejoin.moveOn(player, farm) then
+				return
+			end
+			session.running = false
+			if session.closed then
+				return
+			end
+			farm.version = nil -- no newer server found, so farm on this one
+			session.resume = farm
+			hubReady(session)
+		end)
+		return
+	end
+	if PlayerData.needsTutorial(data) then
+		task.spawn(runTutorial, session)
+	elseif farm and farm.stage and farm.chain and farm.stage <= math.min(data.stage, #Campaign) then
+		-- Campaign auto replay / auto next stage carries on after an idle rejoin.
+		session.auto = true
+		session.campaignAuto = farm.chain
+		session.speed = farm.speed
+		send(session, { type = "auto", auto = true, speed = farm.speed })
+		send(session, { type = "campaignAuto", value = farm.chain })
+		task.spawn(runCampaign, session, farm.stage)
+	elseif farm and BossChallenge.unlocked(data.stage, data.campaignDone) then
+		session.auto = true
+		session.replay = true
+		session.speed = farm.speed
+		send(session, { type = "auto", auto = true, speed = farm.speed })
+		task.spawn(runBoss, session, farm.wins)
+	elseif PlayerData.duoLockedPartner(data) then -- only a player with a Duo partner can have a fight to go back to
+		local arrived: any = player:GetJoinData().TeleportData
+		task.spawn(duoReturn.offer, session :: any, typeof(arrived) == "table" and arrived.duoRejoin == true)
+	end
+end
+
 battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: any)
 	local session = sessions[player]
 	if not session or typeof(action) ~= "string" then
@@ -901,32 +962,7 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 	if action == "hello" then
 		send(session, { type = "menu", auto = session.auto })
 	elseif action == "ready" then -- the hub has loaded and can follow a fight
-		local farm = session.resume
-		session.resume = nil
-		local data = PlayerData.get(player)
-		if not data or session.running then
-			return
-		end
-		if PlayerData.needsTutorial(data) then
-			task.spawn(runTutorial, session)
-		elseif farm and farm.stage and farm.chain and farm.stage <= math.min(data.stage, #Campaign) then
-			-- Campaign auto replay / auto next stage carries on after an idle rejoin.
-			session.auto = true
-			session.campaignAuto = farm.chain
-			session.speed = farm.speed
-			send(session, { type = "auto", auto = true, speed = farm.speed })
-			send(session, { type = "campaignAuto", value = farm.chain })
-			task.spawn(runCampaign, session, farm.stage)
-		elseif farm and BossChallenge.unlocked(data.stage, data.campaignDone) then
-			session.auto = true
-			session.replay = true
-			session.speed = farm.speed
-			send(session, { type = "auto", auto = true, speed = farm.speed })
-			task.spawn(runBoss, session, farm.wins)
-		elseif PlayerData.duoLockedPartner(data) then -- only a player with a Duo partner can have a fight to go back to
-			local arrived: any = player:GetJoinData().TeleportData
-			task.spawn(duoReturn.offer, session :: any, typeof(arrived) == "table" and arrived.duoRejoin == true)
-		end
+		hubReady(session)
 	elseif action == "idle" then
 		session.idle = value == true
 	elseif action == "start" then
@@ -1106,6 +1142,7 @@ local function checkWeekly(player: Player)
 		local gems = WeeklyChallenge.reward(rank, total)
 		if gems > 0 then
 			data.gems += gems
+			Analytics:earned(player, data, "gems", gems, "Gameplay", "weeklyChallenge")
 			local session = sessions[player]
 			if session then
 				send(session, { type = "duoNote", text = string.format("Weekly Challenge %d: you placed #%d and earned %d gems!", week, rank, gems) })

@@ -496,8 +496,7 @@ do
 	dot(a, "poisons", 40, 1, bee)
 	a.hp = 1
 	b:applyDamage(a, 50, guard.id, "attack", {})
-	mismatch("Beekeeper spread into a snow globe", #c.poisons == 0,
-		"Poison spreads onto an enemy trapped in a snow globe, though a trapped enemy can't be given new effects (every other Poison checks this)")
+	check("Beekeeper: spread Poison stays out of a snow globe", #c.poisons == 0)
 
 	b = fight({ Front = { "Guard" }, Back = { "Beekeeper" } }, { Front = { "Grunt", "Grunt" }, Back = {} }, { rules = { "PoisonProof" } })
 	bee, guard = get(b, "Beekeeper"), get(b, "Guard")
@@ -505,8 +504,7 @@ do
 	dot(a, "poisons", 40, 1, bee)
 	a.hp = 1
 	b:applyDamage(a, 50, guard.id, "attack", {})
-	mismatch("Beekeeper spread on a Poison-proof floor", #c.poisons == 0,
-		"spread Poison skips the Poison-proof Tower rule, which blocks every other way of Poisoning an enemy")
+	check("Beekeeper: spread Poison respects a Poison-proof floor", #c.poisons == 0)
 end
 
 hero("IceFisher")
@@ -550,8 +548,7 @@ do
 	act(b, fisher)
 	local _, actedAfter = turn(b, grunt, "attack")
 	check("Snowglobe: the globe turn is skipped", not actedInGlobe)
-	mismatch("Ice Fisher freeze right after a globe", actedAfter,
-		"an enemy freed from a snow globe (Chilled by the shatter) can be frozen at once, so it skips two turns in a row")
+	check("Ice Fisher: no freeze right after a globe turn (never two skipped turns in a row)", actedAfter)
 end
 
 hero("Baker")
@@ -772,10 +769,10 @@ do
 
 	b = fight({ Front = { "Guard" }, Back = { "Puppeteer" } })
 	pup, grunt = get(b, "Puppeteer"), get(b, "Grunt", "E")
-	local pullReady = ready(b, pup, "PullStrings")
-	events = act(b, pup, "PullStrings")
-	mismatch("Puppeteer Pull Strings on a lone enemy", not pullReady or took(events, grunt) == 0,
-		"with one enemy left, Pull Strings is still offered and the enemy hits itself; the text says it hits one of its own allies")
+	check("Puppeteer: Pull Strings is not offered against a lone enemy, which would hit itself", not ready(b, pup, "PullStrings"))
+	events = {}
+	b:runAbility(pup, pup.def.abilities[index(pup, "PullStrings")], events)
+	check("Puppeteer: Pull Strings never makes an enemy hit itself", took(events, grunt) == 0)
 
 	b = fight({ Front = { "Guard" }, Back = { "Puppeteer" } }, { Front = { "Grunt" }, Back = { "Slinger", "Slinger" } })
 	pup, guard = get(b, "Puppeteer"), get(b, "Guard")
@@ -799,8 +796,7 @@ do
 	grunt, s1 = get(b, "Grunt", "E"), get(b, "Slinger", "E")
 	dot(grunt, "burns", 30, 2, guard)
 	act(b, pup)
-	mismatch("Puppeteer copy on a Burn-proof floor", #s1.burns == 0,
-		"copied Burns and Poisons (passive and Tangle) skip the Burn-proof and Poison-proof Tower rules; copied Chill and Mark respect them")
+	check("Puppeteer: copied Burn respects a Burn-proof floor", #s1.burns == 0)
 end
 
 hero("Sniper")
@@ -984,8 +980,7 @@ do
 	dot(s, "poisons", 50, 3, alch)
 	local offered = ready(b, alch, "Catalyst")
 	local events = if offered then act(b, alch, "Catalyst") else {}
-	mismatch("Alchemist Catalyst with the only Poison in a globe", not offered or count(events, "damage") > 0,
-		"Catalyst is offered (and its cooldown spent) when the only Poisoned enemy is in a snow globe, and it does nothing; the engine's rule is to not offer abilities that would do nothing")
+	check("Alchemist: Catalyst is not offered when the only Poison is inside a snow globe", not offered or count(events, "damage") > 0)
 end
 
 hero("FrostKnight")
@@ -1063,20 +1058,39 @@ do
 	act(b, cond, "Crescendo")
 	check("Conductor: Crescendo is not saved for Encore", b.lastAbility.P.id == "Volley")
 
-	-- Encore of a Snowglobe: the "one globe at a time" rule is only checked for the Keeper's own globes.
+	-- One globe at a time, Encore's included.
 	b = fight({ Front = { "Guard" }, Back = { "Conductor", "SnowglobeKeeper" } }, { Front = { "Grunt" }, Back = { "Slinger", "Slinger" } })
 	cond = get(b, "Conductor")
 	local keeper = get(b, "SnowglobeKeeper")
 	get(b, "Grunt", "E").atk = 300
-	get(b, "Slinger", "E", 1).atk = 200
 	act(b, keeper, "Snowglobe")
+	check("Conductor: Encore can't make a second globe while one is up (one globe at a time)", not ready(b, cond, "Encore"))
+	usedAbility.Encore = true
+end
+
+-- Encore of Snowglobe works when no globe is up, and then the Keeper waits for it to break.
+do
+	local b = fight({ Front = { "Guard" }, Back = { "Conductor", "SnowglobeKeeper" } }, { Front = { "Grunt" }, Back = { "Slinger" } })
+	local cond, keeper = get(b, "Conductor"), get(b, "SnowglobeKeeper")
+	local slinger = get(b, "Slinger", "E")
+	slinger.atk = 300
+	act(b, keeper, "Snowglobe")
+	turn(b, slinger)
+	turn(b, slinger) -- the globe breaks
 	act(b, cond, "Encore")
-	local globes = 0
-	for _, f in foes(b) do
-		globes += if f.trapped > 0 then 1 else 0
-	end
-	mismatch("Conductor Encore of Snowglobe", globes <= 1,
-		"Encore can copy Snowglobe while the Keeper's globe is up, so two enemies are trapped at once (the text says one globe at a time); the Conductor's globe never shatters")
+	check("Conductor: Encore of Snowglobe traps when no globe is up", slinger.trapped == T.GLOBE_TURNS)
+	keeper.cooldowns[index(keeper, "Snowglobe")] = 0
+	check("Snowglobe Keeper: Snowglobe waits while the Conductor's globe is up", not ready(b, keeper, "Snowglobe"))
+end
+
+-- Copied Poison respects a Poison-proof floor too.
+do
+	local b = fight({ Front = { "Guard" }, Back = { "Puppeteer" } }, { Front = { "Grunt" }, Back = { "Slinger" } }, { rules = { "PoisonProof" } })
+	local pup, grunt, s = get(b, "Puppeteer"), get(b, "Grunt", "E"), get(b, "Slinger", "E")
+	dot(grunt, "poisons", 30, 2, get(b, "Guard"))
+	grunt.marked = true
+	act(b, pup)
+	check("Puppeteer: copied Poison respects a Poison-proof floor, the Mark still copies", #s.poisons == 0 and s.marked)
 end
 
 -------------------------------------------------------------------------------

@@ -31,7 +31,7 @@ local function describe(owner: any): string
 end
 World.describe = describe
 
--- universe: the Universe this server belongs to. opts: { studio, placeId, jobId, privateServerId, name }
+-- universe: the Universe this server belongs to. opts: { studio, placeId, jobId, privateServerId, name, placeVersion }
 function World.new(universe: any, opts: any): any
 	local self = setmetatable({}, World)
 	self.universe = universe
@@ -43,6 +43,7 @@ function World.new(universe: any, opts: any): any
 	self.privateServerId = opts.privateServerId or ""
 	self.privateServerOwnerId = opts.privateServerOwnerId or 0
 	self.reservedCode = opts.reservedCode
+	self.placeVersion = opts.placeVersion or universe.placeVersion -- the published version this server runs
 	self.name = opts.name or ("server " .. tostring(#universe.servers + 1))
 	self.notes = {} -- "not faked" members that game code used, so a pass is not mistaken for a full test
 	self.log = {}
