@@ -2,6 +2,8 @@
 require("./roblox")("tests/duo_rejoin.luau") -- leaving and rejoining a Duo fight
 require("./roblox")("tests/saves.luau") -- save upkeep (src/server/SaveMigrations.luau)
 local load = require("./roblox")
+load("tests/passives.luau")
+require("./replays")
 for _, name in { "rules", "dailies", "winter", "duo", "stars", "tips", "featured", "autofill" } do
 	load("tests/" .. name .. ".luau")
 end
