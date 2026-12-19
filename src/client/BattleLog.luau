@@ -57,7 +57,9 @@ function BattleLog.show(message: { [string]: any })
 		ZIndex = 2,
 	}, { UIKit.corner(0.04) :: Instance, UIKit.outline(4), UIKit.shade(0.75) })
 	UIKit.panel(panel)
-	panel.Parent = UIKit.stage(gui)
+	local stage = UIKit.stage(gui)
+	stage.ZIndex = 2 -- above the dim, so taps on the window never reach it and close it
+	panel.Parent = stage
 
 	label({ Position = UDim2.fromScale(0.04, 0.02), Size = UDim2.fromScale(0.5, 0.1), Text = "Battle log", Font = Enum.Font.Merriweather, Outline = false, TextColor3 = COLORS.active, TextXAlignment = LEFT, MaxText = 40, ZIndex = 3 }).Parent = panel
 	local closeButton = button({ Name = "Close", Text = "Close", Position = UDim2.fromScale(0.83, 0.025), Size = UDim2.fromScale(0.14, 0.085), MaxText = 22, ZIndex = 3 })
@@ -103,11 +105,19 @@ function BattleLog.show(message: { [string]: any })
 		totals.Text = string.format("%s damage  ·  %s healed  ·  %d of %d standing", num(t.damage), num(t.healing), t.standing, t.count)
 		local units = StatLines.order(rows, side, if side == "P" then message.you else nil)
 		-- Every card is as tall as the longest one, so the grid lines up.
+		-- Each card's rows: a stat per row, and the damage split on its own row under Damage dealt.
 		local longest = 1
-		local lines = {}
+		local cards = {}
 		for i, row in units do
-			lines[i] = StatLines.unit(row)
-			longest = math.max(longest, #lines[i])
+			local out: { { label: string?, value: string?, split: string? } } = {}
+			for _, line in StatLines.unit(row) do
+				table.insert(out, { label = line.label, value = num(line.value) })
+				if line.note and line.label == "Damage dealt" then
+					table.insert(out, { split = line.note })
+				end
+			end
+			cards[i] = out
+			longest = math.max(longest, #out)
 		end
 		local lineHeight = math.max(22, math.floor(list.AbsoluteSize.Y * 0.075))
 		grid.CellSize = UDim2.new(0.5, -4, 0, lineHeight * (longest + 1.4))
@@ -122,21 +132,18 @@ function BattleLog.show(message: { [string]: any })
 			local name = if message.you and row.side == "P" and row.owner ~= message.you then row.name .. " (partner)" else row.name
 			local state = if row.alive then "" else "  (fell)"
 			label({ Position = UDim2.new(x, 0, 0, lineHeight * 0.1), Size = UDim2.new(0.95 - x, 0, 0, lineHeight), Text = name .. state, TextColor3 = if row.alive then COLORS.active else COLORS.muted, TextXAlignment = LEFT, MaxText = 22, ZIndex = 5 }).Parent = card
-			if #lines[i] == 0 then
+			if #cards[i] == 0 then
 				label({ Position = UDim2.new(0.05, 0, 0, lineHeight * 1.2), Size = UDim2.new(0.9, 0, 0, lineHeight), Text = "Didn't get a turn", TextColor3 = COLORS.muted, TextXAlignment = LEFT, Outline = false, MaxText = 18, ZIndex = 5 }).Parent = card
 			end
-			for k, line in lines[i] do
+			for k, line in cards[i] do
 				local y = lineHeight * (0.2 + k)
-				label({ Position = UDim2.new(0.05, 0, 0, y), Size = UDim2.new(0.45, 0, 0, lineHeight), Text = line.label, TextColor3 = COLORS.muted, TextXAlignment = LEFT, Outline = false, MaxText = 18, ZIndex = 5 }).Parent = card
-				local value = label({ Position = UDim2.new(0.5, 0, 0, y), Size = UDim2.new(0.46, 0, 0, lineHeight), Text = num(line.value), TextXAlignment = LEFT, MaxText = 18, ZIndex = 5, RichText = true })
-				if line.note and line.label == "Damage dealt" then
-					-- The split by kind fits beside the number: "1,200  (Attacks 800, Burn 400)"
-					value.Text = string.format('%s  <font size="13" color="#C8D7EB">(%s)</font>', num(line.value), line.note)
-					value.TextScaled = false
-					value.TextSize = math.floor(lineHeight * 0.62)
-					value.TextTruncate = Enum.TextTruncate.AtEnd
+				if line.split then
+					-- "Attacks 690, Burn 443" under the damage number, as large as the other rows.
+					label({ Position = UDim2.new(0.08, 0, 0, y), Size = UDim2.new(0.88, 0, 0, lineHeight), Text = line.split, TextColor3 = COLORS.muted, TextXAlignment = LEFT, Outline = false, MaxText = 18, ZIndex = 5 }).Parent = card
+				else
+					label({ Position = UDim2.new(0.05, 0, 0, y), Size = UDim2.new(0.45, 0, 0, lineHeight), Text = line.label or "", TextColor3 = COLORS.muted, TextXAlignment = LEFT, Outline = false, MaxText = 18, ZIndex = 5 }).Parent = card
+					label({ Position = UDim2.new(0.5, 0, 0, y), Size = UDim2.new(0.46, 0, 0, lineHeight), Text = line.value or "", TextXAlignment = LEFT, MaxText = 18, ZIndex = 5 }).Parent = card
 				end
-				value.Parent = card
 			end
 			card.Parent = list
 		end
