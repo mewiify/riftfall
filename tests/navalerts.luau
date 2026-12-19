@@ -2,6 +2,7 @@
 local NavAlerts = require("../src/shared/Progression/NavAlerts")
 local StageStars = require("../src/shared/Progression/StageStars")
 local Config = require("../src/shared/Progression/Config")
+local Rules = require("../src/shared/Progression/Rules")
 
 local fails = 0
 local function check(name: string, ok: boolean)
@@ -11,12 +12,16 @@ local function check(name: string, ok: boolean)
 	end
 end
 
--- Star-ups: copies alone below StarGoldFrom, gold too from there on
-local per = Config.DuplicatesPerStar
+-- Star-ups: copies alone for the first stars, gold too from there on. Costs come from Rules, so these
+-- checks follow the star cost table (#176) as well as the older Config numbers.
+local per = Rules.starCost({ stars = 1, dupes = 0 } :: any) :: number
 check("no copies, no dot", NavAlerts.starUps({ { id = "Guard", stars = 1, dupes = 0 } }, 0) == 0)
 check("copies give a star-up", NavAlerts.starUps({ { id = "Guard", stars = 1, dupes = per } }, 0) == 1)
 check("map works too", NavAlerts.starUps({ Guard = { stars = 1, dupes = per } }, 0) == 1)
-local goldStar = Config.StarGoldFrom - 1
+local goldStar = 1 -- the first star level whose next star costs gold
+while (Rules.starGoldCost({ stars = goldStar, dupes = 0 } :: any) or 1) == 0 do
+	goldStar += 1
+end
 check("no gold, no paid star-up", NavAlerts.starUps({ { id = "Guard", stars = goldStar, dupes = 99 } }, 0) == 0)
 check("gold pays it", NavAlerts.starUps({ { id = "Guard", stars = goldStar, dupes = 99 } }, 10 ^ 9) >= 1)
 check("max stars, no dot", NavAlerts.starUps({ { id = "Guard", stars = Config.MaxStars, dupes = 99 } }, 10 ^ 9) == 0)
