@@ -488,4 +488,23 @@ I know what's on the other side of the Rift. It's my dad. A dad who won. I'm hol
 Not yet. Not yet. Not yet.]==] },
 		},
 	},
+	-- Approved by Gabr, 2026-12-18. Not in the vault Hero Bios yet, so keep it if this file is generated again.
+	SnowglobeKeeper = {
+		card = [==[Careful with that one. Somebody's home.]==],
+		entries = {
+			{ title = [==[Who I was]==], text = [==[I come from Softfall, a village so high up that the snow never stops. It covers everything, so people there are always losing things. A mitten. A path. The way a song went.
+
+So I kept things for them. A drop of hot glass, one slow breath, and a little moment stays put. I carry the whole shelf on my back.]==] },
+			{ title = [==[What I was doing]==], text = [==[Midwinter night. All of Softfall was in the square, with lanterns and a fiddler who was nearly in tune. Then the mountain let go of its snow, all at once.
+
+There was no time to run. I took the deepest breath of my life, and I blew.
+
+When I opened my eyes, the whole village was in my hands, the size of a teacup, with every lantern still lit. I took one step to carry them somewhere safe, and there was no ground under it.]==] },
+			{ title = [==[What I know]==], text = [==[They're on my top shelf. If I open the globe here, they'll wake up in the wrong world. If I never open it, the fiddler never finishes his song.
+
+Morrow keeps moments too, in jars. I asked who was inside. "Nobody," he said. I don't think he has looked.
+
+The boy with the broken watch asked me if my shelf gets heavy. I said yes, a little more every day. He said, "Mine too."]==] },
+		},
+	},
 }
