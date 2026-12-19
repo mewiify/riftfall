@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Gabr (Claude) | xcreativenamex/audit-duo-load | Pre-launch audit: Duo lock and queue store calls | src/server/DuoBoard.luau, DuoQueue.luau, DuoSeen.luau, StoreCache.luau | 2026-12-19 |
