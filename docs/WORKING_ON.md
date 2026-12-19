@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Gabr | `xcreativenamex/passive-hooks` | Passive hooks and star scaling | `src/shared/Combat/BattleEngine.luau`, `Effects.luau`, `HeroData.luau`, new `tests/passives.luau` | 2026-12-18 |
