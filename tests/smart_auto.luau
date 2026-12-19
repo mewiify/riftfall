@@ -217,3 +217,5 @@ do
 	end
 	assert(checked > 0 and plainTurns > 0, "sample fights should have hero turns to compare")
 end
+
+print("Smart Auto checks passed")
