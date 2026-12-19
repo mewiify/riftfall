@@ -131,6 +131,14 @@ local function heroMults(data: PlayerData.Data): { [string]: number }
 	return mult
 end
 
+local function heroStars(data: PlayerData.Data): { [string]: number }
+	local stars = {}
+	for id, hero in data.heroes do
+		stars[id] = hero.stars
+	end
+	return stars
+end
+
 -- mode is "campaign", "tower", "boss", "winter" (event tower floor) or "weekly" (index = week number);
 -- index is the stage or floor.
 -- Returns the result, or nil if the player left the game, and the campaign stage that auto replay or
@@ -176,6 +184,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 	end
 	local battle = BattleEngine.new(team, stage.enemies, {
 		heroMult = heroMults(data),
+		heroStars = heroStars(data),
 		heroEvo = Evolution.choices(data.heroes),
 		enemyScale = stage.scale,
 		enemyHpScale = stage.hpScale,
@@ -645,9 +654,11 @@ local function runDuo(host: Session, guest: Session)
 	end
 	local battle = BattleEngine.new(hostTeam :: Rules.Layout, floor.enemies, {
 		heroMult = heroMults(hostData),
+		heroStars = heroStars(hostData),
 		heroEvo = Evolution.choices(hostData.heroes),
 		partnerTeam = guestTeam,
 		partnerMult = heroMults(guestData),
+		partnerStars = heroStars(guestData),
 		partnerEvo = Evolution.choices(guestData.heroes),
 		enemyScale = floor.scale,
 		enemyHpScale = floor.hpScale,
