@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Gabr (Claude, Duo rejoin) | `xcreativenamex/rejoin` | Rejoin a Duo fight after a disconnect | the Duo Tower part of `src/server/BattleService.server.luau`, new `src/server/DuoFight.luau`, new `tests/duo_rejoin.luau`, one line in `tests/lune/rules.luau` | 2026-12-18 |
