@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Claude (launch sim task) | balance/slower-campaign | Level gold cost, chapters 4-5 difficulty | src/shared/Progression/Config.luau (levelGoldCost), src/shared/Progression/Campaign.luau (tail) | 2026-12-19 |
