@@ -494,19 +494,17 @@ Not yet. Not yet. Not yet.]==] },
 		entries = {
 			{ title = [==[Who I was]==], text = [==[I come from Softfall, a village so high up that the snow never stops. It covers everything, so people there are always losing things. A mitten. A path. The way a song went.
 
-So I kept things for them. A drop of hot glass, one slow breath, and a little moment stays put. Somebody's first snowman. The last dance of a party. I have a whole shelf, and I carry it on my back, because who would leave a shelf like that at home?]==] },
-			{ title = [==[What I was doing]==], text = [==[Midwinter night. All of Softfall was in the square, with lanterns, and a fiddler who was nearly in tune. Then the mountain let go of its snow. All of it, all at once.
+So I kept things for them. A drop of hot glass, one slow breath, and a little moment stays put. I carry the whole shelf on my back.]==] },
+			{ title = [==[What I was doing]==], text = [==[Midwinter night. All of Softfall was in the square, with lanterns and a fiddler who was nearly in tune. Then the mountain let go of its snow, all at once.
 
-There was no time to run. I had never made a globe bigger than an apple. I took the deepest breath of my life, and I blew.
+There was no time to run. I took the deepest breath of my life, and I blew.
 
-It went very quiet. When I opened my eyes, the whole village was in my hands, the size of a teacup, with every lantern still lit. All I had to do was carry them somewhere safe and let them out. I took one step, and there was no ground under it.]==] },
-			{ title = [==[What I know]==], text = [==[They're on my top shelf. The fiddler is still halfway through a note. If I open the globe here, they'll wake up in the wrong world. If I never open it, he never finishes the song.
+When I opened my eyes, the whole village was in my hands, the size of a teacup, with every lantern still lit. I took one step to carry them somewhere safe, and there was no ground under it.]==] },
+			{ title = [==[What I know]==], text = [==[They're on my top shelf. If I open the globe here, they'll wake up in the wrong world. If I never open it, the fiddler never finishes his song.
 
-Morrow keeps moments too. His are in jars. I asked him who was inside, and he said, "Nobody. Inventory." I don't think he has looked.
+Morrow keeps moments too, in jars. I asked who was inside. "Nobody," he said. I don't think he has looked.
 
-The boy with the broken watch looked at my shelf for a long time. He asked me if it gets heavy. I said yes, a little more every day. He said, "Mine too."
-
-Keeping something is easy. I'm still practicing the other part, where you let it go.]==] },
+The boy with the broken watch asked me if my shelf gets heavy. I said yes, a little more every day. He said, "Mine too."]==] },
 		},
 	},
 }
