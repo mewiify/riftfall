@@ -39,7 +39,7 @@ end
 
 -- Switch one class or rarity on or off.
 function UnitFilter.toggle(set: { [string]: boolean }, value: string)
-	set[value] = if set[value] then nil else true
+	set[value] = if set[value] then nil :: any else true
 end
 
 -- How many classes and rarities are switched on (the number on the Filter button).
