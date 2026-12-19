@@ -6,4 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude, launch plan thread) | `earl/controller` | Controller cursor | new `src/client/ControllerUI.client.luau`, new `src/shared/ControllerRules.luau`, new `tests/controller.luau`, one name in `tests/lune/rules.luau` | 2026-12-19 |
+| Earl (Claude, launch plan thread) | `earl/afk-screen` | Welcome-back offline rewards window | new `src/client/WelcomeBackUI.client.luau`, new `src/shared/Progression/WelcomeBack.luau`, new `tests/welcome_back.luau`, one name in `tests/lune/rules.luau` | 2026-12-19 |
