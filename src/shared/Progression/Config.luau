@@ -65,7 +65,7 @@ function Config.statMultiplier(level: number, stars: number): number
 end
 
 -- Player level and team slots (D-011 start with 3 slots; D-038/D-039 slots 4-5 unlock in the first few days)
-Config.PlayerXpPerLevel = 100
+Config.PlayerXpPerLevel = 100 -- XP from level 1 to 2; later levels need more, see Rules.xpNeeded
 Config.SlotUnlocks = { [3] = 1, [4] = 3, [5] = 5 } -- team slot -> player level needed
 
 function Config.teamSlots(playerLevel: number): number
