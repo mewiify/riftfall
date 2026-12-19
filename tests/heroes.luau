@@ -287,7 +287,7 @@ do
 	brewer, guard = get(b, "Brewer"), get(b, "Guard")
 	guard.atk = 300
 	act(b, brewer)
-	check("Brewer: with no DPS ally, the ally with the most attack gets Rally (code comment, not in the text)", guard.rally > 0)
+	check("Brewer: with no DPS ally, the ally with the most attack gets Rally (on purpose, Gabr 2026-12-19)", guard.rally > 0)
 end
 
 hero("Skater")
@@ -624,8 +624,8 @@ do
 	b = fight({ Front = { "Lancer" }, Back = {} }, { Front = {}, Back = { "Slinger", "Slinger" } })
 	lancer = get(b, "Lancer")
 	events = act(b, lancer, "Charge")
-	check("Lancer: Charge with no front row hits every enemy (not in the text)",
-		took(events, get(b, "Slinger", "E", 1)) > 0 and took(events, get(b, "Slinger", "E", 2)) > 0)
+	check("Lancer: Charge with no front row hits only one back-row enemy",
+		near(took(events, get(b, "Slinger", "E", 1)), ATK * v) and took(events, get(b, "Slinger", "E", 2)) == 0)
 end
 
 -------------------------------------------------------------------------------
@@ -845,7 +845,7 @@ do
 	events = act(b, sniper)
 	check("Sniper: a Taunting enemy draws his basic attack", took(events, duelist) > 0)
 	events = act(b, sniper, "LongShot")
-	check("Sniper: his abilities ignore Taunt and hit the weakest (Taunt's text says single-target attacks must aim at the Taunter)", took(events, slinger) > 0)
+	check("Sniper: his abilities ignore Taunt and hit the weakest (on purpose, Gabr 2026-12-19)", took(events, slinger) > 0)
 end
 
 hero("Lamplighter")

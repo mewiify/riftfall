@@ -252,7 +252,7 @@ local HeroData: { [string]: UnitDef } = {
 		ambush = { kind = "late", value = 0.3 },
 		text = "My attacks also hit an enemy in the back row for {v}% of my attack. If my target has already acted this round, I deal {a}% more damage.",
 	}, {
-		{ id = "Charge", name = "Charge", cooldown = 3, value = 1, text = "Hit every front-row enemy for {v}% of my attack." },
+		{ id = "Charge", name = "Charge", cooldown = 3, value = 1, text = "Hit every front-row enemy for {v}% of my attack. With no front row, hit one enemy." },
 	}),
 
 	-- Epic --------------------------------------------------------------------

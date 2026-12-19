@@ -286,7 +286,7 @@ static void runAbility(Battle *B, int ui, const Ability *ab) {
 	case A_GreatBell: a = aliveOn(B, u->side); EACH(a) if (bad(&B->u[k]) > 0) cleanse(&B->u[k]); EACH(l) hit(B, ui, k, power, 1, 0); break;
 	case A_Charge: case A_Smash:
 		a = 0; EACH(l) if (B->u[k].row == FRONT) a |= 1u << k;
-		if (!a) a = l;
+		if (!a) a = ab->id == A_Charge ? ((x = pickTarget(B, fs, ui)) >= 0 ? 1u << x : 0) : l; // Charge with no front row: one enemy
 		EACH(a) hit(B, ui, k, power, 1, 0);
 		break;
 	case A_StaticField: EACH(l) { hit(B, ui, k, power, 1, 0); addMark(B, k, ui); } break;
@@ -745,7 +745,7 @@ static void qAbility(const Battle *B, Est *E, int ui, const Ability *ab) {
 	case A_IceHook: case A_GlacierCut: if ((x = pickTarget((Battle *)B, fs, ui)) >= 0) { qHit(B, E, ui, x, power, 1); qFlag(B, E, x, ui, 1); } break;
 	case A_FreshBread: a = aliveOn(B, u->side); EACH(a) { qHeal(B, E, k, floor(B->u[k].maxHp * ab->value)); { Sh *X = qs(B, E, k); if (X->alive) X->regen = 1; } } break;
 	case A_GreatBell: EACH(l) qHit(B, E, ui, k, power, 1); break;
-	case A_Charge: case A_Smash: a = 0; EACH(l) if (B->u[k].row == FRONT) a |= 1u << k; if (!a) a = l; EACH(a) qHit(B, E, ui, k, power, 1); break;
+	case A_Charge: case A_Smash: a = 0; EACH(l) if (B->u[k].row == FRONT) a |= 1u << k; if (!a) a = ab->id == A_Charge ? ((x = pickTarget((Battle *)B, fs, ui)) >= 0 ? 1u << x : 0) : l; EACH(a) qHit(B, E, ui, k, power, 1); break;
 	case A_StaticField: EACH(l) { qHit(B, E, ui, k, power, 1); qFlag(B, E, k, ui, 0); } break;
 	case A_Thunderclap: EACH(l) qHit(B, E, ui, k, bad(&B->u[k]) > 0 ? power * 2 : power, 1); break;
 	case A_Flurry: x = pickTarget((Battle *)B, fs, ui); for (int k = 0; k < 3; k++) if (x >= 0) qHit(B, E, ui, x, power, 1); break;

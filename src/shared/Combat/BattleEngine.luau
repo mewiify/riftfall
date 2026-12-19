@@ -1296,7 +1296,9 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 			end
 		end
 		if #front == 0 then
-			front = self:hittable(foeSide)
+			-- No front row left: Charge hits just one enemy (its usual target), not every one.
+			local target = self:pickTarget(foeSide, unit)
+			front = if target then { target } else {}
 		end
 		for _, foe in front do
 			self:hit(unit, foe, power, true, events)
