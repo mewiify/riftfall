@@ -17,6 +17,8 @@ jobs:
         with:
           sparse-checkout: |
             src/shared
+            src/server
+            docs
             tests
       - name: Get Lune
         run: |

@@ -8,5 +8,8 @@ return {
 	Campaign = require(Shared.Progression.Campaign),
 	Tower = require(Shared.Progression.Tower),
 	Config = require(Shared.Progression.Config),
+	Rules = require(Shared.Progression.Rules),
+	EventTower = require(Shared.Progression.EventTower),
+	Events = require(Shared.Events),
 	Random = Random,
 }

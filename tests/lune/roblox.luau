@@ -9,13 +9,29 @@ local FOLDERS = { ["game/ReplicatedStorage/Shared"] = "src/shared", ["game/Serve
 
 local load
 
+-- The file behind an Instance path, or nil if it is not one of our modules.
+local function fileOf(path: string): string?
+	for from, to in FOLDERS do
+		if string.sub(path, 1, #from + 1) == from .. "/" then
+			local base = to .. string.sub(path, #from + 1)
+			return if fs.isDir(base) then base .. "/init.luau" else base .. ".luau"
+		end
+	end
+	return nil
+end
+
 -- A stand-in for an Instance: it only knows its path.
 local function node(path: string): any
 	return setmetatable({ path = path }, {
 		__index = function(_, key)
 			if key == "Parent" then
 				return node((string.gsub(path, "/[^/]+$", "")))
-			elseif key == "WaitForChild" or key == "FindFirstChild" or key == "GetService" then
+			elseif key == "FindFirstChild" then
+				return function(_, name)
+					local file = fileOf(path .. "/" .. name)
+					return if file and not fs.isFile(file) then nil else node(path .. "/" .. name)
+				end
+			elseif key == "WaitForChild" or key == "GetService" then
 				return function(_, name)
 					return node(path .. "/" .. name)
 				end
@@ -68,13 +84,7 @@ function load(file: string, script: any): any
 					if type(target) == "string" then -- tests/dailies.luau uses file paths
 						target = node("game/ReplicatedStorage/Shared/" .. string.match(target, "^%.%./src/shared/(.+)$"))
 					end
-					for from, to in FOLDERS do
-						if string.sub(target.path, 1, #from + 1) == from .. "/" then
-							local base = to .. string.sub(target.path, #from + 1)
-							return load(if fs.isDir(base) then base .. "/init.luau" else base .. ".luau", target)
-						end
-					end
-					error(target.path .. " is not a game file this loader knows")
+					return load(fileOf(target.path) or error(target.path .. " is not a game file this loader knows"), target)
 				end,
 			},
 		})

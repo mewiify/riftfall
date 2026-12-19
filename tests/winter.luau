@@ -1,20 +1,21 @@
--- Checks the Winter Tower rules. An error means a rule broke.
+-- Checks the Winter Tower numbers and rules (EventTower with Events/Winter). An error means a rule broke.
 -- Run it in Studio after a Rojo sync: paste this whole file into the command bar (View > Command Bar).
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
-local W = require(Shared.Progression.WinterTower)
+local W = require(Shared.Progression.EventTower)
+local Winter = require(Shared.Events).get("Winter")
 
-assert(W.bells(1) == 5 and W.bells(2) == 6 and W.bells(10) == 28, "bells rise per floor, boss floors pay double")
+assert(W.bells(Winter, 1) == 5 and W.bells(Winter, 2) == 6 and W.bells(Winter, 10) == 28, "bells rise per floor, boss floors pay double")
 assert(W.startFloor(0, true) == 1 and W.startFloor(1, true) == 1, "a run never starts below floor 1")
 assert(W.startFloor(21, true) == 10 and W.startFloor(40, false) == 1, "skip ahead = half the best floor")
-local run = W.newRun(20, true)
+local run = W.newRun(Winter, 20, true)
 assert(run.floor == 10)
-assert(W.win(run) == W.bells(10) and run.floor == 11 and run.bells == W.bells(10), "a win pays and moves up")
-assert(W.pullCost(1) == 100 and W.pullCost(10) == 1000 and W.pullCost(3) == nil)
-assert(W.open(0, true), "Studio can always play")
+assert(W.win(run) == W.bells(Winter, 10) and run.floor == 11 and run.bells == W.bells(Winter, 10), "a win pays and moves up")
+assert(W.pullCost(Winter, 1) == 100 and W.pullCost(Winter, 10) == 1000 and W.pullCost(Winter, 3) == nil)
+assert(W.open(Winter, 0, true), "Studio can always play")
 local prev = 0
 for n = 1, 60 do
-	local f = W.floor(n)
+	local f = W.floor(Winter, n)
 	if not f.boss then
 		assert(f.scale > prev, "every floor is harder than the last")
 		prev = f.scale
@@ -38,5 +39,5 @@ print("Weekly challenge checks passed")
 
 -- The winter Mythic is on the banner and never in normal summons (it has event = true).
 local HeroData = require(Shared.Combat.HeroData)
-assert(table.find(W.pool(), "SnowglobeKeeper") and (HeroData.SnowglobeKeeper :: any).event == true)
+assert(table.find(W.pool(Winter), "SnowglobeKeeper") and (HeroData.SnowglobeKeeper :: any).event == true)
 print("Winter banner checks passed")

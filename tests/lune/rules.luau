@@ -3,3 +3,4 @@ local load = require("./roblox")
 for _, name in { "rules", "dailies", "winter", "duo", "stars", "tips" } do
 	load("tests/" .. name .. ".luau")
 end
+require("./events")

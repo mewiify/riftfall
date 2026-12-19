@@ -1,36 +1,16 @@
 -- Winter Tower sweep worker: args = seed, teams, FIRST_SCALE, GROWTH
-local fs = require("@lune/fs")
-local luau = require("@lune/luau")
 local process = require("@lune/process")
 local serde = require("@lune/serde")
 -- Run from the repo root: lune run tools/sim/winter_sweep.luau <seed> <teams> [FIRST_SCALE] [GROWTH]
 -- Prints JSON: best floor cleared per (level:stars) tier. Run 4 copies at once for 4 cores.
-local ROOT = "src/shared/"
+local load = require("../../tests/lune/roblox")
 local seed, N = tonumber(process.args[1]), tonumber(process.args[2])
 math.randomseed(seed)
-local cache = {}
-local function node(path)
-	return setmetatable({ __path = path }, { __index = function(t, k)
-		if k == "Parent" then return node(path:match("^(.*)/[^/]+$") or "") end
-		return node(path .. "/" .. k)
-	end })
-end
-local C3 = { fromRGB = function(...) return {...} end, new = function(...) return {...} end }
-local function req(n)
-	local p = n.__path
-	if cache[p] then return cache[p] end
-	local file = fs.isFile(p .. ".luau") and p .. ".luau" or p .. "/init.luau"
-	local env = setmetatable({ script = node(p), require = req, Color3 = C3 }, { __index = _G })
-	cache[p] = luau.load(fs.readFile(file), { debugName = file, environment = env })()
-	return cache[p]
-end
-local BE = req(node(ROOT .. "Combat/BattleEngine"))
-local Rules = req(node(ROOT .. "Progression/Rules"))
-local HeroData = req(node(ROOT .. "Combat/HeroData"))
-local Config = req(node(ROOT .. "Progression/Config"))
-local W = req(node(ROOT .. "Progression/WinterTower"))
-if process.args[3] then W.FIRST_SCALE = tonumber(process.args[3]) end
-if process.args[4] then W.GROWTH = tonumber(process.args[4]) end
+local Game = load("tests/lune/Game.luau")
+local BE, Rules, HeroData, Config, W = Game.BattleEngine, Game.Rules, Game.HeroData, Game.Config, Game.EventTower
+local Winter = Game.Events.get("Winter")
+if process.args[3] then Winter.tower.firstScale = tonumber(process.args[3]) end
+if process.args[4] then Winter.tower.growth = tonumber(process.args[4]) end
 
 local ids = {}
 for id in HeroData do table.insert(ids, id) end
@@ -51,7 +31,7 @@ for i = 1, N do
 	local team = Rules.autoFill(owned, 5)
 	local n = 1
 	while n < 200 do
-		local f = W.floor(n)
+		local f = W.floor(Winter, n)
 		local rules = {}
 		for _, r in f.rules do table.insert(rules, r.id) end
 		local b = BE.new(team, f.enemies, { heroMult = mult, enemyScale = f.scale, enemyHpScale = f.hpScale, rules = rules })
