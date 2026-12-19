@@ -97,7 +97,7 @@ local function tryShow()
 		return
 	end
 	local moment = {
-		loading = player:GetAttribute("Loading") == true,
+		loading = player:GetAttribute("Loading") ~= nil, -- a step name like "home" while the loading screen shows
 		tutorial = battleGui:GetAttribute("Tutorial") == true,
 		fighting = fighting,
 		otherWindow = otherWindow(),
