@@ -109,7 +109,10 @@ rarity, Mythic > Legendary > Epic > Rare > Common with small gaps; team units su
 their best 3% of teams so being weak alone is fine; by default it keeps going until Stop, with fresh random teams every round and small tweaks judged on the
 average of recent rounds; a Keep column leaves chosen heroes exactly as they are (Timekeeper by default);
 suggestions only, nothing changes in the game; a Timed run
-can switch to it by itself once no hero's number moves more than 0.05% in 30 seconds), **Try changes** (change any hero, effect, tuning or Smart Auto number
+can switch to it by itself once no hero's number moves more than 0.05% in 30 seconds), **Explorer** (experimental: runs nonstop, tweaking every hero's attack, health, passive and ability numbers,
+and keeps every set of up to 6 changes that makes a hero the strongest by 0.3% or more; on Stop the results are
+grouped per hero, smallest changes first, and can be saved as a text file; fights a tweak can't affect are reused,
+about 3x fewer fights per tweak), **Try changes** (change any hero, effect, tuning or Smart Auto number
 and see every hero before and after), **Team tester** (one team vs the same opponents, and how many random
 teams it beats), **Watch a fight** (one fight turn by turn with health bars and effects), **Updates**.
 Evolution (none, all A, all B) applies to every tab.
