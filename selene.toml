@@ -1,0 +1,11 @@
+std = "selene_roblox"
+exclude = ["src/**/Packages/**"]
+
+# Style rules the codebase doesn't follow; they find no bugs here.
+[lints]
+multiple_statements = "allow"
+shadowing = "allow"
+# Deliberate: several heroes share the same branch body.
+if_same_then_else = "allow"
+# Flags Luau's \u{...} escapes, which are valid.
+bad_string_escape = "allow"
