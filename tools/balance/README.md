@@ -48,3 +48,20 @@ KEY VALUE pairs try a number without changing the game, for example `HeroData.Py
 Results it saw before are reused, so asking again with one hero changed only replays fights with that hero.
 
 For exact mode in PowerShell: `$env:EXACT = '1'` before running, `Remove-Item Env:EXACT` after.
+
+## Auto fill's team list
+
+Auto fill (`Rules.autoFill`) picks the best team in `src/shared/Progression/TestedTeams.luau` whose 5 heroes the
+player owns, with a bonus for their levels and stars, and falls back to the old power-based fill otherwise. Remake
+that list after balance changes, from a dump of the current game:
+
+```powershell
+lune run tests/lune/export
+$env:EXACT = '1'; "dump tools/balance/out.txt" | tools/balance/fast.exe tools/balance/data.txt tools/balance/teams.txt 8; Remove-Item Env:EXACT
+lune run tests/lune/tested_teams tools/balance/out.txt
+lune run tests/lune/autofill_check 300 1
+```
+
+`tested_teams` scores each team as 0.7 campaign + 0.3 boss (pass `camp=`, `boss=`, `pvp=` to change it) and keeps a
+few thousand. `autofill_check` plays the new and old picks on random rosters with the real fight code.
+

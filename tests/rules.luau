@@ -63,7 +63,7 @@ for id, def in HeroData do
 	assert(({ DPS = true, Tank = true, Support = true, Healer = true })[def.class], id .. " needs a class in HeroData")
 	everyone[id] = Rules.newHero()
 end
-local count = classes(Rules.autoFill(everyone, 5))
+local count = classes(Rules.powerFill(everyone, 5)) -- with 5 heroes autoFill picks a tested team (tests/autofill.luau)
 assert(count.DPS == 2 and count.Tank == 2 and count.Support == 1, "auto-fill builds 2 DPS, 2 tanks and a support")
 count = classes(Rules.autoFill({ Guard = Rules.newHero(), Herbalist = Rules.newHero(), Stoker = Rules.newHero() }, 3))
 assert(count.DPS == 1 and count.Tank == 1 and count.Healer == 1, "a healer stands in for a missing support")
