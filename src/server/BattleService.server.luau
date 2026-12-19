@@ -43,6 +43,8 @@ local WeeklyBoard = require(script.Parent.WeeklyBoard)
 local EventTower = require(Progression:WaitForChild("EventTower"))
 local Events = require(ReplicatedStorage.Shared:WaitForChild("Events"))
 local WeeklyChallenge = require(Progression:WaitForChild("WeeklyChallenge"))
+local Riddles = require(Progression:WaitForChild("Riddles"))
+local Dailies = require(Progression:WaitForChild("Dailies"))
 
 local BATTLE_START_DELAY = 0.8
 local TURN_START_DELAY = 0.45
@@ -125,7 +127,8 @@ local function heroMults(data: PlayerData.Data): { [string]: number }
 	return mult
 end
 
--- mode is "campaign", "tower", "boss", "winter" (event tower floor) or "weekly" (index = week number);
+-- mode is "campaign", "tower", "boss", "winter" (event tower floor), "weekly" (index = week number)
+-- or "riddle" (the Daily Riddle; index = day number);
 -- index is the stage or floor.
 -- Returns the result, or nil if the player left the game, and the campaign stage that auto replay or
 -- auto next stage goes on to, if any.
@@ -139,12 +142,17 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 	local winter = mode == "winter"
 	local event = if session.winterRun then session.winterRun.event else Events.shown(os.time())
 	local weekly = mode == "weekly"
+	-- The Daily Riddle brings its own team and enemies; the player's heroes and team are not used.
+	local riddle = mode == "riddle"
+	local riddleNumber, puzzle = Riddles.forDay(index)
 	-- Event floors and weekly fights have the same shape as Tower floors (enemies, scale, rules).
 	local floor: any = if tower then Tower.floor(index)
 		elseif winter then EventTower.floor(event, index)
 		elseif weekly then WeeklyChallenge.week(index)
 		else nil
-	local stage: any = if boss then { name = BossChallenge.NAME, enemies = BossChallenge.ENEMIES } else floor or Campaign[index]
+	local stage: any = if boss then { name = BossChallenge.NAME, enemies = BossChallenge.ENEMIES }
+		elseif riddle then { name = "Daily Riddle #" .. riddleNumber, enemies = puzzle.enemies }
+		else floor or Campaign[index]
 	local slots = Config.teamSlots(Rules.playerLevel(data.xp))
 	if not Rules.validTeam(data.team, data.heroes, slots, true) then
 		data.team = Rules.autoFill(data.heroes, slots)
@@ -153,8 +161,9 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		elseif tower then PlayerData.modeTeam(data, "towerTeam")
 		elseif winter then PlayerData.modeTeam(data, event.save.team)
 		elseif weekly then PlayerData.modeTeam(data, "weeklyTeam")
+		elseif riddle then puzzle.team
 		else data.team
-	if not Rules.validTeam(team, data.heroes, slots) then
+	if not riddle and not Rules.validTeam(team, data.heroes, slots) then
 		team = data.team
 	end
 	if Rules.teamSize(team) == 0 then
@@ -168,7 +177,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		table.insert(ruleIds, rule.id)
 		table.insert(ruleNames, rule.name)
 	end
-	local battle = BattleEngine.new(team, stage.enemies, {
+	local battle = BattleEngine.new(team, stage.enemies, if riddle then Riddles.battleOptions(puzzle) else {
 		heroMult = heroMults(data),
 		heroEvo = Evolution.choices(data.heroes),
 		enemyScale = stage.scale,
@@ -189,6 +198,8 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		if session.replayWins > 0 then
 			info ..= string.format("   Replay wins %d", session.replayWins)
 		end
+	elseif riddle then
+		info = puzzle.hint
 	end
 	send(session, {
 		type = "start",
@@ -196,7 +207,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		fight = index,
 		name = if boss then stage.name
 			elseif tower then "Tower " .. stage.name
-			elseif winter or weekly then stage.name
+			elseif winter or weekly or riddle then stage.name
 			else "Stage " .. stage.name,
 		info = info,
 		replay = session.replay,
@@ -262,6 +273,16 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				firstClear = index > save.best
 				save.best = EventTower.newBest(save.best, index)
 				rewards = { bells = bells }
+			elseif result == "win" and current and riddle then
+				-- Pays for the first win of the day the fight started on; later wins pay nothing.
+				local save = DailyRewards.save(session.player, current)
+				firstClear = Riddles.claim(save, index)
+				rewards = {}
+				if firstClear then
+					current.gems += Riddles.REWARD.gems
+					current.gold += Riddles.REWARD.gold
+					rewards = { gems = Riddles.REWARD.gems, gold = Riddles.REWARD.gold }
+				end
 			elseif result == "win" and current and weekly then
 				firstClear = false
 				rewards = {}
@@ -305,7 +326,9 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				end
 			end
 			final = result
-			DailyRewards.battleEnded(session.player, mode, result, stats:summary())
+			if not riddle then -- a solved riddle can be replayed in seconds, so it does not count toward tasks
+				DailyRewards.battleEnded(session.player, mode, result, stats:summary())
+			end
 			if winter and result ~= "win" then
 				session.winterRun = nil -- the run is over; bells already earned are kept
 			end
@@ -1012,6 +1035,13 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 			return
 		end
 		task.spawn(runBattle, session, "weekly", WeeklyChallenge.weekOf(os.time()))
+	elseif action == "startRiddle" then
+		-- Always today's riddle, so the client has nothing to choose.
+		local data = PlayerData.get(player)
+		if session.running or not data or PlayerData.needsTutorial(data) then
+			return
+		end
+		task.spawn(runBattle, session, "riddle", Dailies.dayNumber(os.time()))
 	elseif action == "weeklyBoard" then
 		local friends = {}
 		for _, other in Players:GetPlayers() do

@@ -21,6 +21,10 @@ local dailyRequest = remotes:WaitForChild("DailyRequest") :: RemoteFunction
 local dailyUpdate = remotes:WaitForChild("DailyUpdate") :: RemoteEvent
 local hubRequest = remotes:WaitForChild("HubRequest") :: RemoteFunction
 local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
+local battleAction = remotes:WaitForChild("BattleAction") :: RemoteEvent
+local Combat = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Combat")
+local HeroData = require(Combat:WaitForChild("HeroData"))
+local EnemyData = require(Combat:WaitForChild("EnemyData"))
 
 local state: any = nil -- the server's Dailies.view
 local offline: any = nil -- the hub view's offline rewards
@@ -66,12 +70,14 @@ resetLabel.Parent = page
 local closeButton = button({ Position = UDim2.fromScale(0.89, 0.02), Size = UDim2.fromScale(0.09, 0.09), Text = "Close", MaxText = 17 })
 closeButton.Parent = page
 
-local dailyTab = button({ Position = UDim2.fromScale(0.03, 0.13), Size = UDim2.fromScale(0.2, 0.09), Text = "Daily", MaxText = 22 })
+local dailyTab = button({ Position = UDim2.fromScale(0.03, 0.13), Size = UDim2.fromScale(0.16, 0.09), Text = "Daily", MaxText = 22 })
 dailyTab.Parent = page
-local calendarTab = button({ Position = UDim2.fromScale(0.25, 0.13), Size = UDim2.fromScale(0.2, 0.09), Text = "Calendar", MaxText = 22 })
+local calendarTab = button({ Position = UDim2.fromScale(0.2, 0.13), Size = UDim2.fromScale(0.16, 0.09), Text = "Calendar", MaxText = 22 })
 calendarTab.Parent = page
-local weeklyTab = button({ Position = UDim2.fromScale(0.47, 0.13), Size = UDim2.fromScale(0.2, 0.09), Text = "Weekly", MaxText = 22 })
+local weeklyTab = button({ Position = UDim2.fromScale(0.37, 0.13), Size = UDim2.fromScale(0.16, 0.09), Text = "Weekly", MaxText = 22 })
 weeklyTab.Parent = page
+local riddleTab = button({ Position = UDim2.fromScale(0.54, 0.13), Size = UDim2.fromScale(0.16, 0.09), Text = "Riddle", MaxText = 22 })
+riddleTab.Parent = page
 local claimAll = button({ Position = UDim2.fromScale(0.72, 0.13), Size = UDim2.fromScale(0.25, 0.09), Text = "Claim All", BackgroundColor3 = COLORS.green, MaxText = 22 })
 claimAll.Parent = page
 
@@ -330,6 +336,45 @@ local function drawWeekly()
 	end
 end
 
+-- The Daily Riddle: today's fixed team and enemies, the hint, and a Play button.
+local close: () -> ()
+local function names(row: { string }, data: any): string
+	local out = {}
+	for _, id in row do
+		table.insert(out, if data[id] then data[id].name else id)
+	end
+	return table.concat(out, ", ")
+end
+local function drawRiddle()
+	local r = state.riddle
+	if not r then
+		return
+	end
+	local lines = {
+		{ string.format("Daily Riddle #%d", r.number), COLORS.active, 0, 0.08 },
+		{ "Win with this team. Smart Auto can't: the right choices can.", COLORS.muted, 0.09, 0.06 },
+		{ "Your team  Front: " .. names(r.team.Front, HeroData) .. "   Back: " .. (if #r.team.Back > 0 then names(r.team.Back, HeroData) else "none"), nil, 0.18, 0.07 },
+		{ "Enemies  Front: " .. names(r.enemies.Front, EnemyData) .. "   Back: " .. (if #r.enemies.Back > 0 then names(r.enemies.Back, EnemyData) else "none"), nil, 0.26, 0.07 },
+		{ "Hint: " .. r.hint, COLORS.muted, 0.36, 0.1 },
+		{ if r.solved then "Solved today. A new riddle comes with the new day."
+			else string.format("First win today: +%d Gems, +%d Gold", r.reward.gems, r.reward.gold), if r.solved then COLORS.green else nil, 0.5, 0.07 },
+	}
+	for _, line in lines do
+		label({ Position = UDim2.fromScale(0, line[3]), Size = UDim2.fromScale(1, line[4]), ZIndex = 3, MaxText = 20, Text = line[1],
+			TextColor3 = line[2], TextWrapped = true, Outline = line[2] == nil }).Parent = body
+	end
+	local play = button({ Position = UDim2.fromScale(0.35, 0.66), Size = UDim2.fromScale(0.3, 0.12), ZIndex = 3, MaxText = 24,
+		Text = if r.solved then "Play again" else "Play", BackgroundColor3 = COLORS.green })
+	play.Parent = body
+	play.Activated:Connect(function()
+		if fighting then
+			return
+		end
+		battleAction:FireServer("startRiddle")
+		close()
+	end)
+end
+
 local function formatReset(seconds: number): string
 	local h = seconds // 3600
 	local m = (seconds % 3600) // 60
@@ -344,6 +389,7 @@ function redraw()
 	UIKit.tab(dailyTab, tab == "daily")
 	UIKit.tab(calendarTab, tab == "calendar")
 	UIKit.tab(weeklyTab, tab == "weekly")
+	UIKit.tab(riddleTab, tab == "riddle")
 	local anyWeekly = false
 	for _, g in state.weekly or {} do
 		anyWeekly = anyWeekly or (g.done and not g.claimed)
@@ -361,13 +407,15 @@ function redraw()
 		drawDaily()
 	elseif tab == "weekly" then
 		drawWeekly()
+	elseif tab == "riddle" then
+		drawRiddle()
 	else
 		drawCalendar()
 	end
 end
 
 local function open(which: string?)
-	if which == "daily" or which == "calendar" or which == "weekly" then
+	if which == "daily" or which == "calendar" or which == "weekly" or which == "riddle" then
 		tab = which
 	end
 	gui.Enabled = true
@@ -381,7 +429,7 @@ local function open(which: string?)
 	redraw()
 end
 
-local function close()
+function close()
 	gui.Enabled = false
 end
 
@@ -397,6 +445,10 @@ calendarTab.Activated:Connect(function()
 end)
 weeklyTab.Activated:Connect(function()
 	tab = "weekly"
+	redraw()
+end)
+riddleTab.Activated:Connect(function()
+	tab = "riddle"
 	redraw()
 end)
 claimAll.Activated:Connect(function()

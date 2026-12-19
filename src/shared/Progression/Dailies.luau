@@ -85,10 +85,11 @@ export type Save = {
 	calDay: number, -- the day number of the last calendar claim
 	week: number, -- the week number the weekly goals belong to (0 = never rolled)
 	weekly: { Task }, -- this week's goals, in the order of Dailies.WEEKLY
+	riddleDay: number, -- the day number of the last Daily Riddle win that paid (-1 = never; Progression/Riddles)
 }
 
 function Dailies.new(): Save
-	return { day = 0, tasks = {}, swaps = 0, calCount = 0, calDay = 0, week = 0, weekly = {} }
+	return { day = 0, tasks = {}, swaps = 0, calCount = 0, calDay = 0, week = 0, weekly = {}, riddleDay = -1 }
 end
 
 -- Fills in anything an older or missing save lacks.

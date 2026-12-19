@@ -11,6 +11,7 @@ local Progression = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progr
 local Dailies = require(Progression:WaitForChild("Dailies"))
 local Tower = require(Progression:WaitForChild("Tower"))
 local BossChallenge = require(Progression:WaitForChild("BossChallenge"))
+local Riddles = require(Progression:WaitForChild("Riddles"))
 
 -- Nothing here waits at require time: BattleService requires this module before other scripts run.
 -- The DailyUpdate event is made by DailyService.server.luau (or here, on first use).
@@ -47,7 +48,9 @@ function DailyRewards.save(player: Player, data: any): Dailies.Save
 end
 
 function DailyRewards.view(player: Player, data: any): { [string]: any }
-	local view = Dailies.view(DailyRewards.save(player, data), os.time())
+	local save = DailyRewards.save(player, data)
+	local view = Dailies.view(save, os.time())
+	view.riddle = Riddles.view(save, os.time()) -- the Daily Riddle card on the Rewards page
 	view.tutorialDone = not PlayerData.needsTutorial(data) -- saves older than the tutorial count as done
 	return view
 end
