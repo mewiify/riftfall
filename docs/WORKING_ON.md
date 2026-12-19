@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude, friends and guilds thread) | `earl/profiles` | Player profiles and parties | `src/server/SocialServer.luau`, `src/client/SocialUI.client.luau`, `src/shared/Social/Social.luau` | 2026-12-19 |
