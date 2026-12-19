@@ -358,7 +358,7 @@ do
 		{ "Battles", {
 			"Tap or click a ready ability on a hero's card, or press Attack.",
 			"Auto lets your heroes choose for themselves. Speed makes the fight play faster.",
-			"End Battle leaves the fight.",
+			"Surrender leaves the fight.",
 		} },
 		{ "Words and heroes", {
 			"Tap or hover over a coloured word, like Burn, to see what it does.",

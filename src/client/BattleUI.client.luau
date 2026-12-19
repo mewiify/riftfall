@@ -381,11 +381,11 @@ local logLabel = label({
 logLabel.Parent = root
 -- In a battle, messages sit in the open ground between the two front lines, clear of every
 -- unit's name, HP bar and effects. In menus, notices sit on a dark plate under the page.
--- Larger text (Settings > Display > Text size) makes this box bigger around the same middle.
+-- Larger text (Settings > Display > Text size) makes this box wider and taller; its bottom edge stays put.
 local function placeLog()
 	local scale = UIKit.textScale()
 	logLabel.Size = UDim2.fromScale(0.19 * scale, 0.12 * scale)
-	logLabel.Position = UDim2.fromScale(0.5 - 0.095 * scale, 0.725 - 0.06 * scale)
+	logLabel.Position = UDim2.fromScale(0.5 - 0.095 * scale, 0.785 - 0.12 * scale) -- grows upward, clear of the hero bar
 end
 placeLog()
 local function placeToast()
