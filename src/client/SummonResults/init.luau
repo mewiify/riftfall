@@ -121,6 +121,15 @@ local function card(root, result, position)
 		}).Parent=holder
 	end
 	if result.new then picture(holder,"New",30,-15,74,28,6) end
+	if result.spare then -- a spare copy of a max-star hero turned into Rift Cores
+		local note=label(holder,"+"..result.spare.." Rift Cores",-6,-17,146,30,6)
+		note.BackgroundTransparency=0
+		note.BackgroundColor3=Color3.fromRGB(64,40,120)
+		note.TextColor3=Color3.fromRGB(214,190,255)
+		Instance.new("UICorner",note).CornerRadius=UDim.new(0,8)
+		local pad=Instance.new("UIPadding",note)
+		pad.PaddingLeft,pad.PaddingRight,pad.PaddingTop,pad.PaddingBottom=UDim.new(0,6),UDim.new(0,6),UDim.new(0,4),UDim.new(0,4)
+	end
 	return {box=holder,scale=scale}
 end
 
@@ -351,7 +360,7 @@ local function show(results,onRepeat,options)
 				local hero=Heroes[v.id]
 				local tier=v.rarity or (hero and hero.rarity) or "Common"
 				local name=if hero then hero.name else tostring(v.id)
-				local row=label(close,name.."  ·  "..tier..(if v.new then "  NEW" else ""),0,0,1,1,2)
+				local row=label(close,name.."  ·  "..tier..(if v.new then "  NEW" elseif v.spare then "  +"..v.spare.." Rift Cores" else ""),0,0,1,1,2)
 				row.TextColor3=UIKit.RARITY_COLORS[tier] or Color3.new(1,1,1)
 				row.Size=UDim2.fromScale(.9,.057)
 				row.Position=UDim2.fromScale(.05,.435+(i-(#results+1)/2)*.073)

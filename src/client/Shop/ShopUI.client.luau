@@ -303,12 +303,12 @@ local function drawPass(v: { [string]: any })
 	head.BackgroundColor3 = Color3.fromHex("33345C")
 	UIKit.trim(head, COLORS.active, 0.32)
 	UIKit.shade(0.62).Parent = head
-	title(head, pass.name, "Pay once. Auto battle and 2x speed stay free.")
+	title(head, pass.name, "Pay once. Auto battle, 2x speed and auto-next stay free.")
 	price(if v.pass then "Owned" else string.format("%d Robux", pass.robux), COLORS.green, not v.pass, function()
 		buyWithRobux(pass.id, pass.gamePassId, true)
 	end).Parent = head
 	local perks = strip("Perks", 2, 1)
-	local perkIcons = { "Speed", "AutoNext", "EditTeam", "VIP", "ProfileFrames" }
+	local perkIcons = { "Speed", "EditTeam", "VIP", "ProfileFrames", "Gold" }
 	for i, perk in pass.perks do
 		local c = card(perks, i, COLORS.inset)
 		local key = perkIcons[i]
@@ -321,15 +321,22 @@ local function drawPass(v: { [string]: any })
 			label({ Position = UDim2.fromScale(0.08, 0.78), Size = UDim2.fromScale(0.84, 0.14), Text = "Coming soon", TextColor3 = COLORS.muted, MaxText = 16, ZIndex = 8, Outline = false }).Parent = c
 		end
 	end
-	if v.pass then
-		local r = row(20, 78, "AutoNext")
-		local on = player:GetAttribute("AutoNext") == true
-		title(r, "Auto-next", "After a new campaign win, start the next stage by itself.")
-		price(if on then "ON" else "OFF", if on then COLORS.green else COLORS.panelLight, true, function()
-			player:SetAttribute("AutoNext", not on)
-			draw()
-		end).Parent = r
-	end
+	-- Gold boosts (Earl, 2026-12-18). Bonuses add up; gold never goes past 4x.
+	local booster = Shop.GoldBooster
+	local b = row(30, 90, "Gold")
+	title(b, booster.name, "2x gold from battles and AFK, forever. Adds to the Rift Pass bonus.")
+	price(if v.goldBooster then "Owned" else string.format("%d Robux", booster.robux), COLORS.green, not v.goldBooster, function()
+		buyWithRobux(booster.id, booster.gamePassId, true)
+	end).Parent = b
+	local timed = Shop.GoldBoost24h
+	local left = math.max(0, (v.goldBoostUntil or 0) - (v.now or 0))
+	local t = row(31, 90, "Gold")
+	title(t, timed.name, if left > 0
+		then string.format("Active: %dh %dm left. Buying again adds 24 hours.", left // 3600, (left % 3600) // 60)
+		else "2x gold from battles and AFK for a day. Can be bought again.")
+	price(string.format("%d Robux", timed.robux), COLORS.green, true, function()
+		buyWithRobux(timed.id, timed.productId, false)
+	end).Parent = t
 end
 
 local KIND_NAMES = { frame = "Card frame", name = "Name color", effect = "Effect color", outfit = "Hero outfit" }
