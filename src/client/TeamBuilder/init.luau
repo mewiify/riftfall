@@ -253,6 +253,43 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 
 	-- Right: the hero grid ------------------------------------------------------------------
 
+	-- "Star up all": every star-up the copies and gold allow, after one question (Rules.starUpAll).
+	local function starUpAll(p: Frame, c: any)
+		local preview = {}
+		for id, h in c.owned do
+			preview[id] = { stars = h.stars, dupes = h.dupes }
+		end
+		local steps, copies, gold = Rules.starUpAll(preview, (c.state and c.state.gold) or 0)
+		local count = 0
+		for _, s in steps do
+			count += s.to - s.from
+		end
+		local b = ui.action(p, "StarUpAll", "Star up all", "StarUp", 380, 0, 330, 86, if count > 0
+			then function()
+				local names = {}
+				for _, s in steps do
+					table.insert(names, Heroes[s.id].name .. " " .. s.to .. "★")
+				end
+				local text = count .. (if count == 1 then " star-up" else " star-ups") .. " using " .. copies .. (if copies == 1 then " copy" else " copies")
+					.. (if gold > 0 then " and " .. ui.num(gold) .. " Gold" else "") .. ":\n" .. table.concat(names, ", ")
+				c.modal("Star up all?", text, "Star up all", function()
+					if c.change("starUp", { all = true }) then
+						c.modal("Starred up", (text:gsub("^.-:\n", count .. (if count == 1 then " star-up: " else " star-ups: "))))
+					end
+				end)
+			end
+			else nil, "Gold")
+		if count > 0 then -- how many star-ups are waiting
+			local badge = ui.frame(b, "Count", 282, -8, 44, 44)
+			badge.BackgroundColor3 = Color3.fromHex("E0464C")
+			badge.BackgroundTransparency = 0
+			badge.ZIndex = 8
+			UIKit.make("UICorner", { CornerRadius = UDim.new(1, 0) }).Parent = badge
+			local n = ui.label(badge, tostring(count), 0, 7, 44, 30, WHITE, true)
+			n.ZIndex = 9
+		end
+	end
+
 	local function grid(p: Frame, c: any)
 		local owned = c.owned
 		ui.picture(p, "Roster_panel", 24, 0, 693, 752, 1)
@@ -528,7 +565,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 
 		local function promote(key: string)
 			if key == "starUp" then
-				c.modal("Star up " .. d.name .. "?", h.dupes .. " / " .. h.starCost .. " duplicate copies available.", "Star up", function()
+				c.modal("Star up " .. d.name .. "?", "Uses " .. h.starCost .. " of your " .. h.dupes .. " duplicate copies" .. (if (Rules.starGoldCost(h) or 0) > 0 then " and " .. ui.num(Rules.starGoldCost(h) or 0) .. " Gold." else "."), "Star up", function()
 					c.change(key, id)
 				end)
 			else
@@ -547,9 +584,23 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 				promote(key)
 			end else nil
 		end
-		ui.action(p, "StarUp", if h.starCost then "Star up" else "Max stars", "StarUp", 0, 278, 258, 72, ask("starUp", h.starCost))
+		-- Star up costs copies, and gold from 4 stars (Rules.starGoldCost); the button shows the gold and greys out when short.
+		local starGold = Rules.starGoldCost(h)
+		if h.starCost and starGold and starGold > 0 then
+			local richEnough = ((c.state and c.state.gold) or 0) >= starGold
+			local ready = richEnough and h.dupes >= h.starCost
+			local star = ui.action(p, "StarUp", "", "StarUp", 0, 278, 258, 72, ask("starUp", ready))
+			ui.label(star, if richEnough then "Star up" else "Needs gold", 65, 8, 177, 28, WHITE)
+			ui.icon(star, "Gold", 64, 37, 26)
+			ui.label(star, ui.num(starGold), 94, 38, 148, 23, if richEnough then MINT else MIST)
+		else
+			ui.action(p, "StarUp", if h.starCost then "Star up" else "Max stars", "StarUp", 0, 278, 258, 72, ask("starUp", h.starCost and h.dupes >= h.starCost))
+		end
 		ui.label(p, "Copies   " .. h.dupes .. (if h.starCost then " / " .. h.starCost else ""), 10, 354, 238, 26, GOLD)
 		local price, why = Rules.copyCost(id)
+		if price and h.dupes >= Rules.copiesKept(h, id) then -- a bought copy would turn straight into Rift Cores
+			price, why = nil, Rules.MAX_STARS_NOTE
+		end
 		if price then
 			local enough = ((c.state and c.state.cores) or 0) >= price
 			local buy = ui.action(p, "BuyCopy", "", "Cores", 0, 388, 258, 76, if enough
@@ -598,6 +649,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			card(right, c)
 		else
 			ui.action(right, "Back", "Back", "Back", 24, 0, 330, 86, c.back, "Gold")
+			starUpAll(right, c)
 			local body = ui.frame(right, "Body", 5, 98, 729, 768)
 			roster = body
 			grid(body, c)

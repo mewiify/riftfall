@@ -127,7 +127,8 @@ end
 
 -- Gives one copy of a hero, the way a summon does.
 local function grant(data: PlayerData.Data, id: string): { [string]: any }
-	return { id = id, rarity = HeroData[id].rarity, new = Rules.grantHero(data.heroes, id) }
+	local isNew, spare = Rules.grantHero(data.heroes, id, data)
+	return { id = id, rarity = HeroData[id].rarity, new = isNew, spare = if spare > 0 then spare else nil }
 end
 
 -- Keeps the saved teams legal after heroes or team slots were taken away.
@@ -144,7 +145,7 @@ local function fixTeams(data: PlayerData.Data)
 end
 
 local function setPlayerLevel(data: PlayerData.Data, level: number)
-	data.xp = (level - 1) * Config.PlayerXpPerLevel
+	data.xp = Rules.xpForLevel(level)
 	fixTeams(data)
 end
 

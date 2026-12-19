@@ -533,6 +533,39 @@ static Foe foes[32]; static int nfoes, THREADS = 14; static volatile LONG nextTe
 typedef struct { uint64_t k[2]; double r[2]; } Cached;
 static Cached *cache; static uint64_t *teamKey, foeKey[32]; static volatile LONG64 fought;
 static uint64_t fnv(const void *p, size_t n, uint64_t h) { const unsigned char *c = p; while (n--) { h ^= *c++; h *= 1099511628211ULL; } return h; }
+// Saved results (TABLE=file): every result also goes into a file that all running simulators share, so nothing is fought twice, not even
+// after a restart. Each entry is 57 bits of the fight's key and 7 bits for which of the 128 possible results it was; 0 = empty. The key covers
+// the heroes, rows, foe, constants, EXACT or Quick, and a hash of this program, so a rebuild with other fight code starts fresh by itself.
+// shortcut: a full table overwrites old results (TABLE_MB, default 1024 = 134 million results); make it larger if long runs repeat a lot.
+static volatile LONG64 *table; static uint64_t buckets, salt;
+static uint64_t mix(uint64_t x) { x ^= x >> 30; x *= 0xbf58476d1ce4e5b9ULL; x ^= x >> 27; x *= 0x94d049bb133111ebULL; return x ^ x >> 31; }
+static DWORD WINAPI flusher(LPVOID arg) { (void)arg; for (;;) { Sleep(180000); FlushViewOfFile((void *)table, 0); } } // Windows also writes it when the program ends or is killed
+static void openTable(const char *path) {
+	char exe[MAX_PATH]; static unsigned char buf[65536]; size_t n; salt = 14695981039346656037ULL;
+	GetModuleFileNameA(0, exe, MAX_PATH); FILE *f = fopen(exe, "rb");
+	if (!f) { fprintf(stderr, "cannot read %s, so no saved results\n", exe); return; }
+	while ((n = fread(buf, 1, sizeof buf, f))) salt = fnv(buf, n, salt);
+	fclose(f); salt = fnv(&QUICK, sizeof QUICK, salt);
+	const char *mb = getenv("TABLE_MB"); LARGE_INTEGER size; size.QuadPart = (LONGLONG)(mb && atoi(mb) > 0 ? atoi(mb) : 1024) << 20;
+	HANDLE h = CreateFileA(path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, 0, OPEN_ALWAYS, 0, 0); LARGE_INTEGER have = { 0 };
+	if (h != INVALID_HANDLE_VALUE) GetFileSizeEx(h, &have);
+	if (have.QuadPart >= 64) size = have; // an existing table keeps its size
+	HANDLE m = h == INVALID_HANDLE_VALUE ? 0 : CreateFileMappingA(h, 0, PAGE_READWRITE, size.HighPart, size.LowPart, 0);
+	table = m ? MapViewOfFile(m, FILE_MAP_ALL_ACCESS, 0, 0, 0) : 0; buckets = size.QuadPart / 64;
+	if (!table) { fprintf(stderr, "cannot open %s, so no saved results\n", path); return; }
+	CloseHandle(CreateThread(0, 0, flusher, 0, 0, 0));
+}
+// Buckets of 8 entries (one cache line). Where the bucket is and what is stored come from two separate hashes.
+static int lookup(uint64_t a, uint64_t b) {
+	volatile LONG64 *e = table + (mix(b) % buckets) * 8; uint64_t tag = mix(a) | 128;
+	for (int i = 0; i < 8; i++) { uint64_t v = (uint64_t)e[i]; if (!((v ^ tag) >> 7)) return (int)(v & 127); }
+	return -1;
+}
+static void store(uint64_t a, uint64_t b, int cell) {
+	volatile LONG64 *e = table + (mix(b) % buckets) * 8; uint64_t tag = mix(a) | 128; int at = (int)(tag >> 61);
+	for (int i = 0; i < 8; i++) if (!e[i] || !(((uint64_t)e[i] ^ tag) >> 7)) { at = i; break; }
+	e[at] = (LONG64)((tag & ~127ULL) | (uint64_t)cell);
+}
 static int defOf(const char *n, int h) {
 	for (int i = 0; i < ndefs; i++) if (defs[i].hero == h && !strcmp(defs[i].name, n)) return i;
 	fprintf(stderr, "no unit %s\n", n); exit(1);
@@ -550,12 +583,16 @@ static DWORD WINAPI worker(LPVOID arg) {
 				if (c->k[0] == key) r = c->r[0];
 				else if (c->k[1] == key) { r = c->r[1]; c->k[1] = c->k[0]; c->r[1] = c->r[0]; c->k[0] = key; c->r[0] = r; }
 				else {
-					double lo = log(F->lo), hi = log(F->hi);
-					for (int s = 0; s < 7; s++) {
-						double mid = (lo + hi) / 2, e = exp(mid);
-						if (fight(B, &teams[t], &F->t, 3, F->g == 1 ? 3 * e : e, F->g == 1, F->tie)) lo = mid; else hi = mid;
+					double lo = log(F->lo), hi = log(F->hi); uint64_t a = fnv(&foeKey[f], 8, teamKey[t] ^ salt), b = teamKey[t] * 0x9e3779b97f4a7c15ULL + foeKey[f] + salt;
+					int cell = 0, saved = table ? lookup(a, b) : -1;
+					for (int s = 6; s >= 0; s--) {
+						double mid = (lo + hi) / 2, e = exp(mid); int win;
+						if (saved >= 0) win = saved >> s & 1;
+						else { win = fight(B, &teams[t], &F->t, 3, F->g == 1 ? 3 * e : e, F->g == 1, F->tie); n++; }
+						if (win) { lo = mid; cell |= 1 << s; } else hi = mid;
 					}
-					r = (lo + hi) / 2; n += 7;
+					if (table && saved < 0) store(a, b, cell);
+					r = (lo + hi) / 2;
 					c->k[1] = c->k[0]; c->r[1] = c->r[0]; c->k[0] = key; c->r[0] = r;
 				}
 				sum[F->g] += r; cnt[F->g]++;
@@ -572,8 +609,8 @@ static void *workerThread(void *arg) { worker(arg); return 0; }
 static void runAll(void) {
 	nextTeam = 0; uint64_t dh[64], ch = fnv(consts, sizeof consts, 14695981039346656037ULL);
 	for (int i = 0; i < ndefs; i++) dh[i] = fnv(&defs[i], sizeof(Def), ch);
-	for (int t = 0; t < nteams; t++) { uint64_t k = ch; for (int i = 0; i < teams[t].n; i++) k = fnv(&dh[teams[t].d[i] - defs], 8, k); teamKey[t] = k; }
-	for (int f = 0; f < nfoes; f++) { const Foe *F = &foes[f]; uint64_t k = fnv(F, offsetof(Foe, t), ch); for (int i = 0; i < F->t.n; i++) k = fnv(&dh[F->t.d[i] - defs], 8, k); foeKey[f] = k; }
+	for (int t = 0; t < nteams; t++) { uint64_t k = ch; for (int i = 0; i < teams[t].n; i++) k = fnv(&teams[t].row[i], 4, fnv(&dh[teams[t].d[i] - defs], 8, k)); teamKey[t] = k; }
+	for (int f = 0; f < nfoes; f++) { const Foe *F = &foes[f]; uint64_t k = fnv(F, offsetof(Foe, t), ch); for (int i = 0; i < F->t.n; i++) k = fnv(&F->t.row[i], 4, fnv(&dh[F->t.d[i] - defs], 8, k)); foeKey[f] = k; }
 #ifdef _WIN32
 	HANDLE h[64];
 	for (int i = 0; i < THREADS; i++) h[i] = CreateThread(0, 0, worker, 0, 0, 0);
@@ -798,6 +835,7 @@ static int quickChoose(Battle *B, int ui, int first) { // first: the first ready
 }
 int main(int argc, char **argv) { // fast.exe data.txt teams.txt THREADS
 	QUICK = !getenv("EXACT"); // EXACT=1: the real Smart Auto (plays each option on a copy), as check.py needs
+	if (getenv("TABLE") && !getenv("OLD")) openTable(getenv("TABLE")); // OLD=1: the old way, nothing saved
 	if (argc < 4) return 1;
 	char w[64], kind[8], rar[16], cls[16], pas[32], amb[16], line[256]; THREADS = atoi(argv[3]);
 	FILE *f = fopen(argv[1], "r");

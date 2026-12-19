@@ -1,0 +1,48 @@
+--!strict
+-- Template for a new event. Copy it to src/shared/Events/<Name>.luau and follow docs/EVENTS.md.
+-- Every "TODO" and -1 must be replaced: the game and the tests refuse the file until then.
+-- Prices, odds, rewards and dates need an OK from Earl, Gabr or Spencer before they go in.
+
+return {
+	id = "TODO", -- the same as the file name, for example "Spring"
+
+	-- UTC, for example os.time({ year = 2027, month = 3, day = 20, hour = 0 }). Leave both nil until the dates are approved.
+	start = nil :: number?,
+	finish = nil :: number?,
+
+	save = { entry = "TODO", team = "TODO" }, -- names in TEMPLATE in PlayerData.luau
+
+	currency = { name = "TODO", one = "TODO", many = "TODO", label = "TODO" }, -- "Christmas bells", "bell", "bells", "Bells"
+
+	tower = {
+		name = "TODO", -- "Winter Tower"
+		floorName = "TODO", -- "Winter Floor"
+		text = "TODO", -- one or two short sentences on the Events card
+		color = Color3.fromRGB(255, 0, 255), -- TODO: card color
+		icon = "Tower", -- a UIKit icon name
+
+		unlockStage = -1, -- the campaign stage to clear first
+		firstScale = -1, -- enemy strength on floor 1
+		growth = -1, -- 1.025 = every floor 2.5% stronger
+		bossScale = -1, -- strength factor for boss floors
+
+		payFirst = -1, -- currency for floor 1
+		payPerFloor = -1, -- extra for each floor above 1
+		bossPayMult = -1, -- boss floors pay this many times as much
+	},
+
+	banner = {
+		name = "TODO", -- "Christmas Banner"
+		text = "TODO", -- one short sentence on the Events card
+		color = Color3.fromRGB(255, 0, 255), -- TODO: card and button color
+		icon = "Summon",
+		heroKind = "TODO", -- "a winter event hero"
+		heroCaption = "TODO", -- "Winter Mythic"
+		noHero = "TODO", -- "The winter Mythic is not in the game yet"
+
+		pullCost = -1,
+		tenPullCost = -1,
+		chance = -1, -- percent per pull
+		heroes = {} :: { string }, -- HeroData ids with event = true
+	},
+}

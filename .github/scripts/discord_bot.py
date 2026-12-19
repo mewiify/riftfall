@@ -1,15 +1,18 @@
 """Riftfall Updates Discord bot.
 
-Run by .github/workflows/discord-updates.yml on every repo change. It talks to
-Discord's REST API with a bot token, so nothing has to stay online.
+Run by .github/workflows/discord-updates.yml on pushes to main, pull request
+events, reviews and issue comments. It talks to Discord's REST API with a bot
+token, so nothing has to stay online.
 
-It never creates channels. It posts into the server's existing channels,
-matched by name (see CHANNELS below):
+It posts into the server's existing channels, matched by name (see CHANNELS
+below). The only channel it may create is OWN_CHANNEL (#bot-updates), and only
+if the bot has Manage Channels. Kinds:
 
-  dev-log        pushes / merges into main (combat, economy, progression and
-                 campaign changes go to those channels instead; see AREAS)
-  pull-requests  PR opened, ready, reopened, merged, closed; reviews
-  handoffs       new comments on the handoff issue (#6)
+  dev-log        (#bot-updates) merges into main that match no area. Combat,
+                 campaign, economy and progression changes go to those
+                 channels instead; see AREAS.
+  pull-requests  (#bot-updates) PR opened, ready, reopened, merged, closed; reviews
+  handoffs       (#priorities) new comments on the handoff issue (#6)
 
 A kind with no matching channel is skipped. If nothing matches at all, the
 run fails and prints the server's channel names.

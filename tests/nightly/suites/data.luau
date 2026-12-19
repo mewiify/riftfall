@@ -7,7 +7,8 @@ local Campaign = require(Shared.Progression.Campaign)
 local Config = require(Shared.Progression.Config)
 local Tower = require(Shared.Progression.Tower)
 local DuoTower = require(Shared.Progression.DuoTower)
-local WinterTower = require(Shared.Progression.WinterTower)
+local EventTower = require(Shared.Progression.EventTower)
+local Events = require(Shared.Events)
 local WeeklyChallenge = require(Shared.Progression.WeeklyChallenge)
 local BossChallenge = require(Shared.Progression.BossChallenge)
 local Tutorial = require(Shared.Progression.Tutorial)
@@ -197,8 +198,10 @@ return {
 			layout(t, "Duo floor " .. n, duo.enemies, true)
 			rewards(t, "Duo floor " .. n, duo.rewards)
 			t.check(posNumber(duo.scale) and posNumber(duo.heroMult), "Duo floor strength is positive", "Duo floor " .. n)
-			local winter = WinterTower.floor(n)
-			t.check(posNumber(winter.scale) and nonNegInt(winter.bells) and winter.bells > 0, "Winter floor has strength and bells", "Winter floor " .. n)
+			for _, event in Events.list do
+				local f = EventTower.floor(event, n)
+				t.check(posNumber(f.scale) and nonNegInt(f.bells) and f.bells > 0, "event floor has strength and currency", f.name)
+			end
 		end
 		for week = 0, t.n(30, 120) do
 			local ok, w = pcall(WeeklyChallenge.week, week)
