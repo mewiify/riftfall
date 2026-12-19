@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local PlayerData = require(script.Parent.PlayerData)
+local DataErasureLive = require(script.Parent.DataErasureLive)
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BattleEngine = require(Shared:WaitForChild("Combat"):WaitForChild("BattleEngine")) :: any
 local HeroData = require(Shared.Combat:WaitForChild("HeroData"))
@@ -422,6 +423,12 @@ actions.resetTweaks = function()
 	end
 	Tweaks.reset()
 	return true, nil
+end
+
+-- Right to erasure: deletes another player's data from every store (DataErasureLive.luau). The player
+-- must be offline, so it can't be used on yourself while you play.
+actions.eraseUser = function(_player, _data, userId)
+	return DataErasureLive.run(userId)
 end
 
 -- Requests --------------------------------------------------------------------------
