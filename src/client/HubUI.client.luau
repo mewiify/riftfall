@@ -55,7 +55,7 @@ local summonResults: { any } = {}
 local selectedFloor = 1
 local towerResult = ""
 local editing = "team" -- which saved team the Units tab changes: "team" (campaign), "towerTeam", "bossTeam" or "duoTeam"
-local TEAM_NAMES = { team = "Campaign", towerTeam = "Tower", bossTeam = "Boss", duoTeam = "Duo", winterTeam = "Winter Tower", weeklyTeam = "Weekly" }
+local TEAM_NAMES = { team = "Campaign", towerTeam = "Tower", bossTeam = "Boss", duoTeam = "Duo", winterTeam = "Event", weeklyTeam = "Weekly" }
 local SET_TEAM = { team = "setTeam", towerTeam = "setTowerTeam", bossTeam = "setBossTeam", duoTeam = "setDuoTeam", winterTeam = "setWinterTeam", weeklyTeam = "setWeeklyTeam" }
 -- Duo Tower: what the server last said about our pair, and the season leaderboard.
 local duoState: { [string]: any } = { invites = {} }
@@ -1646,14 +1646,15 @@ end
 buildExpeditions()
 
 -- Events panels ---------------------------------------------------------------------------
--- Limited-time Winter Tower (WinterTower.luau), its Christmas banner, and the weekly rule challenge
--- (WeeklyChallenge.luau). Built inside a function: the main chunk is at Luau's 200-local limit.
+-- The seasonal event's tower and banner (EventTower.luau, named after winter, the first one; all its words come
+-- from Shared/Events), and the weekly rule challenge (WeeklyChallenge.luau). Built inside a function: the main chunk is at Luau's 200-local limit.
 Exp.ev = { run = nil, result = "", weeklyResult = "", board = nil, showBoard = false, pulls = {} }
 Exp.buildEvents = function()
 	local Ev = Exp.ev
-	local WinterTower = require(Shared.Progression:WaitForChild("WinterTower"))
+	local EventTower = require(Shared.Progression:WaitForChild("EventTower"))
+	local Events = require(Shared:WaitForChild("Events"))
 	local WeeklyChallenge = require(Shared.Progression:WaitForChild("WeeklyChallenge"))
-	Ev.WinterTower = WinterTower
+	Ev.EventTower = EventTower
 	Ev.WeeklyChallenge = WeeklyChallenge
 	local function back(parent: Frame): TextButton
 		local b = button({ Position = UDim2.fromScale(0.85, 0.02), Size = UDim2.fromScale(0.13, 0.08), Text = "Back", Icon = "Back", IconSide = "Left", ZIndex = 6 })
@@ -1678,9 +1679,10 @@ Exp.buildEvents = function()
 	heading(eventsPanel, "Events", UDim2.fromScale(0.02, 0.02), UDim2.fromScale(0.4, 0.09), COLORS.active)
 	local eventsBack = back(eventsPanel)
 	local cards = {}
+	local first = Events.shown(os.time()) -- until the server says which event it is
 	for slot, info in {
-		{ "Winter Tower", "Climb forever. Higher floors pay more Christmas bells. Lose and start again.", COLORS.blue, "Tower" },
-		{ "Christmas Banner", "Spend bells for a chance at the winter Mythic.", COLORS.purple, "Summon" },
+		{ first.tower.name, first.tower.text, first.tower.color, first.tower.icon },
+		{ first.banner.name, first.banner.text, first.banner.color, first.banner.icon },
 		{ "Weekly Challenge", "One fight, two rules, new every Monday. Win in the fewest rounds.", COLORS.red, "BossChallenge" },
 	} do
 		local card = make("TextButton", {
@@ -1690,19 +1692,22 @@ Exp.buildEvents = function()
 			BackgroundColor3 = info[3],
 			ZIndex = 6,
 		}, { corner(0.06), UIKit.outline(3), UIKit.shade(0.5) })
-		UIKit.icon(info[4], { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.06), Size = UDim2.fromScale(0.5, 0.34), ZIndex = 7 }).Parent = card
-		label({ Position = UDim2.fromScale(0.05, 0.44), Size = UDim2.fromScale(0.9, 0.13), Text = info[1], MaxText = 32, ZIndex = 7 }).Parent = card
-		label({ Position = UDim2.fromScale(0.07, 0.58), Size = UDim2.fromScale(0.86, 0.2), Text = info[2], TextWrapped = true, MaxText = 19, ZIndex = 7 }).Parent = card
+		local icon = UIKit.icon(info[4], { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.06), Size = UDim2.fromScale(0.5, 0.34), ZIndex = 7 })
+		icon.Parent = card
+		local name = label({ Position = UDim2.fromScale(0.05, 0.44), Size = UDim2.fromScale(0.9, 0.13), Text = info[1], MaxText = 32, ZIndex = 7 })
+		name.Parent = card
+		local text = label({ Position = UDim2.fromScale(0.07, 0.58), Size = UDim2.fromScale(0.86, 0.2), Text = info[2], TextWrapped = true, MaxText = 19, ZIndex = 7 })
+		text.Parent = card
 		local status = label({ Position = UDim2.fromScale(0.1, 0.82), Size = UDim2.fromScale(0.8, 0.12), BackgroundTransparency = 0, BackgroundColor3 = COLORS.inset, Text = "", TextColor3 = COLORS.active, MaxText = 20, ZIndex = 7 })
 		corner(0.3).Parent = status
 		status.Parent = card
 		card.Parent = eventsPanel
-		cards[slot] = { card = card, status = status, color = info[3] }
+		cards[slot] = { card = card, status = status, color = info[3], name = name, text = text, icon = icon }
 	end
 
-	-- Winter Tower
+	-- Event tower
 	local winterPanel = panel()
-	heading(winterPanel, "Winter Tower", UDim2.fromScale(0.02, 0.02), UDim2.fromScale(0.3, 0.09), COLORS.active)
+	local winterHeading = heading(winterPanel, first.tower.name, UDim2.fromScale(0.02, 0.02), UDim2.fromScale(0.3, 0.09), COLORS.active)
 	local winterBack = back(winterPanel)
 	local winterInfo = textBlock({ Position = UDim2.fromScale(0.02, 0.13), Size = UDim2.fromScale(0.28, 0.6), Text = "", MaxText = 18, ZIndex = 6 })
 	winterInfo.Parent = winterPanel
@@ -1735,23 +1740,27 @@ Exp.buildEvents = function()
 		end
 		local w = view.winter
 		local floorN, running = winterNext()
-		local skipTo = WinterTower.startFloor(w.best, true)
-		local f = WinterTower.floor(floorN)
+		local skipTo = EventTower.startFloor(w.best, true)
+		local f = EventTower.floor(Ev.event, floorN)
+		local money = Ev.event.currency
 		winterInfo.Text = string.format(
-			"<b>Bells:</b> %d\n<b>Best floor:</b> %d\n%s\n\nEvery floor gets harder. Heroes heal fully between floors. If you lose, the run ends but you keep every bell.\n\nStart at half your best floor to skip ahead (skipped floors pay no bells).%s",
+			"<b>%s:</b> %d\n<b>Best floor:</b> %d\n%s\n\nEvery floor gets harder. Heroes heal fully between floors. If you lose, the run ends but you keep every %s.\n\nStart at half your best floor to skip ahead (skipped floors pay no %s).%s",
+			money.label,
 			w.bells,
 			w.best,
 			if running then string.format("<b>Run:</b> floor %d next", floorN) else "No run going",
+			money.one,
+			money.many,
 			if w.ends then "\n\nEnds in " .. timeLeft(w.ends - os.time()) else ""
 		)
 		winterResult.Text = Ev.result
-		winterTitle.Text = string.format("%s%s   +%d bells", f.name, if f.boss then "  Boss" else "", f.bells)
+		winterTitle.Text = string.format("%s%s   +%d %s", f.name, if f.boss then "  Boss" else "", f.bells, money.many)
 		if #f.rules > 0 then
 			winterTitle.Text ..= "   " .. f.rules[1].name
 		end
 		drawEnemies(winterEnemies, f)
 		drawTeam(winterTeamRow, winterTeamTitle, "winterTeam")
-		local problem = WinterTower.teamProblem(f, view.winterTeam)
+		local problem = EventTower.teamProblem(f, view.winterTeam)
 		winterProblem.Text = problem or ""
 		if inBattle then
 			startOne.Text = "Back to battle"
@@ -1765,12 +1774,12 @@ Exp.buildEvents = function()
 			startSkip.Text = "Start at floor " .. skipTo
 			startSkip.Visible = skipTo > 1
 		end
-		cards[1].status.Text = string.format("Bells %d  ·  Best %d", w.bells, w.best)
+		cards[1].status.Text = string.format("%s %d  ·  Best %d", money.label, w.bells, w.best)
 	end
 
-	-- Christmas banner
+	-- Event banner
 	local bannerPanel = panel()
-	heading(bannerPanel, "Christmas Banner", UDim2.fromScale(0.02, 0.02), UDim2.fromScale(0.4, 0.09), COLORS.active)
+	local bannerHeading = heading(bannerPanel, first.banner.name, UDim2.fromScale(0.02, 0.02), UDim2.fromScale(0.4, 0.09), COLORS.active)
 	local bannerBack = back(bannerPanel)
 	local bannerInfo = textBlock({ Position = UDim2.fromScale(0.02, 0.13), Size = UDim2.fromScale(0.4, 0.5), Text = "", MaxText = 18, ZIndex = 6 })
 	bannerInfo.Parent = bannerPanel
@@ -1792,15 +1801,18 @@ Exp.buildEvents = function()
 			return
 		end
 		local w = view.winter
+		local money, banner = Ev.event.currency, Ev.event.banner
 		bannerInfo.Text = string.format(
-			"<b>Bells:</b> %d\n\nEach pull has a %s%% chance at a winter event hero. Otherwise it is a normal summon.\n\nNo guarantee: there is no pity on this banner.%s",
+			"<b>%s:</b> %d\n\nEach pull has a %s%% chance at %s. Otherwise it is a normal summon.\n\nNo guarantee: there is no pity on this banner.%s",
+			money.label,
 			w.bells,
 			tostring(w.chance),
-			if #w.heroes == 0 then "\n\nThe winter Mythic is not in the game yet, so pulls are normal summons for now." else ""
+			banner.heroKind,
+			if #w.heroes == 0 then "\n\n" .. banner.noHero .. ", so pulls are normal summons for now." else ""
 		)
 		clear(featured)
 		for i, id in w.heroes do
-			unitCard(id, "Winter Mythic", { Size = UDim2.fromScale(0.3, 1), LayoutOrder = i, AutoButtonColor = false, ZIndex = 7 }).Parent = featured
+			unitCard(id, banner.heroCaption, { Size = UDim2.fromScale(0.3, 1), LayoutOrder = i, AutoButtonColor = false, ZIndex = 7 }).Parent = featured
 		end
 		clear(pullRow)
 		for i, pull in Ev.pulls do
@@ -1808,11 +1820,11 @@ Exp.buildEvents = function()
 				unitCard(pull.id, if pull.event then "EVENT!" elseif pull.new then "New!" else pull.rarity, { Size = UDim2.fromScale(0.092, 1), LayoutOrder = i, AutoButtonColor = false, ZIndex = 7 }).Parent = pullRow
 			end
 		end
-		pullOne.Text = string.format("Pull x1  (%d bells)", w.pullCost)
-		pullTen.Text = string.format("Pull x10  (%d bells)", w.tenCost)
+		pullOne.Text = string.format("Pull x1  (%d %s)", w.pullCost, money.many)
+		pullTen.Text = string.format("Pull x10  (%d %s)", w.tenCost, money.many)
 		pullOne.BackgroundColor3 = if w.bells >= w.pullCost then COLORS.purple else COLORS.cooling
 		pullTen.BackgroundColor3 = if w.bells >= w.tenCost then COLORS.purple else COLORS.cooling
-		cards[2].status.Text = string.format("Bells %d", w.bells)
+		cards[2].status.Text = string.format("%s %d", money.label, w.bells)
 	end
 
 	-- Weekly challenge
@@ -1891,13 +1903,35 @@ Exp.buildEvents = function()
 		if not view then
 			return
 		end
+		local money = Ev.event.currency.label
 		cards[1].card.BackgroundColor3 = if view.winterOpen then cards[1].color else COLORS.cooling
 		cards[2].card.BackgroundColor3 = if view.winterOpen then cards[2].color else COLORS.cooling
 		cards[3].card.BackgroundColor3 = if view.weeklyOpen then cards[3].color else COLORS.cooling
-		cards[1].status.Text = if view.winterOpen then string.format("Bells %d  ·  Best %d", view.winter.bells, view.winter.best) else "Not running now"
-		cards[2].status.Text = if view.winterOpen then string.format("Bells %d", view.winter.bells) else "Not running now"
+		cards[1].status.Text = if view.winterOpen then string.format("%s %d  ·  Best %d", money, view.winter.bells, view.winter.best) else "Not running now"
+		cards[2].status.Text = if view.winterOpen then string.format("%s %d", money, view.winter.bells) else "Not running now"
 		cards[3].status.Text = if view.weeklyOpen then "Ends in " .. timeLeft(view.weekly.endsIn) else "Clear stage " .. Campaign[WeeklyChallenge.UNLOCK_STAGE].name
 	end
+
+	-- Puts an event's names, colors and icons on the screens. A different event also forgets the old one's run and pulls.
+	Ev.show = function(id: string)
+		if Ev.event and Ev.event.id == id then
+			return
+		end
+		local event = Events.get(id)
+		Ev.event, Ev.run, Ev.result, Ev.pulls = event, nil, "", {}
+		TEAM_NAMES.winterTeam = event.tower.name
+		winterHeading.Text = event.tower.name
+		bannerHeading.Text = event.banner.name
+		for slot, info in { event.tower, event.banner } :: { any } do
+			local card = cards[slot]
+			card.name.Text, card.text.Text, card.color = info.name, info.text, info.color
+			local icon = UIKit.icon(info.icon, { AnchorPoint = card.icon.AnchorPoint, Position = card.icon.Position, Size = card.icon.Size, ZIndex = card.icon.ZIndex })
+			icon.Parent = card.card
+			card.icon:Destroy()
+			card.icon = icon
+		end
+	end
+	Ev.show(first.id)
 
 	Ev.panels = { events = eventsPanel, winter = winterPanel, banner = bannerPanel, weekly = weeklyPanel }
 	Ev.backs = { eventsBack, winterBack, bannerBack, weeklyBack }
@@ -1928,6 +1962,7 @@ local styled: any = nil
 local summonFromHub: any = nil
 function redraw()
 	if view then
+		Exp.ev.show(view.winter.id)
 		amounts.Gold.Text = compact(view.gold)
 		amounts.Gems.Text = compact(view.gems)
 		amounts.Cores.Text = compact(view.cores)
@@ -1937,6 +1972,7 @@ function redraw()
 		rewardsButton.Text = if off.minutes >= 1 then string.format("Rewards +%d", off.gold) else "Rewards"
 	end
 	local isOpen = panelOpen()
+	battleGui:SetAttribute("Panel", if isOpen then current else nil) -- TipsWatcher: first-time tips per screen
 	if styled then
 		local ok, reason = pcall(styled.render, isOpen and battleGui:GetAttribute("Tutorial") ~= true, view, current, editing, selectedStage, lastResult, inBattle)
 		if not ok then
@@ -2354,12 +2390,12 @@ end)
 Exp.wireEvents = function()
 	local ev = Exp.ev
 	local b = ev.buttons
-	local WinterTower, WeeklyChallenge = ev.WinterTower, ev.WeeklyChallenge
+	local EventTower, WeeklyChallenge = ev.EventTower, ev.WeeklyChallenge
 	local function openEvent(name: string)
 		if not view then
 			return
 		elseif (name == "winter" or name == "banner") and not view.winterOpen then
-			showToast("The Winter Tower event is not running right now.")
+			showToast("The " .. ev.event.tower.name .. " event is not running right now.")
 			return
 		elseif name == "weekly" and not view.weeklyOpen then
 			showToast("Clear stage " .. Campaign[WeeklyChallenge.UNLOCK_STAGE].name .. " to open the Weekly Challenge.")
@@ -2391,8 +2427,8 @@ Exp.wireEvents = function()
 			goBack()
 			return
 		end
-		local floorN = if how == "continue" then ev.run or 1 elseif how == "skip" then WinterTower.startFloor(view.winter.best, true) else 1
-		if WinterTower.teamProblem(WinterTower.floor(floorN), view.winterTeam) then
+		local floorN = if how == "continue" then ev.run or 1 elseif how == "skip" then EventTower.startFloor(view.winter.best, true) else 1
+		if EventTower.teamProblem(EventTower.floor(ev.event, floorN), view.winterTeam) then
 			editing = "winterTeam"
 			open("units")
 			return
@@ -2444,21 +2480,22 @@ Exp.wireEvents = function()
 			battleAction:FireServer("startWeekly")
 		end
 	end)
-	-- A Winter Tower or weekly fight ended.
+	-- An event tower or weekly fight ended.
 	Exp.onEventEnd = function(message: { [string]: any })
 		local winter = message.mode == "winter"
+		local floorName, money = ev.event.tower.floorName, ev.event.currency.many
 		local text: string
 		if message.result == "win" and winter then
 			ev.run = message.nextFloor
-			text = string.format("Cleared Winter Floor %d!  +%d bells", message.fight, message.rewards.bells)
+			text = string.format("Cleared %s %d!  +%d %s", floorName, message.fight, message.rewards.bells, money)
 		elseif message.result == "win" then
 			text = string.format("Won in %d rounds! Check the leaderboard.", message.turns)
 		elseif message.result == "quit" then
 			ev.run = if winter then nil else ev.run
-			text = "You left the battle." .. (if winter then " The run is over; your bells are kept." else "")
+			text = "You left the battle." .. (if winter then " The run is over; your " .. money .. " are kept." else "")
 		else
 			ev.run = if winter then nil else ev.run
-			text = if winter then string.format("Lost on Winter Floor %d. The run is over; your bells are kept.", message.fight) else "Defeat. Try another team for this week's rules."
+			text = if winter then string.format("Lost on %s %d. The run is over; your %s are kept.", floorName, message.fight, money) else "Defeat. Try another team for this week's rules."
 		end
 		if winter then
 			ev.result = text

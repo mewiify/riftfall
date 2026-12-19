@@ -47,6 +47,10 @@ KEY VALUE pairs try a number without changing the game, for example `HeroData.Py
 
 Results it saw before are reused, so asking again with one hero changed only replays fights with that hero.
 
+`TABLE=FILE` also keeps every result in a file (1 GB, `TABLE_MB` changes the size of a new one), so no fight is played twice, even after a
+restart or when several simulators run at once. The answers stay the same. Rebuilding `fast.exe` from changed code starts fresh by itself.
+`OLD=1` ignores `TABLE`. `FOUGHT=1` prints how many fights were really played. Windows only.
+
 For exact mode in PowerShell: `$env:EXACT = '1'` before running, `Remove-Item Env:EXACT` after.
 
 ## Auto fill's team list

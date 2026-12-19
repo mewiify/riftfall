@@ -1,6 +1,7 @@
 //! Riftfall Battle Sim: the desktop app. Opens, brings itself up to date with the game on GitHub (see
 //! update.rs), then measures heroes and teams with the exact Rust copy of the fight rules.
 #![cfg_attr(windows, windows_subsystem = "windows")]
+mod balance;
 mod live;
 mod search;
 mod update;
@@ -103,7 +104,7 @@ fn play_fight(d: &Data, evo: Evo, team: &Layout, foe: &Foe, scale: f64, title: S
 // ---- the app ----------------------------------------------------------------------------------
 
 #[derive(PartialEq, Clone, Copy)]
-enum Tab { Balance, Best, Live, Changes, Team, Fight, Updates }
+enum Tab { Balance, Best, Live, Auto, Changes, Team, Fight, Updates }
 
 #[derive(Clone, PartialEq)]
 struct Change { scope: String, target: String, field: String, value: f64 }
@@ -139,10 +140,18 @@ struct App {
     live_minutes: f64,
     live_sort: (usize, bool),
     live_ends: bool,
+    live_then_balance: bool,
+    live_settled: Option<f64>,
+    bal_settings: balance::Settings,
+    bal_picks: Option<Vec<bool>>,
+    bal: Option<(Arc<Mutex<balance::State>>, Evo)>,
+    bal_stop: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl App {
     fn new(cc: &eframe::CreationContext) -> App {
+        // Always dark, whatever the Windows theme is
+        cc.egui_ctx.set_theme(egui::ThemePreference::Dark);
         let mut style = (*cc.egui_ctx.global_style()).clone();
         style.spacing.item_spacing = egui::vec2(8.0, 6.0);
         cc.egui_ctx.set_global_style(style);
@@ -157,7 +166,8 @@ impl App {
             foe_pick: 0, scale: 1.0, fight: None, fight_turn: 0,
             threads: std::thread::available_parallelism().map_or(4, |n| n.get()),
             best_must: Vec::new(), best_never: Vec::new(), best_rank: search::RankBy::Overall, best: None, stop: Arc::new(AtomicUsize::new(0)),
-            live: None, live_minutes: 5.0, live_sort: (2, true), live_ends: false,
+            live: None, live_minutes: 5.0, live_sort: (2, true), live_ends: false, live_then_balance: true, live_settled: None,
+            bal_settings: balance::Settings::default(), bal_picks: None, bal: None, bal_stop: Arc::new(std::sync::atomic::AtomicBool::new(false)),
         }
     }
 
@@ -374,6 +384,7 @@ impl eframe::App for App {
         if status.phase == Phase::Restarting { ctx.send_viewport_cmd(egui::ViewportCommand::Close); }
         if status.phase == Phase::Ready && !self.loaded { self.load(&ctx); }
         self.finish_job();
+        self.check_settled(&ctx);
         if self.job.is_some() || status.checking { ctx.request_repaint_after(std::time::Duration::from_millis(100)); }
 
         egui::Panel::top("top").show(ui, |ui| {
@@ -400,7 +411,7 @@ impl eframe::App for App {
             });
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                for (t, name) in [(Tab::Balance, "Hero balance"), (Tab::Best, "Best teams"), (Tab::Live, "Timed run"), (Tab::Changes, "Try changes"), (Tab::Team, "Team tester"), (Tab::Fight, "Watch a fight"), (Tab::Updates, "Updates")] {
+                for (t, name) in [(Tab::Balance, "Hero balance"), (Tab::Best, "Best teams"), (Tab::Live, "Timed run"), (Tab::Auto, "Auto balance"), (Tab::Changes, "Try changes"), (Tab::Team, "Team tester"), (Tab::Fight, "Watch a fight"), (Tab::Updates, "Updates")] {
                     ui.selectable_value(&mut self.tab, t, RichText::new(name).size(15.0));
                 }
                 ui.separator();
@@ -443,6 +454,7 @@ impl eframe::App for App {
             match self.tab {
                 Tab::Balance => self.balance_tab(ui, &ctx),
                 Tab::Best => self.best_tab(ui, &ctx),
+                Tab::Auto => { egui::ScrollArea::vertical().id_salt("auto_scroll").show(ui, |ui| self.auto_tab(ui, &ctx)); }
                 Tab::Live => { egui::ScrollArea::vertical().id_salt("live_scroll").show(ui, |ui| self.live_tab(ui, &ctx)); }
                 Tab::Changes => self.changes_tab(ui, &ctx),
                 Tab::Team => self.team_tab(ui, &ctx),
@@ -819,10 +831,13 @@ impl App {
                 if ui.button("■ Stop").clicked() { if let Some(r) = &self.live { r.stop.store(true, std::sync::atomic::Ordering::Relaxed); } }
             } else if ui.add_enabled(self.job.is_none() && self.data.is_some(), egui::Button::new("▶ Start")).clicked() {
                 let d = self.data.clone().unwrap();
+                self.live_settled = None;
                 self.live = Some(live::Run::start(d, self.evo.arg(), self.evo.label().into(), std::time::Duration::from_secs_f64(self.live_minutes * 60.0), self.threads, ctx.clone()));
             }
             ui.label(RichText::new(format!("{} threads, evolution: {}", self.threads, self.evo.label())).weak());
         });
+        ui.checkbox(&mut self.live_then_balance, "When the numbers stop changing, stop and switch to Auto balance (experimental)");
+        if let Some(t) = self.live_settled { ui.colored_label(Color32::from_rgb(90, 200, 120), format!("The numbers stopped changing after {} (no hero moved more than 0.05% in the last 30 seconds).", clock(t))); }
         let Some(run) = &self.live else { return };
         if running { ctx.request_repaint_after(std::time::Duration::from_millis(250)); }
         let g = run.stats.lock().unwrap();
@@ -1007,4 +1022,203 @@ fn hero_color(i: usize, n: usize) -> Color32 {
     let h = i as f32 / n.max(1) as f32;
     let c = egui::ecolor::Hsva::new(h, 0.75, if i % 2 == 0 { 0.95 } else { 0.75 }, 1.0);
     c.into()
+}
+
+// ---- Auto balance tab (experimental) ----------------------------------------------------------
+
+impl App {
+    /// Timed run: once no hero's number has moved by more than 0.05% for 30 seconds, stop it (and start
+    /// Auto balance when that box is ticked).
+    fn check_settled(&mut self, ctx: &egui::Context) {
+        let Some(run) = &self.live else { return };
+        if !run.running() || self.live_settled.is_some() || run.stop.load(Ordering::Relaxed) { return; }
+        let settled = {
+            let g = run.stats.lock().unwrap();
+            let Some(last) = g.history.last() else { return };
+            if last.t < 45.0 || g.n < 3000 { return; }
+            let Some(old) = g.history.iter().rev().find(|s| s.t <= last.t - 30.0) else { return };
+            let moved = last.values.iter().zip(&old.values).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
+            if moved < 0.0005 { Some(last.t) } else { None }
+        };
+        if let Some(t) = settled {
+            run.stop.store(true, Ordering::Relaxed);
+            self.live_settled = Some(t);
+            if self.live_then_balance && self.bal.as_ref().is_none_or(|(b, _)| b.lock().unwrap().done) {
+                self.tab = Tab::Auto;
+                self.start_auto(ctx);
+            }
+        }
+    }
+
+    fn start_auto(&mut self, ctx: &egui::Context) {
+        let Some(d) = self.data.clone() else { return };
+        self.bal_stop.store(false, Ordering::Relaxed);
+        let mut s = self.bal_settings.clone();
+        s.team_units = self.bal_picks.clone();
+        let st = balance::start(d, self.evo.arg(), s, self.threads, self.bal_stop.clone(), ctx.clone());
+        self.bal = Some((st, self.evo));
+    }
+
+    fn auto_tab(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        use egui_plot::{HLine, Line, Plot, PlotPoints};
+        ui.label(RichText::new("Experimental. Suggests new attack and health numbers so the heroes line up by rarity: Mythic strongest, then Legendary, Epic, Rare, Common. The gaps are small, so Commons and Rares stay useful. Nothing changes in the game; you get a list of numbers to try.").strong());
+        ui.label(RichText::new("How it works: it measures every hero on a fixed set of random teams, then raises or lowers each hero's attack and health together, round after round, until every hero is within the tolerance of its target. Team units (weak alone but strong in the right team, like Timekeeper) are judged by their best 3% of teams instead of their average, so being weak alone is fine for them. Fights that no change touched are reused, so later rounds are quicker.").weak());
+        let running = self.bal.as_ref().is_some_and(|(b, _)| !b.lock().unwrap().done);
+        ui.add_space(4.0);
+        ui.horizontal_wrapped(|ui| {
+            ui.label("Target vs the middle (Epic):");
+            for (i, name) in balance::RARITIES.iter().enumerate() {
+                ui.label(RichText::new(*name).color(rarity_color(name)));
+                ui.add_enabled(!running, egui::DragValue::new(&mut self.bal_settings.ladder[i]).range(-20.0..=20.0).speed(0.1).max_decimals(1).suffix("%"));
+            }
+        });
+        ui.horizontal_wrapped(|ui| {
+            ui.label("Close enough:");
+            ui.add_enabled(!running, egui::DragValue::new(&mut self.bal_settings.tolerance).range(0.1..=3.0).speed(0.05).max_decimals(2).prefix("±").suffix("%"));
+            ui.separator();
+            ui.label("Teams:");
+            ui.add_enabled(!running, egui::DragValue::new(&mut self.bal_settings.teams).range(500..=50000).speed(50.0));
+            ui.separator();
+            ui.label("Rounds at most:");
+            ui.add_enabled(!running, egui::DragValue::new(&mut self.bal_settings.max_rounds).range(1..=60));
+            ui.separator();
+            ui.label("Largest stat change:");
+            ui.add_enabled(!running, egui::DragValue::new(&mut self.bal_settings.max_change).range(5.0..=100.0).speed(1.0).max_decimals(0).prefix("±").suffix("%"));
+            ui.separator();
+            if running {
+                if ui.button("■ Stop").clicked() { self.bal_stop.store(true, Ordering::Relaxed); }
+            } else if ui.add_enabled(self.idle() && self.data.is_some(), egui::Button::new("▶ Start balancing")).clicked() { self.start_auto(ctx); }
+            if !running && ui.button("Reset targets").clicked() { self.bal_settings = balance::Settings::default(); self.bal_picks = None; }
+        });
+        ui.label(RichText::new("Team units are found automatically (weak alone, on target in their best teams). Tick or untick them in the table, then press Start again to use your picks.").weak().small());
+        let Some((st, evo)) = self.bal.clone() else { return };
+        if running { ctx.request_repaint_after(std::time::Duration::from_millis(200)); }
+        let g = st.lock().unwrap();
+        ui.add_space(4.0);
+        ui.horizontal(|ui| {
+            if running { ui.spinner(); }
+            ui.label(RichText::new(&g.phase).size(16.0).strong());
+            if running {
+                let f = g.fights.load(Ordering::Relaxed);
+                ui.add(egui::ProgressBar::new(f as f32 / g.per_round.max(1) as f32).desired_width(220.0).show_percentage());
+            }
+            if evo != self.evo { ui.colored_label(Color32::from_rgb(230, 180, 60), format!("(measured with: {})", evo.label())); }
+        });
+        if g.heroes.is_empty() { return; }
+        let p = |v: f64| (v.exp() - 1.0) * 100.0;
+        let h = g.heroes.len();
+        let colors: Vec<Color32> = (0..h).map(|i| hero_color(i, h)).collect();
+        let w = (ui.available_width() - 12.0) / 2.0;
+        let tol = (1.0 + self.bal_settings.tolerance / 100.0).ln();
+        ui.horizontal(|ui| {
+            ui.vertical(|ui| {
+                ui.set_width(w);
+                ui.label(RichText::new("Distance from target, every hero, by round (%)").strong());
+                Plot::new("bal_err").height(230.0).x_axis_label("round")
+                    .label_formatter(|hp| match hp {
+                        egui_plot::HoverPosition::NearDataPoint { plot_name, position, .. } if !plot_name.is_empty() => Some(format!("{plot_name}\nround {:.0}: {:+.1}%", position.x, position.y)),
+                        _ => None,
+                    })
+                    .show(ui, |pu| {
+                        for i in 0..h {
+                            let pts: PlotPoints = g.rounds.iter().enumerate().map(|(r, (e, _))| [r as f64, p(e[i])]).collect();
+                            pu.line(Line::new(g.heroes[i].name.clone(), pts).color(colors[i]).width(1.5));
+                        }
+                        pu.hline(HLine::new("", p(tol)).color(Color32::from_gray(140)));
+                        pu.hline(HLine::new("", p(-tol)).color(Color32::from_gray(140)));
+                    });
+            });
+            ui.vertical(|ui| {
+                ui.set_width(w);
+                ui.label(RichText::new("Average strength by rarity: before and now (%)").strong());
+                let by = |f: &dyn Fn(&balance::Hero) -> f64| -> Vec<f64> { (0..5).map(|r| {
+                    let v: Vec<f64> = g.heroes.iter().filter(|x| x.rarity == r).map(f).collect();
+                    if v.is_empty() { 0.0 } else { p(v.iter().sum::<f64>() / v.len() as f64) }
+                }).collect() };
+                let before = by(&|x| if x.team_unit { x.start_best - (x.target_best - x.target_alone) } else { x.start_alone });
+                let now = by(&|x| if x.team_unit { x.best - (x.target_best - x.target_alone) } else { x.alone });
+                let bars = |v: &[f64], off: f64, c: Color32| egui_plot::BarChart::new("", v.iter().enumerate().map(|(r, &y)| egui_plot::Bar::new(r as f64 + off, y).width(0.35).fill(c).name(balance::RARITIES[r])).collect());
+                Plot::new("bal_rarity").height(230.0).allow_drag(false).allow_zoom(false).allow_scroll(false).show_x(false)
+                    .x_axis_formatter(|m, _| balance::RARITIES.get(m.value.round() as usize).filter(|_| (m.value - m.value.round()).abs() < 1e-6).map(|s| s.to_string()).unwrap_or_default())
+                    .show(ui, |pu| {
+                        pu.bar_chart(bars(&before, -0.18, Color32::from_gray(110)).name("Before"));
+                        pu.bar_chart(bars(&now, 0.18, Color32::from_rgb(90, 200, 120)).name("Now"));
+                    });
+                ui.label(RichText::new("Grey = before, green = now. Team units count with their best-teams number, shifted onto the same scale.").weak().small());
+            });
+        });
+
+        // table
+        let mut picks: Vec<bool> = match &self.bal_picks { Some(v) if v.len() == g.heroes.len() => v.clone(), _ => g.heroes.iter().map(|x| x.team_unit).collect() };
+        let mut rows: Vec<usize> = (0..h).collect();
+        rows.sort_by(|&a, &b| g.heroes[b].rarity.cmp(&g.heroes[a].rarity).then(g.heroes[b].alone.partial_cmp(&g.heroes[a].alone).unwrap_or(std::cmp::Ordering::Equal)));
+        ui.add_space(6.0);
+        ui.push_id("bal_table", |ui| {
+            TableBuilder::new(ui).striped(true).vscroll(false)
+                .column(Column::exact(130.0)).column(Column::exact(80.0)).column(Column::exact(70.0))
+                .columns(Column::exact(150.0), 2).column(Column::exact(65.0)).columns(Column::exact(105.0), 2).column(Column::exact(80.0)).column(Column::remainder())
+                .header(26.0, |mut hr| {
+                    for n in ["Hero", "Rarity", "Team unit", "Alone: before → now", "Best teams: before → now", "Target", "Attack", "Health", "Top 2%", "Status"] {
+                        hr.col(|ui| { ui.label(RichText::new(n).strong()); });
+                    }
+                })
+                .body(|body| {
+                    body.rows(22.0, rows.len(), |mut row| {
+                        let i = rows[row.index()];
+                        let x = &g.heroes[i];
+                        let r = balance::RARITIES[x.rarity];
+                        row.col(|ui| { ui.horizontal(|ui| { ui.label(RichText::new("■").color(colors[i])); ui.label(RichText::new(&x.name).strong()); }); });
+                        row.col(|ui| { ui.colored_label(rarity_color(r), r); });
+                        row.col(|ui| { ui.add_enabled(!running, egui::Checkbox::without_text(&mut picks[i])); });
+                        let judged = |ui: &mut egui::Ui, t: String, on: bool| { ui.label(if on { RichText::new(t).strong() } else { RichText::new(t).weak() }); };
+                        row.col(|ui| judged(ui, format!("{:+.1}% → {:+.1}%", p(x.start_alone), p(x.alone)), !x.team_unit));
+                        row.col(|ui| judged(ui, format!("{:+.1}% → {:+.1}%", p(x.start_best), p(x.best)), x.team_unit));
+                        row.col(|ui| { ui.label(format!("{:+.1}%", p(if x.team_unit { x.target_best } else { x.target_alone }))); });
+                        let num = |ui: &mut egui::Ui, a: f64, b: f64| {
+                            if a == b { ui.label(RichText::new(format!("{a:.0}")).weak()); }
+                            else { ui.label(RichText::new(format!("{a:.0} → {b:.0}")).color(if b > a { Color32::from_rgb(90, 200, 120) } else { Color32::from_rgb(230, 110, 90) })); }
+                        };
+                        row.col(|ui| num(ui, x.atk, x.new_atk()));
+                        row.col(|ui| num(ui, x.hp, x.new_hp()));
+                        row.col(|ui| { ui.label(format!("{:.0}% → {:.0}%", x.start_share * 100.0, x.share * 100.0)); });
+                        let e = x.error();
+                        row.col(|ui| {
+                            if x.capped { ui.colored_label(Color32::from_rgb(230, 90, 90), format!("{:.1}% too {}: needs a kit change", p(e.abs()), if e > 0.0 { "strong" } else { "weak" })); }
+                            else if e.abs() < tol { ui.colored_label(Color32::from_rgb(90, 200, 120), "✔ on target"); }
+                            else if e > 0.0 { ui.colored_label(Color32::from_rgb(230, 150, 80), format!("{:.1}% too strong", p(e))); }
+                            else { ui.colored_label(Color32::from_rgb(120, 170, 230), format!("{:.1}% too weak", -p(e))); }
+                            if x.rarity <= 1 && x.share < 0.03 { ui.label(RichText::new("· rarely in top teams").weak().small()); }
+                        });
+                    });
+                });
+        });
+        let changes = g.changes();
+        let done = g.done;
+        drop(g);
+        let found: Vec<bool> = st.lock().unwrap().heroes.iter().map(|x| x.team_unit).collect();
+        if !running && (self.bal_picks.is_some() || picks != found) { self.bal_picks = Some(picks); }
+        ui.label(RichText::new("The table shows the best round. Bold = the number this hero is judged on. Red = still off target at the largest stat change allowed, so stats alone can't fix it. Top 2% = share of the strongest 2% of teams (without Timekeeper) that include the hero; Commons and Rares under 3% are marked.").weak().small());
+        ui.add_space(6.0);
+        if done && !changes.is_empty() {
+            ui.horizontal(|ui| {
+                if ui.button("Copy these numbers to Try changes").clicked() {
+                    self.changes = changes.iter().map(|(k, v)| {
+                        let parts: Vec<&str> = k.splitn(3, '.').collect();
+                        Change { scope: "HeroData".into(), target: parts[1].into(), field: parts[2].into(), value: *v }
+                    }).collect();
+                    self.tab = Tab::Changes;
+                }
+                if ui.add_enabled(self.idle(), egui::Button::new("Check them in a timed run")).clicked() {
+                    if let Some(ev) = &self.eval {
+                        let d = ev.lock().unwrap().data_with(&changes);
+                        self.live_settled = None;
+                        self.live_then_balance = false;
+                        self.live = Some(live::Run::start(Arc::new(d), evo.arg(), format!("{} + auto-balance numbers", evo.label()), std::time::Duration::from_secs_f64(self.live_minutes * 60.0), self.threads, ctx.clone()));
+                        self.tab = Tab::Live;
+                    }
+                }
+                ui.label(RichText::new(format!("{} numbers changed", changes.len())).weak());
+            });
+        }
+    }
 }
