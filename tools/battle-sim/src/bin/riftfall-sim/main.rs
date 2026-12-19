@@ -1079,8 +1079,11 @@ impl App {
             ui.label("Teams:");
             ui.add_enabled(!running, egui::DragValue::new(&mut self.bal_settings.teams).range(500..=50000).speed(50.0));
             ui.separator();
-            ui.label("Rounds at most:");
-            ui.add_enabled(!running, egui::DragValue::new(&mut self.bal_settings.max_rounds).range(1..=60));
+            ui.add_enabled(!running, egui::Checkbox::new(&mut self.bal_settings.forever, "Keep going until I press Stop"));
+            if !self.bal_settings.forever {
+                ui.label("Rounds at most:");
+                ui.add_enabled(!running, egui::DragValue::new(&mut self.bal_settings.max_rounds).range(1..=60));
+            }
             ui.separator();
             ui.label("Largest stat change:");
             ui.add_enabled(!running, egui::DragValue::new(&mut self.bal_settings.max_change).range(5.0..=100.0).speed(1.0).max_decimals(0).prefix("±").suffix("%"));
@@ -1090,6 +1093,7 @@ impl App {
             } else if ui.add_enabled(self.idle() && self.data.is_some(), egui::Button::new("▶ Start balancing")).clicked() { self.start_auto(ctx); }
             if !running && ui.button("Reset targets").clicked() { self.bal_settings = balance::Settings::default(); self.bal_picks = None; }
         });
+        ui.label(RichText::new(format!("Kept as they are: {}. Change this with the Keep column.", if self.bal_settings.locked.is_empty() { "none".to_string() } else { self.bal_settings.locked.join(", ") })).weak().small());
         ui.label(RichText::new("Team units are found automatically (weak alone, on target in their best teams). Tick or untick them in the table, then press Start again to use your picks.").weak().small());
         let Some((st, evo)) = self.bal.clone() else { return };
         if running { ctx.request_repaint_after(std::time::Duration::from_millis(200)); }
@@ -1113,7 +1117,7 @@ impl App {
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
                 ui.set_width(w);
-                ui.label(RichText::new("Distance from target, every hero, by round (%)").strong());
+                ui.label(RichText::new(if self.bal_settings.forever { "Distance from target, every hero, by round (%, averaged over recent rounds)" } else { "Distance from target, every hero, by round (%)" }).strong());
                 Plot::new("bal_err").height(230.0).x_axis_label("round")
                     .label_formatter(|hp| match hp {
                         egui_plot::HoverPosition::NearDataPoint { plot_name, position, .. } if !plot_name.is_empty() => Some(format!("{plot_name}\nround {:.0}: {:+.1}%", position.x, position.y)),
@@ -1121,7 +1125,8 @@ impl App {
                     })
                     .show(ui, |pu| {
                         for i in 0..h {
-                            let pts: PlotPoints = g.rounds.iter().enumerate().map(|(r, (e, _))| [r as f64, p(e[i])]).collect();
+                            if g.heroes[i].locked { continue; }
+                            let pts: PlotPoints = g.rounds.iter().enumerate().map(|(r, (e, _))| [(r + g.first_round) as f64, p(e[i])]).collect();
                             pu.line(Line::new(g.heroes[i].name.clone(), pts).color(colors[i]).width(1.5));
                         }
                         pu.hline(HLine::new("", p(tol)).color(Color32::from_gray(140)));
@@ -1155,10 +1160,10 @@ impl App {
         ui.add_space(6.0);
         ui.push_id("bal_table", |ui| {
             TableBuilder::new(ui).striped(true).vscroll(false)
-                .column(Column::exact(130.0)).column(Column::exact(80.0)).column(Column::exact(70.0))
+                .column(Column::exact(130.0)).column(Column::exact(80.0)).column(Column::exact(45.0)).column(Column::exact(70.0))
                 .columns(Column::exact(150.0), 2).column(Column::exact(65.0)).columns(Column::exact(105.0), 2).column(Column::exact(80.0)).column(Column::remainder())
                 .header(26.0, |mut hr| {
-                    for n in ["Hero", "Rarity", "Team unit", "Alone: before → now", "Best teams: before → now", "Target", "Attack", "Health", "Top 2%", "Status"] {
+                    for n in ["Hero", "Rarity", "Keep", "Team unit", "Alone: before → now", "Best teams: before → now", "Target", "Attack", "Health", "Top 2%", "Status"] {
                         hr.col(|ui| { ui.label(RichText::new(n).strong()); });
                     }
                 })
@@ -1169,6 +1174,12 @@ impl App {
                         let r = balance::RARITIES[x.rarity];
                         row.col(|ui| { ui.horizontal(|ui| { ui.label(RichText::new("■").color(colors[i])); ui.label(RichText::new(&x.name).strong()); }); });
                         row.col(|ui| { ui.colored_label(rarity_color(r), r); });
+                        row.col(|ui| {
+                            let mut keep = self.bal_settings.locked.contains(&x.name);
+                            if ui.add_enabled(!running, egui::Checkbox::without_text(&mut keep)).on_hover_text("Keep this hero exactly as it is").changed() {
+                                if keep { self.bal_settings.locked.push(x.name.clone()); } else { self.bal_settings.locked.retain(|n| n != &x.name); }
+                            }
+                        });
                         row.col(|ui| { ui.add_enabled(!running, egui::Checkbox::without_text(&mut picks[i])); });
                         let judged = |ui: &mut egui::Ui, t: String, on: bool| { ui.label(if on { RichText::new(t).strong() } else { RichText::new(t).weak() }); };
                         row.col(|ui| judged(ui, format!("{:+.1}% → {:+.1}%", p(x.start_alone), p(x.alone)), !x.team_unit));
@@ -1181,9 +1192,10 @@ impl App {
                         row.col(|ui| num(ui, x.atk, x.new_atk()));
                         row.col(|ui| num(ui, x.hp, x.new_hp()));
                         row.col(|ui| { ui.label(format!("{:.0}% → {:.0}%", x.start_share * 100.0, x.share * 100.0)); });
-                        let e = x.error();
+                        let e = x.avg_err;
                         row.col(|ui| {
-                            if x.capped { ui.colored_label(Color32::from_rgb(230, 90, 90), format!("{:.1}% too {}: needs a kit change", p(e.abs()), if e > 0.0 { "strong" } else { "weak" })); }
+                            if x.locked { ui.label(RichText::new("kept as it is").weak()); }
+                            else if x.capped { ui.colored_label(Color32::from_rgb(230, 90, 90), format!("{:.1}% too {}: needs a kit change", p(e.abs()), if e > 0.0 { "strong" } else { "weak" })); }
                             else if e.abs() < tol { ui.colored_label(Color32::from_rgb(90, 200, 120), "✔ on target"); }
                             else if e > 0.0 { ui.colored_label(Color32::from_rgb(230, 150, 80), format!("{:.1}% too strong", p(e))); }
                             else { ui.colored_label(Color32::from_rgb(120, 170, 230), format!("{:.1}% too weak", -p(e))); }
@@ -1199,7 +1211,7 @@ impl App {
         if !running && (self.bal_picks.is_some() || picks != found) { self.bal_picks = Some(picks); }
         ui.label(RichText::new("The table shows the best round. Bold = the number this hero is judged on. Red = still off target at the largest stat change allowed, so stats alone can't fix it. Top 2% = share of the strongest 2% of teams (without Timekeeper) that include the hero; Commons and Rares under 3% are marked.").weak().small());
         ui.add_space(6.0);
-        if done && !changes.is_empty() {
+        if !changes.is_empty() {
             ui.horizontal(|ui| {
                 if ui.button("Copy these numbers to Try changes").clicked() {
                     self.changes = changes.iter().map(|(k, v)| {
@@ -1208,7 +1220,7 @@ impl App {
                     }).collect();
                     self.tab = Tab::Changes;
                 }
-                if ui.add_enabled(self.idle(), egui::Button::new("Check them in a timed run")).clicked() {
+                if ui.add_enabled(self.idle() && done, egui::Button::new("Check them in a timed run")).clicked() {
                     if let Some(ev) = &self.eval {
                         let d = ev.lock().unwrap().data_with(&changes);
                         self.live_settled = None;
