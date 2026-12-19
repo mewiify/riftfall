@@ -2595,6 +2595,7 @@ game:GetService("UserInputService").InputBegan:Connect(function()
 end)
 
 battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
+	require(Shared.Combat.FightTally).track(message) -- combos and big moments, for the results screen
 	if message.type == "duo" then
 		local hadInvites = #(duoState.invites or {})
 		duoState = message
@@ -2717,6 +2718,17 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 					recommended = if message.mode == "campaign" then Rules.recommendedPower(message.fight, view.slots) else nil,
 					weakest = Rules.weakestHero(team, owned),
 				}
+				-- The main reason for the loss, from what the fight reported (LossReason.luau).
+				local tally = require(Shared.Combat.FightTally).get()
+				local _, why = require(Shared.Progression.LossReason).pick({
+					hitLimit = message.hitLimit,
+					stats = message.stats,
+					bigHit = tally.bigHit,
+					firstFall = tally.firstFall,
+					power = message.help.power,
+					recommended = message.help.recommended,
+				})
+				message.help.reason = why
 			end
 		end
 		local target = if boss then bossResultLabel elseif duo then duoResultLabel elseif tower then towerResultLabel else resultLabel
@@ -2736,6 +2748,13 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		if message.result ~= "quit" then
 			require(script.Parent:WaitForChild("Results")).last = { message = message, text = text }
 		end
+		-- Campaign results get Retry and Next stage buttons (Results.luau). The next stage is open if it is
+		-- unlocked already, or this was the first win here (the save is fetched again after the screen).
+		if message.mode == "campaign" and message.result ~= "quit" and view and typeof(message.fight) == "number" then
+			local onward = message.fight + 1
+			local open = onward <= #Campaign and (onward <= view.stage or (message.result == "win" and message.firstClear == true))
+			message.nav = { retry = message.fight, next = if open then onward else nil }
+		end
 		if message.replay then
 			-- Another fight is about to start. Only a shard or a new party member is worth a notice.
 			if r and (r.shard or r.joined) then
@@ -2754,7 +2773,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		elseif not require(script.Parent:WaitForChild("Results")).show(message, text, 1.2) then
 			return -- the next fight already started (the Duo partner was faster)
 		end
-		local jump = require(script.Parent:WaitForChild("Results")).jump -- a defeat button: the weakest hero or the party
+		local jump = require(script.Parent:WaitForChild("Results")).jump -- a button: the weakest hero, the party, or a stage to fight
 		if message.mode == "campaign" and message.firstClear and view then
 			while busy do
 				task.wait() -- a summon may be on screen
@@ -2762,7 +2781,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			require(script.Parent:WaitForChild("StoryScene")).play(message.fight, "after", view.team)
 		end
 		inBattle = false
-		if jump and message.help then
+		if jump and jump.units and message.help then
 			editing = message.help.team
 			open("units")
 		elseif not panelOpen() then
@@ -2783,6 +2802,11 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		redraw()
 		if jump and jump.hero and styled and styled.focus then
 			styled.focus(jump.hero)
+		end
+		if jump and jump.stage and not inBattle then -- Retry or Next stage
+			selectedStage = jump.stage
+			lastResult = ""
+			battleAction:FireServer("start", jump.stage)
 		end
 		-- Auto next stage and auto replay are run by the server now (CampaignAuto.client.luau, free for everyone).
 	end
