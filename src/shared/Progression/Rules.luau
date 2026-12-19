@@ -6,6 +6,7 @@ local HeroData = require(script.Parent.Parent.Combat.HeroData)
 local Evolution = require(script.Parent.Evolution)
 local Evolutions = require(script.Parent.Parent.Combat.Evolutions)
 local StagePower = require(script.Parent.StagePower)
+local TestedTeams = require(script.Parent.TestedTeams)
 
 local Rules = {}
 
@@ -448,7 +449,8 @@ local function teamScore(ids: { string }, power: { [string]: number }): number
 	return total
 end
 
-function Rules.autoFill(owned: { [string]: HeroSave }, slots: number): Layout
+-- The fallback when no tested team fits: fewer than 5 slots or heroes, or no tested team made of heroes the player owns.
+function Rules.powerFill(owned: { [string]: HeroSave }, slots: number): Layout
 	local list, power = {}, {}
 	for id, hero in owned do
 		table.insert(list, id)
@@ -514,6 +516,75 @@ function Rules.autoFill(owned: { [string]: HeroSave }, slots: number): Layout
 		table.insert(best, add :: string)
 	end
 	return arrange(best)
+end
+
+-- Auto-fill from tested teams ----------------------------------------------------------
+-- TestedTeams lists the teams the balance test rated best, every hero at the same level. A team whose
+-- heroes are all k times stronger beats enemies k times stronger, so each hero adds the log of its
+-- level and stars multiplier, and a team gets the mean of those on top of its tested score.
+
+type TestedTeam = { Front: { string }, Back: { string }, score: number }
+local testedTeams: { TestedTeam }? = nil
+
+-- The team list as rows of hero ids, made the first time auto-fill needs it. Teams that name a hero
+-- HeroData no longer has are left out.
+local function getTestedTeams(): { TestedTeam }
+	if testedTeams then
+		return testedTeams
+	end
+	local list: { TestedTeam } = {}
+	for _, entry in TestedTeams.teams do
+		local front, back, score = entry[1] :: string, entry[2] :: string, entry[3] :: number
+		local team: TestedTeam = { Front = string.split(front, ","), Back = string.split(back, ","), score = score }
+		local known = true
+		for _, row in { team.Front, team.Back } do
+			for _, id in row do
+				known = known and HeroData[id] ~= nil
+			end
+		end
+		if known then
+			table.insert(list, team)
+		end
+	end
+	testedTeams = list
+	return list
+end
+
+-- The best tested team the player owns all 5 heroes of, with a level and stars bonus. The best team wins,
+-- and on a tie the one higher in the list. Rows stay as tested. Falls back to powerFill with fewer than 5
+-- slots or heroes, or when no tested team fits. (Filling a missing fifth hero with a stand-in was tried:
+-- in real fights it picked worse teams more often, so it is left out.)
+function Rules.autoFill(owned: { [string]: HeroSave }, slots: number): Layout
+	local count = 0
+	for _ in owned do
+		count += 1
+	end
+	if slots < 5 or count < 5 then
+		return Rules.powerFill(owned, slots)
+	end
+	local bonus: { [string]: number } = {}
+	for id, hero in owned do
+		bonus[id] = math.log(Rules.multiplier(hero))
+	end
+
+	local best: Layout?, bestScore = nil, -math.huge
+	for _, team in getTestedTeams() do
+		local total, fits = 0, true
+		for _, row in { team.Front, team.Back } do
+			for _, id in row do
+				if bonus[id] then
+					total += bonus[id]
+				else
+					fits = false
+				end
+			end
+		end
+		local score = team.score + total / 5
+		if fits and score > bestScore then
+			best, bestScore = { Front = table.clone(team.Front), Back = table.clone(team.Back) }, score
+		end
+	end
+	return best or Rules.powerFill(owned, slots)
 end
 
 -- Puts heroes the player just got into the team's empty slots, strongest first. Nobody is moved or
