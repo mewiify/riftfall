@@ -20,17 +20,24 @@ Config.ReplayGems = 42 -- for winning a cleared campaign stage again, so nobody 
 -- Summoning (D-031, D-032 pity per rarity). Odds must be shown before spending (Roblox paid random items rules).
 Config.SummonCost = 100 -- gems per summon
 Config.SummonTenCost = 1000
-Config.RarityOdds = {
-	{ rarity = "Common", chance = 69.5 },
+Config.RarityOdds = { -- must add up to 100. Mythic 0.5 -> 0.3, the rest went to Common (Gabr, 2026-12-18)
+	{ rarity = "Common", chance = 69.7 },
 	{ rarity = "Rare", chance = 22 },
 	{ rarity = "Epic", chance = 6.5 },
 	{ rarity = "Legendary", chance = 1.5 },
-	{ rarity = "Mythic", chance = 0.5 },
+	{ rarity = "Mythic", chance = 0.3 },
 }
 Config.Pity = { -- summons without that rarity (or better) before it is guaranteed
 	Epic = 30,
 	Legendary = 100,
 	Mythic = 300,
+}
+-- The rotating featured heroes of the gem banner, one per rarity listed here (Featured.luau; Gabr, 2026-12-18).
+Config.Featured = {
+	periodSeconds = 3600,
+	epoch = 0, -- UTC seconds; 0 lines the change up with the top of each hour
+	share = 0.5, -- share of its rarity that goes to the featured hero
+	rarities = { "Mythic", "Legendary" },
 }
 -- D-033: one Mythic is earned with shards, not summoned. The shards come from BossChallenge.
 Config.ShardHeroes = { Timekeeper = true } :: { [string]: boolean }
