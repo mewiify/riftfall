@@ -32,16 +32,20 @@ local KNOWN = {
 	["src/server/DataErasureLive.luau"] = {},
 }
 
--- Files from open PRs whose stores DataErasure.luau already handles. Checked once they are in src/server;
--- move them into KNOWN after they merge. PR 206 (friends and guild boards): BoardService opens the stores,
--- SocialBoards names them. The guild board only holds guild totals, so only the Tower score is erased.
-local LATER = {
-	["src/server/BoardService.server.luau"] = {},
-	["src/server/SocialBoards.luau"] = { '"RiftfallTower_S"', "tostring(userId)" },
+-- Files from open PRs whose stores DataErasure.luau already handles. Each is checked once it is in src/server
+-- (and, with `when`, once the file has that text); move it into KNOWN after its PR merges.
+-- PR 206 (friends and guild boards): BoardService opens the stores, SocialBoards names them. The guild board
+-- only holds guild totals, so only the Tower score is erased.
+-- PR 184 (Duo rejoin): BattleService opens the rejoin note map, DuoReturn keys it by user ID.
+local LATER: { [string]: { when: string?, texts: { string } } } = {
+	["src/server/BoardService.server.luau"] = { texts = {} },
+	["src/server/SocialBoards.luau"] = { texts = { '"RiftfallTower_S"', "tostring(userId)" } },
+	["src/server/BattleService.server.luau"] = { when = "RiftfallDuoReturn_v1", texts = { 'GetHashMap("RiftfallDuoReturn_v1")' } },
+	["src/server/DuoReturn.luau"] = { texts = { "tostring(userId)" } },
 }
-for path, texts in LATER do
-	if fs.isFile(path) then
-		KNOWN[path] = texts
+for path, entry in LATER do
+	if fs.isFile(path) and (entry.when == nil or string.find(fs.readFile(path), entry.when, 1, true)) then
+		KNOWN[path] = entry.texts
 	end
 end
 
@@ -78,7 +82,7 @@ end
 
 -- DataErasure.luau itself must use the same names.
 local erasure = fs.readFile("src/server/DataErasure.luau")
-for _, name in { "RiftfallPlayers_v1", "RiftfallDuo_S", "RiftfallDuoPartner_S", "RiftfallDuoSeen_v1", "RiftfallTower_S", "RiftfallWeekly_W", "RiftfallSocial_v1", "RiftfallGuilds_v1", "RiftfallGuildNames_v1", "RiftfallPresence_v1", "RiftfallGuildChat_v1", "RiftfallGuildIndex_v1" } do
+for _, name in { "RiftfallPlayers_v1", "RiftfallDuo_S", "RiftfallDuoPartner_S", "RiftfallDuoSeen_v1", "RiftfallTower_S", "RiftfallWeekly_W", "RiftfallSocial_v1", "RiftfallGuilds_v1", "RiftfallGuildNames_v1", "RiftfallPresence_v1", "RiftfallGuildChat_v1", "RiftfallGuildIndex_v1", "RiftfallDuoReturn_v1" } do
 	assert(string.find(erasure, '"' .. name .. '"', 1, true), "DataErasure.luau should name " .. name)
 end
 print("Data erasure store list checks passed")

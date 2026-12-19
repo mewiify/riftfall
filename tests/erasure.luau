@@ -102,6 +102,7 @@ local function filled(aRole: string): any
 			w.access.ordered("RiftfallWeekly_W" .. week).rows[tostring(id)] = 10 + week
 		end
 		w.access.memory("RiftfallPresence_v1").rows[tostring(id)] = { job = "x" }
+		w.access.memory("RiftfallDuoReturn_v1").rows[tostring(id)] = { job = "x" }
 	end
 	local social = w.access.data("RiftfallSocial_v1").rows
 	social["S_" .. A] = { guild = "g1", friends = { [tostring(B)] = 1 }, incoming = { [tostring(C)] = 2 }, card = { name = "a" } }
@@ -167,6 +168,7 @@ do
 	assert(table.find(report.cleared, "RiftfallDuoSeen_v1/u" .. A))
 	assert(table.find(report.cleared, "RiftfallSocial_v1/S_" .. A))
 	assert(table.find(report.cleared, "RiftfallPresence_v1/" .. A))
+	assert(table.find(report.cleared, "RiftfallDuoReturn_v1/" .. A), "Duo rejoin note")
 	-- The guild stays, with B still its leader; A's chat line is gone, B's stays.
 	local guild = w.data.RiftfallGuilds_v1.rows.G_g1
 	assert(guild and guild.members[tostring(A)] == nil and guild.members[tostring(B)].role == "Leader")

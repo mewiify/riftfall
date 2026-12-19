@@ -4,7 +4,7 @@
 -- Access), so tests can run it against a fake store. The live wiring and the owner check are in
 -- DataErasureLive.luau. Checked by tests/erasure.luau and tests/lune/erasure_stores.luau.
 --
--- Erases: the ProfileStore save, the Duo Tower board (score and partner, every season up to now), the
+-- Erases: the ProfileStore save, the Duo rejoin note (PR 184), the Duo Tower board (score and partner, every season up to now), the
 -- Duo partner-lock record, the friends board's Tower scores (every season up to now), the weekly challenge board (every week up to now), the social record
 -- (friends, gifts, card), the player's guild membership and guild chat lines, and their presence.
 -- Running it twice is safe: the second run finds nothing left. Anything that fails is listed in the
@@ -28,6 +28,7 @@ DataErasure.GUILDS = "RiftfallGuilds_v1" -- SocialStores.luau, key "G_<guildId>"
 DataErasure.GUILD_NAMES = "RiftfallGuildNames_v1" -- SocialStores.luau, lower-case name -> guild id
 DataErasure.PRESENCE = "RiftfallPresence_v1" -- SocialStores.luau, MemoryStore hash map, key "<userId>"
 DataErasure.CHAT = "RiftfallGuildChat_v1" -- SocialStores.luau, MemoryStore hash map, key "<guildId>"
+DataErasure.DUO_RETURN = "RiftfallDuoReturn_v1" -- DuoReturn.luau (Duo rejoin, PR 184), MemoryStore hash map, key "<userId>"; also runs out after an hour
 DataErasure.GUILD_INDEX = "RiftfallGuildIndex_v1" -- SocialStores.luau, MemoryStore sorted map, key "<guildId>"
 
 -- The maps in a social record that are keyed by other players' user IDs.
@@ -287,9 +288,10 @@ function DataErasure.erase(rawUserId: any, access: Access): (Report?, string?)
 		remove(access.ordered, DataErasure.WEEKLY .. week, id)
 	end
 
-	-- 5. Presence (it also runs out by itself after a few minutes).
+	-- 5. Presence and the Duo rejoin note (both also run out by themselves, after minutes and an hour).
 	if memory then
 		remove(memory, DataErasure.PRESENCE, id)
+		remove(memory, DataErasure.DUO_RETURN, id)
 	end
 
 	report.done = #report.failed == 0
