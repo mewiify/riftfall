@@ -209,6 +209,173 @@ function Events.get(id: string): Event
 	error(`No event called {id}`, 0)
 end
 
+-- Live config: the team can change some fields of an event on the Creator Hub (Configs page, entry "events")
+-- without a game update. src/server/LiveEvents.server.luau reads it; docs/EVENTS.md shows the format.
+-- Only these fields can change live. Everything else (floors, prices of floors, names) ships with an update.
+local LIVE_FIELDS = {
+	start = "time", -- "2026-12-21" or "2026-12-21 18:00" (UTC), or os.time seconds
+	finish = "time",
+	heroes = "banner", -- banner.heroes: HeroData ids that already have event = true; no new heroes this way
+	pullCost = "banner",
+	tenPullCost = "banner",
+	milestones = "tower", -- tower.milestones
+	everyFloorAfter = "tower", -- tower.everyFloorAfter
+}
+
+-- Seconds (UTC) from a live config date: a number, "YYYY-MM-DD" (midnight UTC) or "YYYY-MM-DD HH:MM" (UTC, a "T"
+-- and a trailing "Z" are fine too). nil if it isn't one of those.
+function Events.parseTime(value: any): number?
+	if type(value) == "number" then
+		return if value >= 0 and value % 1 == 0 then value else nil
+	elseif type(value) ~= "string" then
+		return nil
+	end
+	local y, m, d, rest = string.match(value, "^(%d%d%d%d)%-(%d%d)%-(%d%d)(.*)$")
+	if not y then
+		return nil
+	end
+	local hour, minute = 0, 0
+	if rest ~= "" then
+		local h, mi = string.match(rest, "^[T ](%d%d):(%d%d)Z?$")
+		if not h then
+			h, mi = string.match(rest, "^[T ](%d%d):(%d%d):00Z?$")
+		end
+		if not h then
+			return nil
+		end
+		hour, minute = tonumber(h) :: number, tonumber(mi) :: number
+	end
+	local year, month, day = tonumber(y) :: number, tonumber(m) :: number, tonumber(d) :: number
+	if month < 1 or month > 12 or day < 1 or day > 31 or hour > 23 or minute > 59 then
+		return nil
+	end
+	-- Days since 1970-01-01 (Howard Hinnant's days_from_civil), so it needs no time zone.
+	local yy = if month <= 2 then year - 1 else year
+	local era = yy // 400
+	local yoe = yy - era * 400
+	local doy = (153 * (if month > 2 then month - 3 else month + 9) + 2) // 5 + day - 1
+	local doe = yoe * 365 + yoe // 4 - yoe // 100 + doy
+	local days = era * 146097 + doe - 719468
+	local seconds = days * 86400 + hour * 3600 + minute * 60
+	-- 2026-02-30 and the like: the date must read back the same.
+	if os.date("!%Y-%m-%d", seconds) ~= `{y}-{m}-{d}` then
+		return nil
+	end
+	return seconds
+end
+
+local function deepCopy(t: any): any
+	local new = table.clone(t)
+	for k, v in new do
+		if type(v) == "table" then
+			new[k] = deepCopy(v)
+		end
+	end
+	return new
+end
+
+-- The shipped values of the live fields, so a removed or refused live change goes back to them.
+local shipped: { [string]: any } = {}
+
+local function liveValues(event: Event): { [string]: any }
+	return {
+		start = event.start,
+		finish = event.finish,
+		heroes = table.clone(event.banner.heroes),
+		pullCost = event.banner.pullCost,
+		tenPullCost = event.banner.tenPullCost,
+		milestones = if event.tower.milestones then deepCopy(event.tower.milestones) else nil,
+		everyFloorAfter = if event.tower.everyFloorAfter then table.clone(event.tower.everyFloorAfter) else nil,
+	}
+end
+
+local function putLive(event: any, values: { [string]: any })
+	event.start, event.finish = values.start, values.finish
+	event.banner.heroes = values.heroes
+	event.banner.pullCost, event.banner.tenPullCost = values.pullCost, values.tenPullCost
+	event.tower.milestones = values.milestones
+	event.tower.everyFloorAfter = values.everyFloorAfter
+end
+
+-- Applies the live config "events" entry: { Winter = { start = "2026-12-21", heroes = { "SnowglobeKeeper" } } }.
+-- Fields left out keep their shipped values. A change that fails the same checks as the event files is refused
+-- whole for that event, which keeps its shipped values; the answer lists why, one line per problem.
+-- The event tables change in place, so code holding an event sees the new values.
+function Events.setLive(live: any): { string }
+	local problems = {}
+	local candidates = {}
+	for _, event in Events.list do
+		local values = deepCopy(shipped[event.id])
+		local change = if type(live) == "table" then live[event.id] else nil
+		if change ~= nil then
+			local ok, problem = pcall(function()
+				if type(change) ~= "table" then
+					error("must be a table of fields", 0)
+				end
+				for key, value in change do
+					local kind = LIVE_FIELDS[key]
+					if not kind then
+						error(`unknown field {tostring(key)}; only start, finish, heroes, pullCost, tenPullCost, milestones and everyFloorAfter can change live`, 0)
+					elseif kind == "time" then
+						local seconds = Events.parseTime(value)
+						if not seconds then
+							error(`{key} "{tostring(value)}" is not a date like "2026-12-21" or "2026-12-21 18:00" (UTC)`, 0)
+						end
+						values[key] = seconds
+					else
+						values[key] = if type(value) == "table" then deepCopy(value) else value
+					end
+				end
+				if change.heroes ~= nil and type(change.heroes) == "table" then
+					-- A file may name a hero that isn't built yet; live config may not, since that is most likely a typo.
+					for _, id in change.heroes do
+						if (HeroData :: any)[id] == nil then
+							error(`heroes: "{tostring(id)}" is not a hero in HeroData.luau`, 0)
+						end
+					end
+				end
+				local test = deepCopy(event)
+				putLive(test, values)
+				Events.check(event.id, test)
+			end)
+			if not ok then
+				table.insert(problems, `live config events.{event.id}: {string.gsub(tostring(problem), "^src/shared/Events/[%w]+%.luau: ", "")}`)
+				values = deepCopy(shipped[event.id])
+			end
+		end
+		candidates[event.id] = values
+	end
+	if type(live) == "table" then
+		for id in live do
+			if not shipped[id] then
+				table.insert(problems, `live config events.{tostring(id)}: there is no event with that id`)
+			end
+		end
+	end
+	-- Dates are checked together too: two events may not run at the same time.
+	local together = {}
+	for _, event in Events.list do
+		local test = deepCopy(event)
+		putLive(test, candidates[event.id])
+		table.insert(together, test)
+	end
+	local ok, problem = pcall(Events.checkTogether, together)
+	if not ok then
+		table.insert(problems, `live config events: {tostring(problem)}; using the shipped dates`)
+		for _, event in Events.list do
+			candidates[event.id].start, candidates[event.id].finish = shipped[event.id].start, shipped[event.id].finish
+		end
+	end
+	for _, event in Events.list do
+		putLive(event, candidates[event.id])
+	end
+	return problems
+end
+
+for _, event in Events.list do
+	shipped[event.id] = liveValues(event)
+end
+
 -- The event running at `now` (os.time, UTC; the finish second itself is already over), or nil.
 function Events.active(now: number): Event?
 	for _, event in Events.list do
