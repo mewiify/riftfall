@@ -85,8 +85,8 @@ Instance.define("DataModel", {
 		CreatorType = function()
 			return roblox.Enum.CreatorType.Group
 		end,
-		PlaceVersion = function()
-			return 1
+		PlaceVersion = function(self)
+			return world(self).placeVersion
 		end,
 	},
 })
