@@ -59,7 +59,6 @@ local Campaign=require(Shared.Progression.Campaign)
 local BossChallenge=require(Shared.Progression.BossChallenge)
 local Story=require(Shared.Progression.Story)
 local StageStars=require(Shared.Progression.StageStars)
-local SeasonClock=require(Shared.Progression.SeasonClock)
 local Fields=require(script.Parent:WaitForChild("Battlefields"))
 local Enemies=require(Shared.Combat.EnemyData)
 local TeamBuilder=require(script.Parent:WaitForChild("TeamBuilder"))
@@ -321,6 +320,7 @@ end
 
 -- The hub uses the same icons and battle state as the field.
 local Tower=require(Shared.Progression.Tower)
+local SeasonClock=require(Shared.Progression.SeasonClock)
 local Expeditions=require(Shared.Progression.Expeditions)
 local Boss=require(Shared.Progression.BossChallenge)
 local hex=Color3.fromHex
