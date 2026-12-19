@@ -57,6 +57,7 @@ local Evolutions=require(Shared.Combat.Evolutions)
 local Campaign=require(Shared.Progression.Campaign)
 local BossChallenge=require(Shared.Progression.BossChallenge)
 local Story=require(Shared.Progression.Story)
+local StageStars=require(Shared.Progression.StageStars)
 local Fields=require(script.Parent:WaitForChild("Battlefields"))
 local Enemies=require(Shared.Combat.EnemyData)
 local TeamBuilder=require(script.Parent:WaitForChild("TeamBuilder"))
@@ -266,6 +267,13 @@ end
 local function section(p,title,x,y,w)
  label(p,title,x,y,w*.45,31,white,true,true)
  fill(frame(p,"Rule",x+w*.45,y+16,w*.55,2),mist,.73)
+end
+-- Stage stars: n of 3 lit, each s wide, left to right from x. Unearned stars are dark.
+local function starRow(p,n,x,y,s)
+ for i=1,3 do
+  local star=picture(p,"Star",x+(i-1)*(s+3),y,s,s,4)
+  if i>n then star.ImageColor3=Color3.fromHex("3A4060") star.ImageTransparency=.2 end
+ end
 end
 local function clone(t)
  return {Front=table.clone(t.Front),Back=table.clone(t.Back)}
@@ -563,6 +571,8 @@ function View.new(player,dispatch,battleGui,legacy)
  end
  battleGui:GetAttributeChangedSignal("BattleSpeed"):Connect(refreshControls)
  battleGui:GetAttributeChangedSignal("BattleAuto"):Connect(refreshControls)
+ player:GetAttributeChangedSignal("AutoReplay"):Connect(refreshControls) -- campaign auto replay (CampaignAuto.client.luau)
+ player:GetAttributeChangedSignal("AutoNext"):Connect(refreshControls) -- campaign auto next stage
  local function modal(title,body,confirm,fn,explained,paint)
   dialog={title,body,confirm,fn,nil,explained,paint} -- the fifth one adds the Auto and Speed buttons, paint draws its own content
   draw()
@@ -647,6 +657,18 @@ function View.new(player,dispatch,battleGui,legacy)
   local speed=battleGui:GetAttribute("BattleSpeed") or 1
   deckButton(p,"Auto","Auto: "..(if auto then "ON" else "OFF"),"Auto",x,y,w,h,function() control("Auto") end,auto)
   deckButton(p,"Speed","Speed: "..speed.."x","Speed",x+w+16,y,w,h,function() control("Speed") end,speed>1)
+ end
+ -- Campaign auto replay and auto next stage: after a win the server starts the same stage again, or the
+ -- next one. Only one can be on; CampaignAuto.client.luau keeps the server and both switches in step.
+ local function repeats(p,x,y,w,h)
+  local again=player:GetAttribute("AutoReplay")==true
+  local onward=player:GetAttribute("AutoNext")==true
+  deckButton(p,"AutoReplay","Replay: "..(if again then "ON" else "OFF"),"Replay",x,y,w,h,function()
+   player:SetAttribute("AutoReplay",not again)
+  end,again)
+  deckButton(p,"AutoNext","Next: "..(if onward then "ON" else "OFF"),"AutoNext",x+w+16,y,w,h,function()
+   player:SetAttribute("AutoNext",not onward)
+  end,onward)
  end
  local function launch(key)
   if key=="claim" then
@@ -769,6 +791,10 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   if portrait then controls(screen,429,1951,211,84)
   else controls(screen,1576,1072,233,102) end
+  if mode=="campaign" then
+   if portrait then repeats(screen,4,1951,203,84) -- left of Auto, below the page ribbon
+   else repeats(screen,1078,1072,233,102) end
+  end
   if not legacy[mode] and (folio or mode~="units") then
    local header=surface(screen,"PageBar",x,153,panelW,86,"2A2C4C","151932",hex("857E86"),13,3)
    icon(header,if detail then "Units" elseif mode=="campaign" then "Campaign" elseif mode=="modes" then "Modes" elseif mode=="summon" then "Summon" elseif mode=="units" then "Units" else "Events",22,10,65)
@@ -970,6 +996,10 @@ function View.new(player,dispatch,battleGui,legacy)
   arrow(r,"PreviousStage",79,93,false,function() chooseStage(stage-1) end)
   label(r,Story.stageTitle(stage),157,101,419,59,white,false,true)
   hit(r,"Stages",155,52,420,126,function() dialog={chapter=Fields.chapter(stage)} draw() end)
+  -- Stage stars: best so far, and the three goals (StageStars.luau).
+  local goals=frame(r,"StageStars",94,166,545,28)
+  starRow(goals,state.stageStars and state.stageStars.stages[StageStars.key(stage)] or 0,0,1,26)
+  label(goals,StageStars.goalText(st.roundLimit),96,2,449,24,mist,true)
   arrow(r,"NextStage",575,93,true,function() chooseStage(stage+1) end)
   section(r,"Enemies",94,198,545)
   enemies(r,rowList(st.enemies),94,249,548,st)
@@ -1083,7 +1113,7 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   local function promote(key)
    if key=="starUp" then
-    modal("Star up "..d.name.."?",h.dupes.." / "..h.starCost.." duplicate copies available.","Star up",function() change(key,id) end)
+    modal("Star up "..d.name.."?","Uses "..h.starCost.." of your "..h.dupes.." duplicate copies"..(if (Rules.starGoldCost(h) or 0)>0 then " and "..num(Rules.starGoldCost(h) or 0).." Gold." else "."),"Star up",function() change(key,id) end)
    else
     modal("Reset "..d.name.." to level 1?","You get back "..num(h.refundGold).." Gold and "..(h.refundCores or 0).." Rift Cores. Stars stay the same.","Reset",function() change(key,id) end)
    end
@@ -1106,7 +1136,19 @@ function View.new(player,dispatch,battleGui,legacy)
    end)
   end
   if h.starCost then
-   action(r,"StarUp","Star up","StarUp",41,557,204,75,function() promote("starUp") end)
+   -- Star up costs copies and gold (Rules.starGoldCost); the button shows the gold and greys out when short.
+   local starGold=Rules.starGoldCost(h) or 0
+   local richEnough=state.gold>=starGold
+   local ready=richEnough and h.dupes>=h.starCost
+   if starGold==0 then
+    action(r,"StarUp","Star up","StarUp",41,557,204,75,if ready then function() promote("starUp") end else nil)
+   else
+    local b=action(r,"StarUp","","StarUp",41,557,204,75,if ready then function() promote("starUp") end else nil,"Gold")
+    local c=if ready then ink else white
+    label(b,if richEnough then "Star up" else "Needs gold",76,6,120,28,c)
+    icon(b,"Gold",74,35,30)
+    label(b,num(starGold),106,36,92,28,c,true)
+   end
   elseif Evolutions.ByHero[id] then
    action(r,"StarUp",if h.evo then "Path "..h.evo else "Evolve","StarUp",41,557,204,75,evolve)
   else
@@ -1160,27 +1202,51 @@ function View.new(player,dispatch,battleGui,legacy)
   label(p,Story.place(n) or Fields.scenes[n].name,110,55,620,46,white,false,true)
   if art then
    local field=make("ImageLabel",p,"BattlefieldPreview",3,{
-    Position=pos(36,123),Size=pos(768,432),ImageContent=art,ScaleType=Enum.ScaleType.Fit
+    Position=pos(36,118),Size=pos(768,352),ImageContent=art,ScaleType=Enum.ScaleType.Fit
    })
    curve(field,14)
    stroke(field,gold,2,.4)
   else
    label(p,"Preview unavailable",36,300,768,40,mist)
   end
+  local saved=state.stageStars or {stages={},chests={}}
   local count=0
   for i,st in Campaign do
    if Fields.chapter(i)==n then
-    local x,y=40+count%5*153,622+math.floor(count/5)*79
+    local x,y=40+count%5*153,572+math.floor(count/5)*100
     local symbol=if i>state.stage then "Lock" elseif st.name:lower():find("boss") then "BossChallenge" else "Stage"
-    action(p,"Stage"..i,st.name:match("^%d+%-%d+"),symbol,x,y,148,73,function() chooseStage(i) end,if i==stage then "Gold" else "Quiet")
+    action(p,"Stage"..i,st.name:match("^%d+%-%d+"),symbol,x,y,148,62,function() chooseStage(i) end,if i==stage then "Gold" else "Quiet")
+    starRow(p,saved.stages[StageStars.key(i)] or 0,x+38,y+66,22)
     count+=1
    end
   end
+  local chests=StageStars.CHESTS[n]
   if count==0 then
    label(p,"Battlefield preview",55,624,730,44,gold,false,true)
    label(p,"Stages for this chapter are coming soon.",55,692,730,30,mist)
-  else
-   label(p,"Choose a stage",40,575,760,30,gold)
+  elseif chests then
+   -- Chapter chests at 10, 20 and 30 stars, each opened once (server-checked).
+   local total=StageStars.inChapter(saved.stages,n,#Campaign)
+   local most=3*StageStars.PER_CHAPTER
+   picture(p,"Star",40,490,44,44,4)
+   label(p,total.." / "..most,90,496,108,34,white,true)
+   local bar=fill(frame(p,"StarBar",205,507,300,20,3),ink,.1)
+   curve(bar,10)
+   stroke(bar,gold,1,.5)
+   if total>0 then curve(fill(frame(bar,"Fill",0,0,300*math.min(1,total/most),20,4),gold),10) end
+   for k,pay in chests do
+    local need=StageStars.CHEST_STARS[k]
+    local opened=saved.chests[StageStars.chestKey(n,k)]
+    local ready=not opened and total>=need
+    local contents=num(pay.gems).." Gems, "..num(pay.gold).." Gold and "..pay.cores.." Rift Cores"
+    action(p,"Chest"..k,if opened then "Opened" else tostring(need),if opened then nil else "Rewards",525+(k-1)*100,486,92,66,function()
+     if opened then modal("Chest opened","You already opened this chest. It held "..contents..".") return end
+     if not ready then modal(need.."-star chest","Earn "..need.." stars in this chapter to open it. You have "..total..".\n\nInside: "..contents..".") return end
+     local res=dispatch("claimChest",{chapter=n,chest=k})
+     if res and res.ok then modal("Chest opened!","You got "..contents..".")
+     else modal("Unable to open",res and res.message or "Try again in a moment.") end
+    end,if ready then "Gold" else "Quiet")
+   end
   end
   action(p,"Cancel","Close",nil,277,803,286,79,dismiss)
  end
@@ -1607,6 +1673,16 @@ function View.new(player,dispatch,battleGui,legacy)
    draw()
   end
  end
- return {render=render,entrance=entrance,hide=function() settle(true) unmount() gui.Enabled=false Fields.preview() end}
+ -- Opens a hero's card (the defeat screen's Level up button), after render has opened the Units page.
+ local function focus(id)
+  if not (owned and owned[id]) then return end
+  local list={}
+  for _,row in {"Front","Back"} do
+   for _,h in (draft and draft[row]) or {} do table.insert(list,h) end
+  end
+  if not table.find(list,id) then list={id} end
+  fromList=list folio=nil detail=id draw()
+ end
+ return {render=render,entrance=entrance,focus=focus,hide=function() settle(true) unmount() gui.Enabled=false Fields.preview() end}
 end
 return View

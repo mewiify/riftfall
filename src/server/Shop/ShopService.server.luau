@@ -69,6 +69,23 @@ local function ownsRealPass(player: Player): boolean
 	return realPass[player]
 end
 
+local realGold: { [Player]: boolean } = {}
+local function ownsGoldBooster(player: Player, s: any): boolean
+	if s.goldPass == true then
+		return true -- Studio test only
+	end
+	if Shop.GoldBooster.gamePassId == 0 then
+		return false
+	end
+	if not realGold[player] then
+		local ok, owns = pcall(function()
+			return MarketplaceService:UserOwnsGamePassAsync(player.UserId, Shop.GoldBooster.gamePassId)
+		end)
+		realGold[player] = ok and owns == true
+	end
+	return realGold[player]
+end
+
 local function hasPass(player: Player, s: any): boolean
 	return s.pass == true or ownsRealPass(player)
 end
@@ -82,6 +99,8 @@ end
 -- for example Equipped_frame = "frameEmber" or Equipped_effectBurn = "burnBlue".
 local function publish(player: Player, s: any)
 	player:SetAttribute("RiftPass", hasPass(player, s))
+	player:SetAttribute("GoldBooster", ownsGoldBooster(player, s)) -- GoldBoost.luau reads these three
+	player:SetAttribute("GoldBoostUntil", s.goldBoostUntil or 0)
 	for name in player:GetAttributes() do
 		if string.sub(name, 1, 9) == "Equipped_" and not s.equipped[string.sub(name, 10)] then
 			player:SetAttribute(name, nil)
@@ -116,6 +135,9 @@ local function view(player: Player, data: any): { [string]: any }
 		gems = data.gems,
 		gemsRestricted = gemsRestricted(player),
 		pass = hasPass(player, s),
+		goldBooster = ownsGoldBooster(player, s),
+		goldBoostUntil = s.goldBoostUntil or 0,
+		now = os.time(),
 		cosmetics = cosmetics,
 		trackPoints = points,
 		trackTier = Shop.tierFor(points),
@@ -128,6 +150,12 @@ end
 
 local function grantPack(data: any, pack: Shop.Pack)
 	data.gems += pack.gems
+end
+
+-- A 24-hour gold boost. Buying another while one runs adds 24 more hours.
+local function grantTimedBoost(player: Player, s: any)
+	s.goldBoostUntil = math.max(s.goldBoostUntil or 0, os.time()) + Shop.GoldBoost24h.hours * 3600
+	publish(player, s)
 end
 
 local function grantPass(player: Player, s: any)
@@ -155,7 +183,8 @@ MarketplaceService.ProcessReceipt = function(receipt: any)
 			table.insert(looks, c.id)
 		end
 	end
-	if #packs == 0 and #looks == 0 then
+	local boost = Shop.GoldBoost24h.productId ~= 0 and Shop.GoldBoost24h.productId == receipt.ProductId
+	if #packs == 0 and #looks == 0 and not boost then
 		warn("Shop: unknown product", receipt.ProductId)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
@@ -165,6 +194,9 @@ MarketplaceService.ProcessReceipt = function(receipt: any)
 		end
 		for _, id in looks do
 			s.owned[id] = true
+		end
+		if boost then
+			grantTimedBoost(player, s)
 		end
 	end
 	-- Tell Roblox only once the payout is saved. If the save fails, Roblox asks again and markPaid stops a second payout.
@@ -179,6 +211,9 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Playe
 	if bought and passId == Shop.Pass.gamePassId and passId ~= 0 and data then
 		-- This visit only: each new visit asks Roblox, so a refunded pass stops working.
 		realPass[player] = true
+		publish(player, save(data))
+	elseif bought and passId == Shop.GoldBooster.gamePassId and passId ~= 0 and data then
+		realGold[player] = true
 		publish(player, save(data))
 	end
 end)
@@ -200,6 +235,13 @@ function handlers.testBuy(player, data, arg)
 	if arg == Shop.Pass.id then
 		grantPass(player, s)
 		return true, "Rift Pass unlocked (Studio test)"
+	elseif arg == Shop.GoldBooster.id then
+		s.goldPass = true
+		publish(player, s)
+		return true, "Gold Booster unlocked (Studio test)"
+	elseif arg == Shop.GoldBoost24h.id then
+		grantTimedBoost(player, s)
+		return true, "2x gold for 24 hours (Studio test)"
 	end
 	local pack = typeof(arg) == "string" and Shop.pack(arg)
 	if pack then
@@ -307,4 +349,5 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	restricted[player] = nil
 	realPass[player] = nil
+	realGold[player] = nil
 end)
