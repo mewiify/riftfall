@@ -6,11 +6,15 @@
 --       require(game.ServerScriptService.Server.DataErasureLive).run(123456789)
 -- Clients cannot reach this module. Roblox sends erasure requests by its Right to Erasure webhook or
 -- message; run this with the user ID from that request.
--- The player must be offline: a running session would save their data again when they leave.
+-- The player must be offline: a running session would save their data again when they leave. That is checked
+-- with the save's session lock, which Studio can read too (DataStores are shared with the live game).
+-- In Studio the MemoryStore is separate from the live game's, so the MemoryStore steps are left out and
+-- reported as skipped; they run out by themselves (guild chat after 30 days, the guild list after 45).
 
 local DataStoreService = game:GetService("DataStoreService")
 local MemoryStoreService = game:GetService("MemoryStoreService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local DataErasure = require(script.Parent.DataErasure)
@@ -58,7 +62,7 @@ local function access(): DataErasure.Access
 		ordered = function(name: string): any
 			return DataStoreService:GetOrderedDataStore(name)
 		end,
-		memory = memoryMap,
+		memory = if RunService:IsStudio() then nil else memoryMap,
 		duoSeason = DuoTower.season(now),
 		week = WeeklyChallenge.weekOf(now),
 	}
@@ -76,13 +80,26 @@ function DataErasureLive.run(rawUserId: any): (boolean, string)
 	if Players:GetPlayerByUserId(userId) then
 		return false, "They are in this server. Kick them, wait a minute, then try again"
 	end
-	local checked, online = pcall(function()
-		return MemoryStoreService:GetHashMap(DataErasure.PRESENCE):GetAsync(tostring(userId))
+	-- Their save's session lock says whether a server has it open, live game or Studio alike.
+	profiles = profiles or ProfileStore.New(DataErasure.PROFILE_STORE)
+	local read, profile = pcall(function()
+		return profiles:GetAsync("User_" .. userId)
 	end)
-	if not checked then
-		return false, "Couldn't check whether they are online, try again"
-	elseif online ~= nil then
-		return false, "They are playing in another server. Try again after they leave"
+	if not read then
+		return false, "Couldn't read their save to check whether they are online, try again"
+	end
+	if profile and DataErasure.liveSession(profile.Session, profile.KeyInfo and profile.KeyInfo.UpdatedTime, os.time()) then
+		return false, "Their save is open in a game server. Try again after they leave"
+	end
+	if not RunService:IsStudio() then
+		local checked, online = pcall(function()
+			return MemoryStoreService:GetHashMap(DataErasure.PRESENCE):GetAsync(tostring(userId))
+		end)
+		if not checked then
+			return false, "Couldn't check whether they are online, try again"
+		elseif online ~= nil then
+			return false, "They are playing in another server. Try again after they leave"
+		end
 	end
 
 	running[userId] = true
@@ -101,8 +118,14 @@ function DataErasureLive.run(rawUserId: any): (boolean, string)
 	for _, line in report.failed do
 		warn("  FAILED", line)
 	end
+	for _, line in report.skipped do
+		warn("  SKIPPED (Studio's MemoryStore is not the live one)", line)
+	end
+	local skippedNote = if #report.skipped > 0
+		then (" %d MemoryStore step(s) skipped in Studio; they run out by themselves within 45 days."):format(#report.skipped)
+		else ""
 	if report.done then
-		return true, ("Erased %d: %d place(s) held data, all deleted"):format(userId, #report.cleared)
+		return true, ("Erased %d: %d place(s) held data, all deleted.%s"):format(userId, #report.cleared, skippedNote)
 	end
 	return false, ("Erased %d with %d failure(s); see the output and run it again"):format(userId, #report.failed)
 end

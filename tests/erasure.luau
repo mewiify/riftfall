@@ -103,6 +103,8 @@ local function filled(aRole: string): any
 		end
 		w.access.memory("RiftfallPresence_v1").rows[tostring(id)] = { job = "x" }
 		w.access.memory("RiftfallDuoReturn_v1").rows[tostring(id)] = { job = "x" }
+		w.access.memory("RiftfallParty_v1").rows["U_" .. id] = "p1"
+		w.access.memory("RiftfallParty_v1").rows["I_" .. id] = { { from = 1 } }
 	end
 	local social = w.access.data("RiftfallSocial_v1").rows
 	social["S_" .. A] = { guild = "g1", friends = { [tostring(B)] = 1 }, incoming = { [tostring(C)] = 2 }, card = { name = "a" } }
@@ -169,6 +171,9 @@ do
 	assert(table.find(report.cleared, "RiftfallSocial_v1/S_" .. A))
 	assert(table.find(report.cleared, "RiftfallPresence_v1/" .. A))
 	assert(table.find(report.cleared, "RiftfallDuoReturn_v1/" .. A), "Duo rejoin note")
+	assert(table.find(report.cleared, "RiftfallParty_v1/U_" .. A) and table.find(report.cleared, "RiftfallParty_v1/I_" .. A), "party entries")
+	assert(w.memory.RiftfallParty_v1.rows["U_" .. B] ~= nil and w.memory.RiftfallParty_v1.rows["I_" .. C] ~= nil, "other players' party entries stay")
+	assert(#report.skipped == 0, "nothing is skipped with a live MemoryStore")
 	-- The guild stays, with B still its leader; A's chat line is gone, B's stays.
 	local guild = w.data.RiftfallGuilds_v1.rows.G_g1
 	assert(guild and guild.members[tostring(A)] == nil and guild.members[tostring(B)].role == "Leader")
@@ -218,15 +223,74 @@ do
 	assert(members["5005"].role == "Leader" and members[tostring(B)].role == "Member")
 end
 
--- The last member: the guild, its name, its chat and its browse entry are all deleted.
+-- The last member: the guild, its name, its chat, its browse entry and its guild board rows (PR 206) are all deleted.
 do
 	local w = filled("Leader")
 	w.data.RiftfallGuilds_v1.rows.G_g1.members[tostring(B)] = nil
+	for season = 0, 2 do
+		w.access.ordered("RiftfallGuildBoard_S" .. season).rows.g1 = 40
+		w.access.ordered("RiftfallGuildBoard_S" .. season).rows.g9 = 30
+		w.access.data("RiftfallGuildBoardName_S" .. season).rows.g1 = "Frost Club"
+		w.access.data("RiftfallGuildBoardName_S" .. season).rows.g9 = "Other Club"
+	end
 	local report = DataErasure.erase(A, w.access)
 	assert(report and report.done)
 	assert(w.data.RiftfallGuilds_v1.rows.G_g1 == nil, "an empty guild is deleted")
 	assert(w.data.RiftfallGuildNames_v1.rows["frost club"] == nil, "its name is free again")
 	assert(w.memory.RiftfallGuildChat_v1.rows.g1 == nil and w.memory.RiftfallGuildIndex_v1.rows.g1 == nil)
+	for season = 0, 2 do
+		assert(w.ordered["RiftfallGuildBoard_S" .. season].rows.g1 == nil, "guild board row, season " .. season)
+		assert(w.data["RiftfallGuildBoardName_S" .. season].rows.g1 == nil, "guild board name, season " .. season)
+		assert(w.ordered["RiftfallGuildBoard_S" .. season].rows.g9 == 30 and w.data["RiftfallGuildBoardName_S" .. season].rows.g9 == "Other Club", "other guilds stay")
+	end
+end
+
+-- A guild that keeps members keeps its guild board rows.
+do
+	local w = filled("Member")
+	w.access.ordered("RiftfallGuildBoard_S1").rows.g1 = 40
+	DataErasure.erase(A, w.access)
+	assert(w.ordered.RiftfallGuildBoard_S1.rows.g1 == 40)
+end
+
+-- A join request waiting in another guild (record.applied) is removed from that guild, and its other requests stay.
+do
+	local w = filled("Member")
+	w.data.RiftfallSocial_v1.rows["S_" .. A].applied = "g2"
+	w.data.RiftfallGuilds_v1.rows.G_g2 = {
+		id = "g2",
+		name = "Ember Club",
+		members = { [tostring(C)] = { name = "c", role = "Leader", joined = 1 } },
+		requests = { [tostring(A)] = { name = "a", at = 3 }, ["6006"] = { name = "f", at = 4 } },
+	}
+	local report = DataErasure.erase(A, w.access)
+	assert(report and report.done)
+	local g2 = w.data.RiftfallGuilds_v1.rows.G_g2
+	assert(g2.requests[tostring(A)] == nil, "the join request with their name is gone")
+	assert(g2.requests["6006"] ~= nil and g2.members[tostring(C)] ~= nil, "the rest of that guild stays")
+	assert(table.find(report.cleared, "RiftfallGuilds_v1/G_g2 (join request)"))
+end
+
+-- No live MemoryStore (Studio): the MemoryStore steps are skipped and listed, everything else still runs.
+do
+	local w = filled("Member")
+	w.access.memory = nil
+	local report = DataErasure.erase(A, w.access)
+	assert(report and report.done, "skipped steps are not failures")
+	assert(w.profiles["User_" .. A] == nil and w.data.RiftfallSocial_v1.rows["S_" .. A] == nil)
+	for _, line in { "RiftfallPresence_v1/" .. A, "RiftfallDuoReturn_v1/" .. A, "RiftfallParty_v1/U_" .. A, "RiftfallParty_v1/I_" .. A, "RiftfallGuildChat_v1/g1" } do
+		assert(table.find(report.skipped, line), "skipped: " .. line)
+	end
+	assert(w.memory.RiftfallPresence_v1.rows[tostring(A)] ~= nil, "nothing in MemoryStore was touched")
+end
+
+-- The save's session lock: a fresh lock means a server has the save open; an old one is a crashed server.
+do
+	local now = 1_000_000
+	assert(DataErasure.liveSession(nil, (now - 5) * 1000, now) == false, "no lock")
+	assert(DataErasure.liveSession({ PlaceId = 1, JobId = "j" }, (now - 60) * 1000, now) == true, "saved a minute ago")
+	assert(DataErasure.liveSession({ PlaceId = 1, JobId = "j" }, (now - 3600) * 1000, now) == false, "an hour old: crashed server")
+	assert(DataErasure.liveSession({ PlaceId = 1, JobId = "j" }, nil, now) == true, "no time: treat as open")
 end
 
 -- A pending request to join a guild is removed too.

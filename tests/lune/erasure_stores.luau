@@ -37,15 +37,26 @@ local KNOWN = {
 -- PR 206 (friends and guild boards): BoardService opens the stores, SocialBoards names them. The guild board
 -- only holds guild totals, so only the Tower score is erased.
 -- PR 184 (Duo rejoin): BattleService opens the rejoin note map, DuoReturn keys it by user ID.
+-- PR 182 (parties, Earl): SocialStores gains the party map, keyed "U_<userId>" and "I_<userId>".
 local LATER: { [string]: { when: string?, texts: { string } } } = {
 	["src/server/BoardService.server.luau"] = { texts = {} },
-	["src/server/SocialBoards.luau"] = { texts = { '"RiftfallTower_S"', "tostring(userId)" } },
+	["src/server/SocialBoards.luau"] = {
+		texts = { '"RiftfallTower_S"', '"RiftfallGuildBoard_S"', '"RiftfallGuildBoardName_S"', "tostring(userId)" },
+	},
+	["src/server/SocialStores.luau"] = {
+		when = "RiftfallParty_v1",
+		texts = { '"RiftfallParty_v1"', 'local key = kind .. "_" .. id' },
+	},
 	["src/server/BattleService.server.luau"] = { when = "RiftfallDuoReturn_v1", texts = { 'GetHashMap("RiftfallDuoReturn_v1")' } },
 	["src/server/DuoReturn.luau"] = { texts = { "tostring(userId)" } },
 }
 for path, entry in LATER do
 	if fs.isFile(path) and (entry.when == nil or string.find(fs.readFile(path), entry.when, 1, true)) then
-		KNOWN[path] = entry.texts
+		local texts = table.clone(KNOWN[path] or {}) -- a file already known keeps its own checks too
+		for _, text in entry.texts do
+			table.insert(texts, text)
+		end
+		KNOWN[path] = texts
 	end
 end
 
