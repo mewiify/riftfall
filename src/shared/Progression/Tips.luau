@@ -5,9 +5,8 @@
 -- Client: Tips.luau draws the pop-up, TipsWatcher.client.luau decides when each one comes up.
 --
 -- Keep the words plain and short: one idea per tip, three short sentences at most.
--- Effect tips use the effect's own text from Combat/Effects, so numbers never disagree with the rules.
+-- Battle effects (Burn, Poison...) get no tip: Earl, 2026-12-19. Their words show on hover instead.
 
-local Effects = require(script.Parent.Parent.Combat.Effects)
 local Config = require(script.Parent.Config)
 local Tower = require(script.Parent.Tower)
 local BossChallenge = require(script.Parent.BossChallenge)
@@ -18,7 +17,7 @@ export type Tip = {
 	title: string,
 	text: string,
 	icon: string?, -- an InterfaceArt key, when there is a fitting one
-	color: Color3?, -- title color; effects use their own color
+	color: Color3?, -- title color
 }
 
 local Tips = {}
@@ -129,44 +128,6 @@ Tips.LIST = {
 	},
 } :: { [string]: Tip }
 
--- One tip per battle effect, written from the effect's rules text.
-local EFFECT_LEAD = {
-	Burn = "This unit is on fire.",
-	Poison = "This unit is Poisoned.",
-	Regen = "This unit is healing over time.",
-	Chill = "This unit is Chilled.",
-	Frozen = "This unit is Frozen.",
-	Rally = "This unit is fired up.",
-	Shield = "This unit has a Shield.",
-	Taunt = "This unit is Taunting.",
-	Mark = "This unit is Marked.",
-}
--- Rally's rules text names a turn count, but some heroes give longer Rally, so its tip says it plainly.
-local EFFECT_TEXT = {
-	Rally = string.format("Deals %d%% more damage for a few turns.", math.round(Effects.RALLY_BONUS * 100)),
-}
-for name, info in Effects.Info do
-	Tips.LIST["effect" .. name] = {
-		title = info.name,
-		text = (EFFECT_LEAD[name] or "") .. " " .. (EFFECT_TEXT[name] or info.text),
-		color = info.color,
-	}
-end
-
--- Battle event types (BattleEngine) -> the effect tip they bring up.
-Tips.EFFECT_EVENTS = {
-	burnApplied = "effectBurn",
-	poisonApplied = "effectPoison",
-	regenGain = "effectRegen",
-	chillApplied = "effectChill",
-	frozen = "effectFrozen",
-	skipped = "effectFrozen",
-	rallyGain = "effectRally",
-	shieldGain = "effectShield",
-	taunt = "effectTaunt",
-	marked = "effectMark",
-} :: { [string]: string }
-
 -- Hub screens (HubUI's current panel) -> their tip.
 Tips.PANELS = {
 	units = "units",
@@ -180,7 +141,7 @@ Tips.PANELS = {
 } :: { [string]: string }
 
 -- What the guided first battle already teaches. Winning it marks these as seen.
-Tips.TAUGHT_BY_TUTORIAL = { "turnOrder", "abilities", "effectBurn", "effectShield", "combo" }
+Tips.TAUGHT_BY_TUTORIAL = { "turnOrder", "abilities", "combo" }
 
 function Tips.valid(id: any): boolean
 	return typeof(id) == "string" and Tips.LIST[id] ~= nil

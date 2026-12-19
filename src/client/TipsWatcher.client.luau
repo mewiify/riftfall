@@ -1,7 +1,6 @@
 --!strict
 -- Decides when each first-time tip comes up (Tips.luau draws them, Shared/Progression/Tips has the words):
---   * fights: the first fight after the guided one (turns, rows), the first ability, each effect the first
---     time it lands on anyone, the first combo, and the first loss on time
+--   * fights: the first fight after the guided one (turns, rows), the first ability, the first combo, and the first loss on time
 --   * hub screens: the first time each one opens (HubUI sets the RiftfallGui "Panel" attribute)
 --   * the Rewards page: AFK rewards
 -- During the guided first battle nothing pops up; winning it marks what it taught as seen.
@@ -33,10 +32,7 @@ local function lookAt(events: any)
 		return
 	end
 	for _, e in events do
-		local effect = TipData.EFFECT_EVENTS[e.type]
-		if effect then
-			Tips.show(effect)
-		elseif e.type == "combo" or e.type == "codex" then
+		if e.type == "combo" or e.type == "codex" then
 			Tips.show("combo")
 		elseif e.type == "ability" and sides[e.source] == "P" then
 			Tips.show("abilities")
