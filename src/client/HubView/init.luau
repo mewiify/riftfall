@@ -57,6 +57,7 @@ local UnitFilter=require(Shared.Progression.UnitFilter)
 local Featured=require(Shared.Progression.Featured)
 local Evolution=require(Shared.Progression.Evolution)
 local Evolutions=require(Shared.Combat.Evolutions)
+local NewHeroes=require(Shared.Progression.NewHeroes)
 local Campaign=require(Shared.Progression.Campaign)
 local BossChallenge=require(Shared.Progression.BossChallenge)
 local Story=require(Shared.Progression.Story)
@@ -323,6 +324,7 @@ end
 
 -- The hub uses the same icons and battle state as the field.
 local Tower=require(Shared.Progression.Tower)
+local SeasonClock=require(Shared.Progression.SeasonClock)
 local Expeditions=require(Shared.Progression.Expeditions)
 local Boss=require(Shared.Progression.BossChallenge)
 local hex=Color3.fromHex
@@ -890,6 +892,7 @@ function View.new(player,dispatch,battleGui,legacy)
     label(b,Heroes[id].name,14,342,204,47,white,false,true)
     label(b,Heroes[id].rarity,18,397,196,26,colors[Heroes[id].rarity])
     badge(b,Heroes[id],80,438,72)
+    if NewHeroes.isNew(id,now) then TeamBuilder.newTag(b,150,12,70,28,8) end -- heroes from the latest update (Update 1)
     label(r,"Up next: "..Heroes[coming[Heroes[id].rarity]].name,x-10,650,252,29,gold)
    end
    label(r,"Select a hero to see their skills.",14,711,710,29,mist)
@@ -963,6 +966,8 @@ function View.new(player,dispatch,battleGui,legacy)
    local limit=Instance.new("UITextSizeConstraint")
    limit.MaxTextSize=29 limit.Parent=desc
    local status=if e[4] then (if e[6]=="tower" then "Best floor  "..state.towerBest elseif e[6]=="duo" then "Season floor  "..(state.duoSeasonBest or 0) elseif e[6]=="expeditions" then "Away  "..#state.expeditions.away else "Shards  "..state.shards.." / "..Boss.SHARDS_NEEDED) else e[5]
+   local reset=e[4] and (e[6]=="tower" or e[6]=="duo") and SeasonClock.text(workspace:GetServerTimeNow()) -- Update 1
+   if reset then label(b,reset,24,h-158,w-48,26,mint).Name="SeasonClock" end
    local bar=frame(b,"Status",19,h-126,w-38,91,4)
    picture(bar,if e[4] then "Gold_Rest" else "Quiet_Rest",0,0,w-38,91,1)
    icon(bar,if e[4] then "Attack" else "Lock",21,19,50)
@@ -1583,7 +1588,7 @@ function View.new(player,dispatch,battleGui,legacy)
   -- Your team in the chapter scene, under the left panel of the campaign page only.
   if mode=="campaign" and not detail and not folio and not legacy[mode] then
    scene.show(screen,{team=state.team,owned=owned,heroes=Heroes,ground=content,card=art,x=start_,y=253+95,z=1,
-    tap=function(b,id,list) Motion.pressed=b selectHero(id,list) end,
+    tap=function(b,id,list) Motion.pressed=b; selectHero(id,list) end,
     free=state.slots-#rowList(state.team),add=function() nav("units") end})
    local root=scene.root()
    if root then keep[root]=true end

@@ -41,7 +41,7 @@ local function specific(info: Info): (string, string)
 		return "time", "Time ran out: the fight hit the round limit. Your team needs more damage to win in time."
 	end
 	local dealt, healed, healer, best = 0, 0, nil, 0
-	for _, row in info.stats or {} do
+	for _, row in info.stats or ({} :: { { side: string, name: string, damage: number, healing: number } }) do
 		if row.side == "P" then
 			dealt += row.damage
 		elseif row.side == "E" then
