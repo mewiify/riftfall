@@ -14,6 +14,7 @@ local GuiService = game:GetService("GuiService")
 
 local HeroArt = require(script.Parent:WaitForChild("HeroArt"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local Settings = require(script.Parent:WaitForChild("Settings")) -- reducedMotion(): the player's choice, or the device's
 
 local HubScene = {}
 
@@ -53,7 +54,7 @@ end
 
 -- Phones and anyone who asked for less motion: heroes stand still in their first idle pose.
 local function still(): boolean
-	if GuiService.ReducedMotionEnabled then
+	if Settings.reducedMotion() then
 		return true
 	end
 	return UserInput.TouchEnabled and not UserInput.KeyboardEnabled
