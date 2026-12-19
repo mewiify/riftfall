@@ -1498,6 +1498,8 @@ actions.chat = function(player, arg)
 	return true, nil
 end
 
+-- Guild weekly goals: adds the "guildGoals" and "claimGuildGoal" actions (see GuildGoals.luau).
+require(script.Parent.GuildGoals).attach(actions, { guild = myGuild, updateGuild = updateGuild, updateRecord = updateRecord, pingGuild = pingGuild })
 
 -- Parties ---------------------------------------------------------------------------------------
 -- Earl, 2026-12-19: "Session party, follow leader". Up to Social.PartyMax friends or guildmates.
