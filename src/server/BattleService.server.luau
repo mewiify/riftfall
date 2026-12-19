@@ -40,7 +40,8 @@ local DuoQueue = require(script.Parent.DuoQueue) -- find a Duo partner in any se
 local EchoDuel = require(script.Parent.EchoDuel)
 local DailyRewards = require(script.Parent.DailyRewards)
 local WeeklyBoard = require(script.Parent.WeeklyBoard)
-local WinterTower = require(Progression:WaitForChild("WinterTower"))
+local EventTower = require(Progression:WaitForChild("EventTower"))
+local Events = require(ReplicatedStorage.Shared:WaitForChild("Events"))
 local WeeklyChallenge = require(Progression:WaitForChild("WeeklyChallenge"))
 
 local BATTLE_START_DELAY = 0.8
@@ -69,7 +70,7 @@ type Session = {
 	duoHost: boolean, -- the one who sent the invite starts the fights
 	inDuo: boolean, -- the running fight is the pair's Duo fight, not a solo one
 	duoInvites: { [Player]: boolean }, -- invites this player has not answered yet
-	winterRun: WinterTower.Run?, -- the Winter Tower run in progress; a loss or quit ends it
+	winterRun: EventTower.Run?, -- the event tower run in progress; a loss or quit ends it
 	inEcho: boolean, -- the running fight is an Echo Duel (live PvP)
 	echoOpponent: Player?,
 	tipHold: number?, -- os.clock() until which a first-time tip pop-up holds a solo fight (Tips.luau)
@@ -124,7 +125,7 @@ local function heroMults(data: PlayerData.Data): { [string]: number }
 	return mult
 end
 
--- mode is "campaign", "tower", "boss", "winter" (Winter Tower floor) or "weekly" (index = week number);
+-- mode is "campaign", "tower", "boss", "winter" (event tower floor) or "weekly" (index = week number);
 -- index is the stage or floor.
 -- Returns the result, or nil if the player left the game, and the campaign stage that auto replay or
 -- auto next stage goes on to, if any.
@@ -136,10 +137,11 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 	local tower = mode == "tower"
 	local boss = mode == "boss"
 	local winter = mode == "winter"
+	local event = if session.winterRun then session.winterRun.event else Events.shown(os.time())
 	local weekly = mode == "weekly"
-	-- Winter floors and weekly fights have the same shape as Tower floors (enemies, scale, rules).
+	-- Event floors and weekly fights have the same shape as Tower floors (enemies, scale, rules).
 	local floor: any = if tower then Tower.floor(index)
-		elseif winter then WinterTower.floor(index)
+		elseif winter then EventTower.floor(event, index)
 		elseif weekly then WeeklyChallenge.week(index)
 		else nil
 	local stage: any = if boss then { name = BossChallenge.NAME, enemies = BossChallenge.ENEMIES } else floor or Campaign[index]
@@ -149,7 +151,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 	end
 	local team = if boss then PlayerData.modeTeam(data, "bossTeam")
 		elseif tower then PlayerData.modeTeam(data, "towerTeam")
-		elseif winter then PlayerData.modeTeam(data, "winterTeam")
+		elseif winter then PlayerData.modeTeam(data, event.save.team)
 		elseif weekly then PlayerData.modeTeam(data, "weeklyTeam")
 		else data.team
 	if not Rules.validTeam(team, data.heroes, slots) then
@@ -254,10 +256,11 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 			elseif result == "win" and current and winter then
 				-- Bells are saved right away, so a later loss keeps them. Every win pays, every run.
 				local run = session.winterRun
-				local bells = if run then WinterTower.win(run) else WinterTower.bells(index)
-				current.winter.bells += bells
-				firstClear = index > current.winter.best
-				current.winter.best = WinterTower.newBest(current.winter.best, index)
+				local bells = if run then EventTower.win(run) else EventTower.bells(event, index)
+				local save = PlayerData.eventSave(current, event)
+				save.bells += bells
+				firstClear = index > save.best
+				save.best = EventTower.newBest(save.best, index)
 				rewards = { bells = bells }
 			elseif result == "win" and current and weekly then
 				firstClear = false
@@ -963,10 +966,11 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		if session.running or not data or not PlayerData.winterOpen(data) then
 			return
 		end
-		if value ~= "continue" or not session.winterRun then
-			session.winterRun = WinterTower.newRun(data.winter.best, value == "skip")
+		local event = Events.shown(os.time())
+		if value ~= "continue" or not session.winterRun or session.winterRun.event ~= event then
+			session.winterRun = EventTower.newRun(event, PlayerData.eventSave(data, event).best, value == "skip")
 		end
-		task.spawn(runBattle, session, "winter", (session.winterRun :: WinterTower.Run).floor)
+		task.spawn(runBattle, session, "winter", (session.winterRun :: EventTower.Run).floor)
 	elseif action == "startWeekly" then
 		local data = PlayerData.get(player)
 		if session.running or not data or not WeeklyChallenge.unlocked(data.stage, data.campaignDone) then

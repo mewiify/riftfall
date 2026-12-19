@@ -9,7 +9,8 @@ local Config = require(Shared.Progression.Config)
 local Rules = require(Shared.Progression.Rules)
 local Tower = require(Shared.Progression.Tower)
 local DuoTower = require(Shared.Progression.DuoTower)
-local WinterTower = require(Shared.Progression.WinterTower)
+local EventTower = require(Shared.Progression.EventTower)
+local Events = require(Shared.Events)
 local WeeklyChallenge = require(Shared.Progression.WeeklyChallenge)
 local BossChallenge = require(Shared.Progression.BossChallenge)
 local Tutorial = require(Shared.Progression.Tutorial)
@@ -192,8 +193,12 @@ return {
 		t.check(maxedDuo > 10, "two maxed players beat Duo floors 1-10", "lost on floor " .. maxedDuo)
 		t.metric("duo.maxedFirstLoss", maxedDuo, 5, "Duo Tower: first floor two maxed players lose")
 		t.metric("duo.midFirstLoss", firstLoss(mid, 5, DuoTower.floor, t.n(80, 150), mid), 3, "Duo Tower: first floor two level 15, 3-star players lose")
-		t.metric("winter.maxedFirstLoss", firstLoss(maxed, 5, WinterTower.floor, t.n(100, 200)), 3, "Winter Tower: first floor a maxed team loses")
-		t.metric("winter.midFirstLoss", firstLoss(mid, 5, WinterTower.floor, t.n(100, 200)), 3, "Winter Tower: first floor a level 15, 3-star team loses")
+		local winter = Events.get("Winter")
+		local function winterFloor(n)
+			return EventTower.floor(winter, n)
+		end
+		t.metric("winter.maxedFirstLoss", firstLoss(maxed, 5, winterFloor, t.n(100, 200)), 3, "Winter Tower: first floor a maxed team loses")
+		t.metric("winter.midFirstLoss", firstLoss(mid, 5, winterFloor, t.n(100, 200)), 3, "Winter Tower: first floor a level 15, 3-star team loses")
 
 		-- Weekly challenge: always winnable for a maxed team; how often a middling team wins.
 		local weeks, midWins = t.n(8, 52), 0
