@@ -1,5 +1,5 @@
 --!strict
--- Saves each player's settings (volumes, mute, Auto, battle speed) in their profile, so they follow the player
+-- Saves each player's settings (volumes, mute, Auto, battle speed, text size, reduced motion and effects) in their profile, so they follow the player
 -- to any device. The client's Settings module loads them on join and sends changes back.
 
 local Players = game:GetService("Players")
@@ -22,6 +22,16 @@ local CHECKS: { [string]: (any) -> any } = {
 	end,
 	speed = function(v) -- 3 only does something for Rift Pass owners; BattleService checks that
 		return if v == 1 or v == 2 or v == 3 then v else nil
+	end,
+	-- Accessibility. Kept inside the existing settings entry; a save without them uses the client's defaults.
+	textSize = function(v)
+		return if v == 1 or v == 2 or v == 3 then v else nil
+	end,
+	reducedMotion = function(v)
+		return if v == "device" or v == "on" or v == "off" then v else nil
+	end,
+	reducedEffects = function(v)
+		return if typeof(v) == "boolean" then v else nil
 	end,
 }
 

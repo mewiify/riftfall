@@ -1110,8 +1110,8 @@ end
 
 local function lunge(id: string)
 	local card = cards[id]
-	if not card then
-		return
+	if not card or require(script.Parent:WaitForChild("Settings")).reducedMotion() then
+		return -- Reduce motion: heroes act in place
 	end
 	local dir = if card.side == "P" then 0.12 else -0.12
 	local body = card.body

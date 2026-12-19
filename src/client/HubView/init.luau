@@ -79,6 +79,7 @@ local RunService=game:GetService("RunService")
 local TweenService=game:GetService("TweenService")
 local UserInput=game:GetService("UserInputService")
 local GuiService=game:GetService("GuiService")
+local Settings=require(script.Parent:WaitForChild("Settings")) -- reducedMotion(): the player's choice, or the device's
 local Motion={
  Exit=.10,      -- the old screen gets out of the way
  Delay=.045,    -- the new one starts before the old one has finished
@@ -371,7 +372,7 @@ local function logo(p,x,y,s)
  local d=640*s
  local star=make("ImageLabel",p,"LogoStar",5,{Position=pos(x+548*s-d/2,y-174*s-d/2),Size=pos(d,d),Image=image,ImageRectOffset=at,ImageRectSize=size})
  local me=game:GetService("Players").LocalPlayer
- local function land() star.ImageTransparency=if me:GetAttribute("Loading") and not GuiService.ReducedMotionEnabled then 1 else 0 end
+ local function land() star.ImageTransparency=if me:GetAttribute("Loading") and not Settings.reducedMotion() then 1 else 0 end
  land()
  local link=me:GetAttributeChangedSignal("Loading"):Connect(land)
  star.Destroying:Once(function() link:Disconnect() end)
@@ -389,7 +390,7 @@ local function point(b,w,h,side) -- side = where the arrow stands: "left", "righ
  stroke(a,hex("F8D692"),3)
  local tip=picture(a,if side=="right" then "Arrow" else "Next",9,9,46,46,9)
  if side=="top" then tip.Rotation=90 end
- if GuiService.ReducedMotionEnabled then return end
+ if Settings.reducedMotion() then return end
  local to=a.Position+(if side=="left" then pos(-16,0) elseif side=="right" then pos(16,0) else pos(0,-16))
  TweenService:Create(a,TweenInfo.new(.55,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Position=to}):Play()
 end
@@ -1309,7 +1310,7 @@ function View.new(player,dispatch,battleGui,legacy)
  end
  -- Called while the old page is still up: lift it off the canvas and send it away.
  local function depart(kind,dir,before,here)
-  local calm=GuiService.ReducedMotionEnabled
+  local calm=Settings.reducedMotion()
   settle(false)
   trip={kind=kind,dir=dir,calm=calm,t=0,ghosts={},exits={},enters={},release={},
    length=Motion.Delay+Motion.Stagger*2+math.max(Motion.Enter,Motion.Flight)}
@@ -1488,7 +1489,7 @@ function View.new(player,dispatch,battleGui,legacy)
   local shade=mask.BackgroundTransparency
   mask.BackgroundTransparency=1
   TweenService:Create(mask,info,{BackgroundTransparency=shade}):Play()
-  if GuiService.ReducedMotionEnabled then return end
+  if Settings.reducedMotion() then return end
   local grow=Instance.new("UIScale")
   grow.Scale=.94
   grow.Parent=p
@@ -1661,7 +1662,7 @@ function View.new(player,dispatch,battleGui,legacy)
   if still or dialog or not gui.Enabled then return end
   local ok,err=pcall(function()
    settle(true)
-   trip={kind="open",dir=1,calm=GuiService.ReducedMotionEnabled,t=0,ghosts={},exits={},enters={},release={},length=.95}
+   trip={kind="open",dir=1,calm=Settings.reducedMotion(),t=0,ghosts={},exits={},enters={},release={},length=.95}
    if trip.calm then trip=nil return end
    local pages=contents()
    for i,o in pages do

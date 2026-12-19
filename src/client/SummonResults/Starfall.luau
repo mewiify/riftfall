@@ -1,6 +1,7 @@
 -- A private 3D set for the local player. No image assets are used during flight.
 local RunService=game:GetService("RunService")
 local GuiService=game:GetService("GuiService")
+local Settings=require(script.Parent.Parent.Settings)
 local Lighting=game:GetService("Lighting")
 local F=require(script.Parent.Forge)
 local star=require(script.Parent.SolarBody)
@@ -117,7 +118,7 @@ local function scene(root,rarities,own)
 		clouds.Color=rgb(211,209,246)
 		clouds.Parent=workspace.Terrain
 	end
-	local reduced=GuiService.ReducedMotionEnabled
+	local reduced=Settings.reducedMotion() or Settings.get("reducedEffects")
 	local function render(t)
 		if workspace.CurrentCamera~=cam then error("Camera replaced") end
 		local w,h=cam.ViewportSize.X,cam.ViewportSize.Y
@@ -207,7 +208,7 @@ local function play(gui,rarities,complete)
 	retire=stop
 	root.Destroying:Once(stop)
 	root.AncestryChanged:Connect(function() if not root:IsDescendantOf(game) then stop() end end)
-	local reduced=GuiService.ReducedMotionEnabled
+	local reduced=Settings.reducedMotion() or Settings.get("reducedEffects")
 	local function finish(skipped)
 		if ended then return end
 		stop(not skipped)
