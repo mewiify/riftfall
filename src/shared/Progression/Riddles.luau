@@ -1,5 +1,5 @@
 --!strict
--- The Daily Riddle: one preset puzzle fight a day, with a fixed team and fixed enemies, played with the
+-- The Daily Challenge (called riddles in code): one preset puzzle fight a day, with a fixed team and fixed enemies, played with the
 -- real battle engine. Smart Auto loses every riddle; the right choices win it. Plan task: riddles.
 --
 -- The riddles were found by `lune run tests/lune/riddle_search 30 7` and are checked by tests/riddles.luau, which
@@ -23,7 +23,7 @@ export type Riddle = {
 }
 
 Riddles.POWER = 3 -- every riddle hero has this power (health and attack), whatever the player owns
-Riddles.REWARD = { gems = 300, gold = 500 } -- paid for the first win of each day
+Riddles.REWARD = { gems = 500, gold = 1000 } -- paid for the first win of each day
 
 Riddles.LIST = {
 	{ team = { Front = { "Guard", "FrostKnight" }, Back = { "Falconer", "Conductor" } }, enemies = { Front = { "Brute", "Shieldbearer" }, Back = { "Spitter" } }, scale = 5.10,

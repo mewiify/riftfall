@@ -128,7 +128,7 @@ local function heroMults(data: PlayerData.Data): { [string]: number }
 end
 
 -- mode is "campaign", "tower", "boss", "winter" (event tower floor), "weekly" (index = week number)
--- or "riddle" (the Daily Riddle; index = day number);
+-- or "riddle" (the Daily Challenge; index = day number);
 -- index is the stage or floor.
 -- Returns the result, or nil if the player left the game, and the campaign stage that auto replay or
 -- auto next stage goes on to, if any.
@@ -151,7 +151,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		elseif weekly then WeeklyChallenge.week(index)
 		else nil
 	local stage: any = if boss then { name = BossChallenge.NAME, enemies = BossChallenge.ENEMIES }
-		elseif riddle then { name = "Daily Riddle #" .. riddleNumber, enemies = puzzle.enemies }
+		elseif riddle then { name = "Daily Challenge #" .. riddleNumber, enemies = puzzle.enemies }
 		else floor or Campaign[index]
 	local slots = Config.teamSlots(Rules.playerLevel(data.xp))
 	if not Rules.validTeam(data.team, data.heroes, slots, true) then

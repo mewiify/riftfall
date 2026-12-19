@@ -76,7 +76,7 @@ local calendarTab = button({ Position = UDim2.fromScale(0.2, 0.13), Size = UDim2
 calendarTab.Parent = page
 local weeklyTab = button({ Position = UDim2.fromScale(0.37, 0.13), Size = UDim2.fromScale(0.16, 0.09), Text = "Weekly", MaxText = 22 })
 weeklyTab.Parent = page
-local riddleTab = button({ Position = UDim2.fromScale(0.54, 0.13), Size = UDim2.fromScale(0.16, 0.09), Text = "Riddle", MaxText = 22 })
+local riddleTab = button({ Position = UDim2.fromScale(0.54, 0.13), Size = UDim2.fromScale(0.16, 0.09), Text = "Challenge", MaxText = 22 })
 riddleTab.Parent = page
 local claimAll = button({ Position = UDim2.fromScale(0.72, 0.13), Size = UDim2.fromScale(0.25, 0.09), Text = "Claim All", BackgroundColor3 = COLORS.green, MaxText = 22 })
 claimAll.Parent = page
@@ -351,12 +351,12 @@ local function drawRiddle()
 		return
 	end
 	local lines = {
-		{ string.format("Daily Riddle #%d", r.number), COLORS.active, 0, 0.08 },
+		{ string.format("Daily Challenge #%d", r.number), COLORS.active, 0, 0.08 },
 		{ "Win with this team. Smart Auto can't: the right choices can.", COLORS.muted, 0.09, 0.06 },
 		{ "Your team  Front: " .. names(r.team.Front, HeroData) .. "   Back: " .. (if #r.team.Back > 0 then names(r.team.Back, HeroData) else "none"), nil, 0.18, 0.07 },
 		{ "Enemies  Front: " .. names(r.enemies.Front, EnemyData) .. "   Back: " .. (if #r.enemies.Back > 0 then names(r.enemies.Back, EnemyData) else "none"), nil, 0.26, 0.07 },
 		{ "Hint: " .. r.hint, COLORS.muted, 0.36, 0.1 },
-		{ if r.solved then "Solved today. A new riddle comes with the new day."
+		{ if r.solved then "Done for today. A new challenge comes with the new day."
 			else string.format("First win today: +%d Gems, +%d Gold", r.reward.gems, r.reward.gold), if r.solved then COLORS.green else nil, 0.5, 0.07 },
 	}
 	for _, line in lines do
