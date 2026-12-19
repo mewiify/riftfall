@@ -229,6 +229,21 @@ function Expeditions.sendProblem(save: Save, board: { Mission }, index: any, her
 	elseif typeof(heroes) ~= "table" or #heroes < 1 or #heroes > Expeditions.TEAM_SIZE then
 		return string.format("Pick 1 to %d heroes", Expeditions.TEAM_SIZE)
 	end
+	-- Only a plain list 1..n (audit, 2026-12-19). A cheat could add extra heroes under other keys: # ignores
+	-- them, but met() counted them (full pay with more than 3 heroes), "already away" didn't see them, and
+	-- the mixed table it saved can't be stored, so the player's saves would keep failing.
+	local keys = 0
+	for _ in heroes do
+		keys += 1
+	end
+	if keys ~= #heroes then
+		return string.format("Pick 1 to %d heroes", Expeditions.TEAM_SIZE)
+	end
+	for i = 1, keys do
+		if heroes[i] == nil then
+			return string.format("Pick 1 to %d heroes", Expeditions.TEAM_SIZE)
+		end
+	end
 	local seen = {}
 	for _, id in heroes do
 		if typeof(id) ~= "string" or not owned[id] or seen[id] then

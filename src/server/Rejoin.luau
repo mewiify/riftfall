@@ -12,15 +12,10 @@ export type Farm = { speed: number, wins: number, stage: number?, chain: string?
 
 local LEAVE_WAIT = 25 -- seconds to wait for the teleport before giving up
 
--- Returns false if the player is still here, so the farming can go on in this server.
-function Rejoin.send(player: Player, farm: Farm): boolean
+-- Moves a player to a server of this place. Returns false if they are still here.
+function Rejoin.teleport(player: Player, options: TeleportOptions): boolean
 	if game.PlaceId == 0 then
 		return false -- an unpublished place has nowhere to go
-	end
-	local options = Instance.new("TeleportOptions")
-	options:SetTeleportData({ farm = farm })
-	if game.PrivateServerOwnerId ~= 0 then
-		options.VipServerId = game.PrivateServerId -- stay in the same private server
 	end
 	local failed = false
 	local connection = TeleportService.TeleportInitFailed:Connect(function(who, result, message)
@@ -41,6 +36,16 @@ function Rejoin.send(player: Player, farm: Farm): boolean
 	end
 	connection:Disconnect()
 	return player.Parent ~= Players
+end
+
+-- Returns false if the player is still here, so the farming can go on in this server.
+function Rejoin.send(player: Player, farm: Farm): boolean
+	local options = Instance.new("TeleportOptions")
+	options:SetTeleportData({ farm = farm })
+	if game.PrivateServerOwnerId ~= 0 then
+		options.VipServerId = game.PrivateServerId -- stay in the same private server
+	end
+	return Rejoin.teleport(player, options)
 end
 
 -- What the player was farming when they were sent here. The client can fake this, so it only
