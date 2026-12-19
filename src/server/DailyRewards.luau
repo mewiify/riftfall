@@ -2,6 +2,7 @@
 -- Server side of daily tasks and the login calendar (rules in Shared/Progression/Dailies).
 -- Other server scripts report progress here; DailyService.server.luau answers the client.
 -- Save entry: data.dailies (Earl OK'd the new save entries 2026-12-17 when picking the options).
+-- Weekly goals live inside it too (data.dailies.week and .weekly, Gabr's OK 2026-12-19).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -42,6 +43,7 @@ function DailyRewards.save(player: Player, data: any): Dailies.Save
 	local save = Dailies.fix(data.dailies)
 	data.dailies = save
 	Dailies.refresh(save, Dailies.dayNumber(os.time()), player.UserId, openModes(data))
+	Dailies.refreshWeek(save, Dailies.weekNumber(os.time()))
 	return save
 end
 
@@ -117,6 +119,17 @@ local handlers: { [string]: (Player, any, any) -> (boolean, any) } = {
 			return false, "No such task"
 		end
 		local gems, reason = Dailies.claimTask(DailyRewards.save(player, data), index // 1)
+		if not gems then
+			return false, reason
+		end
+		pay(data, { gems = gems, cores = 0 })
+		return true, { gems = gems, cores = 0 }
+	end,
+	claimWeekly = function(player: Player, data: any, index: any): (boolean, any)
+		if typeof(index) ~= "number" or index ~= index then
+			return false, "No such goal"
+		end
+		local gems, reason = Dailies.claimWeekly(DailyRewards.save(player, data), index // 1)
 		if not gems then
 			return false, reason
 		end
