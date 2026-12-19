@@ -324,6 +324,7 @@ end
 
 -- The hub uses the same icons and battle state as the field.
 local Tower=require(Shared.Progression.Tower)
+local SeasonClock=require(Shared.Progression.SeasonClock)
 local Expeditions=require(Shared.Progression.Expeditions)
 local Boss=require(Shared.Progression.BossChallenge)
 local hex=Color3.fromHex
@@ -965,6 +966,8 @@ function View.new(player,dispatch,battleGui,legacy)
    local limit=Instance.new("UITextSizeConstraint")
    limit.MaxTextSize=29 limit.Parent=desc
    local status=if e[4] then (if e[6]=="tower" then "Best floor  "..state.towerBest elseif e[6]=="duo" then "Season floor  "..(state.duoSeasonBest or 0) elseif e[6]=="expeditions" then "Away  "..#state.expeditions.away else "Shards  "..state.shards.." / "..Boss.SHARDS_NEEDED) else e[5]
+   local reset=e[4] and (e[6]=="tower" or e[6]=="duo") and SeasonClock.text(workspace:GetServerTimeNow()) -- Update 1
+   if reset then label(b,reset,24,h-158,w-48,26,mint).Name="SeasonClock" end
    local bar=frame(b,"Status",19,h-126,w-38,91,4)
    picture(bar,if e[4] then "Gold_Rest" else "Quiet_Rest",0,0,w-38,91,1)
    icon(bar,if e[4] then "Attack" else "Lock",21,19,50)
