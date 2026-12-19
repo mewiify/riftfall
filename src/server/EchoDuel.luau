@@ -19,6 +19,7 @@ local Tower = require(Progression:WaitForChild("Tower"))
 local EchoDuels = require(Progression:WaitForChild("EchoDuels"))
 local PlayerData = require(script.Parent.PlayerData)
 local EchoQueue = require(script.Parent.EchoQueue)
+local CodexCredit = require(script.Parent.CodexCredit)
 
 local EchoDuel = {}
 
@@ -36,6 +37,7 @@ export type Session = {
 	duoPartner: Player?,
 	inEcho: boolean,
 	echoOpponent: Player?,
+	codexUnits: { [string]: boolean }?, -- this player's own heroes, so only their combos pay them
 }
 
 export type Deps = {
@@ -132,6 +134,8 @@ function EchoDuel.new(deps: Deps)
 			s.quit = false
 			s.speed = 1 -- both players watch the same fight at the same pace
 			s.echoOpponent = players[3 - i].player
+			-- Player 1's heroes are side P, player 2's side E (the view is mirrored for them only).
+			s.codexUnits = CodexCredit.unitsOf(battle, if i == 1 then "P" else "E", 1)
 			PlayerData.setFighting(s.player, true)
 			send(s, {
 				type = "start",
@@ -215,6 +219,7 @@ function EchoDuel.new(deps: Deps)
 			s.running = false
 			s.inEcho = false
 			s.echoOpponent = nil
+			s.codexUnits = nil
 			PlayerData.setFighting(s.player, false)
 		end
 		if EchoQueue.isDuelServer() then
