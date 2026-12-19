@@ -6,3 +6,4 @@ for _, name in { "rules", "dailies", "winter", "duo", "stars", "tips", "featured
 end
 require("./events")
 require("./winter_floors")
+require("./live_events")
