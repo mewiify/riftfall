@@ -151,6 +151,7 @@ struct App {
     ex_stop: Arc<std::sync::atomic::AtomicBool>,
     ex_teams: usize,
     ex_saved: Option<String>,
+    ex_scout: bool,
 }
 
 impl App {
@@ -173,7 +174,7 @@ impl App {
             best_must: Vec::new(), best_never: Vec::new(), best_rank: search::RankBy::Overall, best: None, stop: Arc::new(AtomicUsize::new(0)),
             live: None, live_minutes: 5.0, live_sort: (2, true), live_ends: false, live_then_balance: true, live_settled: None,
             bal_settings: balance::Settings::default(), bal_picks: None, bal: None, bal_stop: Arc::new(std::sync::atomic::AtomicBool::new(false)),
-            ex: None, ex_stop: Arc::new(std::sync::atomic::AtomicBool::new(false)), ex_teams: 2000, ex_saved: None,
+            ex: None, ex_stop: Arc::new(std::sync::atomic::AtomicBool::new(false)), ex_teams: 2000, ex_saved: None, ex_scout: false,
         }
     }
 
@@ -1255,12 +1256,14 @@ impl App {
             ui.label("Teams:");
             ui.add_enabled(!running, egui::DragValue::new(&mut self.ex_teams).range(300..=20000).speed(50.0));
             ui.separator();
+            ui.add_enabled(!running, egui::Checkbox::new(&mut self.ex_scout, "Fast scouting")).on_hover_text("Score each try on half the enemies with fewer steps first (not exact, about 2-3x more tries), and measure anything that looks like a win exactly before keeping it. Every way shown is exact.");
+            ui.separator();
             if running {
                 if ui.button("■ Stop and show the results").clicked() { self.ex_stop.store(true, Ordering::Relaxed); }
             } else if ui.add_enabled(self.idle() && self.data.is_some(), egui::Button::new("▶ Start exploring")).clicked() {
                 self.ex_stop.store(false, Ordering::Relaxed);
                 self.ex_saved = None;
-                self.ex = Some(explore::start(self.data.clone().unwrap(), self.evo.arg(), self.ex_teams, self.threads, self.ex_stop.clone(), ctx.clone()));
+                self.ex = Some(explore::start(self.data.clone().unwrap(), self.evo.arg(), self.ex_teams, self.ex_scout, self.threads, self.ex_stop.clone(), ctx.clone()));
             }
             ui.label(RichText::new(format!("{} threads, evolution: {}", self.threads, self.evo.label())).weak());
         });
@@ -1284,6 +1287,7 @@ impl App {
                 stat(ui, "Fights reused (not replayed)", format!("{:.0}%  ({:.1}x faster)", (1.0 - g.fights as f64 / full) * 100.0, full / g.fights.max(1) as f64));
                 stat(ui, "Tries per minute", format!("{:.0}", g.tried as f64 / secs.max(1e-6) * 60.0));
             }
+            if g.scouting { stat(ui, "Re-checked exactly", thousands(g.checked)); }
             stat(ui, "Heroes made the best", format!("{found} of {h}"));
             stat(ui, "Ways found", thousands(total as u64));
         });
