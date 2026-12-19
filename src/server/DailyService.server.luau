@@ -5,6 +5,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PlayerData = require(script.Parent.PlayerData)
 local DailyRewards = require(script.Parent.DailyRewards)
+local RateLimit = require(script.Parent.RateLimit)
+
+-- Same cap as the hub and shop (audit, 2026-12-19): the Rewards page waits for each answer, so play never
+-- gets near it; it only stops a script from flooding the server.
+local allow = RateLimit.new(20, 1)
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 local dailyRequest = Instance.new("RemoteFunction")
@@ -20,6 +25,9 @@ dailyRequest.OnServerInvoke = function(player: Player, action: any, arg: any)
 	local handler = if typeof(action) == "string" then DailyRewards.handlers[action] else nil
 	if not handler then
 		return { ok = false, message = "Unknown request" }
+	end
+	if not allow(player) then
+		return { ok = false, message = "Slow down a little" }
 	end
 	local data = PlayerData.wait(player)
 	if not data then

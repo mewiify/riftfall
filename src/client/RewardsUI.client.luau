@@ -47,7 +47,7 @@ local page = make("Frame", {
 	Size = UDim2.fromScale(0.7, 0.8),
 	BackgroundColor3 = COLORS.panel,
 	ZIndex = 2,
-}, { UIKit.corner(0.04), UIKit.outline(4), UIKit.shade(0.72) })
+}, { UIKit.corner(0.04) :: Instance, UIKit.outline(4), UIKit.shade(0.72) })
 page.Parent = stage
 
 local function label(props: { [string]: any }): TextLabel
@@ -70,6 +70,8 @@ local dailyTab = button({ Position = UDim2.fromScale(0.03, 0.13), Size = UDim2.f
 dailyTab.Parent = page
 local calendarTab = button({ Position = UDim2.fromScale(0.25, 0.13), Size = UDim2.fromScale(0.2, 0.09), Text = "Calendar", MaxText = 22 })
 calendarTab.Parent = page
+local weeklyTab = button({ Position = UDim2.fromScale(0.47, 0.13), Size = UDim2.fromScale(0.2, 0.09), Text = "Weekly", MaxText = 22 })
+weeklyTab.Parent = page
 local claimAll = button({ Position = UDim2.fromScale(0.72, 0.13), Size = UDim2.fromScale(0.25, 0.09), Text = "Claim All", BackgroundColor3 = COLORS.green, MaxText = 22 })
 claimAll.Parent = page
 
@@ -157,7 +159,7 @@ end
 
 local function drawDaily()
 	-- Offline rewards stay one tap away here, since the Rewards button opens this page.
-	local row = make("Frame", { Size = UDim2.fromScale(1, 0.2), BackgroundColor3 = COLORS.inset, ZIndex = 3 }, { UIKit.corner(0.2), UIKit.outline(2.5) })
+	local row = make("Frame", { Size = UDim2.fromScale(1, 0.2), BackgroundColor3 = COLORS.inset, ZIndex = 3 }, { UIKit.corner(0.2) :: Instance, UIKit.outline(2.5) })
 	row.Parent = body
 	local minutes = if offline then offline.minutes else 0
 	label({ Position = UDim2.fromScale(0.03, 0.1), Size = UDim2.fromScale(0.6, 0.8), ZIndex = 4, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 22,
@@ -191,12 +193,12 @@ local function drawDaily()
 
 	for i, item in state.tasks do
 		local y = 0.24 + (i - 1) * 0.22
-		local card = make("Frame", { Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, 0.2), BackgroundColor3 = COLORS.panelLight, ZIndex = 3 }, { UIKit.corner(0.2), UIKit.outline(2.5), UIKit.shade(0.85) })
+		local card = make("Frame", { Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, 0.2), BackgroundColor3 = COLORS.panelLight, ZIndex = 3 }, { UIKit.corner(0.2) :: Instance, UIKit.outline(2.5), UIKit.shade(0.85) })
 		card.Parent = body
 		label({ Position = UDim2.fromScale(0.03, 0.06), Size = UDim2.fromScale(0.5, 0.5), ZIndex = 4, Text = item.text, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 24 }).Parent = card
-		local barBack = make("Frame", { Position = UDim2.fromScale(0.03, 0.62), Size = UDim2.fromScale(0.5, 0.26), BackgroundColor3 = COLORS.inset, ZIndex = 4 }, { UIKit.corner(0.4), UIKit.outline(2) })
+		local barBack = make("Frame", { Position = UDim2.fromScale(0.03, 0.62), Size = UDim2.fromScale(0.5, 0.26), BackgroundColor3 = COLORS.inset, ZIndex = 4 }, { UIKit.corner(0.4) :: Instance, UIKit.outline(2) })
 		barBack.Parent = card
-		make("Frame", { Size = UDim2.fromScale(math.clamp(item.progress / item.goal, 0, 1), 1), BackgroundColor3 = if item.done then COLORS.green else COLORS.blue, ZIndex = 5 }, { UIKit.corner(0.4) }).Parent = barBack
+		make("Frame", { Size = UDim2.fromScale(math.clamp(item.progress / item.goal, 0, 1), 1), BackgroundColor3 = if item.done then COLORS.green else COLORS.blue, ZIndex = 5 }, { UIKit.corner(0.4) :: Instance }).Parent = barBack
 		label({ Size = UDim2.fromScale(1, 1), ZIndex = 6, Text = string.format("%d/%d", item.progress, item.goal), MaxText = 16 }).Parent = barBack
 		UIKit.icon("Gems", { Position = UDim2.fromScale(0.56, 0.2), Size = UDim2.fromScale(0.06, 0.6), ZIndex = 4 }).Parent = card
 		label({ Position = UDim2.fromScale(0.62, 0.2), Size = UDim2.fromScale(0.08, 0.6), ZIndex = 4, Text = tostring(item.gems), MaxText = 22 }).Parent = card
@@ -261,7 +263,7 @@ local function drawCalendar()
 			BackgroundColor3 = if isToday then COLORS.yellow elseif big then COLORS.pink else COLORS.panelLight,
 			BackgroundTransparency = if claimed then 0.55 else 0,
 			ZIndex = 3,
-		}, { UIKit.corner(0.15), UIKit.outline(if isToday then 4 else 2.5, if isToday then COLORS.active else nil), UIKit.shade(0.85) })
+		}, { UIKit.corner(0.15) :: Instance, UIKit.outline(if isToday then 4 else 2.5, if isToday then COLORS.active else nil), UIKit.shade(0.85) })
 		tile.Parent = body
 		label({ Position = UDim2.fromScale(0.05, 0.02), Size = UDim2.fromScale(0.9, 0.28), ZIndex = 4, Text = "Day " .. day, MaxText = 16 }).Parent = tile
 		UIKit.icon(if reward.cores > 0 then "Cores" else "Gems", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(0.42, 0.36), ZIndex = 4 }).Parent = tile
@@ -288,6 +290,46 @@ local function drawCalendar()
 	end
 end
 
+local function drawWeekly()
+	local left = state.weekResetIn or 0
+	label({ Position = UDim2.fromScale(0, 0), Size = UDim2.fromScale(1, 0.06), ZIndex = 3, MaxText = 18, TextColor3 = COLORS.muted, Outline = false,
+		Text = string.format("The same goals every week. New week in %dd %dh.", left // 86400, (left % 86400) // 3600) }).Parent = body
+	for i, item in state.weekly or {} do
+		local y = 0.07 + (i - 1) * 0.185
+		local card = make("Frame", { Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, 0.165), BackgroundColor3 = COLORS.panelLight, ZIndex = 3 }, { UIKit.corner(0.2) :: Instance, UIKit.outline(2.5), UIKit.shade(0.85) })
+		card.Parent = body
+		label({ Position = UDim2.fromScale(0.03, 0.06), Size = UDim2.fromScale(0.5, 0.5), ZIndex = 4, Text = item.text, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 24 }).Parent = card
+		local barBack = make("Frame", { Position = UDim2.fromScale(0.03, 0.62), Size = UDim2.fromScale(0.5, 0.26), BackgroundColor3 = COLORS.inset, ZIndex = 4 }, { UIKit.corner(0.4) :: Instance, UIKit.outline(2) })
+		barBack.Parent = card
+		make("Frame", { Size = UDim2.fromScale(math.clamp(item.progress / item.goal, 0, 1), 1), BackgroundColor3 = if item.done then COLORS.green else COLORS.blue, ZIndex = 5 }, { UIKit.corner(0.4) :: Instance }).Parent = barBack
+		label({ Size = UDim2.fromScale(1, 1), ZIndex = 6, Text = string.format("%d/%d", item.progress, item.goal), MaxText = 16 }).Parent = barBack
+		UIKit.icon("Gems", { Position = UDim2.fromScale(0.56, 0.2), Size = UDim2.fromScale(0.06, 0.6), ZIndex = 4 }).Parent = card
+		label({ Position = UDim2.fromScale(0.62, 0.2), Size = UDim2.fromScale(0.08, 0.6), ZIndex = 4, Text = tostring(item.gems), MaxText = 22 }).Parent = card
+		local action = button({ Position = UDim2.fromScale(0.74, 0.15), Size = UDim2.fromScale(0.24, 0.7), ZIndex = 4, MaxText = 20, Text = "" })
+		action.Parent = card
+		if item.claimed then
+			action.Text = "Done"
+			action.BackgroundColor3 = COLORS.cooling
+			action.AutoButtonColor = false
+		elseif item.done then
+			action.Text = "Claim"
+			action.BackgroundColor3 = COLORS.green
+			action.Activated:Connect(function()
+				local res = ask("claimWeekly", i)
+				if res and res.ok then
+					say("+" .. rewardText(res.result))
+					refreshHub()
+				end
+				redraw()
+			end)
+		else
+			action.Text = "In progress"
+			action.BackgroundColor3 = COLORS.cooling
+			action.AutoButtonColor = false
+		end
+	end
+end
+
 local function formatReset(seconds: number): string
 	local h = seconds // 3600
 	local m = (seconds % 3600) // 60
@@ -301,6 +343,12 @@ function redraw()
 	clearBody()
 	UIKit.tab(dailyTab, tab == "daily")
 	UIKit.tab(calendarTab, tab == "calendar")
+	UIKit.tab(weeklyTab, tab == "weekly")
+	local anyWeekly = false
+	for _, g in state.weekly or {} do
+		anyWeekly = anyWeekly or (g.done and not g.claimed)
+	end
+	weeklyTab.Text = if anyWeekly then "Weekly !" else "Weekly"
 	calendarTab.Text = if state.calReady then "Calendar !" else "Calendar"
 	local anyTask = false
 	for _, t in state.tasks do
@@ -311,13 +359,15 @@ function redraw()
 	resetLabel.Text = formatReset(state.resetIn)
 	if tab == "daily" then
 		drawDaily()
+	elseif tab == "weekly" then
+		drawWeekly()
 	else
 		drawCalendar()
 	end
 end
 
 local function open(which: string?)
-	if which == "daily" or which == "calendar" then
+	if which == "daily" or which == "calendar" or which == "weekly" then
 		tab = which
 	end
 	gui.Enabled = true
@@ -343,6 +393,10 @@ dailyTab.Activated:Connect(function()
 end)
 calendarTab.Activated:Connect(function()
 	tab = "calendar"
+	redraw()
+end)
+weeklyTab.Activated:Connect(function()
+	tab = "weekly"
 	redraw()
 end)
 claimAll.Activated:Connect(function()
