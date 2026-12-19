@@ -1,0 +1,369 @@
+-- Riftfall | the player's own team standing in the current chapter's scene, on the campaign hub page.
+-- Earl, 2026-12-19: the party cards on the left of the campaign page give way to the team itself,
+-- standing full body on the chapter's ground in battle rows (Front nearer the enemy, Back behind).
+--
+-- Light on phones: everything is built once and reused. A hero is only built when they join the
+-- team, and moving them between rows or changing stage just moves them. Leaving the campaign page
+-- hides the scene and pauses every idle loop; the heroes are let go after a short wait (at once on
+-- the Summon page, which needs the image memory), and that frees their art unless a battle still
+-- shows the same hero. Heroes use the same art as battle (HeroArt), so a hero already on the
+-- battlefield costs no extra memory. Heroes without battle art stand as their card picture, or a
+-- sketch card ("Art coming") when they have no art at all.
+local UserInput = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
+
+local HeroArt = require(script.Parent:WaitForChild("HeroArt"))
+local UIKit = require(script.Parent:WaitForChild("UIKit"))
+
+local HubScene = {}
+
+-- Example layout numbers, all in hub units (the hub canvas scales them to the screen).
+local SIZE = Vector2.new(860, 560) -- the scene area on the left of the campaign page
+local GROUND = { x = 0, y = 150, w = 640, h = 416 } -- the part of the 1024 x 576 chapter picture shown
+-- A unit's card, matching the battle (BattleUI.client.luau): the body, its scale and where the feet are.
+local CARD = Vector2.new(214, 250)
+local FEET = 0.58
+local BODY_SCALE = 1.5
+local ACTOR_SCALE = 1.39 * 1.5
+-- Rows: x = middle of the row's top unit, share of the scene. top/bottom = feet of the first and
+-- last unit. Each lower unit steps a little further back, as in battle.
+local ROWS = {
+	Front = { x = 0.66, top = 0.56, bottom = 0.86 },
+	Back = { x = 0.34, top = 0.46, bottom = 0.92 },
+}
+local ROW_STEP = 0.06
+local IDLE_WAIT = 20 -- seconds a hidden scene keeps its heroes before letting them go
+
+local function make(class: string, parent: Instance?, props: { [string]: any }): any
+	local o = Instance.new(class)
+	for k, v in props do
+		(o :: any)[k] = v
+	end
+	o.Parent = parent
+	return o
+end
+
+-- Phones and anyone who asked for less motion: heroes stand still in their first idle pose.
+local function still(): boolean
+	if GuiService.ReducedMotionEnabled then
+		return true
+	end
+	return UserInput.TouchEnabled and not UserInput.KeyboardEnabled
+end
+
+local CAPACITY = { Front = 2, Back = 3 } -- 2 front, 3 back
+
+-- Where each hero's feet go, as shares of the scene, from a team {Front = ids, Back = ids}.
+-- free = open team slots: each gets a spot named "+1", "+2"... in the first row with room.
+function HubScene.spots(team: { Front: { string }, Back: { string } }, free: number?): { [string]: { x: number, y: number, row: string } }
+	local out = {}
+	local rows = { Front = table.clone(team.Front or {}), Back = table.clone(team.Back or {}) }
+	for k = 1, free or 0 do
+		local row = if #rows.Front < CAPACITY.Front then "Front" else "Back"
+		table.insert(rows[row], "+" .. k)
+	end
+	for _, row in { "Front", "Back" } do
+		local list = rows[row]
+		local r = ROWS[row]
+		local n = #list
+		for i, id in list do
+			local t = if n <= 1 then 0.5 else (i - 1) / (n - 1)
+			out[id] = { x = r.x - (i - 1) * ROW_STEP, y = r.top + (r.bottom - r.top) * t, row = row }
+		end
+	end
+	return out
+end
+
+export type Options = {
+	team: { Front: { string }, Back: { string } },
+	owned: { [string]: any },
+	heroes: { [string]: any }, -- HeroData
+	ground: Content?, -- the chapter picture (Battlefields), shared with the battle
+	card: (parent: GuiObject, id: string, w: number, h: number) -> (), -- card art or sketch card
+	tap: (button: GuiObject, id: string, list: { string }) -> (),
+	free: number?, -- open team slots, drawn as empty spots on the ground
+	add: (() -> ())?, -- tapping an empty spot
+	x: number,
+	y: number,
+	z: number?,
+}
+
+function HubScene.new()
+	local root: Frame? = nil
+	local ground: ImageLabel? = nil
+	local units: { [string]: { frame: TextButton, name: TextLabel, actor: any } } = {}
+	local empties: { [string]: TextButton } = {}
+	local addFn: (() -> ())? = nil
+	local tapFn: ((GuiObject, string, { string }) -> ())? = nil
+	local order: { string } = {}
+	local token = 0 -- bumps on every show, so an old release timer does nothing
+	local self = {}
+
+	local function release()
+		for id, u in units do
+			u.frame:Destroy()
+			units[id] = nil
+		end
+	end
+
+	-- An open team slot: a faint ring on the ground with a plus. Cheap shapes only.
+	local function empty(f: Frame, key: string): TextButton
+		local b = make("TextButton", f, {
+			Name = "Empty" .. key,
+			Text = "",
+			AutoButtonColor = false,
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Size = UDim2.fromOffset(CARD.X * 0.62, CARD.X * 0.62),
+		})
+		b.Activated:Connect(function()
+			if addFn then
+				addFn()
+			end
+		end)
+		local ring = make("Frame", b, {
+			Name = "Ring",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.62),
+			Size = UDim2.fromScale(1, 0.34),
+			BackgroundColor3 = Color3.fromHex("101933"),
+			BackgroundTransparency = 0.55,
+		})
+		make("UICorner", ring, { CornerRadius = UDim.new(0.5, 0) })
+		make("UIStroke", ring, { Color = Color3.fromHex("FFDE93"), Thickness = 2, Transparency = 0.35 })
+		make("TextLabel", b, {
+			Name = "Plus",
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.36),
+			Size = UDim2.fromScale(0.5, 0.5),
+			Font = Enum.Font.GothamBold,
+			Text = "+",
+			TextScaled = true,
+			TextColor3 = Color3.fromHex("FFDE93"),
+			TextStrokeTransparency = 0.4,
+		})
+		return b
+	end
+
+	local function build(parent: Instance, z: number)
+		local f = make("Frame", parent, {
+			Name = "TeamScene",
+			BackgroundTransparency = 1,
+			Size = UDim2.fromOffset(SIZE.X, SIZE.Y),
+			ZIndex = z,
+			Active = false,
+		})
+		-- The chapter's ground, clear where the team stands and fading into the dimmed backdrop above and below.
+		ground = make("ImageLabel", f, {
+			Name = "Ground",
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(1, 1),
+			ScaleType = Enum.ScaleType.Stretch,
+			ImageRectOffset = Vector2.new(GROUND.x, GROUND.y),
+			ImageRectSize = Vector2.new(GROUND.w, GROUND.h),
+			ZIndex = 1,
+		})
+		make("UIGradient", ground, {
+			Rotation = 90,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.3, 0.15),
+				NumberSequenceKeypoint.new(0.85, 0.15),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		})
+		f.Destroying:Once(function()
+			if root == f then
+				root, ground = nil, nil
+				table.clear(units)
+				table.clear(empties)
+			end
+		end)
+		root = f
+	end
+
+	local function unit(f: Frame, id: string, opts: Options)
+		local d = opts.heroes[id]
+		local b = make("TextButton", f, {
+			Name = "Hero" .. id,
+			Text = "",
+			AutoButtonColor = false,
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(0.5, FEET),
+			Size = UDim2.fromOffset(CARD.X, CARD.Y),
+		})
+		b.Activated:Connect(function()
+			if tapFn then
+				tapFn(b, id, order)
+			end
+		end)
+		UIKit.icon("Shadow", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, FEET),
+			Size = UDim2.fromScale(1.2, 0.2),
+			ScaleType = Enum.ScaleType.Stretch,
+		}).Parent = b
+		local art = HeroArt[id]
+		local actor = nil
+		if art and art.ready ~= false and art.actor then
+			-- Built exactly like a battle unit, so the hero looks the same here as in a fight.
+			local body = make("Frame", b, {
+				Name = "Body",
+				BackgroundTransparency = 1,
+				Size = UDim2.fromScale(0.7 * BODY_SCALE, 0.55 * BODY_SCALE),
+				Position = UDim2.fromScale(0.5 - 0.35 * BODY_SCALE, FEET - 0.964 * 0.55 * BODY_SCALE),
+			})
+			local ok, made = pcall(art.actor, body, ACTOR_SCALE, still())
+			if ok and made then
+				actor = made
+				local stage = body:FindFirstChild(id)
+				if stage and stage:IsA("GuiObject") then
+					stage.Position = UDim2.fromScale(0.5, 0.5 - (ACTOR_SCALE - 1.39) / 2)
+				end
+			else
+				body:Destroy()
+			end
+		end
+		if not actor then
+			-- No battle art: the hero's card stands on the ground (a sketch card when there is no art yet).
+			local w, h = CARD.X * 0.5, CARD.X * 0.5 * 1.6
+			local holder = make("Frame", b, {
+				Name = "Card",
+				BackgroundTransparency = 1,
+				Position = UDim2.fromOffset((CARD.X - w) / 2, CARD.Y * FEET - h - 4),
+				Size = UDim2.fromOffset(w, h),
+			})
+			local ok, err = pcall(opts.card, holder, id, w, h)
+			if not ok then
+				warn("Hub scene card for " .. id .. " unavailable", err)
+			end
+		end
+		local name = make("TextLabel", b, {
+			Name = "Caption",
+			BackgroundTransparency = 1,
+			Position = UDim2.fromScale(0, FEET + 0.06),
+			Size = UDim2.fromScale(1, 0.12),
+			Font = Enum.Font.GothamBold,
+			TextScaled = true,
+			TextColor3 = Color3.fromHex("FFF8E9"),
+			TextStrokeTransparency = 0.35,
+			TextStrokeColor3 = Color3.fromHex("050C1D"),
+			Text = d and d.name or id,
+			ZIndex = 30,
+		})
+		units[id] = { frame = b, name = name, actor = actor }
+	end
+
+	-- Puts the scene on the hub canvas for the campaign page and brings it up to date with the team.
+	function self.show(parent: Instance, opts: Options)
+		token += 1
+		local z = opts.z or 1
+		if not root or root.Parent == nil then
+			if root then
+				root:Destroy()
+			end
+			build(parent, z)
+		end
+		local f = root :: Frame
+		f.Parent = parent
+		f.ZIndex = z
+		f.Position = UDim2.fromOffset(opts.x, opts.y)
+		f.Visible = true
+		local g = ground
+		if g then
+			if opts.ground then
+				g.ImageContent = opts.ground
+			end
+			g.Visible = opts.ground ~= nil
+		end
+		tapFn = opts.tap
+		addFn = opts.add
+		local free = math.max(0, opts.free or 0)
+		local spots = HubScene.spots(opts.team, free)
+		order = {}
+		for _, row in { "Front", "Back" } do
+			for _, id in opts.team[row] or {} do
+				table.insert(order, id)
+			end
+		end
+		for id, u in units do
+			if not spots[id] then
+				u.frame:Destroy()
+				units[id] = nil
+			end
+		end
+		for k = 1, math.max(free, #empties) do
+			local key = "+" .. k
+			local spot = spots[key]
+			local b = empties[k]
+			if spot and not b then
+				b = empty(f, key)
+				empties[k] = b
+			end
+			if b then
+				b.Visible = spot ~= nil
+				if spot then
+					b.Position = UDim2.fromScale(spot.x, spot.y)
+					b.ZIndex = 2 + math.floor(spot.y * 20)
+				end
+			end
+		end
+		for id, spot in spots do
+			if id:sub(1, 1) == "+" then
+				continue
+			end
+			if not units[id] then
+				unit(f, id, opts)
+			end
+			local u = units[id]
+			u.frame.Visible = true
+			u.frame.Position = UDim2.fromScale(spot.x, spot.y)
+			u.frame.ZIndex = 2 + math.floor(spot.y * 20) -- lower heroes stand in front
+			local h = opts.owned[id]
+			local d = opts.heroes[id]
+			u.name.Text = (d and d.name or id) .. (if h and h.level then "  Lv " .. h.level else "")
+		end
+	end
+
+	-- Leaves the campaign page: hide, pause idle loops, and let the heroes go after a while.
+	-- now = true lets them go at once (the Summon page needs the image memory).
+	function self.hide(now: boolean?)
+		if not root then
+			return
+		end
+		root.Visible = false
+		for _, u in units do
+			u.frame.Visible = false -- the art modules skip their idle loop while their card is hidden
+		end
+		token += 1
+		local mine = token
+		if now then
+			release()
+		else
+			task.delay(IDLE_WAIT, function()
+				if token == mine then
+					release()
+				end
+			end)
+		end
+	end
+
+	function self.destroy()
+		token += 1
+		if root then
+			root:Destroy()
+		end
+		root, ground = nil, nil
+		table.clear(units)
+		table.clear(empties)
+	end
+
+	function self.root(): Frame?
+		return root
+	end
+
+	return self
+end
+
+return HubScene
