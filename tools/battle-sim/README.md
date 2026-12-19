@@ -104,7 +104,10 @@ overall, campaign, PvP or bosses; every number an exact measurement), **Timed ru
 every core for as many minutes as you pick, with live charts: hero strength over time, hero strength now with
 95% margins, fights per second, and how strong the teams are; plus a live table split by campaign / PvP / bosses,
 Mythic pairs and the strongest teams so far; `cargo test --features app --bin riftfall-sim` checks its running
-totals give the same numbers as the Hero balance report), **Try changes** (change any hero, effect, tuning or Smart Auto number
+totals give the same numbers as the Hero balance report), **Auto balance** (experimental: nudges each hero's attack and health, at most ±30%, until heroes line up by
+rarity, Mythic > Legendary > Epic > Rare > Common with small gaps; team units such as Timekeeper are judged by
+their best 3% of teams so being weak alone is fine; suggestions only, nothing changes in the game; a Timed run
+can switch to it by itself once no hero's number moves more than 0.05% in 30 seconds), **Try changes** (change any hero, effect, tuning or Smart Auto number
 and see every hero before and after), **Team tester** (one team vs the same opponents, and how many random
 teams it beats), **Watch a fight** (one fight turn by turn with health bars and effects), **Updates**.
 Evolution (none, all A, all B) applies to every tab.

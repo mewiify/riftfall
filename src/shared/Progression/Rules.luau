@@ -63,8 +63,29 @@ Rules.MAX_STARS_NOTE = "Max stars: spare copies turn into Rift Cores"
 Rules.MAX_FRONT = 2
 Rules.MAX_BACK = 3
 
+-- XP to go from this player level to the next. Each level needs 1 more than the one before; past level 5
+-- that increase itself grows by 1 each level: 100, 101, 102, 103, 104, then 106, 109, 113, 118... (Gabr, 2026-12-18)
+function Rules.xpNeeded(level: number): number
+	local past = math.max(0, level - 5)
+	return Config.PlayerXpPerLevel + level - 1 + past * (past + 1) / 2
+end
+
+-- Total XP a player has when they reach this level.
+function Rules.xpForLevel(level: number): number
+	local total = 0
+	for before = 1, level - 1 do
+		total += Rules.xpNeeded(before)
+	end
+	return total
+end
+
 function Rules.playerLevel(xp: number): number
-	return math.floor(xp / Config.PlayerXpPerLevel) + 1
+	local level = 1
+	while xp >= Rules.xpNeeded(level) do
+		xp -= Rules.xpNeeded(level)
+		level += 1
+	end
+	return level
 end
 
 -- Cost to go from hero.level to hero.level + 1, or nil at max level.
