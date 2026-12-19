@@ -4,7 +4,12 @@
 local Game = require("./roblox")("tests/lune/Game.luau")
 local Events, EventTower = Game.Events, Game.EventTower
 local Winter = Events.get("Winter")
-local shipped = { heroes = table.clone(Winter.banner.heroes), pullCost = Winter.banner.pullCost, milestones = #(Winter.tower.milestones or {}) }
+local shipped = {
+	heroes = table.clone(Winter.banner.heroes),
+	pullCost = Winter.banner.pullCost,
+	milestones = #(Winter.tower.milestones or {}),
+	afterGems = Winter.tower.everyFloorAfter and Winter.tower.everyFloorAfter.gems,
+}
 
 -- Dates
 assert(Events.parseTime("2026-12-21") == 1797811200, "midnight UTC")
@@ -27,9 +32,13 @@ assert(Events.active(finish - 1) == Winter, "on until the finish")
 assert(Events.active(finish) == nil and not EventTower.open(Winter, finish, false), "off from the finish")
 
 -- Banner heroes, costs and floor rewards
-problems = Events.setLive({ Winter = { heroes = { "SnowglobeKeeper" }, pullCost = 80, tenPullCost = 800, milestones = { { floor = 3, gems = 50 } } } })
+problems = Events.setLive({ Winter = {
+	heroes = { "SnowglobeKeeper" }, pullCost = 80, tenPullCost = 800,
+	milestones = { { floor = 3, gems = 50 } }, everyFloorAfter = { floor = 40, gold = 900 },
+} })
 assert(#problems == 0, table.concat(problems, "\n"))
 assert(Winter.banner.pullCost == 80 and EventTower.pullCost(Winter, 10) == 800 and Winter.tower.milestones[1].floor == 3)
+assert(Winter.tower.everyFloorAfter.floor == 40 and EventTower.nextMilestone(Winter, 45).gold == 900)
 assert(Winter.start == nil, "a field left out goes back to what shipped")
 
 -- Wrong entries: refused whole, the event keeps what shipped, and the reason names the field.
@@ -50,6 +59,7 @@ refused({ Winter = { heroes = { "Guard" } } }, "Guard needs event = true")
 refused({ Winter = { heroes = { "Krampus" } } }, "Krampus")
 refused({ Winter = { pullCost = 0 } }, "banner.pullCost")
 refused({ Winter = { milestones = { { floor = 5 } } } }, "pays nothing")
+refused({ Winter = { everyFloorAfter = { floor = 10, gems = 5 } } }, "everyFloorAfter.floor")
 refused({ Winter = { growth = 2 } }, "unknown field growth")
 refused({ Winter = "on" }, "must be a table")
 refused({ Spring = { pullCost = 5 } }, "events.Spring", "no event with that id")
@@ -58,4 +68,5 @@ refused({ Spring = { pullCost = 5 } }, "events.Spring", "no event with that id")
 assert(#Events.setLive(nil) == 0)
 assert(Winter.start == nil and Winter.finish == nil and Winter.banner.pullCost == shipped.pullCost)
 assert(#Winter.banner.heroes == #shipped.heroes and #(Winter.tower.milestones or {}) == shipped.milestones)
+assert((Winter.tower.everyFloorAfter and Winter.tower.everyFloorAfter.gems) == shipped.afterGems)
 print("Live event config checks passed")

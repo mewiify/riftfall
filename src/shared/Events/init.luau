@@ -218,6 +218,7 @@ local LIVE_FIELDS = {
 	pullCost = "banner",
 	tenPullCost = "banner",
 	milestones = "tower", -- tower.milestones
+	everyFloorAfter = "tower", -- tower.everyFloorAfter
 }
 
 -- Seconds (UTC) from a live config date: a number, "YYYY-MM-DD" (midnight UTC) or "YYYY-MM-DD HH:MM" (UTC, a "T"
@@ -283,6 +284,7 @@ local function liveValues(event: Event): { [string]: any }
 		pullCost = event.banner.pullCost,
 		tenPullCost = event.banner.tenPullCost,
 		milestones = if event.tower.milestones then deepCopy(event.tower.milestones) else nil,
+		everyFloorAfter = if event.tower.everyFloorAfter then table.clone(event.tower.everyFloorAfter) else nil,
 	}
 end
 
@@ -291,6 +293,7 @@ local function putLive(event: any, values: { [string]: any })
 	event.banner.heroes = values.heroes
 	event.banner.pullCost, event.banner.tenPullCost = values.pullCost, values.tenPullCost
 	event.tower.milestones = values.milestones
+	event.tower.everyFloorAfter = values.everyFloorAfter
 end
 
 -- Applies the live config "events" entry: { Winter = { start = "2026-12-21", heroes = { "SnowglobeKeeper" } } }.
@@ -311,7 +314,7 @@ function Events.setLive(live: any): { string }
 				for key, value in change do
 					local kind = LIVE_FIELDS[key]
 					if not kind then
-						error(`unknown field {tostring(key)}; only start, finish, heroes, pullCost, tenPullCost and milestones can change live`, 0)
+						error(`unknown field {tostring(key)}; only start, finish, heroes, pullCost, tenPullCost, milestones and everyFloorAfter can change live`, 0)
 					elseif kind == "time" then
 						local seconds = Events.parseTime(value)
 						if not seconds then

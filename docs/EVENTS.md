@@ -39,6 +39,9 @@ normal summons never give it.
 
 ## Live config (no update needed)
 
+**Before launch:** the winter event's `start` and `finish` are empty on purpose. Set them here or in `Winter.luau`,
+or players never see it run.
+
 The team can change an event's dates, banner heroes, pull costs and floor rewards on the Creator Hub, without a game
 update: open the experience's **Configs** page and add an entry named `events`, type JSON. Leave a field out to keep
 what shipped in the event file.
@@ -51,7 +54,8 @@ what shipped in the event file.
     "heroes": ["SnowglobeKeeper"],
     "pullCost": 100,
     "tenPullCost": 1000,
-    "milestones": [{ "floor": 5, "gems": 150 }, { "floor": 10, "gems": 300, "cores": 1 }]
+    "milestones": [{ "floor": 5, "gems": 300 }, { "floor": 10, "gems": 500, "cores": 2 }],
+    "everyFloorAfter": { "floor": 50, "gems": 200, "gold": 1500 }
   }
 }
 ```
