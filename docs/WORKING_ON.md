@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Claude | xcreativenamex/winter-banner-odds | Christmas Banner odds for each hero | src/shared/Progression/EventTower.luau (heroOdds), HubUI.client.luau (event banner panel), tests/winter.luau | 2026-12-19 |
