@@ -6,4 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude, results thread) | `earl/results-retry` | Results screen: Retry, Next stage, Repeat, combos, why you lost | `src/client/Results.luau`, new `src/shared/Combat/FightTally.luau`, new `src/shared/Progression/LossReason.luau`, the fight-end handler and one tally line in `HubUI.client.luau`, one test block in `tests/rules.luau` | 2026-12-19 |
+| Earl (Claude, lint thread) | `earl/lint-fixes` | Lint and type fixes on main, no behaviour change: only the lines lint flags | `SocialServer.luau`, `SocialBoards.luau`, `BoardRules.luau`, `WeeklyTally.luau`, `BattleService.server.luau` (1 line), `BattleEngine.luau` (1 type line), `Dailies.luau`, `LossReason.luau`, `NavAlerts.luau`, `UnitFilter.luau`, `SocialUI.client.luau`, `RewardsUI.client.luau`, `DuoRejoinUI.client.luau`, `HubScene.luau` (1 line), `HubView/init.luau` (1 line), `tests/lint/baseline.json` | 2026-12-19 |

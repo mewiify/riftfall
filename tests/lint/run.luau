@@ -107,8 +107,8 @@ end
 
 do
 	local _, out = run("selene", { "--display-style", "quiet", "--no-summary", "src" })
-	for line in string.gmatch(out, "[^\n]+") do
-		local file, rule = string.match(line, "^(src/[^:]+):%d+:%d+: %a+%[([%w_]+)%]")
+	for line in string.gmatch(out, "[^\n]+") do -- selene prints src\file on Windows, src/file elsewhere
+		local file, rule = string.match(line, "^(src[/\\][^:]+):%d+:%d+: %a+%[([%w_]+)%]")
 		if file and rule then
 			add("selene", rule, file, line)
 		elseif string.find(line, "^ERROR") then
