@@ -1326,6 +1326,9 @@ actions.chat = function(player, arg)
 	return true, nil
 end
 
+-- Guild weekly goals: adds the "guildGoals" and "claimGuildGoal" actions (see GuildGoals.luau).
+require(script.Parent.GuildGoals).attach(actions, { guild = myGuild, updateGuild = updateGuild, updateRecord = updateRecord, pingGuild = pingGuild })
+
 -- Remotes and events ---------------------------------------------------------------------------
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
