@@ -72,6 +72,15 @@ function Results.show(message: { [string]: any }, text: string, delay: number, a
 		message.combos = FightTally.comboText(FightTally.get().combos) or false
 	end
 	local combos = if type(message.combos) == "string" then "Combos: " .. message.combos else nil
+	-- With the campaign buttons, an upright phone gets them two by two instead of four across.
+	local view = workspace.CurrentCamera.ViewportSize
+	local tall = nav ~= nil and view.Y > view.X
+	local function slot(i: number): (UDim2, UDim2) -- 1 Retry, 2 Next stage, 3 Repeat, 4 Continue
+		if tall then
+			return UDim2.fromScale(if i % 2 == 1 then 0.06 else 0.52, if i <= 2 then 0.79 else 0.895), UDim2.fromScale(0.42, 0.085)
+		end
+		return UDim2.fromScale(0.03 + (i - 1) * 0.245, 0.87), UDim2.fromScale(0.205, 0.1)
+	end
 	local top = 0.225 -- where the stats table starts
 	if help then
 		-- The main reason for the loss (LossReason.luau), or the general hint.
@@ -110,7 +119,7 @@ function Results.show(message: { [string]: any }, text: string, delay: number, a
 		end
 		label({ Position = UDim2.fromScale(0.37 + (i - 1) * 0.152, top), Size = UDim2.fromScale(0.147, 0.06), Text = column.name, TextColor3 = COLORS.muted, MaxText = 18 }).Parent = panel
 	end
-	local bottom = if help then 0.74 else 0.85 -- the help buttons take a row above Continue
+	local bottom = if tall then (if help then 0.675 else 0.77) elseif help then 0.74 else 0.85 -- the help buttons take a row above Continue
 	local height = math.min(0.108, (bottom - top - 0.065) / math.max(1, #rows))
 	for n, row in rows do
 		local line = make("Frame", { Name = "Row" .. n, Position = UDim2.fromScale(0.03, top + 0.065 + (n - 1) * height), Size = UDim2.fromScale(0.94, height * 0.9), BackgroundColor3 = COLORS.inset }, { UIKit.corner(0.2) })
@@ -127,14 +136,17 @@ function Results.show(message: { [string]: any }, text: string, delay: number, a
 		line.Parent = panel
 	end
 
-	local continue = button({ Name = "Continue", Text = if again then "Close" else "Continue", Position = UDim2.fromScale(if nav then 0.765 else 0.36, 0.87), Size = UDim2.fromScale(if nav then 0.205 else 0.28, 0.1), BackgroundColor3 = COLORS.green, MaxText = 28 })
+	local continue = button({ Name = "Continue", Text = if again then "Close" else "Continue", Position = UDim2.fromScale(0.36, 0.87), Size = UDim2.fromScale(0.28, 0.1), BackgroundColor3 = COLORS.green, MaxText = 28 })
+	if nav then
+		continue.Position, continue.Size = slot(4)
+	end
 	continue.Activated:Connect(function()
 		done:Fire(true)
 	end)
 	continue.Parent = panel
 	if help then
 		local function go(name: string, caption: string, icon: string, x: number, hero: string?)
-			local b = button({ Name = name, Text = caption, Icon = icon, IconSide = "Left", Position = UDim2.fromScale(x, 0.755), Size = UDim2.fromScale(0.42, 0.1), BackgroundColor3 = COLORS.yellow, MaxText = 28 })
+			local b = button({ Name = name, Text = caption, Icon = icon, IconSide = "Left", Position = UDim2.fromScale(x, if tall then 0.69 else 0.755), Size = UDim2.fromScale(0.42, if tall then 0.085 else 0.1), BackgroundColor3 = COLORS.yellow, MaxText = 28 })
 			b.Activated:Connect(function()
 				Results.jump = { units = true, hero = hero }
 				done:Fire(true)
@@ -153,8 +165,9 @@ function Results.show(message: { [string]: any }, text: string, delay: number, a
 		local function icon(key: string): string?
 			return if UIKit.hasIcon(key) then key else nil
 		end
-		local function stageButton(name: string, caption: string, key: string, x: number, stage: number?)
-			local b = button({ Name = name, Text = caption, Icon = icon(key), IconSide = "Left", Position = UDim2.fromScale(x, 0.87), Size = UDim2.fromScale(0.205, 0.1), BackgroundColor3 = if stage then COLORS.yellow else COLORS.panelLight, MaxText = 26 })
+		local function stageButton(name: string, caption: string, key: string, i: number, stage: number?)
+			local at, size = slot(i)
+			local b = button({ Name = name, Text = caption, Icon = icon(key), IconSide = "Left", Position = at, Size = size, BackgroundColor3 = if stage then COLORS.yellow else COLORS.panelLight, MaxText = 26 })
 			if stage then
 				b.Activated:Connect(function()
 					Results.jump = { stage = stage }
@@ -167,9 +180,10 @@ function Results.show(message: { [string]: any }, text: string, delay: number, a
 			end
 			b.Parent = panel
 		end
-		stageButton("Retry", "Retry", "Reset", 0.03, nav.retry)
-		stageButton("Next", "Next stage", "AutoNext", 0.275, nav.next)
-		local repeatButton = button({ Name = "Repeat", Text = "", Icon = icon("Replay"), IconSide = "Left", Position = UDim2.fromScale(0.52, 0.87), Size = UDim2.fromScale(0.205, 0.1), MaxText = 26 })
+		stageButton("Retry", "Retry", "Reset", 1, nav.retry)
+		stageButton("Next", "Next stage", "AutoNext", 2, nav.next)
+		local at, size = slot(3)
+		local repeatButton = button({ Name = "Repeat", Text = "", Icon = icon("Replay"), IconSide = "Left", Position = at, Size = size, MaxText = 26 })
 		local function showRepeat()
 			local on = player:GetAttribute("AutoReplay") == true
 			repeatButton.Text = if on then "Repeat: ON" else "Repeat: OFF"
