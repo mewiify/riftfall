@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
 local Codes = require(script.Parent:WaitForChild("Codes"))
+local Analytics = require(script.Parent:WaitForChild("Analytics"))
 local CodeRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("CodeRules"))
 
 local request = Instance.new("RemoteFunction")
@@ -65,6 +66,7 @@ request.OnServerInvoke = function(player: Player, text: any)
 	data.gold += pay.gold
 	data.gems += pay.gems
 	data.cores += pay.cores
+	Analytics:paid(player, data, pay, "Gameplay", "code")
 	return { ok = true, pay = pay }
 end
 

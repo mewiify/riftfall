@@ -106,9 +106,14 @@ function UIKit.stage(parent: any): Frame
 end
 
 -- The largest size a text may reach. It grows with the screen above 900 pixels tall, so text stays readable
--- on large monitors.
+-- on large monitors, and with the player's Text size setting (Normal, Large, Larger).
+local settingsModule = script.Parent:WaitForChild("Settings", 5)
+local Settings = if settingsModule then require(settingsModule) :: any else nil
+function UIKit.textScale(): number
+	return if Settings then Settings.textScale() else 1
+end
 local function textSize(size: number): number
-	return math.min(100, math.round(size * math.max(1, workspace.CurrentCamera.ViewportSize.Y / 900)))
+	return math.min(100, math.round(size * UIKit.textScale() * math.max(1, workspace.CurrentCamera.ViewportSize.Y / 900)))
 end
 function UIKit.textCap(size: number): UITextSizeConstraint
 	local cap = UIKit.make("UITextSizeConstraint", { MaxTextSize = textSize(size) })
@@ -116,11 +121,19 @@ function UIKit.textCap(size: number): UITextSizeConstraint
 	CollectionService:AddTag(cap, "TextCap")
 	return cap
 end
-camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+local function refreshCaps()
 	for _, cap in CollectionService:GetTagged("TextCap") do
 		(cap :: UITextSizeConstraint).MaxTextSize = textSize(cap:GetAttribute("Base") :: number)
 	end
-end)
+end
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(refreshCaps)
+if Settings then
+	Settings.changed:Connect(function(key)
+		if key == "textSize" then
+			refreshCaps()
+		end
+	end)
+end
 
 -- A dark border around a panel, card or bar.
 function UIKit.outline(thickness: number?, color: Color3?): UIStroke

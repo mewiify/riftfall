@@ -62,4 +62,73 @@ local fresh: any = { version = 0, heroes = {} }
 SaveMigrations.run(fresh)
 assert(fresh.version == SaveMigrations.CURRENT and SaveMigrations.CURRENT >= 1)
 
+-- Every old version migrates to a valid current save, with every hero kept. Saves from before version numbers
+-- (no `version` at all) and every version from 0 up to CURRENT go through the same load steps as PlayerData
+-- (version steps, then keepHeroes with the real HeroData). A new step in STEPS is checked here automatically.
+local HeroData = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Combat"):WaitForChild("HeroData"))
+local realIds = {}
+for id in HeroData do
+	table.insert(realIds, id)
+end
+table.sort(realIds)
+assert(#realIds >= 2, "HeroData should list heroes")
+
+-- An old save as early servers wrote it: only the first entries, some real heroes with progress and one hero
+-- that is no longer in the game. version = nil means a save from before version numbers.
+local function oldSave(version: number?): any
+	local save: any = {
+		gold = 1234,
+		gems = 56,
+		cores = 7,
+		xp = 890,
+		stage = 12,
+		campaignDone = false,
+		team = { Front = { realIds[1] }, Back = { realIds[2] } },
+		heroes = {
+			[realIds[1]] = hero(20, 4),
+			[realIds[2]] = hero(8, 2),
+			GoneHero = hero(15, 3),
+		},
+	}
+	save.version = version
+	return save
+end
+
+local function loadSteps(save: any): string
+	local result = SaveMigrations.run(save)
+	SaveMigrations.keepHeroes(save, HeroData)
+	return result
+end
+
+local versions: { any } = { "none" }
+for version = 0, SaveMigrations.CURRENT do
+	table.insert(versions, version)
+end
+for _, from in versions do
+	local version = if from == "none" then nil else from
+	local save = oldSave(version)
+	local result = loadSteps(save)
+	local label = "a save from version " .. tostring(from)
+	assert(result == (if version == SaveMigrations.CURRENT then "current" else "updated"), label .. " gave " .. result)
+	assert(save.version == SaveMigrations.CURRENT, label .. " should reach the current version")
+	assert(type(save.heroes) == "table" and type(save.retiredHeroes) == "table", label .. " lost its hero lists")
+	for _, id in { realIds[1], realIds[2] } do
+		assert(save.heroes[id] ~= nil, label .. " lost " .. id)
+	end
+	assert(save.heroes[realIds[1]].level == 20 and save.heroes[realIds[1]].stars == 4, label .. " changed hero progress")
+	assert(save.heroes[realIds[2]].level == 8 and save.heroes[realIds[2]].dupes == 2, label .. " changed hero progress")
+	assert(save.heroes.GoneHero == nil and save.retiredHeroes.GoneHero.level == 15, label .. " should keep a hero that left the game")
+	local count = 0
+	for _ in save.heroes do
+		count += 1
+	end
+	for _ in save.retiredHeroes do
+		count += 1
+	end
+	assert(count == 3, label .. " should still have all 3 heroes, has " .. count)
+	assert(save.gold == 1234 and save.gems == 56 and save.xp == 890 and save.stage == 12, label .. " changed progress")
+	-- Loading it again changes nothing.
+	assert(loadSteps(save) == "current" and save.version == SaveMigrations.CURRENT and save.heroes[realIds[1]].level == 20)
+end
+
 print("Save checks passed")
