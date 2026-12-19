@@ -2661,7 +2661,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		inBattle = false
 		showToast(if message.result == "win" and r and r.gems
 			then string.format("Challenge beaten! +%d %s, +%d %s", r.gems, NAMES.gems, r.gold, NAMES.gold)
-			elseif message.result == "win" then "Beaten again. The Daily Challenge pays once a day."
+			elseif message.result == "win" then "Done for today. A new Daily Challenge comes tomorrow."
 			else "Not this time. Read the hint and try again.")
 		if not panelOpen() then
 			current = "campaign"

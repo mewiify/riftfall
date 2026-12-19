@@ -274,7 +274,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				save.best = EventTower.newBest(save.best, index)
 				rewards = { bells = bells }
 			elseif result == "win" and current and riddle then
-				-- Pays for the first win of the day the fight started on; later wins pay nothing.
+				-- Pays for the first win of the day the fight started on; the challenge then locks until the next day.
 				local save = DailyRewards.save(session.player, current)
 				firstClear = Riddles.claim(save, index)
 				rewards = {}
@@ -1036,12 +1036,13 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		end
 		task.spawn(runBattle, session, "weekly", WeeklyChallenge.weekOf(os.time()))
 	elseif action == "startRiddle" then
-		-- Always today's riddle, so the client has nothing to choose.
+		-- Always today's challenge, so the client has nothing to choose. Locked once today's reward is claimed.
 		local data = PlayerData.get(player)
-		if session.running or not data or PlayerData.needsTutorial(data) then
+		local today = Dailies.dayNumber(os.time())
+		if session.running or not data or PlayerData.needsTutorial(data) or not Riddles.canPlay(DailyRewards.save(player, data), today) then
 			return
 		end
-		task.spawn(runBattle, session, "riddle", Dailies.dayNumber(os.time()))
+		task.spawn(runBattle, session, "riddle", today)
 	elseif action == "weeklyBoard" then
 		local friends = {}
 		for _, other in Players:GetPlayers() do

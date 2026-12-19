@@ -145,6 +145,11 @@ function Riddles.claim(save: Dailies.Save, day: number): boolean
 	return false
 end
 
+-- True while the day's challenge can still be played: once its reward is claimed, it locks until the next day (Gabr's call).
+function Riddles.canPlay(save: Dailies.Save, day: number): boolean
+	return save.riddleDay < day
+end
+
 -- What the Rewards page shows.
 function Riddles.view(save: Dailies.Save, now: number): { [string]: any }
 	local day = Dailies.dayNumber(now)

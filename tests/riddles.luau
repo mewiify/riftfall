@@ -106,6 +106,8 @@ check("second win the same day does not pay", not Riddles.claim(save, monday))
 check("an older day does not pay", not Riddles.claim(save, monday - 1))
 check("next day pays again", Riddles.claim(save, monday + 1))
 check("claim is saved", save.riddleDay == monday + 1)
+check("locked after the day's claim", not Riddles.canPlay(save, monday + 1) and not Riddles.canPlay(save, monday))
+check("open again the next day", Riddles.canPlay(save, monday + 2))
 
 -- Old saves get the new field.
 local old = { day = 5, tasks = {}, swaps = 0, calCount = 2, calDay = 4, week = 1, weekly = {} }

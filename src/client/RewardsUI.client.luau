@@ -363,8 +363,11 @@ local function drawRiddle()
 		label({ Position = UDim2.fromScale(0, line[3]), Size = UDim2.fromScale(1, line[4]), ZIndex = 3, MaxText = 20, Text = line[1],
 			TextColor3 = line[2], TextWrapped = true, Outline = line[2] == nil }).Parent = body
 	end
+	if r.solved then
+		return -- locked until the next day once the reward is claimed
+	end
 	local play = button({ Position = UDim2.fromScale(0.35, 0.66), Size = UDim2.fromScale(0.3, 0.12), ZIndex = 3, MaxText = 24,
-		Text = if r.solved then "Play again" else "Play", BackgroundColor3 = COLORS.green })
+		Text = "Play", BackgroundColor3 = COLORS.green })
 	play.Parent = body
 	play.Activated:Connect(function()
 		if fighting then
