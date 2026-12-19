@@ -21,8 +21,11 @@ concurrency:
 
 jobs:
   parity:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest # the simulator is Windows only
     timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,13 +35,15 @@ jobs:
             tools/balance
       - name: Get Lune
         run: |
-          curl -fsSLo lune.zip https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-linux-x86_64.zip
-          echo "319d7ffaca3a0c18ce3bea918f05a9c4d92baec66b9dde4b497d528bdead6b7e  lune.zip" | sha256sum -c
-          mkdir -p "$HOME/bin" && unzip -q lune.zip -d "$HOME/bin" && chmod +x "$HOME/bin/lune"
-          echo "$HOME/bin" >> "$GITHUB_PATH"
+          curl -fsSLo lune.zip https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-windows-x86_64.zip
+          echo "6d57c0becb358e5865abc60a5b8c442f4a48e3882439c6e7c39f24216b623790  lune.zip" | sha256sum -c
+          mkdir bin && unzip -q lune.zip -d bin
+          cygpath -w "$PWD/bin" >> "$GITHUB_PATH"
       - name: Build the simulator
-        run: gcc -O2 -o tools/balance/fast.exe tools/balance/fast.c -lm -lpthread
+        run: |
+          pip install ziglang
+          python -m ziglang cc -O3 -march=native -o tools/balance/fast.exe tools/balance/fast.c
       - name: Export the game data
         run: lune run tests/lune/export
       - name: Compare 140 teams with the game code
-        run: python3 tools/balance/check.py 140 "$(nproc)"
+        run: python tools/balance/check.py 140

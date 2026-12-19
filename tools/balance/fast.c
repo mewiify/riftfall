@@ -7,26 +7,13 @@
 // Reads lines on stdin:  "ref M S M S M S"          -> average and spread used to add up campaign, PvP and bosses
 //                        "eval KEY VALUE ..."       -> one line of results, see report()
 //                        "dump FILE KEY VALUE ..."  -> one line per team, like tests/lune/teams
+#include <windows.h>
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#ifdef _WIN32
-#include <windows.h>
-#else
-// Linux and macOS (CI runs check.py on Linux): the few Windows calls used here, on pthreads and GCC/Clang atomics.
-#include <pthread.h>
-typedef long LONG;
-typedef long long LONG64;
-typedef unsigned int DWORD;
-typedef void *LPVOID;
-#define WINAPI
-#define InterlockedIncrement(p) __atomic_add_fetch((p), 1, __ATOMIC_SEQ_CST)
-#define InterlockedExchangeAdd(p, v) __atomic_fetch_add((p), (v), __ATOMIC_SEQ_CST)
-#define InterlockedExchangeAdd64(p, v) __atomic_fetch_add((p), (v), __ATOMIC_SEQ_CST)
-#endif
 #define MAXD 256
 enum { FRONT = 1, BACK = 3 };
 #define PASSIVES X(None) X(RegenOnAttack) X(DamageReduction) X(BurnAndDouble) X(PoisonAndMark) X(FrontShieldAtStart) X(LongBurnOnAttack) X(RallyOnAttack) X(ChillOnAttack) X(RallyFrontAtStart) X(MarkAndHunt) X(StrongWhileShielded) X(StrongWhileHurt) X(JumpToBack) X(SpreadPoison) X(FreezeChilled) X(RegenTeamAtStart) X(CleanseOnTurn) X(Pierce) X(ChainLightning) X(StrikeBack) X(CopyEffects) X(HuntWeakest) X(OverhealToShield) X(PoisonOnAttack) X(FrostStance) X(RallyTeamAtStart) X(RiftPower) X(UndoDefeat) X(GlobeShatter) X(ShieldEvery3) X(WindUp)
@@ -603,24 +590,14 @@ static DWORD WINAPI worker(LPVOID arg) {
 	}
 	free(B->scratch); free(B->scratch2); free(B); return 0;
 }
-#ifndef _WIN32
-static void *workerThread(void *arg) { worker(arg); return 0; }
-#endif
 static void runAll(void) {
-	nextTeam = 0; uint64_t dh[64], ch = fnv(consts, sizeof consts, 14695981039346656037ULL);
+	HANDLE h[64]; nextTeam = 0; uint64_t dh[64], ch = fnv(consts, sizeof consts, 14695981039346656037ULL);
 	for (int i = 0; i < ndefs; i++) dh[i] = fnv(&defs[i], sizeof(Def), ch);
 	for (int t = 0; t < nteams; t++) { uint64_t k = ch; for (int i = 0; i < teams[t].n; i++) k = fnv(&teams[t].row[i], 4, fnv(&dh[teams[t].d[i] - defs], 8, k)); teamKey[t] = k; }
 	for (int f = 0; f < nfoes; f++) { const Foe *F = &foes[f]; uint64_t k = fnv(F, offsetof(Foe, t), ch); for (int i = 0; i < F->t.n; i++) k = fnv(&F->t.row[i], 4, fnv(&dh[F->t.d[i] - defs], 8, k)); foeKey[f] = k; }
-#ifdef _WIN32
-	HANDLE h[64];
 	for (int i = 0; i < THREADS; i++) h[i] = CreateThread(0, 0, worker, 0, 0, 0);
 	WaitForMultipleObjects(THREADS, h, TRUE, INFINITE);
 	for (int i = 0; i < THREADS; i++) CloseHandle(h[i]);
-#else
-	pthread_t h[64];
-	for (int i = 0; i < THREADS; i++) pthread_create(&h[i], 0, workerThread, 0);
-	for (int i = 0; i < THREADS; i++) pthread_join(h[i], 0);
-#endif
 }
 static int cmp(const void *a, const void *b) { double x = tot[*(const int *)a], y = tot[*(const int *)b]; return x < y ? 1 : x > y ? -1 : 0; }
 // Prints: campaign average, share of Legendaries in the best 2% of teams without Mythics, average, overflow (engine limits hit, in fights actually fought: cached ones are skipped),
