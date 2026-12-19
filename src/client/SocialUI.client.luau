@@ -14,6 +14,7 @@ local socialEvent = remotes:WaitForChild("SocialEvent") :: RemoteEvent
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Social = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Social"):WaitForChild("Social"))
 local HeroData = require(ReplicatedStorage.Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
+local GuildBrowse = require(ReplicatedStorage.Shared:WaitForChild("Social"):WaitForChild("GuildBrowse"))
 
 local COLORS = UIKit.COLORS
 local make = UIKit.make
@@ -25,6 +26,10 @@ local tab = "Friends"
 local state: any = nil
 local profile: any = nil -- a profile card being shown
 local guildList: { any }? = nil -- browse or search results
+local guildQuery: string? = nil -- the name searched for, or nil for the top guilds
+local guildFetchedAt: number? = nil -- os.clock() when guildList came in; nil = fetch again (GuildBrowse.stale)
+local guildLoading = false
+local guildFailed = false
 local chat: { any } = {}
 local chatLoaded = false
 local chatGuild: string? = nil -- the guild the loaded chat belongs to
@@ -657,18 +662,50 @@ end
 
 -- Guild tab -----------------------------------------------------------------------------------
 
+-- Asks the server for the list again (the top guilds, or the last search). Keeps showing the old list meanwhile.
+-- Another social request may still be running (call returns nil then), so it tries a few times.
+local function fetchGuilds()
+	if guildLoading then
+		return
+	end
+	guildLoading = true
+	local query = guildQuery
+	task.spawn(function()
+		local reply
+		for _ = 1, GuildBrowse.RETRIES do
+			reply = if query then call("search", query) else call("browse", nil, true)
+			if reply then
+				break
+			end
+			task.wait(GuildBrowse.RETRY_WAIT)
+		end
+		guildLoading = false
+		if query ~= guildQuery then
+			draw() -- the player searched for something else meanwhile: drawing fetches that instead
+			return
+		end
+		if reply and reply.ok then
+			guildList, guildFailed = reply.result, false
+		elseif query then
+			guildList, guildFailed = {}, false -- "No guild has that name" was already said
+		else
+			guildFailed = guildList == nil
+		end
+		guildFetchedAt = os.clock()
+		draw()
+	end)
+end
+
 local function drawGuildList(s: ScrollingFrame)
+	if GuildBrowse.stale(guildFetchedAt, os.clock()) then
+		fetchGuilds()
+	end
 	if not guildList then
-		note(s, "Loading guilds...")
-		task.spawn(function()
-			local reply = call("browse", nil, true)
-			guildList = if reply and reply.ok then reply.result else {}
-			draw()
-		end)
+		note(s, if guildFailed then "Couldn't load guilds. Tap Top guilds to try again." else "Loading guilds...")
 		return
 	end
 	if #guildList == 0 then
-		note(s, "No guilds found. Start the first one!")
+		note(s, if guildQuery then "No guild has that name." else "No guilds found. Start the first one!")
 	end
 	for _, g in guildList do
 		local r = row(s, 54)
@@ -681,10 +718,11 @@ local function drawGuildList(s: ScrollingFrame)
 			TextSize = 14,
 			Font = Enum.Font.GothamMedium,
 		}).Parent = r
-		local waiting = state.appliedTo == g.id
-		local join = button(if waiting then "Asked" elseif g.open then "Join" else "Ask to join", if waiting then COLORS.cooling elseif g.open then COLORS.green else COLORS.blue, 130)
+		local label, kind = GuildBrowse.joinButton(g, state.appliedTo)
+		local join = button(label, if kind == "asked" then COLORS.cooling elseif kind == "join" then COLORS.green else COLORS.blue, 130)
 		join.Activated:Connect(function()
-			if not waiting then
+			if kind ~= "asked" then
+				guildFetchedAt = nil -- whatever the answer, the list may be out of date: fetch it again
 				act("joinGuild", g.id)
 			end
 		end)
@@ -734,19 +772,14 @@ local function drawNoGuild()
 		if search.Text == "" then
 			return
 		end
-		task.spawn(function()
-			local reply = call("search", search.Text)
-			if reply and reply.ok then
-				guildList = reply.result
-				draw()
-			end
-		end)
+		guildQuery, guildList, guildFetchedAt, guildFailed = search.Text, nil, nil, false
+		draw()
 	end)
 	local top = button("Top guilds", COLORS.panelLight, 120)
 	top.Position = UDim2.fromOffset(424, 8)
 	top.Parent = r
 	top.Activated:Connect(function()
-		guildList = nil
+		guildQuery, guildList, guildFetchedAt, guildFailed = nil, nil, nil, false
 		draw()
 	end)
 	drawGuildList(s)
@@ -784,7 +817,7 @@ local function drawGuild()
 			Font = Enum.Font.GothamMedium,
 		}).Parent = r
 		local leave = confirmButton("leave", "Leave guild", 120, function()
-			guildList = nil
+			guildFetchedAt = nil
 			act("leaveGuild")
 		end)
 		rowButtons(r, { check, leave })
@@ -1052,7 +1085,7 @@ local function open()
 	gui.Enabled = true
 	profile = nil
 	armed = nil
-	guildList = nil
+	guildFetchedAt = nil -- keep showing the last list while a fresh one loads
 	draw()
 	task.spawn(function()
 		call("refresh", nil, true)
