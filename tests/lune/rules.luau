@@ -18,3 +18,4 @@ end
 require("./events")
 require("./roblox")("tests/weekly_board.luau") -- weekly board reads (src/server/WeeklyBoard.luau)
 load("tests/summoning.luau")
+require("./roblox")("tests/wipe.luau") -- private-test wipe (src/server/BetaWipe.luau)

@@ -9,6 +9,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local PlayerData = require(script.Parent.PlayerData)
+local BetaTesters = require(script.Parent.BetaTesters)
+local BetaWipe = require(script.Parent.BetaWipe)
 local DataErasureLive = require(script.Parent.DataErasureLive)
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BattleEngine = require(Shared:WaitForChild("Combat"):WaitForChild("BattleEngine")) :: any
@@ -405,6 +407,33 @@ actions.resetTweaks = function()
 	end
 	Tweaks.reset()
 	return true, nil
+end
+
+-- The private-test wipe (D-165, BetaWipe.luau). A dry run unless arg.dryRun is false; the real run also needs
+-- arg.confirm = BetaWipe.CONFIRM, and outside Studio BetaWipe.ALLOW_LIVE. Only with Earl or Gabr's OK.
+-- From the client command bar: game.ReplicatedStorage.RiftfallRemotes.DevRequest:InvokeServer("betaWipe", { dryRun = true })
+actions.betaWipe = function(player, _data, arg)
+	local args = if typeof(arg) == "table" then arg else {}
+	local report, why = BetaWipe.run({
+		testers = BetaTesters,
+		dryRun = args.dryRun ~= false,
+		confirm = if typeof(args.confirm) == "string" then args.confirm else nil,
+		studio = RunService:IsStudio(),
+		owner = allowed(player),
+		read = PlayerData.readOffline,
+		fresh = PlayerData.freshSave,
+		online = function(userId: number): boolean
+			return Players:GetPlayerByUserId(userId) ~= nil
+		end,
+	})
+	if not report then
+		return false, why
+	end
+	print("Beta wipe" .. (if report.dryRun then " (dry run)" else "") .. ":", #report.wiped, "saves, skipped", #report.skipped)
+	for _, skip in report.skipped do
+		print("  skipped", skip.id, skip.reason)
+	end
+	return true, report
 end
 
 -- Right to erasure: deletes another player's data from every store (DataErasureLive.luau). The player
