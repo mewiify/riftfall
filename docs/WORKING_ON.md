@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude, hub scene thread) | earl/hub-scene | Hub: your team in the chapter scene | `src/client/HubView/init.luau` (campaign page only), new `src/client/HubScene.luau` | 2026-12-19 |
