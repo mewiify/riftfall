@@ -268,16 +268,21 @@ end
 -- Top-left settings
 local settingsButton = button({ Position = UDim2.fromScale(0.01, 0.015), Size = UDim2.fromScale(0.07, 0.06), Text = "", Icon = "Settings", IconSide = "Only" })
 settingsButton.Parent = root
+-- Shop and Social sit beside Settings, as in the hub's top row (applyTopbar places all three).
+local shopTop = button({ Name = "TopShop", Position = UDim2.fromScale(0.09, 0.015), Size = UDim2.fromScale(0.07, 0.06), Text = "", Icon = "Shop", IconSide = "Only" })
+shopTop.Parent = root
+local socialTop = button({ Name = "TopSocial", Position = UDim2.fromScale(0.17, 0.015), Size = UDim2.fromScale(0.07, 0.06), Text = "", Icon = "Social", IconSide = "Only" })
+socialTop.Parent = root
 
--- Left column: Modes / Units / Social. On touch it collapses into one Menu button (D-060).
+-- Left column: Modes / Units, as in the hub. On touch it collapses into one Menu button (D-060).
 local leftColumn = make("Frame", {
 	Position = UDim2.fromScale(0.01, 0.16),
-	Size = UDim2.fromScale(0.1, 0.5),
+	Size = UDim2.fromScale(0.1, 0.33),
 	BackgroundTransparency = 1,
 }, { make("UIListLayout", { Padding = UDim.new(0, 0), SortOrder = Enum.SortOrder.LayoutOrder }) })
 leftColumn.Parent = root
 do
-	local left = UIKit.ribbon(root, "LeftRibbon", leftColumn.Position, UDim2.fromScale(0.1,0.48), 3, false, 0)
+	local left = UIKit.ribbon(root, "LeftRibbon", leftColumn.Position, UDim2.fromScale(0.1,0.32), 2, false, 0)
 	local right = UIKit.ribbon(root, "RightRibbon", UDim2.fromScale(0.89,0.168), UDim2.fromScale(0.1,0.53), 4, false, 0)
 	local function follow()
 		left.Visible = leftColumn.Visible
@@ -290,13 +295,13 @@ do
 	follow()
 end
 local navButtons = {}
-for _, name in { "Modes", "Units", "Social" } do
+for _, name in { "Modes", "Units" } do
 	local b = button({
-		Size = UDim2.fromScale(1, 0.32),
-		LayoutOrder = if name == "Units" then 3 elseif name == "Social" then 2 else 1,
+		Size = UDim2.fromScale(1, 0.485),
+		LayoutOrder = if name == "Units" then 2 else 1,
 		Text = name,
 		Icon = name,
-		BackgroundColor3 = if name == "Modes" then COLORS.red elseif name == "Units" then COLORS.blue else COLORS.green,
+		BackgroundColor3 = if name == "Modes" then COLORS.red else COLORS.blue,
 	})
 	b.Name = "Nav" .. name
 	b.Parent = leftColumn
@@ -335,9 +340,19 @@ local function showToast(text: string)
 		end
 	end)
 end
-local socialButton = navButtons[3] :: TextButton -- the hub handles Modes and Units
-socialButton.Activated:Connect(function()
-	showToast("Not in this test yet")
+-- The hub handles Modes and Units. Shop and Social open the same windows as the hub's top row.
+shopTop.Activated:Connect(function()
+	local shop = player.PlayerGui:FindFirstChild("RiftfallShop")
+	local open = shop and shop:FindFirstChild("OpenFromHub")
+	if open and open:IsA("BindableEvent") then
+		open:Fire()
+	end
+end)
+socialTop.Activated:Connect(function()
+	local open = player.PlayerGui:FindFirstChild("OpenSocial")
+	if open and open:IsA("BindableEvent") then
+		open:Fire() -- friends and guilds window (SocialUI)
+	end
 end)
 settingsButton.Activated:Connect(function() -- SettingsUI.client.luau draws the window
 	local open = script.Parent:FindFirstChild("OpenSettings") :: BindableEvent?
@@ -432,6 +447,8 @@ gui:GetAttributeChangedSignal("Tutorial"):Connect(function()
 	autoButton.Visible = not guided
 	speedButton.Visible = not guided
 	settingsButton.Visible = not guided
+	shopTop.Visible = not guided
+	socialTop.Visible = not guided
 	logLabel.Visible = not guided
 	eventsButton.Visible = not guided
 	bottomBar.Position = UDim2.fromScale(if guided then 0.02 else 0.13, 0.795)
@@ -1550,12 +1567,17 @@ endButton.Activated:Connect(function()
 end)
 
 -- Phone layout: collapse the left column into one Menu button (D-060).
+local menuTop: number? = nil -- pixels: set by applyTopbar when Settings, Shop and Social stack down the left edge
 local function applyInputLayout()
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	local guided = gui:GetAttribute("Tutorial") == true -- no side buttons then
 	menuButton.Visible = touch and not guided
 	leftColumn.Visible = not touch and not guided
-	if touch then
+	if menuTop then
+		menuButton.Position = UDim2.new(0.01, 0, 0, menuTop)
+		leftColumn.Position = UDim2.new(0.01, 0, 0, menuTop + menuButton.AbsoluteSize.Y + 6)
+	elseif touch then
+		menuButton.Position = UDim2.fromScale(0.01, 0.16)
 		leftColumn.Position = UDim2.fromScale(0.01, 0.26)
 	else
 		leftColumn.Position = UDim2.fromScale(0.01, 0.16)
@@ -1568,20 +1590,33 @@ UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(applyInputLa
 gui:GetAttributeChangedSignal("Tutorial"):Connect(applyInputLayout)
 applyInputLayout()
 
--- Roblox's own buttons sit in the top corners, so Settings starts after them.
+-- Roblox's own buttons sit in the top corners, so Settings, Shop and Social start after them,
+-- in one row left of the stage banner (which starts at 27% of the width).
 local function applyTopbar()
 	local width = root.AbsoluteSize.X
 	local free = GuiService.TopbarInset
 	local edge = root.AbsolutePosition.X - gui.AbsolutePosition.X -- Roblox measures from the screen's edge
 	local left = math.max(width * 0.01, if free.Width > 0 then free.Min.X + 4 - edge else 0)
-	if width * 0.245 - left >= width * 0.06 then
-		settingsButton.Position = UDim2.new(0, left, 0.015, 0)
-		settingsButton.Size = UDim2.new(0, math.min(width * 0.07, width * 0.245 - left), 0.06, 0)
+	local gap = width * 0.006
+	local w = math.min(width * 0.07, (width * 0.265 - left - 2 * gap) / 3)
+	if w >= width * 0.04 then
+		menuTop = nil
+		for i, b in { settingsButton, shopTop, socialTop } do
+			b.Position = UDim2.new(0, left + (i - 1) * (w + gap), 0.015, 0)
+			b.Size = UDim2.new(0, w, 0.06, 0)
+		end
 	else
-		-- No room beside them on a phone: use the empty bottom-left corner instead.
-		settingsButton.Position = UDim2.fromScale(0.01, 0.895)
-		settingsButton.Size = UDim2.fromScale(0.1, 0.085)
+		-- No room beside Roblox's buttons (an upright phone): stack the three down the left edge just under
+		-- Roblox's top bar, and the Menu button below them.
+		local size = math.clamp(width * 0.1, 32, 44)
+		local top = (if free.Height > 0 then free.Max.Y else 0) + 4 - (root.AbsolutePosition.Y - gui.AbsolutePosition.Y)
+		for i, b in { settingsButton, shopTop, socialTop } do
+			b.Position = UDim2.new(0.01, 0, 0, top + (i - 1) * (size + 4))
+			b.Size = UDim2.fromOffset(size, size)
+		end
+		menuTop = top + 3 * (size + 4) + 2
 	end
+	applyInputLayout()
 end
 GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(applyTopbar)
 root:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyTopbar)
