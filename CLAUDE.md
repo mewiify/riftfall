@@ -31,6 +31,8 @@ Rojo (`default.project.json`) maps the four `src/` folders into the game.
 Run from the repo root. `rokit install` gets Lune.
 - `lune run tests/lune/rules`: the rule checks (`tests/rules.luau`, `dailies`, `winter`,
   `duo`). CI runs it on pull requests that touch `src/` or `tests/`.
+- `lune run tests/lint/run`: selene lint and luau-lsp type check on `src/`. Only issues that aren't in
+  `tests/lint/baseline.json` fail; `--update` accepts the current ones. CI runs it on pull requests.
 - `lune run tests/nightly/run`: the quick whole-game check to run before merging. Add `full`
   for the overnight set. Details and baseline updates: `tests/nightly/README.md`.
 - The other `tests/lune/*.luau` files are balance and tuning simulations, not pass/fail tests.
