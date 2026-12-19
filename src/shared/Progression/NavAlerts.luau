@@ -45,7 +45,7 @@ end
 -- Expeditions that are back and can be collected. now: server time in seconds.
 function NavAlerts.expeditionsBack(away: { any }?, now: number): number
 	local count = 0
-	for _, trip in away or {} do
+	for _, trip in away or ({} :: { any }) do
 		if now >= trip.ends then
 			count += 1
 		end

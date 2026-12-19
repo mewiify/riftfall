@@ -64,9 +64,9 @@ function StoreCache.get(self: Cache, key: any, read: () -> (boolean, any)): (boo
 	local called, readOk, readValue = pcall(read)
 	ok = called and readOk == true
 	value = if ok then readValue else nil
-	self.entries[key] = { ok = ok, value = value, at = self.clock() }
+	self.entries[key] = { ok = ok :: boolean, value = value, at = self.clock() }
 	self.pending[key] = nil
-	for _, thread in waiting do
+	for _, thread in (waiting :: any) :: { thread } do
 		task.spawn(thread, ok, value)
 	end
 	return ok :: boolean, value
