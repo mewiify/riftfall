@@ -1,0 +1,245 @@
+{
+  "unit": "Guard",
+  "design": "Black Tower 37",
+  "canvas": 1440,
+  "anchor": [
+    720,
+    1306
+  ],
+  "layers": [
+    {
+      "name": "Cape",
+      "file": "Parts/Cape.png",
+      "parent": "Chest",
+      "pivot": [
+        212,
+        -204
+      ],
+      "hinge": [
+        610,
+        654
+      ],
+      "left": 398,
+      "top": 858,
+      "width": 435,
+      "height": 376,
+      "z": 0
+    },
+    {
+      "name": "RightBoot",
+      "file": "Parts/RightBoot.png",
+      "parent": "Root",
+      "pivot": [
+        152,
+        219
+      ],
+      "hinge": [
+        888,
+        1222
+      ],
+      "left": 736,
+      "top": 1003,
+      "width": 251,
+      "height": 294,
+      "z": 1
+    },
+    {
+      "name": "LeftBoot",
+      "file": "Parts/LeftBoot.png",
+      "parent": "Root",
+      "pivot": [
+        130,
+        212
+      ],
+      "hinge": [
+        616,
+        1224
+      ],
+      "left": 486,
+      "top": 1012,
+      "width": 290,
+      "height": 297,
+      "z": 2
+    },
+    {
+      "name": "Chest",
+      "file": "Parts/Chest.png",
+      "parent": "Root",
+      "pivot": [
+        206,
+        381
+      ],
+      "hinge": [
+        744,
+        858
+      ],
+      "left": 538,
+      "top": 477,
+      "width": 439,
+      "height": 593,
+      "z": 3
+    },
+    {
+      "name": "ShieldArm",
+      "file": "Parts/ShieldArm.png",
+      "parent": "Chest",
+      "pivot": [
+        -10,
+        35
+      ],
+      "hinge": [
+        846,
+        618
+      ],
+      "left": 856,
+      "top": 583,
+      "width": 84,
+      "height": 262,
+      "z": 4
+    },
+    {
+      "name": "Grip",
+      "file": "Parts/Grip.png",
+      "parent": "ShieldArm",
+      "pivot": [
+        10,
+        101
+      ],
+      "hinge": [
+        902,
+        730
+      ],
+      "left": 892,
+      "top": 629,
+      "width": 165,
+      "height": 240,
+      "z": 5
+    },
+    {
+      "name": "Helm",
+      "file": "Parts/Helm.png",
+      "parent": "Chest",
+      "pivot": [
+        156,
+        353
+      ],
+      "hinge": [
+        736,
+        532
+      ],
+      "left": 580,
+      "top": 179,
+      "width": 321,
+      "height": 391,
+      "z": 6
+    },
+    {
+      "name": "Pennant",
+      "file": "Parts/Pennant.png",
+      "parent": "Helm",
+      "pivot": [
+        418,
+        70
+      ],
+      "hinge": [
+        742,
+        218
+      ],
+      "left": 324,
+      "top": 148,
+      "width": 425,
+      "height": 205,
+      "z": 7
+    },
+    {
+      "name": "Forearm",
+      "file": "Parts/Forearm.png",
+      "parent": "Chest",
+      "pivot": [
+        38,
+        -18
+      ],
+      "hinge": [
+        582,
+        656
+      ],
+      "left": 544,
+      "top": 674,
+      "width": 148,
+      "height": 188,
+      "z": 8
+    },
+    {
+      "name": "Mantle",
+      "file": "Parts/Mantle.png",
+      "parent": "Chest",
+      "pivot": [
+        166,
+        -21
+      ],
+      "hinge": [
+        576,
+        648
+      ],
+      "left": 410,
+      "top": 669,
+      "width": 254,
+      "height": 299,
+      "z": 9
+    },
+    {
+      "name": "Pauldron",
+      "file": "Parts/Pauldron.png",
+      "parent": "Chest",
+      "pivot": [
+        122,
+        146
+      ],
+      "hinge": [
+        582,
+        616
+      ],
+      "left": 460,
+      "top": 470,
+      "width": 292,
+      "height": 269,
+      "z": 10
+    },
+    {
+      "name": "Gauntlet",
+      "file": "Parts/Gauntlet.png",
+      "parent": "Forearm",
+      "pivot": [
+        84,
+        -30
+      ],
+      "hinge": [
+        608,
+        780
+      ],
+      "left": 524,
+      "top": 810,
+      "width": 180,
+      "height": 190,
+      "z": 11
+    },
+    {
+      "name": "Shield",
+      "file": "Parts/Shield.png",
+      "parent": "Grip",
+      "pivot": [
+        221,
+        258
+      ],
+      "hinge": [
+        986,
+        730
+      ],
+      "left": 765,
+      "top": 472,
+      "width": 351,
+      "height": 805,
+      "z": 12
+    }
+  ]
+}

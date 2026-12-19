@@ -670,5 +670,33 @@
     0,
     256,
     522
+  ],
+  "TileMason": [
+    "SpotlightP6_",
+    0,
+    522,
+    144,
+    156
+  ],
+  "CardMason": [
+    "SpotlightP6_",
+    0,
+    0,
+    256,
+    522
+  ],
+  "TileIceFisher": [
+    "SpotlightP6_",
+    144,
+    522,
+    144,
+    156
+  ],
+  "CardIceFisher": [
+    "SpotlightP6_",
+    256,
+    0,
+    256,
+    522
   ]
 }

@@ -9,6 +9,7 @@ return {
         SpotlightP3_ = {1024, 678, 16},
         SpotlightP4_ = {1024, 678, 14},
         SpotlightP5_ = {1024, 678, 15},
+        SpotlightP6_ = {512, 678, 8},
     },
     Rects = {
         EnemyGrunt = {"Party", 3, 921, 100, 100},
@@ -107,5 +108,9 @@ return {
         CardPuppeteer = {"SpotlightP5_", 512, 0, 256, 522},
         TileTimekeeper = {"SpotlightP5_", 432, 522, 144, 156},
         CardTimekeeper = {"SpotlightP5_", 768, 0, 256, 522},
+        TileMason = {"SpotlightP6_", 0, 522, 144, 156},
+        CardMason = {"SpotlightP6_", 0, 0, 256, 522},
+        TileIceFisher = {"SpotlightP6_", 144, 522, 144, 156},
+        CardIceFisher = {"SpotlightP6_", 256, 0, 256, 522},
     },
 }
