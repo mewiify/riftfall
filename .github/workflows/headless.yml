@@ -1,0 +1,26 @@
+# Runs the headless game checks (tests/headless) on every pull request that touches game code or tests, and again
+# on main after each merge. They boot the real server scripts on a fake Roblox with test players, no Studio needed.
+name: Headless game checks
+
+on:
+  pull_request:
+    paths: ["src/**", "tests/**", "default.project.json", ".github/workflows/headless.yml"]
+  push:
+    branches: [main]
+    paths: ["src/**", "tests/**", "default.project.json", ".github/workflows/headless.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  headless:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Lune
+        run: |
+          curl -fsSLo lune.zip https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-linux-x86_64.zip
+          echo "319d7ffaca3a0c18ce3bea918f05a9c4d92baec66b9dde4b497d528bdead6b7e  lune.zip" | sha256sum -c
+          unzip -q lune.zip
+      - run: ./lune run tests/headless/run

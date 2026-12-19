@@ -24,6 +24,7 @@ local SocialChecks = require(script.Parent.SocialChecks)
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Social = require(Shared:WaitForChild("Social"):WaitForChild("Social"))
 local Rules = require(Shared:WaitForChild("Progression"):WaitForChild("Rules"))
+local HeroData = require(Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
 
 local SocialServer = {}
 
@@ -139,9 +140,28 @@ local function card(player: Player): any
 			power += Rules.power(id, data.heroes[id])
 		end
 	end
-	local heroCount = 0
-	for _ in data.heroes do
-		heroCount += 1
+	-- Index: heroes owned out of every hero in the game (the hub's Index lists all of HeroData).
+	local heroCount, indexTotal = 0, 0
+	local strongest = {}
+	for id in HeroData do
+		indexTotal += 1
+		local hero = data.heroes[id]
+		if hero then
+			heroCount += 1
+			table.insert(strongest, { id = id, level = hero.level, stars = hero.stars, power = Rules.power(id, hero) })
+		end
+	end
+	-- Top team: the 5 strongest heroes by power, whatever team they are in.
+	table.sort(strongest, function(a, b)
+		if a.power ~= b.power then
+			return a.power > b.power
+		end
+		return a.id < b.id
+	end)
+	local top, topPower = {}, 0
+	for i = 1, math.min(5, #strongest) do
+		table.insert(top, strongest[i])
+		topPower += strongest[i].power
 	end
 	return {
 		name = player.Name,
@@ -151,6 +171,9 @@ local function card(player: Player): any
 		towerBest = data.towerBest,
 		duoBest = data.duoBest,
 		heroes = heroCount,
+		indexTotal = indexTotal,
+		top = top,
+		topPower = math.floor(topPower),
 		power = math.floor(power),
 		team = { Front = row(data.team.Front), Back = row(data.team.Back) },
 		at = now(),
@@ -490,7 +513,13 @@ local function guildView(player: Player): any
 	}
 end
 
+local partyView: (Player) -> (any, { any }) -- set in the Parties section below
+
 local function state(player: Player): any
+	local okParty, party, partyInvites = pcall(partyView, player)
+	if not okParty then
+		party, partyInvites = nil, {}
+	end
 	local record = myRecord(player)
 	local data = PlayerData.get(player)
 	local today = Social.day(now())
@@ -525,8 +554,23 @@ local function state(player: Player): any
 		checkedIn = record.checkInDay == today,
 		pointsToday = if record.pointsDay == today then record.points else 0,
 		guild = guildView(player),
+		party = party,
+		partyInvites = partyInvites,
 		shop = shop,
 		appliedTo = record.applied,
+		here = (function()
+			-- Everyone else in this server, so any player's profile is one tap away.
+			local list = {}
+			for _, other in Players:GetPlayers() do
+				if other ~= player then
+					table.insert(list, { userId = other.UserId, name = other.Name, display = other.DisplayName, isFriend = record.friends[key(other.UserId)] ~= nil or (robloxFriends[player] ~= nil and robloxFriends[player][other.UserId] ~= nil), requested = record.outgoing[key(other.UserId)] ~= nil })
+				end
+			end
+			table.sort(list, function(x, y)
+				return string.lower(x.name) < string.lower(y.name)
+			end)
+			return list
+		end)(),
 	}
 end
 
@@ -846,8 +890,26 @@ actions.claimGifts = function(player)
 	return true, `+{opened * Social.GiftGold} gold from {opened} gift{if opened == 1 then "" else "s"}`
 end
 
+-- Finds a player by username: someone in this server first, then Roblox.
+local function userIdFromName(name: any): number?
+	if type(name) ~= "string" or #name < 3 or #name > 20 then
+		return nil
+	end
+	for _, other in Players:GetPlayers() do
+		if string.lower(other.Name) == string.lower(name) then
+			return other.UserId
+		end
+	end
+	local ok, id = pcall(function()
+		return Players:GetUserIdFromNameAsync(name)
+	end)
+	return if ok then id else nil
+end
+
+-- Anyone's profile: by user id (from a list) or by username (typed). Players in this server are read
+-- live; others from the card their last server saved (players who never played have none).
 actions.profile = function(player, arg)
-	local target = userIdArg(arg)
+	local target = userIdArg(arg) or userIdFromName(arg)
 	if not target then
 		return false, "Pick a player"
 	end
@@ -1436,6 +1498,439 @@ actions.chat = function(player, arg)
 	return true, nil
 end
 
+
+-- Parties ---------------------------------------------------------------------------------------
+-- Earl, 2026-12-19: "Session party, follow leader". Up to Social.PartyMax friends or guildmates.
+-- Nothing is saved: a party lives in MemoryStore and ends when its leader leaves the game (a leader
+-- who is only changing server has Social.PartyGraceSeconds to show up again). When the leader is in
+-- another server, members get a Follow button.
+
+local function partyGone(party: any): boolean
+	return type(party) ~= "table" or (party.leaderAway ~= nil and now() - party.leaderAway > Social.PartyGraceSeconds)
+end
+
+local function partyCount(party: any): number
+	local n = 0
+	for _ in party.members do
+		n += 1
+	end
+	return n
+end
+
+local function partyIdOf(userId: number): string?
+	local ok, id = pcall(Stores.getParty, "U", key(userId))
+	return if ok and type(id) == "string" then id else nil
+end
+
+-- Tells every server with a member (or the given extra users) to redraw.
+local function pingParty(party: any, extra: { number }?)
+	local users = {}
+	if type(party) == "table" then
+		for id in party.members do
+			table.insert(users, tonumber(id))
+		end
+	end
+	for _, userId in extra or {} do
+		table.insert(users, userId)
+	end
+	Stores.broadcast({ k = "party", users = users })
+end
+
+local function clearMembership(userId: number, partyId: string)
+	pcall(Stores.updateParty, "U", key(userId), function(old)
+		return if old == partyId then false else nil
+	end)
+end
+
+local function endParty(partyId: string, party: any)
+	pcall(Stores.updateParty, "P", partyId, function()
+		return false
+	end)
+	for id in party.members do
+		clearMembership(tonumber(id) :: number, partyId)
+	end
+	pingParty(party)
+end
+
+-- The player's party (nil if none). Cleans up an ended party it finds.
+local function partyOf(userId: number): (string?, any)
+	local id = partyIdOf(userId)
+	if not id then
+		return nil, nil
+	end
+	local ok, party = pcall(Stores.getParty, "P", id)
+	if not ok then
+		return nil, nil
+	end
+	if party == nil or type(party) ~= "table" or not party.members[key(userId)] then
+		clearMembership(userId, id)
+		return nil, nil
+	end
+	if partyGone(party) then
+		endParty(id, party)
+		return nil, nil
+	end
+	return id, party
+end
+
+partyView = function(player: Player): (any, { any })
+	local invites = {}
+	local okInv, inv = pcall(Stores.getParty, "I", key(player.UserId))
+	if okInv and type(inv) == "table" then
+		for id, invite in inv do
+			if now() - (invite.at or 0) < Social.PartyInviteSeconds then
+				-- Hide invites to parties that have already ended.
+				local okP, invited = pcall(Stores.getParty, "P", id)
+				if not okP or not partyGone(invited) then
+					table.insert(invites, { id = id, from = invite.from, fromId = invite.fromId, at = invite.at })
+				end
+			end
+		end
+	end
+	table.sort(invites, function(a, b)
+		return a.at < b.at
+	end)
+	local id, party = partyOf(player.UserId)
+	if not id then
+		return nil, invites
+	end
+	local members = {}
+	for uid, member in party.members do
+		local userId = tonumber(uid) :: number
+		local place, job = placeOf(userId)
+		table.insert(members, {
+			userId = userId,
+			name = member.name,
+			isLeader = userId == party.leader,
+			place = place,
+			canJoin = job ~= nil,
+			joined = member.joined or 0,
+		})
+	end
+	table.sort(members, function(a, b)
+		if a.isLeader ~= b.isLeader then
+			return a.isLeader
+		end
+		return a.joined < b.joined
+	end)
+	local leaderHere = Players:GetPlayerByUserId(party.leader) ~= nil
+	return {
+		id = id,
+		leader = party.leader,
+		isLeader = party.leader == player.UserId,
+		members = members,
+		max = Social.PartyMax,
+		leaderMoving = party.leaderAway ~= nil,
+		canFollow = not leaderHere and party.leaderAway == nil and party.job ~= nil and party.job ~= game.JobId and party.place == game.PlaceId,
+	}, invites
+end
+
+local function canInvite(player: Player, userId: number): boolean
+	if isFriend(player, userId) then
+		return true
+	end
+	local guild = myGuild(player)
+	return guild ~= nil and guild.members[key(userId)] ~= nil
+end
+
+actions.partyInvite = function(player, arg)
+	local target = userIdArg(arg)
+	if not target or target == player.UserId then
+		return false, "Pick a player"
+	end
+	if not canInvite(player, target) then
+		return false, "You can invite friends and guildmates"
+	end
+	local id, party = partyOf(player.UserId)
+	if id and party.leader ~= player.UserId then
+		return false, "Only the party leader can invite"
+	end
+	if id and party.members[key(target)] then
+		return false, "They're already in your party"
+	end
+	if id and partyCount(party) >= Social.PartyMax then
+		return false, `A party holds {Social.PartyMax} players`
+	end
+	if not id then
+		-- Start a party with the player as leader.
+		id = string.sub(string.gsub(HttpService:GenerateGUID(false), "-", ""), 1, 16)
+		party = {
+			id = id,
+			leader = player.UserId,
+			members = { [key(player.UserId)] = { name = player.Name, joined = now() } },
+			job = game.JobId,
+			place = game.PlaceId,
+			created = now(),
+		}
+		Stores.updateParty("P", id :: string, function()
+			return party
+		end)
+		Stores.updateParty("U", key(player.UserId), function()
+			return id
+		end)
+	end
+	Stores.updateParty("I", key(target), function(old)
+		local list = if type(old) == "table" then old else {}
+		for pid, invite in list do
+			if now() - (invite.at or 0) >= Social.PartyInviteSeconds then
+				list[pid] = nil
+			end
+		end
+		list[id :: string] = { from = player.Name, fromId = player.UserId, at = now() }
+		return list
+	end)
+	ping(target)
+	return true, `Party invite sent to {nameOf(target)}`
+end
+
+local function dropInvite(userId: number, partyId: string)
+	pcall(Stores.updateParty, "I", key(userId), function(old)
+		if type(old) ~= "table" or not old[partyId] then
+			return nil
+		end
+		old[partyId] = nil
+		return if next(old) then old else false
+	end)
+end
+
+actions.partyAccept = function(player, arg)
+	if type(arg) ~= "string" then
+		return false, "Pick an invite"
+	end
+	local inv = Stores.getParty("I", key(player.UserId))
+	local invite = if type(inv) == "table" then inv[arg] else nil
+	if not invite or now() - (invite.at or 0) >= Social.PartyInviteSeconds then
+		dropInvite(player.UserId, arg)
+		return false, "That invite ran out"
+	end
+	local current = partyOf(player.UserId)
+	if current and current ~= arg then
+		-- Keep the invite: they can leave their party and then join this one.
+		return false, "Leave your party first"
+	end
+	dropInvite(player.UserId, arg)
+	if current == arg then
+		return false, "You're already in that party"
+	end
+	local problem: string? = nil
+	local party = Stores.updateParty("P", arg, function(old)
+		problem = nil
+		if partyGone(old) then
+			problem = "That party has ended"
+			return nil
+		end
+		if partyCount(old) >= Social.PartyMax then
+			problem = "That party is full"
+			return nil
+		end
+		old.members[key(player.UserId)] = { name = player.Name, joined = now() }
+		return old
+	end)
+	if problem or not party then
+		return false, problem or "That party has ended"
+	end
+	Stores.updateParty("U", key(player.UserId), function()
+		return arg
+	end)
+	pingParty(party)
+	local leader = party.members[key(party.leader)]
+	return true, `You joined {if leader then leader.name else "the"}'s party`
+end
+
+actions.partyDecline = function(player, arg)
+	if type(arg) == "string" then
+		dropInvite(player.UserId, arg)
+	end
+	return true, nil
+end
+
+-- Takes a member out. A leaving leader hands the party to the member who joined first.
+local function leaveParty(userId: number, partyId: string)
+	local ended = false
+	local party = Stores.updateParty("P", partyId, function(old)
+		if type(old) ~= "table" or not old.members[key(userId)] then
+			return nil
+		end
+		old.members[key(userId)] = nil
+		if partyCount(old) <= 1 then
+			ended = true
+			return old -- ended below, so the last member is cleared too
+		end
+		if old.leader == userId then
+			local nextLeader, first = nil, math.huge
+			for id, member in old.members do
+				if (member.joined or 0) < first then
+					nextLeader, first = tonumber(id), member.joined or 0
+				end
+			end
+			old.leader = nextLeader
+			old.leaderAway = nil
+			old.job = nil -- set below from where the new leader is
+		end
+		return old
+	end)
+	clearMembership(userId, partyId)
+	if ended and party then
+		endParty(partyId, party)
+		return
+	end
+	if party and party.job == nil then
+		local here = Players:GetPlayerByUserId(party.leader) ~= nil
+		local p = if here then { job = game.JobId, place = game.PlaceId } else presenceOf(party.leader)
+		if p then
+			party = Stores.updateParty("P", partyId, function(old)
+				if type(old) ~= "table" or old.leader ~= party.leader then
+					return nil
+				end
+				old.job, old.place = p.job, p.place
+				return old
+			end) or party
+		end
+	end
+	if party then
+		pingParty(party, { userId })
+	end
+end
+
+actions.partyLeave = function(player)
+	local id = partyOf(player.UserId)
+	if not id then
+		return false, "You're not in a party"
+	end
+	leaveParty(player.UserId, id)
+	return true, "You left the party"
+end
+
+actions.partyKick = function(player, arg)
+	local target = userIdArg(arg)
+	local id, party = partyOf(player.UserId)
+	if not id or not target then
+		return false, "You're not in a party"
+	end
+	if party.leader ~= player.UserId then
+		return false, "Only the party leader can remove players"
+	end
+	if target == player.UserId or not party.members[key(target)] then
+		return false, "Pick another member"
+	end
+	leaveParty(target, id)
+	return true, "Removed from the party"
+end
+
+actions.partyFollow = function(player)
+	local id, party = partyOf(player.UserId)
+	if not id then
+		return false, "You're not in a party"
+	end
+	if Players:GetPlayerByUserId(party.leader) then
+		return false, "Your leader is in this server"
+	end
+	if not party.job or party.place ~= game.PlaceId or party.job == game.JobId or party.leaderAway then
+		return false, "Your leader is between servers, try again in a moment"
+	end
+	if RunService:IsStudio() then
+		return false, "Following doesn't work in Studio"
+	end
+	local ok, err = pcall(function()
+		TeleportService:TeleportToPlaceInstance(game.PlaceId, party.job, player)
+	end)
+	return ok, if ok then "Following your leader..." else "Couldn't follow: " .. tostring(err)
+end
+
+-- A party member arrived in this server: a leader moves the party here.
+local function partyArrived(player: Player)
+	local id, party = partyOf(player.UserId)
+	if not id then
+		return
+	end
+	local updated = Stores.updateParty("P", id, function(old)
+		if type(old) ~= "table" or not old.members[key(player.UserId)] then
+			return nil
+		end
+		old.members[key(player.UserId)].away = nil
+		if old.leader == player.UserId then
+			old.job = game.JobId
+			old.place = game.PlaceId
+			old.leaderAway = nil
+		end
+		return old
+	end)
+	if updated then
+		pingParty(updated)
+	end
+end
+
+-- A party member left this server (maybe for another one).
+local function partyLeft(userId: number)
+	local id = partyIdOf(userId)
+	if not id then
+		return
+	end
+	local updated = Stores.updateParty("P", id, function(old)
+		if type(old) ~= "table" or not old.members[key(userId)] then
+			return nil
+		end
+		old.members[key(userId)].away = now()
+		if old.leader == userId then
+			old.leaderAway = now()
+		end
+		return old
+	end)
+	if updated then
+		pingParty(updated)
+		-- If the leader doesn't show up again in time, the party ends for everyone.
+		if updated.leader == userId then
+			task.delay(Social.PartyGraceSeconds + 5, function()
+				local ok, party = pcall(Stores.getParty, "P", id)
+				if ok and type(party) == "table" and partyGone(party) then
+					endParty(id, party)
+				end
+			end)
+		end
+	end
+end
+
+-- Keeps the player's party entries alive (MemoryStore entries run out otherwise), and drops members
+-- who left the game.
+local function partyKeepAlive(player: Player)
+	local id, party = partyOf(player.UserId)
+	if not id then
+		return
+	end
+	pcall(Stores.updateParty, "U", key(player.UserId), function(old)
+		return old
+	end)
+	if party.leader == player.UserId then
+		-- Members away past the grace time and not online anywhere have left the game.
+		local leftGame = {}
+		for uid, member in party.members do
+			if member.away and now() - member.away > Social.PartyGraceSeconds and not presenceOf(tonumber(uid) :: number) then
+				leftGame[uid] = true
+			end
+		end
+		local gone = {}
+		pcall(Stores.updateParty, "P", id, function(old)
+			if type(old) ~= "table" then
+				return nil
+			end
+			gone = {}
+			for uid in leftGame do
+				if old.members[uid] and old.members[uid].away then
+					old.members[uid] = nil
+					table.insert(gone, tonumber(uid))
+				end
+			end
+			return old
+		end)
+		for _, userId in gone do
+			clearMembership(userId, id)
+		end
+		if #gone > 0 then
+			pingParty(party, gone)
+		end
+	end
+end
+
 -- Remotes and events ---------------------------------------------------------------------------
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
@@ -1476,7 +1971,9 @@ request.OnServerInvoke = function(player: Player, action: any, arg: any): any
 		return { ok = false, message = "Something went wrong, try again" }
 	end
 	local reply: any = { ok = success, message = if type(result) == "string" then result else nil, result = result }
-	if success and action ~= "state" and action ~= "refresh" and action ~= "profile" and action ~= "browse" and action ~= "search" and action ~= "chatHistory" then
+	local changes = action ~= "state" and action ~= "refresh" and action ~= "profile" and action ~= "browse" and action ~= "search" and action ~= "chatHistory"
+	-- A refused party action can still mean an invite ran out or a party ended: send fresh state.
+	if changes and (success or string.sub(action, 1, 5) == "party") then
 		lastList[player] = nil
 		reply.state = state(player)
 	end
@@ -1495,7 +1992,14 @@ Stores.onMessage(function(data: any)
 	if type(data) ~= "table" then
 		return
 	end
-	if data.k == "user" then
+	if data.k == "party" then
+		for _, userId in data.users or {} do
+			local player = Players:GetPlayerByUserId(userId)
+			if player and records[player] then
+				changed:Fire(player)
+			end
+		end
+	elseif data.k == "user" then
 		local player = Players:GetPlayerByUserId(data.u)
 		if player and records[player] then
 			local ok, fresh = pcall(Stores.getSocial, player.UserId)
@@ -1577,6 +2081,7 @@ local function onPlayerAdded(player: Player)
 	task.spawn(loadRobloxFriends, player)
 	checkMembership(player)
 	touchMember(player)
+	task.spawn(pcall, partyArrived, player)
 	local c = card(player)
 	if c then
 		pcall(updateRecord, player.UserId, function(r)
@@ -1603,6 +2108,7 @@ Players.PlayerRemoving:Connect(function(player)
 			end)
 		end
 		pcall(Stores.setPresence, player.UserId, nil)
+		task.spawn(pcall, partyLeft, player.UserId)
 	end
 	records[player] = nil
 	robloxFriends[player] = nil
@@ -1638,6 +2144,7 @@ task.spawn(function()
 				pcall(flushPoints, player)
 			end
 			if tick % 5 == 0 then
+				task.spawn(pcall, partyKeepAlive, player)
 				local c = card(player)
 				if c then
 					pcall(updateRecord, player.UserId, function(r)
