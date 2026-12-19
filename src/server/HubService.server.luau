@@ -115,7 +115,7 @@ handlers.winterSummon = function(_player, data, count)
 		return false, "Not enough " .. event.currency.name
 	end
 	save.bells -= cost
-	local results = {}
+	local results: { any } = {}
 	for _ = 1, count do
 		local eventId = EventTower.roll(event, rng)
 		if eventId then
