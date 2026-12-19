@@ -1568,9 +1568,16 @@ end
 
 -- Campaign fights: one button steps through Repeat off -> auto replay -> auto next stage. The switches are
 -- the player attributes AutoReplay / AutoNext (CampaignAuto.client.luau tells the server).
+-- It shares the Attack button's spot and steps aside whenever Attack shows (a turn chosen by hand), so the
+-- two never overlap at any screen size. No other spot is free: the log line and, on phones, Codex sit above.
 do
-	local repeatButton = button({ Position = UDim2.fromScale(0.765, 0.795), Size = UDim2.fromScale(0.105, 0.085), Text = "Repeat: OFF", Icon = "Replay", IconSide = "Left", Visible = false })
+	local repeatButton = button({ Name = "RepeatButton", Position = attackButton.Position, Size = attackButton.Size, Text = "Repeat: OFF", Icon = "Replay", IconSide = "Left", Visible = false })
 	repeatButton.Parent = root
+	local campaignFight = false
+	local function place()
+		repeatButton.Visible = campaignFight and not attackButton.Visible
+	end
+	attackButton:GetPropertyChangedSignal("Visible"):Connect(place)
 	local function showRepeat()
 		local again, onward = player:GetAttribute("AutoReplay") == true, player:GetAttribute("AutoNext") == true
 		repeatButton.Text = if again then "Replay: ON" elseif onward then "Next: ON" else "Repeat: OFF"
@@ -1589,9 +1596,11 @@ do
 	player:GetAttributeChangedSignal("AutoNext"):Connect(showRepeat)
 	battleEvent.OnClientEvent:Connect(function(message)
 		if message.type == "start" then
-			repeatButton.Visible = message.mode == "campaign"
+			campaignFight = message.mode == "campaign"
+			place()
 		elseif (message.type == "end" and not message.replay) or message.type == "replayStopped" then
-			repeatButton.Visible = false
+			campaignFight = false
+			place()
 		end
 	end)
 	showRepeat()
