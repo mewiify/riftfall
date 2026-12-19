@@ -116,7 +116,7 @@ return {
 				heroCount += 1
 				unitDef(t, "hero", id, def, true)
 				byRarity[def.rarity] = (byRarity[def.rarity] or 0) + 1
-				if not def.event then
+				if not def.event or Backstories[id] then -- an event hero may have no story, but not half of one
 					backstory(t, id)
 				end
 			end
