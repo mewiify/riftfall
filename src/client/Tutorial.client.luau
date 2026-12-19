@@ -142,8 +142,8 @@ local function load(who: Chibi)
 		}
 		return
 	end
-	local module = script.Parent:WaitForChild(who.hero .. "Art", 5)
-	local art: any = if module then require(module) else nil
+	-- HeroArt has each hero's current art (newer ShortlistArt replaces some old <Hero>Art modules).
+	local art: any = (require(script.Parent:WaitForChild("HeroArt")) :: any)[who.hero]
 	local source = make("Frame", { Name = "Source", Position = UDim2.fromScale(4, 0), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 	source.Parent = who.frame
 	who.actor = if art then art.actor(source, 1) else nil
@@ -152,7 +152,10 @@ local function load(who: Chibi)
 		who.actor = { play = function() end }
 		return
 	end
-	who.regions = (require(module:WaitForChild("Motion")) :: any).regions
+	-- Face swaps come from a hand-made <Hero>Art module's Motion; newer art has none, so the face stays as drawn.
+	local module = script.Parent:FindFirstChild(who.hero .. "Art")
+	local motion = if module and require(module) == art then module:FindFirstChild("Motion") else nil
+	who.regions = if motion then (require(motion) :: any).regions or {} else {}
 	for _, layer in source:GetDescendants() do
 		if layer:IsA("ImageLabel") then
 			local copy = layer:Clone()

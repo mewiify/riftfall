@@ -41,14 +41,39 @@ local function icon(parent,id,z)
 	f.Parent=parent
 	return f
 end
+local HeroArt=require(script.Parent.Parent.HeroArt)
+-- The hand-posed summon puppet only fits a hero whose battle art is still its own <Hero>Art module.
+-- When newer art replaced it (ShortlistArt), the old module is outdated and must not be shown.
+local function posable(id)
+	local module=script.Parent.Parent:FindFirstChild(id.."Art")
+	if not module or not HeroArt[id] then return false end
+	local ok,own=pcall(require,module)
+	return ok and own==HeroArt[id]
+end
 local function hero(root,v)
 	local rig=box(root,v.id)
 	local actor
-	if v.spec then actor=require(script.Parent.ArrivalPuppet)(rig,v.id) end
-	-- Heroes with card art but no moving cutout yet show the same portrait as the results
+	if v.spec and posable(v.id) then actor=require(script.Parent.ArrivalPuppet)(rig,v.id) end
+	-- Every other hero with battle art stands up full body, exactly as in battle (idle loop).
+	-- Drawn in a group so the reveal can fade and light it as one piece.
+	local body,bodyGroup=nil,nil
+	local unit=HeroArt[v.id]
+	if not actor and unit and unit.ready~=false and unit.actor then
+		bodyGroup=Instance.new("CanvasGroup")
+		bodyGroup.Name="UnitGroup"
+		bodyGroup.BackgroundTransparency=1
+		bodyGroup.AnchorPoint=xy(.5,.5)
+		bodyGroup.Position=uv(.5,.5)
+		bodyGroup.Size=uv(1,1)
+		bodyGroup.ZIndex=2
+		bodyGroup.Parent=rig
+		local ok,made=pcall(unit.actor,bodyGroup,1)
+		if ok and made then body=made else bodyGroup:Destroy() bodyGroup=nil end
+	end
+	-- Heroes with card art but no battle art yet show the same portrait as the results
 	-- screen ("Reveal<id>" in the summon sheet), so new art appears the moment it is added.
 	local portrait=false
-	if not actor and sheet.Rects["Reveal"..v.id] then
+	if not actor and not body and sheet.Rects["Reveal"..v.id] then
 		local ok,rewards=pcall(require,script.Parent)
 		if ok and rewards and rewards.picture then
 			local card=rewards.picture(rig,"Reveal"..v.id,0,0,160,505,2)
@@ -61,7 +86,7 @@ local function hero(root,v)
 	-- Heroes without any art get a pencil sketch card with an "Art coming" tag.
 	-- It is drawn once at 300 x 440 and scaled with the rig every frame.
 	local sketch,sketchFit
-	if not actor and not portrait then
+	if not actor and not body and not portrait then
 		sketch=Instance.new("CanvasGroup")
 		sketch.Name="SketchGroup"
 		sketch.BackgroundTransparency=1
@@ -77,7 +102,7 @@ local function hero(root,v)
 	end
 	local images={}
 	for _,p in rig:GetDescendants() do
-		if p:IsA("ImageLabel") then table.insert(images,p) end
+		if p:IsA("ImageLabel") and not (bodyGroup and p:IsDescendantOf(bodyGroup)) then table.insert(images,p) end
 	end
 	-- The name, large and quiet, behind the hero
 	local poster=write(root,"Poster",string.upper(v.name),96)
@@ -154,7 +179,7 @@ local function hero(root,v)
 			cutscene.host,cutscene.stop=nil,nil
 		end
 	end
-	local H={}
+	local H={canClose=actor~=nil}
 	function H.hide() for _,o in all do o.Visible=false end endCutscene() end
 	function H.destroy() for _,o in all do o:Destroy() end endCutscene() end
 	function H.poster(L,b,fold,reduced)
@@ -228,6 +253,11 @@ local function hero(root,v)
 		if sketch then
 			sketchFit.Scale=height*L.k*.8/440
 			sketch.GroupTransparency=1-shown
+		end
+		if bodyGroup then -- dark silhouette first, lit from the feet up after the hit, like the puppets
+			local value=if reduced then 1 else e(.05,.15,a)
+			bodyGroup.GroupColor3=Color3.new(value,value,value)
+			bodyGroup.GroupTransparency=1-shown
 		end
 		for _,p in images do
 			local lag=math.clamp(1-p.Position.Y.Scale,0,1)*.1
@@ -310,7 +340,7 @@ return function(root,plan,L)
 		local air=AIR[v.tier]
 		local spin=if reduced then 0 else u
 		local y=450-27-39.6*k
-		local close=v.full and not reduced and a>=.95 and a<1.65 and v.spec~=nil
+		local close=v.full and not reduced and a>=.95 and a<1.65 and v.spec~=nil and H.canClose
 
 		L.sky(1.3+.05*e(0,v.duration,spin)+(if close then .5 else 0),sin(t*.5)*(if reduced then 0 else 8),40)
 		L.fill(air[1],.66)

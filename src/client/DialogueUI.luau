@@ -118,9 +118,9 @@ local function fieldGuide(card, name, who, low)
 	end
 	panel:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitRing)
 	fitRing()
-	local module = script.Parent:FindFirstChild(who.."Art")
+	-- HeroArt has each hero's current art (newer ShortlistArt replaces some old <Hero>Art modules).
 	local ok, portrait = pcall(function()
-		local art = module and require(module)
+		local art = require(script.Parent:WaitForChild("HeroArt"))[who]
 		return art and art.ready and art.icon(ring,0,.84)
 	end)
 	if not ok or not portrait then icon(ring,"Units",.5,.5,.71) end
