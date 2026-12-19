@@ -54,6 +54,9 @@ pub struct State {
     pub target: usize,
     /// best lead seen per hero (even when not yet the best), for the progress view
     pub best_lead: Vec<f64>,
+    /// tries measured exactly (all of them without scouting)
+    pub checked: u64,
+    pub scouting: bool,
 }
 
 struct Rng(u64);
@@ -106,7 +109,7 @@ fn tweak(rng: &mut Rng, k: &Knob, cur: f64, dir: i32) -> f64 {
     }
 }
 
-pub fn start(d: Arc<Data>, evo: Option<String>, teams: usize, threads: usize, stop: Arc<AtomicBool>, ctx: eframe::egui::Context) -> Arc<Mutex<State>> {
+pub fn start(d: Arc<Data>, evo: Option<String>, teams: usize, scout: bool, threads: usize, stop: Arc<AtomicBool>, ctx: eframe::egui::Context) -> Arc<Mutex<State>> {
     let mut names: Vec<String> = d.heroes.keys().cloned().collect();
     names.sort();
     let rarity: Vec<String> = names.iter().map(|x| d.rarities[d.defs[d.hero(x)].rarity as usize].clone()).collect();
@@ -114,7 +117,7 @@ pub fn start(d: Arc<Data>, evo: Option<String>, teams: usize, threads: usize, st
     let h = names.len();
     let state = Arc::new(Mutex::new(State {
         names: names.clone(), rarity, knobs: ks.clone(), base: vec![0.0; h], ways: vec![Vec::new(); h], tried: 0, fights: 0, fights_if_full: 0,
-        started: Instant::now(), running: true, phase: "Measuring the heroes as they are".into(), target: 0, best_lead: vec![f64::NEG_INFINITY; h],
+        started: Instant::now(), running: true, phase: "Measuring the heroes as they are".into(), target: 0, best_lead: vec![f64::NEG_INFINITY; h], checked: 0, scouting: scout,
     }));
     let st = state.clone();
     std::thread::spawn(move || {
@@ -124,7 +127,21 @@ pub fn start(d: Arc<Data>, evo: Option<String>, teams: usize, threads: usize, st
             Layout { rows: [vec![names[m[0] as usize].clone(), names[m[1] as usize].clone()], Vec::new(), m[2..].iter().map(|&i| names[i as usize].clone()).collect()] }
         }).collect();
         let full = (teams * d.team_power.foes.len() * d.team_power.steps as usize) as u64;
-        let mut ev = Evaluator::new((*d).clone(), list, threads);
+        let mut ev = Evaluator::new((*d).clone(), list.clone(), threads);
+        // Fast scouting: tries are first scored on the first half of each kind of enemy with 5 halving
+        // steps instead of 7 (not exact), and anything that looks like a win is measured exactly before
+        // it is kept.
+        let mut sev = if scout {
+            let mut sd = (*d).clone();
+            let mut keep = Vec::new();
+            for g in ["camp", "pvp", "boss"] {
+                let all: Vec<_> = sd.team_power.foes.iter().filter(|f| f.group == g).cloned().collect();
+                keep.extend(all.iter().take(all.len().div_ceil(2)).cloned());
+            }
+            sd.team_power.foes = keep;
+            sd.team_power.steps = sd.team_power.steps.min(5);
+            Some(Evaluator::new(sd, list, threads))
+        } else { None };
         let eval = |set: &[(usize, f64)], ev: &mut Evaluator| -> Vec<f64> {
             let changes: Vec<(String, f64)> = set.iter().map(|&(k, v)| (ks[k].key.clone(), v)).collect();
             let s = ev.strengths(&changes, evo.clone(), None);
@@ -132,10 +149,11 @@ pub fn start(d: Arc<Data>, evo: Option<String>, teams: usize, threads: usize, st
             power::report(&dd, &ev.list, &s, &RAW).heroes.iter().map(|x| x.value).collect()
         };
         let base = eval(&[], &mut ev);
+        let sbase = match sev.as_mut() { Some(s) => eval(&[], s), None => base.clone() };
         {
             let mut g = st.lock().unwrap();
             g.base = base.clone();
-            g.fights = ev.played;
+            g.fights = ev.played + sev.as_ref().map_or(0, |s| s.played);
             g.fights_if_full = full;
             g.phase = "Exploring".into();
         }
@@ -143,13 +161,13 @@ pub fn start(d: Arc<Data>, evo: Option<String>, teams: usize, threads: usize, st
         let mut rng = Rng(0x9e37_79b9_7f4a_7c15 ^ std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |t| t.as_nanos() as u64));
         let by_hero: Vec<Vec<usize>> = (0..h).map(|x| (0..ks.len()).filter(|&k| ks[k].hero == x).collect()).collect();
         // current route per target hero
-        let mut cur: Vec<(Vec<(usize, f64)>, f64, Vec<f64>)> = (0..h).map(|_| (Vec::new(), f64::NEG_INFINITY, base.clone())).collect();
+        let mut cur: Vec<(Vec<(usize, f64)>, f64, Vec<f64>)> = (0..h).map(|_| (Vec::new(), f64::NEG_INFINITY, sbase.clone())).collect();
         let lead_of = |vals: &[f64], t: usize| -> (f64, usize) {
             let mut second = (f64::NEG_INFINITY, 0);
             for (i, &v) in vals.iter().enumerate() { if i != t && v > second.0 { second = (v, i); } }
             (vals[t] - second.0, second.1)
         };
-        for t in 0..h { cur[t].1 = lead_of(&base, t).0; }
+        for t in 0..h { cur[t].1 = lead_of(&sbase, t).0; }
         let mut steps_at_best = vec![0usize; h];
         let mut target = 0usize;
         'outer: loop {
@@ -189,15 +207,21 @@ pub fn start(d: Arc<Data>, evo: Option<String>, teams: usize, threads: usize, st
                     pick(&mut next, k, 0, &mut rng); // or any direction (abilities can trade off)
                 }
                 if next.len() > MAX_CHANGES || next == set { continue; }
-                let nv = eval(&next, &mut ev);
+                let nv = match sev.as_mut() { Some(s) => eval(&next, s), None => eval(&next, &mut ev) };
                 let (nl, runner) = lead_of(&nv, target);
+                // scouting: re-check anything that looks like a win (a little early, to catch near misses)
+                let exact = if sev.is_some() && nl > AHEAD { let v = eval(&next, &mut ev); let (l, r) = lead_of(&v, target); Some((v, l, r)) }
+                    else if sev.is_none() { Some((nv.clone(), nl, runner)) } else { None };
                 {
                     let mut g = st.lock().unwrap();
                     g.tried += 1;
-                    g.fights = ev.played;
+                    g.fights = ev.played + sev.as_ref().map_or(0, |s| s.played);
                     g.target = target;
-                    if nl > g.best_lead[target] { g.best_lead[target] = nl; }
-                    if nl > AHEAD { record(&mut g, &ks, target, &next, &nv, nl, runner); }
+                    if let Some((v, l, r)) = &exact {
+                        g.checked += 1;
+                        if *l > g.best_lead[target] { g.best_lead[target] = *l; }
+                        if *l > AHEAD { record(&mut g, &ks, target, &next, v, *l, *r); }
+                    }
                 }
                 ctx.request_repaint();
                 // keep it if it helps (when already the best: if it is still the best and smaller)
@@ -206,7 +230,7 @@ pub fn start(d: Arc<Data>, evo: Option<String>, teams: usize, threads: usize, st
                 if accept { cur[target] = (next, nl, nv); }
                 if cur[target].1 > AHEAD { steps_at_best[target] += 1; }
                 // after a while at the top, start over from nothing to find a different way
-                if steps_at_best[target] > 25 { steps_at_best[target] = 0; cur[target] = (Vec::new(), lead_of(&base, target).0, base.clone()); }
+                if steps_at_best[target] > 25 { steps_at_best[target] = 0; cur[target] = (Vec::new(), lead_of(&sbase, target).0, sbase.clone()); }
             }
             target = (target + 1) % h;
         }
