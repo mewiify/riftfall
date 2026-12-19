@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Claude (for Gabr) | xcreativenamex/update1-tower-countdown | Update 1: season countdown on the Tower and Duo Tower cards | src/client/HubView/init.luau (mode cards), src/shared/Progression/SeasonClock.luau, tests/seasonclock.luau | 2026-12-19 |
