@@ -14,6 +14,7 @@ local Rules = require(Shared.Progression.Rules) :: any
 local UnitFilter = require(Shared.Progression.UnitFilter)
 local Heroes = require(Shared.Combat.HeroData) :: { [string]: any }
 local Evolutions = require(Shared.Combat.Evolutions) :: any
+local NewHeroes = require(Shared.Progression.NewHeroes)
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local SketchCard = require(script.Parent:WaitForChild("SketchCard"))
 local Keywords = require(script.Parent:WaitForChild("Keywords"))
@@ -29,6 +30,25 @@ local TEAMS = { { "team", "Campaign" }, { "towerTeam", "Tower" }, { "bossTeam", 
 local OPEN = { towerTeam = "towerOpen", bossTeam = "bossOpen", duoTeam = "duoOpen" }
 
 local TeamBuilder = {}
+
+-- The red NEW tag on heroes from the latest update (NewHeroes). Used on the unit tiles, the unit card and the
+-- Summon page's featured heroes.
+function TeamBuilder.newTag(parent: Instance, x: number, y: number, w: number, h: number, z: number): TextLabel
+	local tag = UIKit.label({
+		Name = "New",
+		Text = "NEW",
+		Position = pos(x, y),
+		Size = pos(w, h),
+		ZIndex = z,
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Color3.fromHex("E0464C"),
+		TextColor3 = WHITE,
+		MaxText = 100,
+	})
+	UIKit.corner(0.35).Parent = tag
+	tag.Parent = parent
+	return tag
+end
 
 -- ui: HubView's drawing helpers. gui: its screen. speed(): the battle speed setting.
 -- pick(id): a hero was tapped in the practice fight.
@@ -402,6 +422,9 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 				UIKit.make("UICorner", { CornerRadius = UDim.new(0, 16) }).Parent = cover
 				ui.icon(b, "Lock", 41, 46, 47).ZIndex = 7
 			end
+			if NewHeroes.isNew(id, workspace:GetServerTimeNow()) then -- heroes from the latest update (Update 1)
+				TeamBuilder.newTag(b, 70, 7, 52, 22, 8)
+			end
 		end
 		list.CanvasPosition = Vector2.new(0, c.scroll)
 		list:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
@@ -612,6 +635,9 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		bold(ui.label(ribbon, d.name, 81, 4, 309, 48, WHITE, true, true))
 		ui.label(ribbon, string.upper(d.rarity .. "   /   " .. d.class), 82, 54, 220, 24, accent, true)
 		ui.label(ribbon, "Lv. " .. h.level, 302, 54, 93, 24, GOLD)
+		if NewHeroes.isNew(id, workspace:GetServerTimeNow()) then -- heroes from the latest update (Update 1)
+			TeamBuilder.newTag(ribbon, 330, -13, 66, 28, 18)
+		end
 		local seal = panel(face, "Health", 14, 14, 99, 99, 5, 50, Color3.new(1, 1, 1), GOLD, 5)
 		gradient(seal, Color3.fromHex("9E434B"), Color3.fromHex("3D1427"))
 		ui.label(seal, ui.num(math.floor(d.hp * h.mult)), 6, 13, 87, 39, WHITE, false, true)

@@ -6,5 +6,5 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude, results thread) | `earl/results-retry` | Results screen: Retry, Next stage, Repeat, combos, why you lost | `src/client/Results.luau`, new `src/shared/Combat/FightTally.luau`, new `src/shared/Progression/LossReason.luau`, the fight-end handler and one tally line in `HubUI.client.luau`, one test block in `tests/rules.luau` | 2026-12-19 |
+| Earl (Claude, D-177 follow-ups) | `earl/d177-followups` | Nightly baselines and recommended power after PR 213 (D-177), no game values | `tests/nightly/baseline.json`, `src/shared/Progression/StagePower.luau` (generated) | 2026-12-19 |
 | Earl (Claude, launch plan thread) | `earl/controller` | Controller cursor | new `src/client/ControllerUI.client.luau`, new `src/shared/ControllerRules.luau`, new `tests/controller.luau`, one name in `tests/lune/rules.luau` | 2026-12-19 |
