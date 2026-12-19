@@ -92,10 +92,11 @@ local function figure(who: string, parent: Frame): Frame
 	})
 	frame.Parent = parent
 	local actor = nil
-	local module = if hero then script.Parent:FindFirstChild(who .. "Art") else nil
-	if module then
+	-- HeroArt has each hero's current art (newer ShortlistArt replaces some old <Hero>Art modules).
+	local art = if hero then (require(script.Parent:WaitForChild("HeroArt")) :: any)[who] else nil
+	if art then
 		local ok, result = pcall(function()
-			return (require(module) :: any).actor(frame, 1)
+			return art.actor(frame, 1)
 		end)
 		actor = if ok then result else nil
 	end

@@ -18,12 +18,9 @@ for id, tip in Tips.LIST do
 	check("one space " .. id, not tip.text:find("^%s") and not tip.text:find("  "))
 end
 
--- Every battle effect has a tip, and every event and screen points at a real tip
+-- Battle effects get no tip (Earl, 2026-12-19), and every screen points at a real tip
 for name in Effects.Info do
-	check("effect tip " .. name, Tips.LIST["effect" .. name] ~= nil)
-end
-for event, id in Tips.EFFECT_EVENTS do
-	check("event " .. event, Tips.valid(id))
+	check("no effect tip " .. name, Tips.LIST["effect" .. name] == nil)
 end
 for panel, id in Tips.PANELS do
 	check("panel " .. panel, Tips.valid(id))
@@ -35,7 +32,7 @@ end
 -- The server only accepts known ids
 check("valid", Tips.valid("tower"))
 check("unknown", not Tips.valid("nope") and not Tips.valid(5) and not Tips.valid(nil))
-check("count", Tips.count() >= 20)
+check("count", Tips.count() >= 12)
 
 assert(fails == 0, fails .. " tips check(s) failed")
 print("tips: all checks passed")
