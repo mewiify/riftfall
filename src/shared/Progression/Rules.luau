@@ -3,6 +3,9 @@
 
 local Config = require(script.Parent.Config)
 local HeroData = require(script.Parent.Parent.Combat.HeroData)
+local Evolution = require(script.Parent.Evolution)
+local Evolutions = require(script.Parent.Parent.Combat.Evolutions)
+local StagePower = require(script.Parent.StagePower)
 
 local Rules = {}
 
@@ -16,21 +19,73 @@ function Rules.newHero(): HeroSave
 end
 
 -- Gives one copy of a hero. Returns true if it is new, false if it became a duplicate.
-function Rules.grantHero(heroes: { [string]: HeroSave }, id: string): boolean
-	local owned = heroes[id]
-	if owned then
-		owned.dupes += 1
-		return false
+-- Copies a hero keeps: all of them below max stars; at max stars, only what Evolution still needs.
+function Rules.copiesKept(hero: HeroSave, id: string): number
+	if hero.stars < Config.MaxStars then
+		return math.huge
 	end
-	heroes[id] = Rules.newHero()
-	return true
+	if Evolutions.ByHero[id] and not (hero :: any).evo then
+		return (Evolution.cost(id))
+	end
+	return 0
 end
 
+-- Turns copies beyond what the hero keeps into Rift Cores. Returns the Rift Cores (0 if none).
+function Rules.convertSpares(hero: HeroSave, id: string): number
+	local def = HeroData[id]
+	local rate = def and Config.CoreSpareCopy[def.rarity] or 0
+	local spare = hero.dupes - Rules.copiesKept(hero, id)
+	if spare <= 0 or rate <= 0 then
+		return 0
+	end
+	hero.dupes -= spare
+	return spare * rate
+end
+
+-- Gives one copy of a hero. Returns whether it was new, and the Rift Cores from spare copies
+-- (added to wallet.cores when a wallet, the player data, is passed). Extras already in a save
+-- convert the next time that hero gets a copy.
+function Rules.grantHero(heroes: { [string]: HeroSave }, id: string, wallet: { cores: number }?): (boolean, number)
+	local owned = heroes[id]
+	if not owned then
+		heroes[id] = Rules.newHero()
+		return true, 0
+	end
+	owned.dupes += 1
+	local cores = Rules.convertSpares(owned, id)
+	if wallet then
+		wallet.cores += cores
+	end
+	return false, cores
+end
+
+Rules.MAX_STARS_NOTE = "Max stars: spare copies turn into Rift Cores"
 Rules.MAX_FRONT = 2
 Rules.MAX_BACK = 3
 
+-- XP to go from this player level to the next. Each level needs 1 more than the one before; past level 5
+-- that increase itself grows by 1 each level: 100, 101, 102, 103, 104, then 106, 109, 113, 118... (Gabr, 2026-12-18)
+function Rules.xpNeeded(level: number): number
+	local past = math.max(0, level - 5)
+	return Config.PlayerXpPerLevel + level - 1 + past * (past + 1) / 2
+end
+
+-- Total XP a player has when they reach this level.
+function Rules.xpForLevel(level: number): number
+	local total = 0
+	for before = 1, level - 1 do
+		total += Rules.xpNeeded(before)
+	end
+	return total
+end
+
 function Rules.playerLevel(xp: number): number
-	return math.floor(xp / Config.PlayerXpPerLevel) + 1
+	local level = 1
+	while xp >= Rules.xpNeeded(level) do
+		xp -= Rules.xpNeeded(level)
+		level += 1
+	end
+	return level
 end
 
 -- Cost to go from hero.level to hero.level + 1, or nil at max level.
@@ -47,6 +102,76 @@ function Rules.starCost(hero: HeroSave): number?
 		return nil
 	end
 	return Config.DuplicatesPerStar * hero.stars
+end
+
+-- Gold for the next star (paid with the copies): 0 below Config.StarGoldFrom, nil at max stars.
+function Rules.starGoldCost(hero: HeroSave): number?
+	if hero.stars >= Config.MaxStars then
+		return nil
+	end
+	if hero.stars + 1 < Config.StarGoldFrom then
+		return 0
+	end
+	return Config.StarGoldPerStar * (hero.stars + 1)
+end
+
+-- Why this hero can't star up now, or nil if it can.
+function Rules.starProblem(hero: HeroSave, gold: number): string?
+	local copies = Rules.starCost(hero)
+	if not copies then
+		return "Already max stars"
+	end
+	if hero.dupes < copies then
+		return string.format("Needs %d duplicate(s)", copies)
+	end
+	local price = Rules.starGoldCost(hero) :: number
+	if gold < price then
+		return string.format("Needs %d %s", price, Config.CurrencyNames.gold)
+	end
+	return nil
+end
+
+-- Every star-up the copies and gold allow, for the "Star up all" button. Changes `heroes` (pass copies to
+-- preview). Free star-ups (below Config.StarGoldFrom) go first; gold star-ups then go best rarity first
+-- and stop when the gold runs out. Returns { { id, from, to } } in id order, copies used and gold spent.
+function Rules.starUpAll(heroes: { [string]: any }, gold: number): ({ { id: string, from: number, to: number } }, number, number)
+	local ids = {}
+	for id in heroes do
+		if HeroData[id] then
+			table.insert(ids, id)
+		end
+	end
+	table.sort(ids, function(a, b)
+		local x, y = Config.RarityRank[HeroData[a].rarity] or 0, Config.RarityRank[HeroData[b].rarity] or 0
+		if x ~= y then
+			return x > y
+		end
+		return a < b
+	end)
+	local from, copies, spent = {}, 0, 0
+	for _, paid in { false, true } do
+		for _, id in ids do
+			local hero = heroes[id]
+			while true do
+				local cost, price = Rules.starCost(hero), Rules.starGoldCost(hero)
+				if not cost or not price or hero.dupes < cost or (price > 0) ~= paid or gold - spent < price then
+					break
+				end
+				from[id] = from[id] or hero.stars
+				hero.dupes -= cost
+				hero.stars += 1
+				copies += cost
+				spent += price
+			end
+		end
+	end
+	local steps = {}
+	for _, id in ids do
+		if from[id] then
+			table.insert(steps, { id = id, from = from[id], to = heroes[id].stars })
+		end
+	end
+	return steps, copies, spent
 end
 
 -- Rift Cores for one copy of a hero, or nil and the reason it can't be bought.
@@ -72,6 +197,9 @@ end
 function Rules.copyProblem(heroes: { [string]: HeroSave }, id: string, cores: number): string?
 	if not heroes[id] then
 		return "Not owned"
+	end
+	if heroes[id].dupes >= Rules.copiesKept(heroes[id], id) then
+		return Rules.MAX_STARS_NOTE
 	end
 	local cost, why = Rules.copyCost(id)
 	if not cost then
@@ -133,6 +261,44 @@ end
 
 function Rules.teamSize(team: Layout): number
 	return #team.Front + #team.Back
+end
+
+-- Team power: the power of every hero in the team added up (the number on each hero card).
+function Rules.teamPower(team: Layout, owned: { [string]: HeroSave }): number
+	local total = 0
+	for _, row in { team.Front, team.Back } do
+		for _, id in row do
+			if owned[id] then
+				total += Rules.power(id, owned[id])
+			end
+		end
+	end
+	return total
+end
+
+-- The team hero with the lowest power (the first one on a tie), or nil for an empty team.
+function Rules.weakestHero(team: Layout, owned: { [string]: HeroSave }): string?
+	local weakest, low = nil, math.huge
+	for _, row in { team.Front, team.Back } do
+		for _, id in row do
+			if owned[id] and Rules.power(id, owned[id]) < low then
+				weakest, low = id, Rules.power(id, owned[id])
+			end
+		end
+	end
+	return weakest
+end
+
+-- Recommended team power for campaign stage `stage` with `slots` team slots, or nil for no such stage.
+-- From the balance test (StagePower): the weakest stat multiplier that wins, for every slot, at the power
+-- of an average hero (to the nearest 100). With 3 slots it uses the 3-starter number where there is one.
+function Rules.recommendedPower(stage: number, slots: number): number?
+	local need = StagePower[stage]
+	if not need then
+		return nil
+	end
+	local mult = if slots <= 3 and need.starters then need.starters else need.all
+	return math.floor(5 * mult * math.max(1, slots) + 0.5) * 100
 end
 
 -- True for a plain list: keys 1 to #row and nothing else. `#row` skips text keys and can miscount

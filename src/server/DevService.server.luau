@@ -15,6 +15,7 @@ local HeroData = require(Shared.Combat:WaitForChild("HeroData"))
 local Progression = Shared:WaitForChild("Progression")
 local BossChallenge = require(Progression:WaitForChild("BossChallenge"))
 local Campaign = require(Progression:WaitForChild("Campaign"))
+local DuoTower = require(Progression:WaitForChild("DuoTower"))
 local Config = require(Progression:WaitForChild("Config"))
 local Rules = require(Progression:WaitForChild("Rules"))
 local Tower = require(Progression:WaitForChild("Tower"))
@@ -126,7 +127,8 @@ end
 
 -- Gives one copy of a hero, the way a summon does.
 local function grant(data: PlayerData.Data, id: string): { [string]: any }
-	return { id = id, rarity = HeroData[id].rarity, new = Rules.grantHero(data.heroes, id) }
+	local isNew, spare = Rules.grantHero(data.heroes, id, data)
+	return { id = id, rarity = HeroData[id].rarity, new = isNew, spare = if spare > 0 then spare else nil }
 end
 
 -- Keeps the saved teams legal after heroes or team slots were taken away.
@@ -143,7 +145,7 @@ local function fixTeams(data: PlayerData.Data)
 end
 
 local function setPlayerLevel(data: PlayerData.Data, level: number)
-	data.xp = (level - 1) * Config.PlayerXpPerLevel
+	data.xp = Rules.xpForLevel(level)
 	fixTeams(data)
 end
 
@@ -323,6 +325,7 @@ actions.towerFloor = function(_player, data, value)
 		setStage(data, Tower.UNLOCK_STAGE + 1)
 	end
 	data.towerBest = floor - 1
+	data.towerSeason.season, data.towerSeason.best = DuoTower.season(os.time()), floor - 1
 	return true, nil
 end
 
@@ -374,6 +377,7 @@ actions.resetSave = function(player, data)
 	data.duoCapsules = { checked = 0, seasons = {} }
 	data.stage, data.campaignDone, data.tutorialDone = 1, false, false
 	data.towerBest, data.bossWins = 0, 0
+	data.towerSeason = { season = 0, best = 0 }
 	data.pity = { Epic = 0, Legendary = 0, Mythic = 0 }
 	data.firstTenDone = false
 	data.lastOfflineClaim = os.time()

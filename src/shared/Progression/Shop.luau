@@ -20,21 +20,35 @@ Shop.Packs = {
 	{ id = "gems15000", name = "Vault of Gems", robux = 4500, gems = 15000, productId = 0 },
 } :: { Pack }
 
--- The convenience pass (A2), a Roblox Game Pass bought once. Auto and 2x speed stay free (D-057).
+-- The convenience pass (A2), a Roblox Game Pass bought once. Auto, 2x speed, auto replay and auto-next stay free (D-057; Earl 2026-12-18 made auto-next free).
 Shop.Pass = {
 	id = "riftPass",
 	name = "Rift Pass",
-	robux = 399,
+	robux = 299, -- Earl 2026-12-18: no replacement perk, price 399 -> 299
 	gamePassId = 0,
 	perks = {
 		"3x battle speed",
-		"Auto-next: move straight on to the next campaign stage",
 		"Extra saved teams",
 		"VIP name badge",
 		"Gold card frame",
+		"+50% gold from battles and AFK",
 	},
 	gives = { "frameGold", "nameVip" }, -- cosmetics that come with the pass
 }
+
+-- Gold boosts (Earl, 2026-12-18: all three approved, bonuses ADD UP, never more than 4x gold in total).
+-- They raise gold from battles and AFK only. PvP stays equalized. PLACEHOLDER prices.
+Shop.GoldBooster = { id = "goldBooster", name = "Gold Booster", robux = 499, gamePassId = 0, bonus = 1.0 } -- forever, 2x
+Shop.GoldBoost24h = { id = "goldBoost24h", name = "2x Gold for 24 hours", robux = 99, productId = 0, bonus = 1.0, hours = 24 }
+Shop.RiftPassGoldBonus = 0.5
+Shop.MaxGoldMultiplier = 4
+
+-- The extra share of gold from boosts (1.0 = +100%). Added to other bonuses like the guild's.
+function Shop.goldBonus(riftPass: boolean, booster: boolean, timedActive: boolean): number
+	return (if riftPass then Shop.RiftPassGoldBonus else 0)
+		+ (if booster then Shop.GoldBooster.bonus else 0)
+		+ (if timedActive then Shop.GoldBoost24h.bonus else 0)
+end
 
 -- Cosmetics. kind: "frame" (hero card frame), "name" (name color), "effect" (effect color), "outfit" (hero skin).
 -- price: gems, or robux with a productId (outfits only). source: "shop", "pass", "track" (earned) or "grant" (given out, e.g. Founder; never sold).
@@ -129,6 +143,8 @@ function Shop.newSave()
 		owned = {} :: { [string]: boolean }, -- cosmetic ids
 		equipped = {} :: { [string]: string }, -- kind -> cosmetic id
 		pass = false, -- pretend pass from a Studio test (the real pass is checked with Roblox each visit)
+		goldPass = false, -- pretend Gold Booster from a Studio test
+		goldBoostUntil = 0, -- os.time() the 24-hour gold boost runs out
 		trackStartXp = -1, -- the player's XP when the track started for them; -1 = not started
 		trackClaimed = 0, -- highest tier claimed
 		receipts = {} :: { string }, -- the last Robux receipts already paid out, so none pays twice

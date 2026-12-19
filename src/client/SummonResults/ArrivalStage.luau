@@ -109,6 +109,10 @@ local function hero(root,v)
 	local badge=write(plate,"NEW","NEW",17) -- above the name, so it never covers a long one
 	badge.AnchorPoint=xy(.5,.5)
 	badge.Size=px(84,32)
+	if v.spare and not v.fresh then -- a spare copy of a max-star hero turned into Rift Cores
+		badge.Text="+"..v.spare.." Rift Cores (spare copy)"
+		badge.Size=px(330,32)
+	end
 	badge.BackgroundColor3=rgb(255,224,150)
 	badge.TextColor3=rgb(30,24,60)
 	Instance.new("UICorner",badge).CornerRadius=UDim.new(0,7)
@@ -136,9 +140,23 @@ local function hero(root,v)
 	for i=1,v.rank do gems[i]=icon(plate,v.tier,2) end
 	local all={rig,poster,shadow,plate}
 	for _,o in all do o.Visible=false end
+	-- Riftwalker brings his own summon: a needle sews a tarot card out of the dark, it tears, and he walks out.
+	local cutscene=nil
+	if v.id=="Riftwalker" then
+		local module=script.Parent.Parent:FindFirstChild("RiftwalkerArt")
+		local ok,rift=pcall(require,module)
+		if ok and rift and rift.motion and rift.summon then cutscene={art=rift} end
+	end
+	local function endCutscene()
+		if cutscene and cutscene.host then
+			if cutscene.stop then cutscene.stop() end
+			cutscene.host:Destroy()
+			cutscene.host,cutscene.stop=nil,nil
+		end
+	end
 	local H={}
-	function H.hide() for _,o in all do o.Visible=false end end
-	function H.destroy() for _,o in all do o:Destroy() end end
+	function H.hide() for _,o in all do o.Visible=false end endCutscene() end
+	function H.destroy() for _,o in all do o:Destroy() end endCutscene() end
 	function H.poster(L,b,fold,reduced)
 		poster.Visible=b>=0 and fold<1
 		if not poster.Visible then return end
@@ -151,6 +169,22 @@ local function hero(root,v)
 		shine.Offset=xy(-1+2*e(.1,1,b),0)
 	end
 	function H.body(L,u,a,b,fold,reduced)
+		if cutscene and not reduced then
+			rig.Visible=false
+			if fold>=1 then endCutscene() return false end
+			cutscene.u=u
+			if not cutscene.host then
+				local host=box(root,"RiftwalkerSummon")
+				host.AnchorPoint=xy(0,0)
+				host.Position=uv(0,0)
+				host.ClipsDescendants=true
+				cutscene.host=host
+				cutscene.stop=cutscene.art.summon(host,1,function() return cutscene.u end)
+			end
+			cutscene.u=u
+			L.place(cutscene.host)
+			return false
+		end
 		rig.Visible=u>=v.start and fold<1
 		if not rig.Visible then return false end
 		L.place(rig)
@@ -220,7 +254,7 @@ local function hero(root,v)
 		name.TextTransparency=1-alpha
 		name.TextStrokeTransparency=1-.45*alpha
 		rarity.TextTransparency=1-alpha
-		badge.Visible=v.fresh and b>=.13
+		badge.Visible=(v.fresh or v.spare~=nil) and b>=.13
 		badge.Position=uv(.5,.5)+px(0,-86+drop)
 		local pop=if reduced then alpha else e(.13,.3,b)*(1-fold)
 		badge.BackgroundTransparency=1-pop

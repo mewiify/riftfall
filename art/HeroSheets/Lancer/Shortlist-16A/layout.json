@@ -1,0 +1,205 @@
+{
+  "unit": "Lancer",
+  "design": "Spearpoint",
+  "canvas": 1440,
+  "anchor": [
+    720,
+    1340
+  ],
+  "motionScale": 4,
+  "eye": [
+    192,
+    141,
+    87
+  ],
+  "hip": [
+    178,
+    212
+  ],
+  "origin": [
+    240,
+    30
+  ],
+  "layers": [
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "role": "Root",
+      "pivot": [
+        307,
+        765
+      ],
+      "hinge": [
+        178,
+        212
+      ],
+      "left": 405,
+      "top": 83,
+      "width": 578,
+      "height": 1342,
+      "z": 0
+    },
+    {
+      "name": "BootR",
+      "file": "Parts/BootR.png",
+      "role": "Step",
+      "pivot": [
+        114,
+        52
+      ],
+      "hinge": [
+        203,
+        278
+      ],
+      "left": 698,
+      "top": 1060,
+      "width": 239,
+      "height": 296,
+      "z": 1
+    },
+    {
+      "name": "BootL",
+      "file": "Parts/BootL.png",
+      "role": "Foot",
+      "pivot": [
+        112,
+        52
+      ],
+      "hinge": [
+        161,
+        267
+      ],
+      "left": 532,
+      "top": 1016,
+      "width": 196,
+      "height": 347,
+      "z": 2
+    },
+    {
+      "name": "Sash",
+      "file": "Parts/Sash.png",
+      "role": "Charm",
+      "pivot": [
+        40,
+        43
+      ],
+      "hinge": [
+        207,
+        208
+      ],
+      "left": 788,
+      "top": 789,
+      "width": 167,
+      "height": 330,
+      "z": 3
+    },
+    {
+      "name": "Cape",
+      "file": "Parts/Cape.png",
+      "role": "Tail",
+      "pivot": [
+        245,
+        -66
+      ],
+      "hinge": [
+        149,
+        191
+      ],
+      "left": 351,
+      "top": 830,
+      "width": 287,
+      "height": 399,
+      "z": 4
+    },
+    {
+      "name": "Glove",
+      "file": "Parts/Glove.png",
+      "role": "Off",
+      "pivot": [
+        112,
+        21
+      ],
+      "hinge": [
+        154,
+        191
+      ],
+      "left": 504,
+      "top": 743,
+      "width": 244,
+      "height": 197,
+      "z": 5
+    },
+    {
+      "name": "Helmet",
+      "file": "Parts/Helmet.png",
+      "role": "Head",
+      "pivot": [
+        154,
+        364
+      ],
+      "hinge": [
+        181,
+        154
+      ],
+      "left": 570,
+      "top": 252,
+      "width": 303,
+      "height": 403,
+      "z": 6
+    },
+    {
+      "name": "Braid",
+      "file": "Parts/Braid.png",
+      "role": "Hair",
+      "pivot": [
+        259,
+        177
+      ],
+      "hinge": [
+        153,
+        99
+      ],
+      "left": 353,
+      "top": 219,
+      "width": 368,
+      "height": 733,
+      "z": 7
+    },
+    {
+      "name": "Grip",
+      "file": "Parts/Grip.png",
+      "role": "Arm",
+      "pivot": [
+        40,
+        48
+      ],
+      "hinge": [
+        218,
+        187
+      ],
+      "left": 832,
+      "top": 700,
+      "width": 112,
+      "height": 152,
+      "z": 8
+    },
+    {
+      "name": "Lance",
+      "file": "Parts/Lance.png",
+      "role": "Weapon",
+      "pivot": [
+        116,
+        663
+      ],
+      "hinge": [
+        241,
+        190
+      ],
+      "left": 848,
+      "top": 97,
+      "width": 248,
+      "height": 1284,
+      "z": 9
+    }
+  ]
+}

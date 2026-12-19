@@ -23,3 +23,5 @@ Earl chose these on the Codex thread's cards:
 Built on a branch. Combo discoveries wait for the Mechanics thread to tag combos in battles.
 
 The text comes from [[D-132 Launch Story]].
+
+> Update 2026-12-18: a new combo now pays 60 gems ([[D-168 Gem Rework]]).

@@ -81,7 +81,7 @@ end
 add("Economy", "Stats per level", Config, "LevelStatBonus", 0, 10, false)
 add("Economy", "Stats per star", Config, "StarStatBonus", 0, 10, false)
 add("Economy", "Level refund share", Config, "LevelRefundRatio", 0, 1, false)
-add("Economy", "Player XP per level", Config, "PlayerXpPerLevel", 1, 1e6, true)
+add("Economy", "Player XP for level 2", Config, "PlayerXpPerLevel", 1, 1e6, true)
 
 function Tweaks.value(tweak: Tweak): number
 	return tweak.holder[tweak.key]

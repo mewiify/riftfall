@@ -39,7 +39,10 @@ local TEMPLATE = {
 	stage = 1, -- highest unlocked campaign stage
 	campaignDone = false,
 	tutorialDone = false, -- won or skipped the guided first battle
-	towerBest = 0, -- highest Tower floor cleared
+	towerBest = 0, -- highest Tower floor ever cleared; Rift Cores are paid only above it
+	-- Each Tower season everyone climbs from floor 1 again (Earl, 2026-12-18: 4-week seasons like Duo, progress
+	-- resets, gems paid again). best = highest floor cleared in that season.
+	towerSeason = { season = 0, best = 0 },
 	towerTeam = { Front = {} :: { string }, Back = {} :: { string } }, -- empty means "same as the campaign team"
 	bossTeam = { Front = {} :: { string }, Back = {} :: { string } },
 	duoBest = 0, -- highest Duo Tower floor cleared (Earl OK'd this save entry 2026-12-17)
@@ -72,6 +75,12 @@ local TEMPLATE = {
 	weekly = { paid = 0 },
 	weeklyTeam = { Front = {} :: { string }, Back = {} :: { string } },
 	combos = {} :: { [string]: boolean }, -- Codex combos found, by name (Earl OK'd this save entry 2026-12-17)
+	-- Stage stars (Earl OK'd this save entry 2026-12-18; old saves start at 0 stars). stages = best stars per
+	-- campaign stage, keyed by stage number as text ("12"); chests = chapter chests claimed, "chapter-chest" ("2-1").
+	stageStars = { stages = {} :: { [string]: number }, chests = {} :: { [string]: boolean } },
+	-- First-time tips already shown, by tip id from Shared/Progression/Tips (TipsService). Old saves start empty.
+	-- Earl OK'd this save entry 2026-12-18.
+	tips = {} :: { [string]: boolean },
 }
 
 local store = ProfileStore.New("RiftfallPlayers_v1", TEMPLATE)
@@ -171,6 +180,21 @@ end
 
 -- What the client sees: everything it needs to draw the hub screens.
 
+-- Highest Tower floor cleared this season. A new season starts everyone at floor 1 again.
+-- Tower seasons follow the Duo Tower's calendar (season 0 = preseason until launch).
+function PlayerData.towerSeasonBest(data: Data): number
+	local season = DuoTower.season(os.time())
+	if data.towerSeason.season ~= season then
+		data.towerSeason.season = season
+		data.towerSeason.best = 0
+	end
+	if season == 0 and data.towerSeason.best < data.towerBest then
+		-- Preseason (before launch): saves from before Tower seasons keep their climb.
+		data.towerSeason.best = data.towerBest
+	end
+	return data.towerSeason.best
+end
+
 -- Highest Duo floor cleared this season. A new season starts everyone at floor 1 again.
 function PlayerData.duoSeasonBest(data: Data): number
 	local season = DuoTower.season(os.time())
@@ -227,8 +251,8 @@ function PlayerData.view(player: Player): { [string]: any }?
 		gems = data.gems,
 		cores = data.cores,
 		level = level,
-		xpInLevel = data.xp % Config.PlayerXpPerLevel,
-		xpPerLevel = Config.PlayerXpPerLevel,
+		xpInLevel = data.xp - Rules.xpForLevel(level),
+		xpPerLevel = Rules.xpNeeded(level),
 		slots = Config.teamSlots(level),
 		heroes = heroes,
 		team = data.team,
@@ -236,7 +260,8 @@ function PlayerData.view(player: Player): { [string]: any }?
 		campaignDone = data.campaignDone,
 		stageCount = #Campaign,
 		towerOpen = Tower.unlocked(data.stage, data.campaignDone),
-		towerBest = data.towerBest,
+		towerBest = PlayerData.towerSeasonBest(data), -- this season's climb; the screens read it as "best"
+		towerAllBest = data.towerBest,
 		towerTeam = PlayerData.modeTeam(data, "towerTeam"),
 		bossOpen = BossChallenge.unlocked(data.stage, data.campaignDone),
 		bossWins = data.bossWins,
@@ -279,6 +304,7 @@ function PlayerData.view(player: Player): { [string]: any }?
 			nextDay = Expeditions.nextReset(data.expeditions.day),
 		},
 		combos = data.combos,
+		stageStars = data.stageStars, -- best stars per stage and chests claimed (StageStars.luau)
 	}
 end
 
