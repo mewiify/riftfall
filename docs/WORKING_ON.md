@@ -6,4 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude, UI revert thread) | `earl/rejoin-same-version` | Idle rejoin never lands on an older game version | `src/server/Rejoin.luau`, `hubReady` in `src/server/BattleService.server.luau`, `tests/headless/lib` PlaceVersion, new `tests/headless/scenarios/09_rejoin_version.luau` | 2026-12-19 |
+| Earl (Claude, launch plan thread) | `earl/afk-screen` | Welcome-back offline rewards window | new `src/client/WelcomeBackUI.client.luau`, new `src/shared/Progression/WelcomeBack.luau`, new `tests/welcome_back.luau`, one name in `tests/lune/rules.luau` | 2026-12-19 |
