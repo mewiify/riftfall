@@ -427,7 +427,7 @@ actions.resetTweaks = function()
 end
 
 -- The private-test wipe (D-165, BetaWipe.luau). A dry run unless arg.dryRun is false; the real run also needs
--- arg.confirm = BetaWipe.CONFIRM, and outside Studio BetaWipe.ALLOW_LIVE. Only with Earl, Gabr or Spencer's OK.
+-- arg.confirm = BetaWipe.CONFIRM, and outside Studio BetaWipe.ALLOW_LIVE. Only with Earl or Gabr's OK.
 -- From the client command bar: game.ReplicatedStorage.RiftfallRemotes.DevRequest:InvokeServer("betaWipe", { dryRun = true })
 actions.betaWipe = function(player, _data, arg)
 	local args = if typeof(arg) == "table" then arg else {}

@@ -21,7 +21,7 @@ private server. Write down your gold, gems, XP, stage and one hero's level befor
 Automated part: `lune run tests/lune/rules` runs `tests/saves.luau` (every old save version migrates with
 all heroes kept) and `tests/wipe.luau` (the private-test wipe).
 
-## Beta wipe (D-165), only with Earl, Gabr or Spencer's OK
+## Beta wipe (D-165), only with Earl or Gabr's OK
 
 1. Put the testers' Roblox user IDs in `src/server/BetaTesters.luau`.
 2. In Studio with API access to the game (or a private server as the owner), from the client command bar:

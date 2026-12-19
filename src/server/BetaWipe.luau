@@ -4,7 +4,7 @@
 --
 -- Run it from DevService (owner only): a dry run first, which only reads and reports, then the real run.
 -- The real run needs the confirm words, and outside Studio it also needs ALLOW_LIVE = true below, which must
--- only be set with Earl, Gabr or Spencer's OK and set back to false right after. Do not run it without that OK.
+-- only be set with Earl or Gabr's OK and set back to false right after. Do not run it without that OK.
 --
 -- A tester who is in this server is skipped (ask them to leave first, then run again). A tester who is in
 -- another server keeps playing until that server's next save, which then finds the save was replaced and
