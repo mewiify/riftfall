@@ -33,6 +33,7 @@ local BossChallenge = require(Shared.Progression:WaitForChild("BossChallenge"))
 local Expeditions = require(Shared.Progression:WaitForChild("Expeditions"))
 local Exp: { [string]: any } = {} -- the Expeditions tab's parts, kept in one table (this script is near Luau's 200-local limit)
 Exp.joinedText = require(Shared.Progression:WaitForChild("Rules")).joinedText
+local Featured = require(Shared.Progression:WaitForChild("Featured"))
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
@@ -1375,22 +1376,64 @@ local resultGrid = make("Frame", { Position = UDim2.fromScale(0.45, 0.13), Size 
 make("UIGridLayout", { CellSize = UDim2.fromScale(0.18, 0.45), CellPadding = UDim2.fromScale(0.02, 0.04), SortOrder = Enum.SortOrder.LayoutOrder }).Parent =
 	resultGrid
 resultGrid.Parent = summonPanel
-local summonHint = label({ Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.43, 0.12), Text = "Your new heroes appear here", TextColor3 = COLORS.muted, MaxText = 24, ZIndex = 6 })
-summonHint.Parent = summonPanel
+
+-- The featured heroes of this hour (Featured.luau), and the odds of every hero.
+do
+	local clock = label({ Position = UDim2.fromScale(0.43, 0.02), Size = UDim2.fromScale(0.18, 0.08), Text = "", TextColor3 = COLORS.active, MaxText = 20, ZIndex = 6 })
+	clock.Parent = summonPanel
+	local oddsButton = button({ Position = UDim2.fromScale(0.62, 0.02), Size = UDim2.fromScale(0.18, 0.08), Text = "Odds for each hero", MaxText = 18, ZIndex = 6 })
+	oddsButton.Parent = summonPanel
+	local cards = make("Frame", { Position = UDim2.fromScale(0.45, 0.13), Size = UDim2.fromScale(0.53, 0.84), BackgroundTransparency = 1, ZIndex = 6 })
+	cards.Parent = summonPanel
+	local list = make("Frame", { Position = UDim2.fromScale(0.45, 0.13), Size = UDim2.fromScale(0.53, 0.84), BackgroundColor3 = COLORS.inset, Visible = false, ZIndex = 20 }, { corner(0.03), UIKit.outline(3) })
+	list.Parent = summonPanel
+	oddsButton.Activated:Connect(function()
+		list.Visible = not list.Visible
+		oddsButton.Text = if list.Visible then "Close odds" else "Odds for each hero"
+	end)
+	function Exp.tickFeatured()
+		clock.Text = "Changes in " .. Featured.clock(workspace:GetServerTimeNow())
+	end
+	function Exp.drawFeatured()
+		local now = workspace:GetServerTimeNow()
+		local stars, coming = Featured.current(now), Featured.upNext(now)
+		Exp.featured = stars -- what the panel shows is what the summon asks for
+		Exp.featuredUntil = now + Featured.secondsLeft(now)
+		Exp.tickFeatured()
+		clear(cards)
+		cards.Visible = #summonResults == 0
+		local rarities = Config.Featured.rarities
+		for i, rarity in rarities do
+			local x = 0.5 - #rarities * 0.16 + (i - 1) * 0.32
+			unitCard(stars[rarity], "Featured", { Position = UDim2.fromScale(x + 0.02, 0.1), Size = UDim2.fromScale(0.28, 0.6), AutoButtonColor = false, ZIndex = 7 }).Parent = cards
+			label({ Position = UDim2.fromScale(x, 0.72), Size = UDim2.fromScale(0.32, 0.07), Text = "Up next: " .. HeroData[coming[rarity]].name, TextColor3 = COLORS.active, MaxText = 20, ZIndex = 7 }).Parent = cards
+		end
+		clear(list)
+		local odds = Featured.heroOdds(now)
+		local rows = math.ceil(#odds / 2)
+		for i, hero in odds do
+			label({
+				Position = UDim2.fromScale(0.03 + (i - 1) // rows * 0.49, 0.02 + (i - 1) % rows * 0.88 / rows), Size = UDim2.fromScale(0.46, 0.84 / rows), MaxText = 18, ZIndex = 21,
+				Text = string.format("%s%s  %.3f%%", HeroData[hero.id].name, if hero.featured then " (featured)" else "", hero.chance), TextColor3 = RARITY_COLORS[hero.rarity], TextXAlignment = Enum.TextXAlignment.Left,
+			}).Parent = list
+		end
+		label({ Position = UDim2.fromScale(0.03, 0.92), Size = UDim2.fromScale(0.94, 0.06), Text = "Chance per summon, rounded. Together exactly 100%. Guarantees come on top.", TextColor3 = COLORS.muted, MaxText = 16, ZIndex = 21 }).Parent = list
+	end
+end
 
 local function drawSummon()
 	if not view then
 		return
 	end
+	Exp.drawFeatured()
 	bannerNote.Text = if view.firstTenDone
 		then "A hero you already own becomes a duplicate, used to add stars."
 		else "Your first 10-summon includes at least one Epic!"
 	for rarity, bar in pityBars do
 		local limit, count = Config.Pity[rarity], view.pity[rarity]
 		bar.fill.Size = UDim2.fromScale(math.clamp(count / limit, 0, 1), 1)
-		bar.text.Text = string.format("%s guaranteed  %d/%d", if rarity == "Mythic" then rarity else rarity .. " or better", count, limit)
+		bar.text.Text = string.format("%s%s guaranteed  %d/%d", if Exp.featured[rarity] then "Featured " else "", if rarity == "Mythic" then rarity else rarity .. " or better", count, limit)
 	end
-	summonHint.Visible = #summonResults == 0
 	summonOne.Text = string.format("Summon 1\n%d %s", Config.SummonCost, NAMES.gems)
 	summonTen.Text = string.format("Summon 10\n%d %s", Config.SummonTenCost, NAMES.gems)
 
@@ -2235,6 +2278,15 @@ task.spawn(function()
 		task.wait(1)
 		if current == "expeditions" and panelOpen() then
 			Exp.clocks()
+		elseif current == "summon" and panelOpen() and Exp.featuredUntil then
+			if workspace:GetServerTimeNow() >= Exp.featuredUntil then
+				redraw() -- the hour turned: show the new featured heroes
+			else
+				Exp.tickFeatured()
+				if styled then
+					styled.tickFeatured()
+				end
+			end
 		end
 	end
 end)
@@ -2318,16 +2370,17 @@ end)
 do
 	-- Both entry points use the original server request. Keep the inline history
 	-- available after dismissal and on clients without editable image memory.
-	local function pull(count: number)
-		local res = request("summon", count)
+	-- featured = the featured heroes the player was shown; the server refuses if they have changed since.
+	local function pull(count: number, featured: { [string]: string }?)
+		local res = request("summon", { count = count, featured = featured or Featured.current(workspace:GetServerTimeNow()) })
 		if res and res.ok then
 			summonResults = res.result
 			redraw()
 		end
 		return res
 	end
-	local function reveal(count: number): any
-		local res = pull(count)
+	local function reveal(count: number, featured: { [string]: string }?): any
+		local res = pull(count, featured)
 		if res and res.ok then
 			local ok, reason = pcall(function()
 				local screen = require(script.Parent:WaitForChild("SummonResults")) :: any
@@ -2338,8 +2391,8 @@ do
 		return res
 	end
 	summonFromHub = reveal
-	summonOne.Activated:Connect(function() reveal(1) end)
-	summonTen.Activated:Connect(function() reveal(10) end)
+	summonOne.Activated:Connect(function() reveal(1, Exp.featured) end)
+	summonTen.Activated:Connect(function() reveal(10, Exp.featured) end)
 end
 -- The Rewards page (RewardsUI.client.luau) holds daily tasks, the login calendar and offline rewards.
 rewardsButton.Activated:Connect(function()
@@ -2759,7 +2812,7 @@ do
 		elseif key == "expeditions" then
 			Exp.open()
 		elseif key == "summonPull" then
-			return summonFromHub(arg)
+			return summonFromHub((arg :: any).count, (arg :: any).featured)
 		elseif key == "lastPull" then
 			return summonResults
 		elseif key == "stage" then

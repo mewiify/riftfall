@@ -52,6 +52,7 @@ local function picture(p,id,x,y,w,h,z)
 end
 
 local Rules=require(Shared.Progression.Rules)
+local Featured=require(Shared.Progression.Featured)
 local Evolution=require(Shared.Progression.Evolution)
 local Evolutions=require(Shared.Combat.Evolutions)
 local Campaign=require(Shared.Progression.Campaign)
@@ -806,16 +807,38 @@ function View.new(player,dispatch,battleGui,legacy)
    action(header,"Back",if battle and not detail then "Back to battle" else "Back","Back",panelW-284,6,271,77,back)
   end
  end
+ -- The rotating featured heroes. tickFeatured updates the countdown on the open Summon page.
+ local tickFeatured
+ local function oddsForEach()
+  modal("Odds for each hero","",nil,nil,nil,function(p)
+   local now=workspace:GetServerTimeNow()
+   local list=Featured.heroOdds(now)
+   local rows=math.ceil(#list/3)
+   local step=math.min(40,270/rows)
+   label(p,"Featured: "..Featured.names(Featured.current(now))..". Up next: "..Featured.names(Featured.upNext(now)),40,112,696,25,gold)
+   for i,o in list do
+    local x,y=44+(i-1)//rows*234,145+(i-1)%rows*step
+    label(p,Heroes[o.id].name,x,y,136,step*.8,if o.featured then gold else colors[o.rarity],true)
+    label(p,string.format("%.3f%%",o.chance),x+140,y,76,step*.8,if o.featured then gold else white)
+   end
+   label(p,"Chance per summon, rounded. Together exactly 100%. Guarantees come on top.",40,421,696,22,mist)
+  end)
+ end
  local function summon(l,r)
+  local now=workspace:GetServerTimeNow()
+  local stars=Featured.current(now) -- what this page shows is what the summon asks for
   surface(l,"Odds",12,13,828,748,"31295B","11152F",hex("9686C6"),27)
   icon(l,"Summon",45,38,126)
   label(l,"Rift Summon",199,34,565,54,white,true,true)
   local note=if state.firstTenDone then "Extra copies help your heroes star up." else  "Your first Summon 10 guarantees an "..Config.FirstTenGuarantee.." hero or better."
-  local intro=label(l,note,199,97,570,66,gold,true)
+  local function introText() return note.."\nFeatured: "..Featured.names(stars).."\nChanges in "..Featured.clock(workspace:GetServerTimeNow()) end
+  local intro=label(l,introText(),199,97,570,84,gold,true)
+  tickFeatured=function() if intro.Parent then intro.Text=introText() end end
   intro.TextWrapped=true
   local cap=Instance.new("UITextSizeConstraint")
   cap.MaxTextSize=28 cap.Parent=intro
-  section(l,"Base odds",56,190,734)
+  section(l,"Base odds",56,190,450)
+  action(l,"HeroOdds","Odds for each hero",nil,520,182,276,56,oddsForEach)
   for i,odds in Config.RarityOdds do
    local x=46+(i-1)*152
    local tier=odds.rarity
@@ -832,7 +855,7 @@ function View.new(player,dispatch,battleGui,legacy)
    local bar=fill(frame(track,"Progress",0,0,math.floor(751*math.clamp(amount/total,0,1)),51),colors[tier],.6)
    curve(bar,16)
    icon(track,tier,9,5,42)
-   label(track,tier..(if tier=="Mythic" then "" else " or better").." guaranteed",67,11,469,29,colors[tier],true)
+   label(track,if stars[tier] then "Featured "..tier..(if tier=="Mythic" then "" else " or better").." guaranteed" else tier.." or better guaranteed",67,11,469,29,colors[tier],true)
    label(track,amount.." / "..total,565,10,169,31)
   end
   for i,count in {1,10} do
@@ -840,8 +863,8 @@ function View.new(player,dispatch,battleGui,legacy)
    local x=46+(i-1)*389
    local b=action(l,"Pull"..count,"Summon "..count,if i==1 then "Summon" else "SummonTen",x,615,369,83,function()
     if state.gems<cost then modal("Not enough gems","You need "..num(cost-state.gems).." more gems for this summon.") return end
-    modal("Summon "..count.."?", "Spend "..num(cost).." gems? You have "..num(state.gems)..".", "Summon",function()
-     local res=dispatch("summonPull",count)
+    modal("Summon "..count.."?", "Spend "..num(cost).." gems? You have "..num(state.gems)..".\nFeatured: "..Featured.names(stars), "Summon",function()
+     local res=dispatch("summonPull",{count=count,featured=stars})
      if not res or not res.ok then modal("Summon",res and res.message or "Please try again in a moment.") end
     end)
    end,if i==2 then "Gold" else "Quiet")
@@ -850,16 +873,19 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   local pulls=dispatch("lastPull")
   if #pulls==0 then
-   label(r,"Heroes in the rift",16,46,705,54,white,false,true)
-   local ids={"Tracker","Pyre","Warden"}
+   label(r,"Featured heroes",16,46,705,54,white,false,true)
+   local ids={}
+   for _,tier in Config.Featured.rarities do if stars[tier] then table.insert(ids,stars[tier]) end end
+   local coming=Featured.upNext(now)
    for i,id in ids do
-    local x=13+(i-1)*240
-    local y=if i==2 then 155 else 189
+    local x=368-#ids*130+(i-1)*260+14
+    local y=130
     local b=hit(r,"Inspect"..id,x,y,232,474,function() selectHero(id,ids) end)
     art(b,id,232,474)
     label(b,Heroes[id].name,14,342,204,47,white,false,true)
     label(b,Heroes[id].rarity,18,397,196,26,colors[Heroes[id].rarity])
     badge(b,Heroes[id],80,438,72)
+    label(r,"Up next: "..Heroes[coming[Heroes[id].rarity]].name,x-10,650,252,29,gold)
    end
    label(r,"Select a hero to see their skills.",14,711,710,29,mist)
   else
@@ -1683,6 +1709,6 @@ function View.new(player,dispatch,battleGui,legacy)
   if not table.find(list,id) then list={id} end
   fromList=list folio=nil detail=id draw()
  end
- return {render=render,entrance=entrance,focus=focus,hide=function() settle(true) unmount() gui.Enabled=false Fields.preview() end}
+ return {tickFeatured=function() if tickFeatured then tickFeatured() end end,render=render,entrance=entrance,focus=focus,hide=function() settle(true) unmount() gui.Enabled=false Fields.preview() end}
 end
 return View

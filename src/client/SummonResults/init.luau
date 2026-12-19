@@ -11,6 +11,7 @@ local Drummer = require(script.Parent:WaitForChild("DrummerArt"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local SketchCard = require(script.Parent:WaitForChild("SketchCard"))
 local Config = require(Shared.Progression.Config)
+local Featured = require(Shared.Progression.Featured)
 local Heroes = require(Shared.Combat.HeroData)
 local index = require(script:WaitForChild("SheetIndex"))
 local Rewards = {}
@@ -262,7 +263,9 @@ local function mount(gui,results,onRepeat,animate)
 	Instance.new("UICorner",prompt).CornerRadius=UDim.new(0,24)
 	UIKit.outline(2,Color3.fromRGB(236,203,129)).Parent=prompt
 	label(prompt,"Summon "..count.." for "..amount(price).." Gems?",30,30,700,39,3)
-	label(prompt,"Odds per summon",80,93,600,25,3).TextColor3=Color3.fromRGB(255,224,157)
+	local stars -- the featured heroes this window shows, which the next summon asks for
+	local oddsTitle=label(prompt,"Odds per summon",50,93,660,25,3)
+	oddsTitle.TextColor3=Color3.fromRGB(255,224,157)
 	for i,odds in Config.RarityOdds do
 		local x=37+(i-1)*138
 		UIKit.icon(odds.rarity,{Position=UDim2.fromOffset(x+39,138),Size=UDim2.fromOffset(56,56),ZIndex=3}).Parent=prompt
@@ -283,6 +286,8 @@ local function mount(gui,results,onRepeat,animate)
 	again.Activated:Connect(function()
 		if busy or prompt.Visible then return end
 		notice.Visible=false
+		stars=Featured.current(workspace:GetServerTimeNow())
+		oddsTitle.Text="Odds per summon. Featured: "..Featured.names(stars)
 		prompt.Visible=true
 	end)
 	cancel.Activated:Connect(function() if not busy then prompt.Visible=false end end)
@@ -294,7 +299,7 @@ local function mount(gui,results,onRepeat,animate)
 	confirm.Activated:Connect(function()
 		if busy or not prompt.Visible or active~=gui then return end
 		busy=true
-		local ok,response=pcall(onRepeat,count)
+		local ok,response=pcall(onRepeat,count,stars)
 		if active~=gui then return end
 		prompt.Visible=false
 		busy=false
