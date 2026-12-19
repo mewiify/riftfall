@@ -67,6 +67,7 @@ export type Unit = {
 	rowBuffActive: boolean,
 	evo: string?, -- evolution path id ("Guard.A"), nil if not evolved
 	evoState: { [string]: any }, -- per-battle state of the evolution path
+	triggerState: { [string]: any }?, -- what the passive's triggers remember; nil without triggers
 }
 
 export type Event = { [string]: any }
@@ -193,10 +194,26 @@ local function makeUnit(def: UnitDef, side: string, row: string, slot: number, i
 		rowBuffActive = buff ~= nil,
 		evo = (def :: any).evo,
 		evoState = {},
+		triggerState = if def.passive.triggers then {} else nil,
 	}
 end
 
+-- A hero's def with the passive at this star level. A number the evolution sets itself stays as its text says.
+local function defAtStars(def: UnitDef, stars: number?): UnitDef
+	if not stars or not (stars > 1) then
+		return def
+	end
+	local copy = table.clone(def)
+	copy.passive = Effects.atStars(def.passive, stars)
+	local path = Evolutions.Paths[(def :: any).evo or ""]
+	for key, value in path and path.passive or {} do
+		(copy.passive :: any)[key] = value
+	end
+	return copy
+end
+
 -- opts.heroMult[heroId] scales a hero's health and attack (levels and stars);
+-- opts.heroStars[heroId] is the hero's star level, for passives that grow with stars (default 1);
 -- opts.enemyScale scales every enemy (campaign difficulty);
 -- opts.enemyHpScale replaces it for enemy health only;
 -- opts.rules holds the ids of the Tower floor rules (Progression/Tower).
@@ -218,8 +235,10 @@ export type Options = {
 	pvp: PvpOptions?,
 	enemyMult: { [string]: number }?,
 	heroMult: { [string]: number }?,
+	heroStars: { [string]: number }?,
 	partnerTeam: { Front: { string }, Back: { string } }?,
 	partnerMult: { [string]: number }?,
+	partnerStars: { [string]: number }?,
 	enemyScale: number?,
 	enemyHpScale: number?,
 	enemyHeroMult: number?, -- Duo Tower: heroes in the enemy group, scaled by this (creatures use enemyScale)
@@ -263,7 +282,7 @@ function BattleEngine.new(
 
 	local count: { [string]: number } = { P = 0, E = 0 }
 	local rowUsed: { [string]: number } = {} -- slots taken per side and row, for the Duo partner
-	local function add(layout, side, defs, multFor, owner, evo: { [string]: string }?)
+	local function add(layout, side, defs, multFor, owner, evo: { [string]: string }?, stars: { [string]: number }?)
 		for _, row in BattleEngine.ROWS do
 			local key = side .. row
 			for _, defId in (layout :: any)[row] or {} do
@@ -272,6 +291,7 @@ function BattleEngine.new(
 				if evo and evo[defId] then
 					def = Evolutions.def(def, Evolutions.pathId(defId, evo[defId]))
 				end
+				def = defAtStars(def, stars and stars[defId])
 				count[side] += 1
 				rowUsed[key] = (rowUsed[key] or 0) + 1
 				local unit = makeUnit(def, side, row, rowUsed[key], side .. count[side], owner)
@@ -292,13 +312,13 @@ function BattleEngine.new(
 	add(team, "P", HeroData, function(id)
 		local mult = heroMult[id] or 1
 		return mult, mult
-	end, 1, opts and opts.heroEvo)
+	end, 1, opts and opts.heroEvo, opts and opts.heroStars)
 	if opts and opts.partnerTeam then
 		local partnerMult = opts.partnerMult or {}
 		add(opts.partnerTeam, "P", HeroData, function(id)
 			local mult = partnerMult[id] or 1
 			return mult, mult
-		end, 2, opts.partnerEvo)
+		end, 2, opts.partnerEvo, opts.partnerStars)
 	end
 	if opts and opts.pvp then
 		local enemyMult = opts.enemyMult or {}
@@ -727,7 +747,7 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 	end
 	target, amount = Evolutions.redirect(self, target, amount, kind) -- Evolution: Last Bastion
 	local ignored = 0 -- what Guard's passive (or an evolution) took off this hit
-	local guard = if target.def.passive.id == "DamageReduction" then Tuning.GUARD_DAMAGE_REDUCTION else 0
+	local guard = if target.def.passive.id == "DamageReduction" then target.def.passive.value or Tuning.GUARD_DAMAGE_REDUCTION else 0
 	local reduction = Evolutions.damageReduction(self, target, guard, kind)
 	if reduction > 0 then
 		local full = math.floor(amount)
@@ -973,7 +993,7 @@ function BattleEngine.hit(
 	end
 	if attacker.def.passive.id == "BurnAndDouble" and fromOther(target.burns, attacker.id) then
 		codex(events, "Kindling", attacker, target)
-		dmg *= 2
+		dmg *= 1 + (attacker.def.passive.value or 1)
 		table.insert(events, { type = "combo", source = attacker.id, target = target.id, text = "Burning: double damage" })
 	end
 	if attacker.rally > 0 then
@@ -1108,12 +1128,12 @@ function BattleEngine.afterAttack(self: Battle, u: Unit, target: Unit, chilledBe
 	if passive.id == "RegenOnAttack" then
 		local ally = weakest(self:aliveOn(u.side))
 		if ally then
-			self:addRegen(ally, u.id, events)
+			self:addRegen(ally, u.id, events, passive.turns)
 		end
 	elseif passive.id == "RallyOnAttack" then
 		local ally = bestAttacker(self:aliveOn(u.side), u)
 		if ally then
-			self:addRally(ally, u.id, events)
+			self:addRally(ally, u.id, events, passive.turns)
 		end
 	elseif passive.id == "Pierce" then
 		for _, foe in foes do
@@ -1168,6 +1188,179 @@ function BattleEngine.afterAttack(self: Battle, u: Unit, target: Unit, chilledBe
 		end
 	end
 	Evolutions.afterAttack(self, u, target, events)
+end
+
+-- Passive triggers ------------------------------------------------------------
+-- Passives written as data (HeroData `triggers`, moments explained in Effects.Hooks). They run after the start of a
+-- turn and after each move, in the order things happened. What a trigger does never sets off another trigger.
+
+-- What a trigger can give: (battle, owner, receiver, value, turns, events).
+BattleEngine.PassiveGives = {
+	Heal = function(b: any, owner: Unit, to: Unit, value: number, _turns: number?, events: { Event })
+		b:heal(to, math.floor(to.maxHp * value), owner.id, events)
+	end,
+	Shield = function(b: any, owner: Unit, to: Unit, value: number, _turns: number?, events: { Event })
+		b:addShield(to, math.floor(to.maxHp * value), owner.id, events)
+	end,
+	Regen = function(b: any, owner: Unit, to: Unit, _value: number, turns: number?, events: { Event })
+		b:addRegen(to, owner.id, events, turns)
+	end,
+	Rally = function(b: any, owner: Unit, to: Unit, _value: number, turns: number?, events: { Event })
+		b:addRally(to, owner.id, events, turns)
+	end,
+	Burn = function(b: any, owner: Unit, to: Unit, _value: number, turns: number?, events: { Event })
+		b:addBurn(to, owner, events, turns)
+	end,
+	Poison = function(b: any, owner: Unit, to: Unit, _value: number, _turns: number?, events: { Event })
+		b:addPoison(to, owner, events)
+	end,
+	Chill = function(b: any, owner: Unit, to: Unit, _value: number, _turns: number?, events: { Event })
+		b:addChill(to, owner, events)
+	end,
+	Mark = function(b: any, owner: Unit, to: Unit, _value: number, _turns: number?, events: { Event })
+		b:addMark(to, owner, events)
+	end,
+	Damage = function(b: any, owner: Unit, to: Unit, value: number, _turns: number?, events: { Event })
+		b:hit(owner, to, owner.atk * value, false, events)
+	end,
+}
+
+-- Who a trigger can reach: (battle, owner, the moment's target).
+BattleEngine.PassiveTargets = {
+	self = function(_b: any, owner: Unit, _target: Unit?): { Unit }
+		return { owner }
+	end,
+	target = function(_b: any, _owner: Unit, target: Unit?): { Unit }
+		return { target :: any } -- empty when the moment has no target
+	end,
+	weakest = function(b: any, owner: Unit, _target: Unit?): { Unit }
+		return { weakest(b:aliveOn(owner.side)) :: any }
+	end,
+	front = function(b: any, owner: Unit, _target: Unit?): { Unit }
+		local list = {}
+		for _, ally in b:aliveOn(owner.side) do
+			if ally.row == "Front" then
+				table.insert(list, ally)
+			end
+		end
+		return list
+	end,
+	team = function(b: any, owner: Unit, _target: Unit?): { Unit }
+		return b:aliveOn(owner.side)
+	end,
+	foes = function(b: any, owner: Unit, _target: Unit?): { Unit }
+		return b:hittable(other(owner.side))
+	end,
+}
+
+-- The event each effect sends when it lands (for effectApplied).
+local APPLIED = {
+	burnApplied = "Burn", poisonApplied = "Poison", chillApplied = "Chill", marked = "Mark", frozen = "Frozen",
+	trapped = "Trapped", regenGain = "Regen", rallyGain = "Rally", shieldGain = "Shield",
+} :: { [string]: string }
+
+type Moment = { on: string, who: Unit, target: Unit?, effect: string? }
+
+-- Reads what just happened out of the events and adds it to `list` as moments for the triggers.
+local function addMoments(self: Battle, list: { Moment }, events: { Event })
+	local lastHit: { [string]: string } = {} -- unit id -> who damaged it last
+	for i, e in events :: { any } do
+		local source: Unit? = self.byId[e.source or ""]
+		local target: Unit? = self.byId[e.target or ""]
+		if e.type == "damage" then
+			lastHit[e.target] = e.source
+			if source and target and source.side ~= target.side and (e.kind == "attack" or e.kind == "ability") then
+				table.insert(list, { on = "hit", who = source, target = target })
+				table.insert(list, { on = "hurt", who = target, target = source })
+			end
+		elseif e.type == "defeat" and target then
+			local killer = self.byId[lastHit[e.target] or ""]
+			if killer and killer.side ~= target.side then
+				table.insert(list, { on = "kill", who = killer, target = target })
+			end
+		elseif e.type == "combo" and source then
+			table.insert(list, { on = "combo", who = source, target = target })
+		elseif e.type == "shieldBreak" and target then
+			-- shortcut: a new Shield in the same move hides who gave the broken one, remember the giver if that ever matters
+			local giver = self.byId[target.shieldSource or ""]
+			local before = (events :: { any })[i - 1]
+			if giver then
+				-- A Shield an ability takes away has no damage just before it, so nobody "broke" it.
+				local broke = before and before.type == "damage" and before.target == e.target
+				table.insert(list, { on = "shieldBreak", who = giver, target = if broke then self.byId[before.source] else nil })
+			end
+		elseif APPLIED[e.type] and source and target then
+			table.insert(list, { on = "effectApplied", who = source, target = target, effect = APPLIED[e.type] })
+		end
+	end
+end
+
+local function fireTrigger(self: Battle, owner: Unit, index: number, target: Unit?, events: { Event })
+	local passive = owner.def.passive
+	local t = (passive.triggers :: { HeroData.Trigger })[index]
+	local state = owner.triggerState :: { [string]: any }
+	local used = state["used" .. index]
+	if not owner.alive or owner.trapped > 0
+		or (t.every and owner.turnsTaken % t.every ~= 0)
+		or (t.limit == "battle" and used) or (t.limit == "round" and used == self.round) then
+		return
+	end
+	for _, to in BattleEngine.PassiveTargets[t.to](self, owner, target) do
+		if to.alive then
+			state["used" .. index] = self.round
+			BattleEngine.PassiveGives[t.give](self, owner, to, t.value or passive.value or 0, t.turns or passive.turns, events)
+		end
+	end
+end
+
+-- events: what just happened. started: the battle just began. acting: the unit that just started a turn it can act in.
+local function runTriggers(self: Battle, events: { Event }, started: boolean, acting: Unit?)
+	local owners = {}
+	for _, u in self.units do
+		if u.triggerState then
+			table.insert(owners, u)
+		end
+	end
+	if #owners == 0 then
+		return
+	end
+	local moments: { Moment } = {}
+	if started then
+		for _, u in owners do
+			table.insert(moments, { on = "battleStart", who = u, target = u })
+		end
+	end
+	addMoments(self, moments, events)
+	if acting then
+		table.insert(moments, { on = "turnStart", who = acting, target = acting })
+	end
+	for _, m in moments do
+		for _, owner in owners do
+			for i, t in owner.def.passive.triggers :: { HeroData.Trigger } do
+				if t.on == m.on and (m.who == owner or (t.who == "team" and m.who.side == owner.side))
+					and (t.effect == nil or t.effect == m.effect) then
+					fireTrigger(self, owner, i, m.target, events)
+				end
+			end
+		end
+	end
+	-- Low health is a state, not an event: it fires once when a unit drops below the line, and again only after
+	-- it has been back above it.
+	for _, owner in owners do
+		local state = owner.triggerState :: { [string]: any }
+		for i, t in owner.def.passive.triggers :: { HeroData.Trigger } do
+			if t.on == "lowHealth" then
+				for _, u in if t.who == "team" then self:aliveOn(owner.side) else { owner } do
+					local key = "low" .. i .. u.id
+					local low = u.hp < u.maxHp * (t.below or 0)
+					if low and not state[key] then
+						fireTrigger(self, owner, i, u, events)
+					end
+					state[key] = low
+				end
+			end
+		end
+	end
 end
 
 -- Abilities -----------------------------------------------------------------
@@ -1503,9 +1696,7 @@ function BattleEngine.upcoming(self: Battle, count: number): { string }
 	return out
 end
 
--- Starts the next unit's turn: cooldowns tick down, Burns tick, start-of-turn passives.
--- Returns events and whether the unit is still able to act.
-function BattleEngine.startTurn(self: Battle): ({ Event }, boolean)
+local function beginTurn(self: Battle): ({ Event }, boolean)
 	local unit: Unit? = nil
 	while not unit do
 		if #self.queue == 0 then
@@ -1555,7 +1746,7 @@ function BattleEngine.startTurn(self: Battle): ({ Event }, boolean)
 			if owner.alive and owner.def.passive.id == "FrontShieldAtStart" then
 				for _, ally in self:aliveOn(owner.side) do
 					if ally.row == "Front" then
-						self:addShield(ally, math.floor(ally.maxHp * Tuning.FRONT_SHIELD_RATIO), owner.id, events)
+						self:addShield(ally, math.floor(ally.maxHp * (start.value or Tuning.FRONT_SHIELD_RATIO)), owner.id, events)
 					end
 				end
 			end
@@ -1651,6 +1842,16 @@ function BattleEngine.startTurn(self: Battle): ({ Event }, boolean)
 	return events, true
 end
 
+-- Starts the next unit's turn: cooldowns tick down, Burns tick, start-of-turn passives.
+-- Returns events and whether the unit is still able to act.
+function BattleEngine.startTurn(self: Battle): ({ Event }, boolean)
+	local first = not self.started
+	local events, canAct = beginTurn(self)
+	local u = self.current :: Unit
+	runTriggers(self, events, first, if canAct then u else nil)
+	return events, canAct and u.alive
+end
+
 -- True when a player hero is waiting for the player to pick (manual mode).
 -- In an Echo Duel both sides belong to players.
 function BattleEngine.needsChoice(self: Battle, autoOn: boolean): boolean
@@ -1687,6 +1888,7 @@ function BattleEngine.resolveAction(self: Battle, choice: number?): { Event }
 			end
 		end
 	end
+	runTriggers(self, events, false, nil)
 	self:checkRules(events)
 	return events
 end

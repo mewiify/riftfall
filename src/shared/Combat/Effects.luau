@@ -74,4 +74,34 @@ Effects.Info = {
 	},
 }
 
+-- The moments a passive can react to: `on` in HeroData's `triggers`. `who` (default "me", or "team" for anyone on my
+-- side) is whose moment counts, and to = "target" is the unit named last on each line.
+Effects.Hooks = {
+	battleStart = "The battle starts, before anyone acts. Target: me.",
+	turnStart = "I start a turn I can act in (every = 3: only every 3rd one). Target: me.",
+	hit = "I hit an enemy with an attack or ability. Target: that enemy.",
+	hurt = "An enemy hits me with an attack or ability. Target: that enemy.",
+	kill = "I defeat an enemy, my Burn and Poison included. Target: none, it has fallen.",
+	lowHealth = "I drop below a share of my max health (below = 0.5). Target: me, or with who = \"team\" that ally.",
+	effectApplied = "I put an effect on someone (effect = \"Chill\": only that one). Target: that unit.",
+	combo = "I set off a bonus-damage combo, like hitting a Marked enemy. Target: that enemy.",
+	shieldBreak = "A Shield I gave breaks. Target: the unit that broke it.",
+}
+
+-- A passive (or anything inside it) at a star level: every star after the first adds each step in `perStar` to the
+-- number of the same name. Turns round down, so a step of 0.5 is one more turn at 3 stars and again at 5.
+function Effects.atStars(data: any, stars: number): any
+	local out = table.clone(data)
+	for key, value in data do
+		if type(value) == "table" and key ~= "perStar" then
+			out[key] = Effects.atStars(value, stars)
+		end
+	end
+	for name, step in data.perStar or {} do
+		local grown = data[name] + step * (stars - 1)
+		out[name] = if name == "turns" then math.floor(grown) else grown
+	end
+	return out
+end
+
 return Effects

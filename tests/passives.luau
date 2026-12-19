@@ -250,7 +250,7 @@ with({ Herbalist = { value = 0.1, perStar = { value = 0.05 }, triggers = { { on 
 		heroStars = { Herbalist = 5 }, partnerTeam = { Front = {}, Back = { "Herbalist" } }, partnerStars = { Herbalist = 2 },
 		enemyHeroMult = 1, tieFirst = "P",
 	})
-	act(b, b.units[1])
+	b:startTurn()
 	for i, share in { 0.3, 0.15, 0.1 } do
 		assert(math.abs(b.units[i].shield - b.units[i].maxHp * share) <= 1, "Duo unit " .. i)
 	end
@@ -301,14 +301,17 @@ end)
 assert(one == 2 and five == 4, "Brewer's Rally turns")
 
 -- An evolution that sets a number itself ("rises to 60%") keeps it; stars do not go on top, so its text stays true.
-with({ Falconer = { id = "MarkAndHunt", value = 0.4, team = 0.1, perStar = { value = 0.05, team = 0.1 } } }, function()
-	for _, stars in { 5, 1 } do -- 5 first: the evolved copy must not be remembered with stars in it
-		local b = fight({ heroStars = { Falconer = stars }, heroEvo = { Falconer = "A" } }, { Front = {}, Back = { "Falconer" } })
-		local p = b.units[1].def.passive
-		assert(p.value == Evolutions.Paths["Falconer.A"].passive.value)
-		assert(b.units[1].evo == "Falconer.A")
-	end
-end)
+local evolved = Evolutions.def(HeroData.Falconer, "Falconer.A") :: any -- shared by every fight, so the real one goes back after
+local realPassive = evolved.passive
+evolved.passive = table.clone(realPassive)
+evolved.passive.team, evolved.passive.perStar = 0.1, { value = 0.05, team = 0.1 }
+for _, stars in { 5, 1 } do
+	local b = fight({ heroStars = { Falconer = stars }, heroEvo = { Falconer = "A" } }, { Front = {}, Back = { "Falconer" } })
+	local p = b.units[1].def.passive
+	assert(b.units[1].evo == "Falconer.A" and p.value == Evolutions.Paths["Falconer.A"].passive.value)
+	assert(math.abs(p.team - 0.1 * stars) < 1e-9, "numbers the path does not set still grow")
+end
+evolved.passive = realPassive
 
 -- Whole fights: empty and full teams, every hook on every hero, moves only a hacked client could send ----------
 local HOOKS, GIVES, TARGETS = {}, {}, {}
