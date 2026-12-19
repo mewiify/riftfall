@@ -191,6 +191,14 @@ for id,spec in index do
 	local list=if spec.hero then book.heroes else book.enemies
 	list[id]=unit(id,spec)
 end
+-- The Fire Dancer replaces the body rig. Keep the existing spell art and contact times.
+if book.heroes.Pyre then
+	local spells = require(script.Parent:WaitForChild("PyreArt"))
+	local dancer = book.heroes.Pyre
+	dancer.cast = spells.cast
+	dancer.impact = spells.impact
+	dancer.attackCue = spells.impact("Attack")
+end
 function book.forUnit(u)
 	if u.defId=="Brute" and (u.slot or 1)%2==0 then return book.enemies.BruteBreaker end
 	return book.enemies[u.defId] or book.heroes[u.defId]

@@ -3,11 +3,48 @@ local Art = {}
 local run = game:GetService("RunService")
 local tween = game:GetService("TweenService")
 local images = require(script.Parent:WaitForChild("ArtImages"))
-local ok, parts, icons = pcall(function()
-	return images.content("Guard", "Parts"), images.content("Guard", "Icons")
+local ok, icons = pcall(function()
+	return images.content("Guard", "Icons")
 end)
 Art.ready = ok
-if not ok then warn("Guard art unavailable. Using the original controls. ", parts) end
+local motion = require(script:WaitForChild("Motion"))
+local parts, atlas
+local users = 0
+
+local function build()
+	local enc = game:GetService("EncodingService")
+	local chunks = {}
+	for i = 1, 9 do
+		chunks[i] = require(script:WaitForChild("Tower" .. i, 8))
+	end
+	local packed = enc:Base64Decode(buffer.fromstring(table.concat(chunks)))
+	local rgba = enc:DecompressBuffer(packed, Enum.CompressionAlgorithm.Zstd)
+	local size = Vector2.new(896, 896)
+	assert(buffer.len(rgba) == size.X*size.Y*4, "Guard atlas has the wrong size")
+	local img = assert(game:GetService("AssetService"):CreateEditableImage({Size=size}), "Guard image memory unavailable")
+	img:WritePixelsBuffer(Vector2.zero, size, rgba)
+	atlas, parts = img, Content.fromObject(img)
+end
+
+local function acquire(view)
+	if not atlas then
+		local loaded, err = pcall(build)
+		if not loaded then warn(err) return false end
+	end
+	users += 1
+	view.Destroying:Once(function()
+		users -= 1
+		if users == 0 then
+			task.delay(1.5, function()
+				if users == 0 and atlas then
+					atlas:Destroy()
+					atlas, parts = nil, nil
+				end
+			end)
+		end
+	end)
+	return true
+end
 
 local function image(parent, content, edge, pos, size)
 	local view = Instance.new("ImageLabel")
@@ -23,12 +60,8 @@ local function image(parent, content, edge, pos, size)
 	return view
 end
 
--- Crop the head, hair and collar from the resting cutout.
-local PORTRAIT = {x=427,y=159,size=558}
-local PORTRAIT_LAYERS = {["Hair-back"]=true, Head=true, ["Hair-front"]=true, Costume=true, ["Arm-fist"]=true, ["Arm-shield"]=true, Shield=true}
-local portraitMotion = nil
+-- The visor is the focal point of the small battle portrait.
 local function portrait(parent, scale)
-	portraitMotion = portraitMotion or require(script:WaitForChild("Motion"))
 	local frame = Instance.new("Frame")
 	frame.Name = "GuardVisual"
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -37,24 +70,10 @@ local function portrait(parent, scale)
 	frame.BackgroundTransparency = 1
 	frame.ClipsDescendants = true
 	Instance.new("UIAspectRatioConstraint", frame).AspectRatio = 1
-	for layerIndex, pose in portraitMotion.Idle[1] do
-		if PORTRAIT_LAYERS[pose[1]] then
-			local rect = portraitMotion.regions[pose[1]]
-			-- No rotation here: rotated images ignore clipping.
-			local view = image(
-				frame,
-				parts,
-				1,
-				UDim2.fromScale((pose[2] - PORTRAIT.x) / PORTRAIT.size, (pose[3] - PORTRAIT.y) / PORTRAIT.size),
-				UDim2.fromScale(pose[4] / PORTRAIT.size, pose[5] / PORTRAIT.size)
-			)
-			view.Name = pose[1]
-			view.ZIndex = layerIndex
-			view.ScaleType = Enum.ScaleType.Stretch
-			view.ImageRectOffset = Vector2.new(rect[1], rect[2])
-			view.ImageRectSize = Vector2.new(rect[3], rect[4])
-		end
-	end
+	if not acquire(frame) then frame:Destroy() return nil end
+	local rect = motion.regions.Portrait
+	local v = image(frame, parts, rect[3], UDim2.fromScale(.5,.5), UDim2.fromScale(1,1))
+	v.ImageRectOffset = Vector2.new(rect[1], rect[2])
 	frame.Parent = parent
 	return frame
 end
@@ -70,7 +89,6 @@ function Art.icon(parent, number, scale)
 	return view
 end
 
-local motion = require(script:WaitForChild("Motion"))
 local seconds = { Idle = 2.4, Attack = 0.72, Protect = 0.96, Hit = 0.48 }
 
 local function interpolate(a, b, t)
@@ -86,6 +104,7 @@ function Art.actor(parent, scale)
 	stage.Size = UDim2.fromScale(scale or 1, scale or 1)
 	stage.BackgroundTransparency = 1
 	Instance.new("UIAspectRatioConstraint", stage).AspectRatio = 1
+	if not acquire(stage) then stage:Destroy() return nil end
 	stage.Parent = parent
 
 	local views = {}
@@ -147,7 +166,7 @@ function Art.actor(parent, scale)
 	end
 	draw()
 	local connection = run.PreRender:Connect(function(dt)
-		if not parent.Visible or (parent.Parent and parent.Parent:IsA("GuiObject") and not parent.Parent.Visible) then
+		if not stage.Parent or not parent.Visible or (parent.Parent and parent.Parent:IsA("GuiObject") and not parent.Parent.Visible) then
 			return
 		end
 		elapsed += dt * rate

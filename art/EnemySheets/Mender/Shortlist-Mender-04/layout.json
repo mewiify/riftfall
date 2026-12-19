@@ -1,0 +1,169 @@
+{
+  "unit": "Mender",
+  "design": "Bandage Roll",
+  "canvas": 1440,
+  "anchor": [
+    720,
+    1340
+  ],
+  "motionScale": 4,
+  "eye": [
+    211.18995633187774,
+    113.55458515283843,
+    80.8995633187773
+  ],
+  "hip": [
+    179,
+    219
+  ],
+  "origin": [
+    220,
+    198
+  ],
+  "layers": [
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "role": "Root",
+      "pivot": [
+        376,
+        316
+      ],
+      "hinge": [
+        179,
+        219
+      ],
+      "left": 340,
+      "top": 560,
+      "width": 721,
+      "height": 639,
+      "z": 0
+    },
+    {
+      "name": "Feet",
+      "file": "Parts/Feet.png",
+      "role": "Foot",
+      "pivot": [
+        361,
+        68
+      ],
+      "hinge": [
+        186,
+        278
+      ],
+      "left": 383,
+      "top": 1044,
+      "width": 560,
+      "height": 265,
+      "z": 1
+    },
+    {
+      "name": "Satchel",
+      "file": "Parts/Satchel.png",
+      "role": "Tail",
+      "pivot": [
+        152,
+        72
+      ],
+      "hinge": [
+        155,
+        223
+      ],
+      "left": 468,
+      "top": 820,
+      "width": 208,
+      "height": 241,
+      "z": 2
+    },
+    {
+      "name": "Head",
+      "file": "Parts/Head.png",
+      "role": "Head",
+      "pivot": [
+        269,
+        414
+      ],
+      "hinge": [
+        183,
+        149
+      ],
+      "left": 463,
+      "top": 182,
+      "width": 556,
+      "height": 444,
+      "z": 3
+    },
+    {
+      "name": "Wrap",
+      "file": "Parts/Wrap.png",
+      "role": "Tail",
+      "pivot": [
+        158,
+        120
+      ],
+      "hinge": [
+        135,
+        148
+      ],
+      "left": 382,
+      "top": 472,
+      "width": 217,
+      "height": 445,
+      "z": 4
+    },
+    {
+      "name": "Ribbon",
+      "file": "Parts/Ribbon.png",
+      "role": "Hair",
+      "pivot": [
+        23,
+        110
+      ],
+      "hinge": [
+        201,
+        56
+      ],
+      "left": 781,
+      "top": 114,
+      "width": 318,
+      "height": 303,
+      "z": 5
+    },
+    {
+      "name": "Sleeve",
+      "file": "Parts/Sleeve.png",
+      "role": "Off",
+      "pivot": [
+        124,
+        88
+      ],
+      "hinge": [
+        154,
+        181
+      ],
+      "left": 492,
+      "top": 636,
+      "width": 248,
+      "height": 236,
+      "z": 6
+    },
+    {
+      "name": "Roll",
+      "file": "Parts/Roll.png",
+      "role": "Arm",
+      "pivot": [
+        200,
+        84
+      ],
+      "hinge": [
+        207,
+        164
+      ],
+      "left": 628,
+      "top": 572,
+      "width": 465,
+      "height": 582,
+      "z": 7
+    }
+  ]
+}

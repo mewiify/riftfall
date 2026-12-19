@@ -1,0 +1,151 @@
+{
+  "unit": "Mason",
+  "design": "Column Carver",
+  "canvas": 1440,
+  "anchor": [
+    720,
+    1340
+  ],
+  "motionScale": 4,
+  "eye": [
+    217.95473251028804,
+    106.93004115226337,
+    84.63786008230451
+  ],
+  "hip": [
+    209,
+    209
+  ],
+  "origin": [
+    102,
+    64
+  ],
+  "layers": [
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "role": "Root",
+      "pivot": [
+        389,
+        455
+      ],
+      "hinge": [
+        209,
+        209
+      ],
+      "left": 447,
+      "top": 381,
+      "width": 609,
+      "height": 813,
+      "z": 0
+    },
+    {
+      "name": "BootR",
+      "file": "Parts/BootR.png",
+      "role": "Foot",
+      "pivot": [
+        127,
+        62
+      ],
+      "hinge": [
+        230,
+        285
+      ],
+      "left": 793,
+      "top": 1078,
+      "width": 261,
+      "height": 222,
+      "z": 1
+    },
+    {
+      "name": "BootL",
+      "file": "Parts/BootL.png",
+      "role": "Foot",
+      "pivot": [
+        117,
+        18
+      ],
+      "hinge": [
+        162,
+        281
+      ],
+      "left": 531,
+      "top": 1106,
+      "width": 209,
+      "height": 205,
+      "z": 2
+    },
+    {
+      "name": "Plan",
+      "file": "Parts/Plan.png",
+      "role": "Tail",
+      "pivot": [
+        199,
+        167
+      ],
+      "hinge": [
+        146,
+        224
+      ],
+      "left": 385,
+      "top": 729,
+      "width": 254,
+      "height": 315,
+      "z": 3
+    },
+    {
+      "name": "Elbow",
+      "file": "Parts/Elbow.png",
+      "role": "Off",
+      "pivot": [
+        12,
+        209
+      ],
+      "hinge": [
+        249,
+        150
+      ],
+      "left": 984,
+      "top": 391,
+      "width": 148,
+      "height": 257,
+      "z": 4
+    },
+    {
+      "name": "Head",
+      "file": "Parts/Head.png",
+      "role": "Head",
+      "pivot": [
+        312,
+        379
+      ],
+      "hinge": [
+        204,
+        131
+      ],
+      "left": 504,
+      "top": 145,
+      "width": 605,
+      "height": 395,
+      "z": 5
+    },
+    {
+      "name": "Mallet",
+      "file": "Parts/Mallet.png",
+      "role": "Arm",
+      "pivot": [
+        338,
+        562
+      ],
+      "hinge": [
+        162,
+        169
+      ],
+      "left": 310,
+      "top": 114,
+      "width": 476,
+      "height": 806,
+      "z": 6
+    }
+  ]
+}
