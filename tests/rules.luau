@@ -400,25 +400,35 @@ do
 	assert(Rules.recommendedPower(#Campaign + 1, 5) == nil, "no recommendation past the last stage")
 end
 
--- The defeat screen's main reason: the first rule that fits wins
+-- The defeat screen's main reason: the most specific one, with "Under-powered." first when power is well short
 do
 	local LossReason = require(Shared.Progression.LossReason)
 	local stats = { { side = "P", name = "Guard", damage = 1000, healing = 0 }, { side = "E", name = "Mender", damage = 500, healing = 200 } }
 	assert((LossReason.pick({ hitLimit = true, stats = stats })) == "time", "the round limit comes first")
 	stats[2].healing = 400
 	assert((LossReason.pick({ stats = stats })) == "healer", "enemy healing near your damage is the reason")
-	local key, text = LossReason.pick({ stats = stats })
-	assert(key == "healer" and string.find(text, "Mender", 1, true), "it names the healer")
+	local key, text, under = LossReason.pick({ stats = stats })
+	assert(key == "healer" and string.find(text, "Mender", 1, true) and not under, "it names the healer")
 	stats[2].healing = 100
 	local hit = { by = "Boss", target = "Guard", amount = 500, maxHp = 1000 }
 	assert((LossReason.pick({ stats = stats, bigHit = hit })) == "bigHit", "a hit for half a hero's health")
+	-- Under-powered and a specific reason: both, power first
+	key, text, under = LossReason.pick({ stats = stats, bigHit = hit, power = 1485, recommended = 3200 })
+	assert(key == "bigHit" and under and string.sub(text, 1, #LossReason.UNDER + 1) == LossReason.UNDER .. " " and string.find(text, "Boss hit Guard", 1, true), "under-powered, then the big hit")
+	-- Close to recommended: only the specific reason
+	key, text, under = LossReason.pick({ stats = stats, bigHit = hit, power = 900, recommended = 1000 })
+	assert(key == "bigHit" and not under and not string.find(text, LossReason.UNDER, 1, true), "power close enough: no under-powered line")
 	hit.amount = 100
 	local fall = { name = "Guard", row = "Front", by = "Brute", round = 2, enemiesDown = 0 }
 	assert((LossReason.pick({ stats = stats, bigHit = hit, firstFall = fall })) == "frontLine", "the front line fell before any enemy")
 	fall.enemiesDown = 1
-	assert((LossReason.pick({ stats = stats, firstFall = fall, power = 900, recommended = 1000 })) == "power", "short on power")
-	assert((LossReason.pick({})) == "general", "nothing else fits")
+	-- Under-powered and nothing specific: the general hint after it
+	key, text, under = LossReason.pick({ stats = stats, firstFall = fall, power = 500, recommended = 1000 })
+	assert(key == "general" and under and text == LossReason.UNDER .. " " .. LossReason.GENERAL, "under-powered plus the general hint")
+	key, text, under = LossReason.pick({})
+	assert(key == "general" and not under and text == LossReason.GENERAL, "nothing else fits")
 end
+
 
 -- The results screen's fight tally: Codex combos of the player's team, the biggest hit, the first hero lost
 do

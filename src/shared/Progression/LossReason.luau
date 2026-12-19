@@ -2,12 +2,16 @@
 -- The main reason a fight was lost, in plain words for the defeat screen. It only reads what the fight
 -- already reported: the end message (round limit, per-unit stats from BattleStats), the client's tally of
 -- the fight (FightTally.luau: biggest hit, first hero lost) and team power vs recommended (Rules).
--- The first rule that fits wins. The thresholds are example numbers, easy to tune.
+-- The most specific reason that fits is shown (time, healer, big hit, front line, in that order). When team
+-- power is well under recommended, "Under-powered." comes first (Earl's pick "Both", 2026-12-19).
+-- The thresholds are example numbers, easy to tune.
 
 local LossReason = {}
 
 LossReason.HEAL_SHARE = 0.3 -- enemy healing at least this share of the damage your team dealt
 LossReason.BIG_HIT = 0.4 -- one hit took at least this share of a hero's max health
+LossReason.UNDER_POWER = 0.8 -- team power below this share of recommended counts as under-powered
+LossReason.UNDER = "Under-powered."
 
 LossReason.GENERAL = "Your team needs to be stronger. Level up your heroes, give them more hero stars, or try a different team."
 
@@ -31,8 +35,8 @@ local function num(n: number): string
 	end
 end
 
--- Returns a key for the reason ("time", "healer", "bigHit", "frontLine", "power" or "general") and the text.
-function LossReason.pick(info: Info): (string, string)
+-- The most specific reason: a key ("time", "healer", "bigHit", "frontLine" or "general") and the text.
+local function specific(info: Info): (string, string)
 	if info.hitLimit then
 		return "time", "Time ran out: the fight hit the round limit. Your team needs more damage to win in time."
 	end
@@ -59,10 +63,17 @@ function LossReason.pick(info: Info): (string, string)
 		local by = if fall.by then fall.by .. " took down " else "You lost "
 		return "frontLine", string.format("%s%s before your team defeated anyone. Level up your front heroes or give them more hero stars.", by, fall.name)
 	end
-	if info.power and info.recommended and info.power < info.recommended then
-		return "power", LossReason.GENERAL
-	end
 	return "general", LossReason.GENERAL
+end
+
+-- Returns the key of the specific reason, the text to show, and whether the team was under-powered.
+function LossReason.pick(info: Info): (string, string, boolean)
+	local key, text = specific(info)
+	local under = info.power ~= nil and info.recommended ~= nil and info.power < LossReason.UNDER_POWER * info.recommended
+	if under then
+		text = LossReason.UNDER .. " " .. text
+	end
+	return key, text, under
 end
 
 return LossReason
