@@ -42,7 +42,7 @@ return {
 
 		pullCost = -1,
 		tenPullCost = -1,
-		chance = -1, -- percent per pull
+		-- The chance of an event hero goes in Progression/SummonTable.luau.
 		heroes = {} :: { string }, -- HeroData ids with event = true
 	},
 }
