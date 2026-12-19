@@ -119,7 +119,7 @@ end
 -- `oldBest`. Each is paid once per event: the saved best floor only goes up.
 function EventTower.milestonesFor(event: Event, oldBest: number, cleared: number): { Events.Milestone }
 	local paid = {}
-	for _, m in event.tower.milestones or {} do
+	for _, m in (event.tower.milestones or {}) :: { Events.Milestone } do
 		if oldBest < m.floor and cleared >= m.floor then
 			table.insert(paid, m)
 		end
@@ -135,7 +135,7 @@ end
 
 -- The next floor reward a player with this best floor can still get, or nil.
 function EventTower.nextMilestone(event: Event, best: number): Events.Milestone?
-	for _, m in event.tower.milestones or {} do
+	for _, m in (event.tower.milestones or {}) :: { Events.Milestone } do
 		if m.floor > best then
 			return m
 		end

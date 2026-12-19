@@ -123,7 +123,7 @@ local function call(self: Tracker, method: string, ...: any): boolean
 	end)
 	if not ok and not self.warned then
 		self.warned = true
-		local report = warn or print -- Lune test runs may lack warn
+		local report: (...any) -> () = warn or print -- Lune test runs may lack warn
 		report("Analytics: " .. method .. " failed (" .. tostring(problem) .. "); later failures are not shown")
 	end
 	return ok
@@ -197,7 +197,7 @@ function Tracker.paid(self: Tracker, player: any, data: any, pay: any, kind: str
 	if typeof(pay) ~= "table" then
 		return
 	end
-	for currency in Analytics.CURRENCIES do
+	for currency in Analytics.CURRENCIES :: { [string]: string } do
 		economy(self, "Source", player, data, currency, pay[currency], kind, sku)
 	end
 end
