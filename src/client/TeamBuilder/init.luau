@@ -10,8 +10,8 @@ local TweenService = game:GetService("TweenService")
 local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Config = require(Shared.Progression.Config) :: any
 local Rules = require(Shared.Progression.Rules) :: any
+local UnitFilter = require(Shared.Progression.UnitFilter)
 local Heroes = require(Shared.Combat.HeroData) :: { [string]: any }
 local Evolutions = require(Shared.Combat.Evolutions) :: any
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
@@ -297,26 +297,25 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		ui.picture(p, "Roster_panel", 24, 0, 693, 752, 1)
 		ui.label(p, if c.all then "Hero index" else "Roster", 78, 36, 363, 46, WHITE, true, true)
 		ui.action(p, "Index", if c.all then "Owned" else "Index", "Index", 475, 25, 192, 69, c.toggleAll)
-		for i, key in { "All", "Front", "Back" } do
-			local b = ui.hit(p, "Filter" .. key, 70 + (i - 1) * 199, 102, 199, 63, function()
-				c.filterBy(key)
+		local filters: UnitFilter.Filters = c.filters
+		-- Row tabs, then two buttons that step through roles and rarities (each tap moves to the next, back to all).
+		for i, key in UnitFilter.ROWS do
+			local b = ui.hit(p, "Filter" .. key, 70 + (i - 1) * 132, 102, 132, 63, function()
+				c.filterBy("row", key)
 			end)
-			ui.picture(b, if c.filter == key then "Tab_on" else "Tab_off", 0, 0, 199, 63, 1)
-			ui.label(b, key, 5, 13, 189, 30, if c.filter == key then MINT else MIST)
+			ui.picture(b, if filters.row == key then "Tab_on" else "Tab_off", 0, 0, 132, 63, 1)
+			ui.label(b, key, 5, 13, 122, 30, if filters.row == key then MINT else MIST)
 		end
-		local ids = {}
-		for id, d in Heroes do
-			if (c.all or owned[id]) and (c.filter == "All" or d.row == c.filter or (d.rowBuff.Front and d.rowBuff.Back)) then
-				table.insert(ids, id)
-			end
+		for i, kind in { "role", "rarity" } do
+			local list = if kind == "role" then UnitFilter.ROLES else UnitFilter.RARITIES
+			local value = filters[kind]
+			local b = ui.hit(p, if kind == "role" then "FilterRole" else "FilterRarity", 472 + (i - 1) * 106, 102, 104, 63, function()
+				c.filterBy(kind, UnitFilter.next(list, value))
+			end)
+			ui.picture(b, if value ~= "All" then "Tab_on" else "Tab_off", 0, 0, 104, 63, 1)
+			ui.label(b, UnitFilter.caption(kind, value), 6, 15, 92, 26, if value ~= "All" then MINT else MIST)
 		end
-		table.sort(ids, function(a, b)
-			local x, y = Config.RarityRank[Heroes[a].rarity], Config.RarityRank[Heroes[b].rarity]
-			if x ~= y then
-				return x > y
-			end
-			return a < b
-		end)
+		local ids = UnitFilter.list(Heroes, owned, c.all, filters)
 		local mine = {} -- what the arrows on a card step through
 		for _, id in ids do
 			if owned[id] then
