@@ -10,7 +10,6 @@
 -- battlefield costs no extra memory. Heroes without battle art stand as their card picture, or a
 -- sketch card ("Art coming") when they have no art at all.
 local UserInput = game:GetService("UserInputService")
-local GuiService = game:GetService("GuiService")
 
 local HeroArt = require(script.Parent:WaitForChild("HeroArt"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))

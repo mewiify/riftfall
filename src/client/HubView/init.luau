@@ -82,7 +82,6 @@ end
 local RunService=game:GetService("RunService")
 local TweenService=game:GetService("TweenService")
 local UserInput=game:GetService("UserInputService")
-local GuiService=game:GetService("GuiService")
 local Settings=require(script.Parent:WaitForChild("Settings")) -- reducedMotion(): the player's choice, or the device's
 local Motion={
  Exit=.10,      -- the old screen gets out of the way

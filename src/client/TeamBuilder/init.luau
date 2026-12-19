@@ -5,7 +5,6 @@
 -- helpers; this module only draws and calls back.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 local TextService = game:GetService("TextService")
 

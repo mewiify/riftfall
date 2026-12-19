@@ -1,6 +1,5 @@
 -- A private 3D set for the local player. No image assets are used during flight.
 local RunService=game:GetService("RunService")
-local GuiService=game:GetService("GuiService")
 local Settings=require(script.Parent.Parent.Settings)
 local Lighting=game:GetService("Lighting")
 local F=require(script.Parent.Forge)

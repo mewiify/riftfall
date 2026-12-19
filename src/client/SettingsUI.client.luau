@@ -44,7 +44,7 @@ local window = make("Frame", {
 	Size = UDim2.fromScale(0.56, 0.7),
 	BackgroundColor3 = COLORS.panel,
 	Active = true, -- taps inside the window don't reach the cover
-}, { UIKit.corner(0.06), UIKit.outline(3) })
+}, { UIKit.corner(0.06) :: Instance, UIKit.outline(3) })
 make("UISizeConstraint", { MinSize = Vector2.new(330, 280) }).Parent = window
 window.Parent = stage
 
@@ -126,7 +126,7 @@ local function row(page: Frame, index: number, name: string, hint: string?): Fra
 		Position = UDim2.fromScale(0.04, 0.03 + (index - 1) * (ROW_HEIGHT + 0.06)),
 		Size = UDim2.fromScale(0.92, ROW_HEIGHT),
 		BackgroundColor3 = COLORS.inset,
-	}, { UIKit.corner(0.25) })
+	}, { UIKit.corner(0.25) :: Instance })
 	UIKit.label({
 		Text = name,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -159,7 +159,7 @@ local function slider(page: Frame, index: number, name: string, key: string, pre
 		Position = UDim2.fromScale(0.42, 0.4),
 		Size = UDim2.fromScale(0.42, 0.2),
 		BackgroundColor3 = COLORS.outline,
-	}, { UIKit.corner(1) })
+	}, { UIKit.corner(1) :: Instance })
 	bar.Parent = r
 	-- The bar is thin, so the area that takes a press is the full height of the row.
 	local grab = make("TextButton", {
@@ -174,7 +174,7 @@ local function slider(page: Frame, index: number, name: string, key: string, pre
 	local fill = make("Frame", {
 		Size = UDim2.fromScale(Settings.get(key), 1),
 		BackgroundColor3 = COLORS.active,
-	}, { UIKit.corner(1) })
+	}, { UIKit.corner(1) :: Instance })
 	fill.Parent = bar
 	local knob = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -183,7 +183,7 @@ local function slider(page: Frame, index: number, name: string, key: string, pre
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 		BackgroundColor3 = COLORS.text,
 		ZIndex = 2,
-	}, { UIKit.corner(1), UIKit.outline(2) })
+	}, { UIKit.corner(1) :: Instance, UIKit.outline(2) })
 	knob.Parent = bar
 	local number = UIKit.label({
 		Position = UDim2.fromScale(0.87, 0.2),
@@ -216,12 +216,12 @@ local function slider(page: Frame, index: number, name: string, key: string, pre
 		end
 	end)
 	UserInputService.InputChanged:Connect(function(input)
-		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input == dragging) then
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or rawequal(input, dragging)) then
 			setFrom(input.Position.X)
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input)
-		if dragging and (input == dragging or input.UserInputType == Enum.UserInputType.MouseButton1) then
+		if dragging and (rawequal(input, dragging) or input.UserInputType == Enum.UserInputType.MouseButton1) then
 			dragging = nil
 			Sound.play(preview) -- let the player hear the new level
 		end
@@ -323,7 +323,7 @@ do
 		ScrollBarThickness = 6,
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		CanvasSize = UDim2.new(),
-	}, { UIKit.corner(0.04) })
+	}, { UIKit.corner(0.04) :: Instance })
 	make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }).Parent = list
 	make("UIPadding", {
 		PaddingLeft = UDim.new(0.03, 0),
@@ -354,33 +354,33 @@ do
 		table.insert(labels, { label = l, base = base })
 	end
 
-	local CONTROLS = {
-		{ "Battles", {
+	local CONTROLS: { { title: string, lines: { string } } } = {
+		{ title = "Battles", lines = {
 			"Tap or click a ready ability on a hero's card, or press Attack.",
 			"Auto lets your heroes choose for themselves. Speed makes the fight play faster.",
 			"Surrender leaves the fight.",
 		} },
-		{ "Words and heroes", {
+		{ title = "Words and heroes", lines = {
 			"Tap or hover over a coloured word, like Burn, to see what it does.",
 			"Tap a hero to open their card.",
 		} },
-		{ "Menus", {
+		{ title = "Menus", lines = {
 			"The buttons on the sides move between Campaign, Modes, Units, Summon and the rest.",
 			"Close, or a tap on the dark background, closes a window. Esc opens Roblox's menu.",
 		} },
-		{ "Keyboard (in battle)", {
+		{ title = "Keyboard (in battle)", lines = {
 			"Space: Attack",
 			"1, 2, 3: the hero's first, second and third ability, when ready",
 			"A: switch Auto on or off",
 			"S: change the battle speed",
 		} },
-		{ "Controller", {
+		{ title = "Controller", lines = {
 			"Move between buttons with the left stick or the d-pad, and press A to choose.",
 		} },
 	}
 	for _, group in CONTROLS do
-		line(group[1], true)
-		for _, text in group[2] do
+		line(group.title, true)
+		for _, text in group.lines do
 			line(text, false)
 		end
 	end
