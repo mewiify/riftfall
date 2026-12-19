@@ -2661,6 +2661,20 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		redraw()
 	elseif message.type == "end" and (message.mode == "winter" or message.mode == "weekly") then
 		Exp.onEventEnd(message)
+	elseif message.type == "end" and message.mode == "riddle" then
+		-- The Daily Challenge pays once a day, so the result is a short note, then back to the Rewards page.
+		local r = message.rewards
+		task.wait(1.6)
+		inBattle = false
+		showToast(if message.result == "win" and r and r.gems
+			then string.format("Challenge beaten! +%d %s, +%d %s", r.gems, NAMES.gems, r.gold, NAMES.gold)
+			elseif message.result == "win" then "Done for today. A new Daily Challenge comes tomorrow."
+			else "Not this time. Read the hint and try again.")
+		if not panelOpen() then
+			current = "campaign"
+			setCenter("panel")
+		end
+		redraw()
 	elseif message.type == "end" and message.mode == "echo" then
 		-- Echo Duels: EchoDuelsUI.client.luau shows the result; just go back to the hub.
 		task.wait(1.6)

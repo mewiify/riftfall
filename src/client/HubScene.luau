@@ -10,10 +10,10 @@
 -- battlefield costs no extra memory. Heroes without battle art stand as their card picture, or a
 -- sketch card ("Art coming") when they have no art at all.
 local UserInput = game:GetService("UserInputService")
-local GuiService = game:GetService("GuiService")
 
 local HeroArt = require(script.Parent:WaitForChild("HeroArt"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local Settings = require(script.Parent:WaitForChild("Settings")) -- reducedMotion(): the player's choice, or the device's
 
 local HubScene = {}
 
@@ -53,7 +53,7 @@ end
 
 -- Phones and anyone who asked for less motion: heroes stand still in their first idle pose.
 local function still(): boolean
-	if GuiService.ReducedMotionEnabled then
+	if Settings.reducedMotion() then
 		return true
 	end
 	return UserInput.TouchEnabled and not UserInput.KeyboardEnabled
@@ -99,7 +99,7 @@ function HubScene.new()
 	local root: Frame? = nil
 	local ground: ImageLabel? = nil
 	local units: { [string]: { frame: TextButton, name: TextLabel, actor: any } } = {}
-	local empties: { [string]: TextButton } = {}
+	local empties: { TextButton } = {}
 	local addFn: (() -> ())? = nil
 	local tapFn: ((GuiObject, string, { string }) -> ())? = nil
 	local order: { string } = {}

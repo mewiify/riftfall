@@ -85,10 +85,11 @@ export type Save = {
 	calDay: number, -- the day number of the last calendar claim
 	week: number, -- the week number the weekly goals belong to (0 = never rolled)
 	weekly: { Task }, -- this week's goals, in the order of Dailies.WEEKLY
+	riddleDay: number, -- the day number of the last Daily Riddle win that paid (-1 = never; Progression/Riddles)
 }
 
 function Dailies.new(): Save
-	return { day = 0, tasks = {}, swaps = 0, calCount = 0, calDay = 0, week = 0, weekly = {} }
+	return { day = 0, tasks = {}, swaps = 0, calCount = 0, calDay = 0, week = 0, weekly = {}, riddleDay = -1 }
 end
 
 -- Fills in anything an older or missing save lacks.
@@ -226,7 +227,7 @@ function Dailies.record(save: Save, stat: string, amount: number?): boolean
 			moved = true
 		end
 	end
-	for _, goal in save.weekly or {} do
+	for _, goal in save.weekly or ({} :: { Task }) do
 		local def = weeklyById[goal.id]
 		if def and def.stat == stat and not goal.claimed and goal.progress < def.goal then
 			goal.progress = math.min(def.goal, goal.progress + (amount or 1))
@@ -339,7 +340,7 @@ function Dailies.claimAll(save: Save, day: number): Reward
 		end
 	end
 	-- After the daily tasks, so a task collected now can finish "Collect 15 daily tasks".
-	for i in save.weekly or {} do
+	for i in save.weekly or ({} :: { Task }) do
 		local gems = Dailies.claimWeekly(save, i)
 		if gems then
 			total.gems += gems
@@ -363,7 +364,7 @@ function Dailies.hasClaim(save: Save, day: number): boolean
 			return true
 		end
 	end
-	for _, goal in save.weekly or {} do
+	for _, goal in save.weekly or ({} :: { Task }) do
 		if not goal.claimed and Dailies.isWeeklyDone(goal) then
 			return true
 		end
@@ -390,7 +391,7 @@ function Dailies.view(save: Save, now: number): { [string]: any }
 		end
 	end
 	local weekly = {}
-	for _, goal in save.weekly or {} do
+	for _, goal in save.weekly or ({} :: { Task }) do
 		local def = weeklyById[goal.id]
 		if def then
 			table.insert(weekly, {

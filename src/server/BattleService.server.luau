@@ -47,6 +47,8 @@ local WeeklyBoard = require(script.Parent.WeeklyBoard)
 local EventTower = require(Progression:WaitForChild("EventTower"))
 local Events = require(ReplicatedStorage.Shared:WaitForChild("Events"))
 local WeeklyChallenge = require(Progression:WaitForChild("WeeklyChallenge"))
+local Riddles = require(Progression:WaitForChild("Riddles"))
+local Dailies = require(Progression:WaitForChild("Dailies"))
 
 local BATTLE_START_DELAY = 0.8
 local TURN_START_DELAY = 0.45
@@ -94,7 +96,7 @@ end
 -- goldBonus = the guild gold bonus (0 to 0.10), which only raises the gold.
 local function payBoss(data: PlayerData.Data, goldBonus: number): { [string]: any }
 	local pay = table.clone(if data.bossWins == 0 then BossChallenge.FIRST_WIN else BossChallenge.REWARDS)
-	pay.gold = math.floor(pay.gold * (1 + goldBonus))
+	pay.gold = math.floor((pay.gold :: number) * (1 + goldBonus))
 	data.bossWins += 1
 	data.gold += pay.gold
 	data.cores += pay.cores
@@ -138,7 +140,8 @@ local function heroStars(data: PlayerData.Data): { [string]: number }
 	return stars
 end
 
--- mode is "campaign", "tower", "boss", "winter" (event tower floor) or "weekly" (index = week number);
+-- mode is "campaign", "tower", "boss", "winter" (event tower floor), "weekly" (index = week number)
+-- or "riddle" (the Daily Challenge; index = day number);
 -- index is the stage or floor.
 -- Returns the result, or nil if the player left the game, and the campaign stage that auto replay or
 -- auto next stage goes on to, if any.
@@ -152,12 +155,17 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 	local winter = mode == "winter"
 	local event = if session.winterRun then session.winterRun.event else Events.shown(os.time())
 	local weekly = mode == "weekly"
+	-- The Daily Riddle brings its own team and enemies; the player's heroes and team are not used.
+	local riddle = mode == "riddle"
+	local riddleNumber, puzzle = Riddles.forDay(index)
 	-- Event floors and weekly fights have the same shape as Tower floors (enemies, scale, rules).
 	local floor: any = if tower then Tower.floor(index)
 		elseif winter then EventTower.floor(event, index)
 		elseif weekly then WeeklyChallenge.week(index)
 		else nil
-	local stage: any = if boss then { name = BossChallenge.NAME, enemies = BossChallenge.ENEMIES } else floor or Campaign[index]
+	local stage: any = if boss then { name = BossChallenge.NAME, enemies = BossChallenge.ENEMIES }
+		elseif riddle then { name = "Daily Challenge #" .. riddleNumber, enemies = puzzle.enemies }
+		else floor or Campaign[index]
 	local slots = Config.teamSlots(Rules.playerLevel(data.xp))
 	if not Rules.validTeam(data.team, data.heroes, slots, true) then
 		data.team = Rules.autoFill(data.heroes, slots)
@@ -166,8 +174,9 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		elseif tower then PlayerData.modeTeam(data, "towerTeam")
 		elseif winter then PlayerData.modeTeam(data, event.save.team)
 		elseif weekly then PlayerData.modeTeam(data, "weeklyTeam")
+		elseif riddle then puzzle.team
 		else data.team
-	if not Rules.validTeam(team, data.heroes, slots) then
+	if not riddle and not Rules.validTeam(team, data.heroes, slots) then
 		team = data.team
 	end
 	if Rules.teamSize(team) == 0 then
@@ -181,7 +190,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		table.insert(ruleIds, rule.id)
 		table.insert(ruleNames, rule.name)
 	end
-	local battle = BattleEngine.new(team, stage.enemies, {
+	local battle = BattleEngine.new(team, stage.enemies, if riddle then Riddles.battleOptions(puzzle) else {
 		heroMult = heroMults(data),
 		heroStars = heroStars(data),
 		heroEvo = Evolution.choices(data.heroes),
@@ -203,6 +212,8 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		if session.replayWins > 0 then
 			info ..= string.format("   Replay wins %d", session.replayWins)
 		end
+	elseif riddle then
+		info = puzzle.hint
 	end
 	send(session, {
 		type = "start",
@@ -210,7 +221,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		fight = index,
 		name = if boss then stage.name
 			elseif tower then "Tower " .. stage.name
-			elseif winter or weekly then stage.name
+			elseif winter or weekly or riddle then stage.name
 			else "Stage " .. stage.name,
 		info = info,
 		replay = session.replay,
@@ -276,6 +287,16 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				firstClear = index > save.best
 				save.best = EventTower.newBest(save.best, index)
 				rewards = { bells = bells }
+			elseif result == "win" and current and riddle then
+				-- Pays for the first win of the day the fight started on; the challenge then locks until the next day.
+				local save = DailyRewards.save(session.player, current)
+				firstClear = Riddles.claim(save, index)
+				rewards = {}
+				if firstClear then
+					current.gems += Riddles.REWARD.gems
+					current.gold += Riddles.REWARD.gold
+					rewards = { gems = Riddles.REWARD.gems, gold = Riddles.REWARD.gold }
+				end
 			elseif result == "win" and current and weekly then
 				firstClear = false
 				rewards = {}
@@ -319,7 +340,9 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				end
 			end
 			final = result
-			DailyRewards.battleEnded(session.player, mode, result, stats:summary())
+			if not riddle then -- a solved riddle can be replayed in seconds, so it does not count toward tasks
+				DailyRewards.battleEnded(session.player, mode, result, stats:summary())
+			end
 			if winter and result ~= "win" then
 				session.winterRun = nil -- the run is over; bells already earned are kept
 			end
@@ -476,7 +499,7 @@ local function runTutorial(session: Session)
 					if not taught[move.step] and move.hero == unit.def.id and possible then
 						show(move.step)
 						only = move.ability
-						ready = if only > 0 then { only } else {}
+						ready = if only > 0 then { only :: number } else {}
 						break
 					end
 				end
@@ -881,6 +904,54 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 end)
 
+-- The hub has loaded and can follow a fight: pick up farming after an idle rejoin, or offer a Duo return.
+local function hubReady(session: Session)
+	local player = session.player
+	local farm = session.resume
+	session.resume = nil
+	local data = PlayerData.get(player)
+	if not data or session.running then
+		return
+	end
+	if farm and not PlayerData.needsTutorial(data) and Rejoin.outdated(farm) then
+		-- Roblox put the player on a server running an older game version: look for a newer one.
+		session.running = true -- nothing else may start while the move is tried
+		task.spawn(function()
+			if Rejoin.moveOn(player, farm) then
+				return
+			end
+			session.running = false
+			if session.closed then
+				return
+			end
+			farm.version = nil -- no newer server found, so farm on this one
+			session.resume = farm
+			hubReady(session)
+		end)
+		return
+	end
+	if PlayerData.needsTutorial(data) then
+		task.spawn(runTutorial, session)
+	elseif farm and farm.stage and farm.chain and farm.stage <= math.min(data.stage, #Campaign) then
+		-- Campaign auto replay / auto next stage carries on after an idle rejoin.
+		session.auto = true
+		session.campaignAuto = farm.chain
+		session.speed = farm.speed
+		send(session, { type = "auto", auto = true, speed = farm.speed })
+		send(session, { type = "campaignAuto", value = farm.chain })
+		task.spawn(runCampaign, session, farm.stage)
+	elseif farm and BossChallenge.unlocked(data.stage, data.campaignDone) then
+		session.auto = true
+		session.replay = true
+		session.speed = farm.speed
+		send(session, { type = "auto", auto = true, speed = farm.speed })
+		task.spawn(runBoss, session, farm.wins)
+	elseif PlayerData.duoLockedPartner(data) then -- only a player with a Duo partner can have a fight to go back to
+		local arrived: any = player:GetJoinData().TeleportData
+		task.spawn(duoReturn.offer, session :: any, typeof(arrived) == "table" and arrived.duoRejoin == true)
+	end
+end
+
 battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: any)
 	local session = sessions[player]
 	if not session or typeof(action) ~= "string" then
@@ -901,32 +972,7 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 	if action == "hello" then
 		send(session, { type = "menu", auto = session.auto })
 	elseif action == "ready" then -- the hub has loaded and can follow a fight
-		local farm = session.resume
-		session.resume = nil
-		local data = PlayerData.get(player)
-		if not data or session.running then
-			return
-		end
-		if PlayerData.needsTutorial(data) then
-			task.spawn(runTutorial, session)
-		elseif farm and farm.stage and farm.chain and farm.stage <= math.min(data.stage, #Campaign) then
-			-- Campaign auto replay / auto next stage carries on after an idle rejoin.
-			session.auto = true
-			session.campaignAuto = farm.chain
-			session.speed = farm.speed
-			send(session, { type = "auto", auto = true, speed = farm.speed })
-			send(session, { type = "campaignAuto", value = farm.chain })
-			task.spawn(runCampaign, session, farm.stage)
-		elseif farm and BossChallenge.unlocked(data.stage, data.campaignDone) then
-			session.auto = true
-			session.replay = true
-			session.speed = farm.speed
-			send(session, { type = "auto", auto = true, speed = farm.speed })
-			task.spawn(runBoss, session, farm.wins)
-		elseif PlayerData.duoLockedPartner(data) then -- only a player with a Duo partner can have a fight to go back to
-			local arrived: any = player:GetJoinData().TeleportData
-			task.spawn(duoReturn.offer, session :: any, typeof(arrived) == "table" and arrived.duoRejoin == true)
-		end
+		hubReady(session)
 	elseif action == "idle" then
 		session.idle = value == true
 	elseif action == "start" then
@@ -965,6 +1011,14 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 			return
 		end
 		task.spawn(runBattle, session, "weekly", WeeklyChallenge.weekOf(os.time()))
+	elseif action == "startRiddle" then
+		-- Always today's challenge, so the client has nothing to choose. Locked once today's reward is claimed.
+		local data = PlayerData.get(player)
+		local today = Dailies.dayNumber(os.time())
+		if session.running or not data or PlayerData.needsTutorial(data) or not Riddles.canPlay(DailyRewards.save(player, data), today) then
+			return
+		end
+		task.spawn(runBattle, session, "riddle", today)
 	elseif action == "weeklyBoard" then
 		local friends = {}
 		for _, other in Players:GetPlayers() do
