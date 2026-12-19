@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Gabr (Claude, backstories) | `xcreativenamex/backstories` | Nightly check for three backstory entries per launch hero | the hero loop in `tests/nightly/suites/data.luau` | 2026-12-18 |
