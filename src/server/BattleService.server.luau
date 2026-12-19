@@ -1,8 +1,10 @@
 --!strict
 -- Runs campaign, Tower, boss and Duo Tower battles on the server (D-069). The client only animates and sends choices.
 
+local MemoryStoreService = game:GetService("MemoryStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BattleEngine = require(Shared:WaitForChild("Combat"):WaitForChild("BattleEngine"))
@@ -36,6 +38,8 @@ local Rejoin = require(script.Parent.Rejoin)
 local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus, Duo invite tags
 local GoldBoost = require(script.Parent:WaitForChild("Shop"):WaitForChild("GoldBoost")) -- paid gold boosts
 local DuoBoard = require(script.Parent.DuoBoard)
+local DuoFight = require(script.Parent.DuoFight)
+local DuoReturn = require(script.Parent.DuoReturn) -- back to a Duo fight after dropping out
 local DuoQueue = require(script.Parent.DuoQueue) -- find a Duo partner in any server
 local EchoDuel = require(script.Parent.EchoDuel)
 local DailyRewards = require(script.Parent.DailyRewards)
@@ -70,6 +74,7 @@ type Session = {
 	duoHost: boolean, -- the one who sent the invite starts the fights
 	inDuo: boolean, -- the running fight is the pair's Duo fight, not a solo one
 	duoInvites: { [Player]: boolean }, -- invites this player has not answered yet
+	rejoinAsk: string?, -- see DuoReturn.luau
 	winterRun: EventTower.Run?, -- the event tower run in progress; a loss or quit ends it
 	inEcho: boolean, -- the running fight is an Echo Duel (live PvP)
 	echoOpponent: Player?,
@@ -125,6 +130,14 @@ local function heroMults(data: PlayerData.Data): { [string]: number }
 	return mult
 end
 
+local function heroStars(data: PlayerData.Data): { [string]: number }
+	local stars = {}
+	for id, hero in data.heroes do
+		stars[id] = hero.stars
+	end
+	return stars
+end
+
 -- mode is "campaign", "tower", "boss", "winter" (event tower floor) or "weekly" (index = week number);
 -- index is the stage or floor.
 -- Returns the result, or nil if the player left the game, and the campaign stage that auto replay or
@@ -170,6 +183,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 	end
 	local battle = BattleEngine.new(team, stage.enemies, {
 		heroMult = heroMults(data),
+		heroStars = heroStars(data),
 		heroEvo = Evolution.choices(data.heroes),
 		enemyScale = stage.scale,
 		enemyHpScale = stage.hpScale,
@@ -508,9 +522,8 @@ local function runTutorial(session: Session)
 end
 
 -- Duo Tower -----------------------------------------------------------------
--- Two players in the same server team up (D-070) and fight one battle together: 5 heroes each,
--- each player picks moves for their own heroes only (D-063), with a 10 second timer before auto
--- picks (approved 2026-12-17). Heroes keep their real levels and stars.
+-- Two players in the same server team up (D-070) and fight one battle together: 5 heroes each, with their
+-- real levels and stars. DuoFight.luau runs the fight and lets a player who dropped out back in.
 
 local function duoTeam(data: PlayerData.Data): Rules.Layout?
 	local slots = Config.teamSlots(Rules.playerLevel(data.xp))
@@ -600,6 +613,22 @@ local function payDuo(data: PlayerData.Data, index: number, floor: DuoTower.Floo
 	return rewards, firstClear
 end
 
+local duoReturn = DuoReturn.new({
+	map = if RunService:IsStudio() or game.PlaceId == 0 then nil else MemoryStoreService:GetHashMap("RiftfallDuoReturn_v1"),
+	here = { job = game.JobId, vip = if game.PrivateServerOwnerId ~= 0 then game.PrivateServerId else nil },
+	teleport = function(player: Player, note: DuoReturn.Note): boolean
+		local options = Instance.new("TeleportOptions")
+		options:SetTeleportData({ duoRejoin = true })
+		if note.vip then
+			options.VipServerId = note.vip
+		else
+			options.ServerInstanceId = note.job
+		end
+		return Rejoin.teleport(player, options)
+	end,
+	send = send :: any,
+})
+
 local function runDuo(host: Session, guest: Session)
 	local hostData, guestData = PlayerData.get(host.player), PlayerData.get(guest.player)
 	if not hostData or not guestData then
@@ -624,125 +653,44 @@ local function runDuo(host: Session, guest: Session)
 	end
 	local battle = BattleEngine.new(hostTeam :: Rules.Layout, floor.enemies, {
 		heroMult = heroMults(hostData),
+		heroStars = heroStars(hostData),
 		heroEvo = Evolution.choices(hostData.heroes),
 		partnerTeam = guestTeam,
 		partnerMult = heroMults(guestData),
+		partnerStars = heroStars(guestData),
 		partnerEvo = Evolution.choices(guestData.heroes),
 		enemyScale = floor.scale,
 		enemyHpScale = floor.hpScale,
 		enemyHeroMult = floor.heroMult,
 		rules = ruleIds,
 	})
-	local stats = BattleStats.new(battle)
-	local players = { host, guest } -- index = the owner number of their heroes
-	local function both(message: { [string]: any })
-		for _, s in players do
-			send(s, message)
-		end
-	end
-	local function gone(s: Session): boolean
-		return s.closed or s.duoPartner == nil
-	end
-
-	for i, s in players do
-		s.running = true
-		s.inDuo = true
-		s.quit = false
-		PlayerData.setFighting(s.player, true)
-		send(s, {
-			type = "start",
-			mode = "duo",
-			fight = index,
-			name = floor.name,
-			info = if #floor.rules == 1 then floor.rules[1].text else table.concat(ruleNames, " + "),
-			you = i,
-			partner = players[3 - i].player.DisplayName,
-			state = battle:snapshot(),
-			auto = s.auto,
-		})
-	end
-	task.wait(BATTLE_START_DELAY)
-
-	local result: string? = nil
-	while not (host.closed and guest.closed) do
-		local events, canAct = battle:startTurn()
-		stats:record(events)
-		both({ type = "turn", events = events, state = battle:snapshot() })
-		task.wait(TURN_START_DELAY / host.speed)
-
-		local quit = host.quit or guest.quit
-		if canAct and not quit then
-			local choice: number? = nil
-			local unit = battle.current :: BattleEngine.Unit
-			local owner = if unit.side == "P" then players[unit.owner] else nil
-			-- A player who left the fight has their heroes played by auto.
-			if owner and not gone(owner) and battle:needsChoice(owner.auto) then
-				local watcher = players[3 - unit.owner]
-				local token = {}
-				owner.waitToken = token
-				owner.waitingFor = unit.id
-				send(owner, { type = "await", unit = unit.id, ready = battle:readyAbilities(unit), seconds = DuoTower.TURN_SECONDS })
-				send(watcher, { type = "partnerTurn", unit = unit.id, seconds = DuoTower.TURN_SECONDS })
-				task.delay(DuoTower.TURN_SECONDS, function()
-					if owner.waitToken == token then
-						owner.choiceSignal:Fire(nil) -- time is up: auto picks
-					end
-				end)
-				choice = owner.choiceSignal.Event:Wait()
-				owner.waitToken = nil
-				owner.waitingFor = nil
-			end
-			if not (host.quit or guest.quit) then
-				local actionEvents = battle:resolveAction(choice)
-				stats:record(actionEvents)
-				both({ type = "action", events = actionEvents, state = battle:snapshot() })
-				task.wait(ACTION_DELAY / host.speed)
-			end
-		end
-
-		result = battle:endTurn()
-		if not result and (host.quit or guest.quit) then
-			result = "quit"
-		end
-		if result then
-			break
-		end
-	end
-
-	for i, s in players do
+	-- Pays a player who is here when the fight ends.
+	local function finish(s: Session, partnerName: string, result: string, rounds: number): ({ [string]: any }?, boolean)
 		local rewards, firstClear = nil, false
+		local bonus = GoldBoost.total(s.player, SocialServer.goldBonus(s.player))
 		local data = PlayerData.get(s.player)
 		if result == "win" and data then
-			rewards, firstClear = payDuo(data, index, floor, GoldBoost.total(s.player, SocialServer.goldBonus(s.player)))
+			rewards, firstClear = payDuo(data, index, floor, bonus)
 			-- Saving can take seconds, and the partner must not wait for it to be paid.
-			task.spawn(DuoBoard.submit, s.player, players[3 - table.find(players, s) :: number].player.Name, index, battle.round)
+			task.spawn(DuoBoard.submit, s.player, partnerName, index, rounds)
 		end
-		DailyRewards.battleEnded(s.player, "duo", result or "quit", nil)
-		send(s, {
-			type = "end",
-			result = result or "quit",
-			mode = "duo",
-			fight = index,
-			rewards = rewards,
-			firstClear = firstClear,
-			turns = battle.round,
-			hitLimit = result == "lose" and battle.round > battle.roundLimit,
-			stats = stats:summary(),
-			you = i,
-		})
-		s.running = false
-		s.inDuo = false
-		PlayerData.setFighting(s.player, false)
+		DailyRewards.battleEnded(s.player, "duo", result, nil)
+		return rewards, firstClear
 	end
-	-- If one of them left during the fight, the pair splits up now.
-	local someoneLeft = host.closed or guest.closed
+	local players = DuoFight.run(host, guest, battle, {
+		index = index,
+		name = floor.name,
+		rules = if #floor.rules == 1 then floor.rules[1].text else table.concat(ruleNames, " + "),
+	}, {
+		send = send :: any,
+		setFighting = PlayerData.setFighting,
+		finish = finish :: any,
+		delays = { start = BATTLE_START_DELAY, turn = TURN_START_DELAY, action = ACTION_DELAY },
+	})
+	task.spawn(duoReturn.over, { host.player.UserId, guest.player.UserId })
 	for _, s in players do
 		if not s.closed then
-			if someoneLeft then
-				s.duoPartner = nil
-				s.duoHost = false
-			end
-			sendDuoState(s)
+			sendDuoState(s :: any)
 		end
 	end
 end
@@ -891,6 +839,8 @@ local function duoAction(session: Session, action: string, value: any): boolean
 			end
 		end
 		sendDuoState(session)
+	elseif action == "duoRejoin" then
+		task.spawn(duoReturn.answer, session :: any, value == true)
 	elseif action == "duoBoard" then
 		send(session, { type = "duoBoard", season = DuoBoard.season(), entries = DuoBoard.top(), endsIn = DuoTower.secondsLeft(os.time()), capsules = DuoTower.CAPSULE_RANKS })
 	else
@@ -973,6 +923,9 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 			session.speed = farm.speed
 			send(session, { type = "auto", auto = true, speed = farm.speed })
 			task.spawn(runBoss, session, farm.wins)
+		elseif PlayerData.duoLockedPartner(data) then -- only a player with a Duo partner can have a fight to go back to
+			local arrived: any = player:GetJoinData().TeleportData
+			task.spawn(duoReturn.offer, session :: any, typeof(arrived) == "table" and arrived.duoRejoin == true)
 		end
 	elseif action == "idle" then
 		session.idle = value == true
@@ -1215,7 +1168,8 @@ Players.PlayerRemoving:Connect(function(player)
 		elseif session.duoPartner then
 			local partner = sessions[session.duoPartner :: Player]
 			if partner then
-				send(partner, { type = "duoNote", text = player.DisplayName .. " left. Auto plays their heroes." })
+				task.spawn(duoReturn.left, player.UserId)
+				send(partner, { type = "duoNote", text = player.DisplayName .. " left. Auto plays their heroes until they come back." })
 			end
 		end
 		for _, other in sessions do
