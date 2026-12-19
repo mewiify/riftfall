@@ -2,6 +2,7 @@
 //! update.rs), then measures heroes and teams with the exact Rust copy of the fight rules.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 mod balance;
+mod explore;
 mod live;
 mod search;
 mod update;
@@ -104,10 +105,10 @@ fn play_fight(d: &Data, evo: Evo, team: &Layout, foe: &Foe, scale: f64, title: S
 // ---- the app ----------------------------------------------------------------------------------
 
 #[derive(PartialEq, Clone, Copy)]
-enum Tab { Balance, Best, Live, Auto, Changes, Team, Fight, Updates }
+enum Tab { Balance, Best, Live, Auto, Explore, Changes, Team, Fight, Updates }
 
 #[derive(Clone, PartialEq)]
-struct Change { scope: String, target: String, field: String, value: f64 }
+pub struct Change { pub scope: String, pub target: String, pub field: String, pub value: f64 }
 
 struct App {
     paths: Paths,
@@ -146,6 +147,11 @@ struct App {
     bal_picks: Option<Vec<bool>>,
     bal: Option<(Arc<Mutex<balance::State>>, Evo)>,
     bal_stop: Arc<std::sync::atomic::AtomicBool>,
+    ex: Option<Arc<Mutex<explore::State>>>,
+    ex_stop: Arc<std::sync::atomic::AtomicBool>,
+    ex_teams: usize,
+    ex_saved: Option<String>,
+    ex_scout: bool,
 }
 
 impl App {
@@ -168,6 +174,7 @@ impl App {
             best_must: Vec::new(), best_never: Vec::new(), best_rank: search::RankBy::Overall, best: None, stop: Arc::new(AtomicUsize::new(0)),
             live: None, live_minutes: 5.0, live_sort: (2, true), live_ends: false, live_then_balance: true, live_settled: None,
             bal_settings: balance::Settings::default(), bal_picks: None, bal: None, bal_stop: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            ex: None, ex_stop: Arc::new(std::sync::atomic::AtomicBool::new(false)), ex_teams: 2000, ex_saved: None, ex_scout: false,
         }
     }
 
@@ -411,7 +418,7 @@ impl eframe::App for App {
             });
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                for (t, name) in [(Tab::Balance, "Hero balance"), (Tab::Best, "Best teams"), (Tab::Live, "Timed run"), (Tab::Auto, "Auto balance"), (Tab::Changes, "Try changes"), (Tab::Team, "Team tester"), (Tab::Fight, "Watch a fight"), (Tab::Updates, "Updates")] {
+                for (t, name) in [(Tab::Balance, "Hero balance"), (Tab::Best, "Best teams"), (Tab::Live, "Timed run"), (Tab::Auto, "Auto balance"), (Tab::Explore, "Explorer"), (Tab::Changes, "Try changes"), (Tab::Team, "Team tester"), (Tab::Fight, "Watch a fight"), (Tab::Updates, "Updates")] {
                     ui.selectable_value(&mut self.tab, t, RichText::new(name).size(15.0));
                 }
                 ui.separator();
@@ -454,6 +461,7 @@ impl eframe::App for App {
             match self.tab {
                 Tab::Balance => self.balance_tab(ui, &ctx),
                 Tab::Best => self.best_tab(ui, &ctx),
+                Tab::Explore => { egui::ScrollArea::vertical().id_salt("explore_scroll").show(ui, |ui| self.explore_tab(ui, &ctx)); }
                 Tab::Auto => { egui::ScrollArea::vertical().id_salt("auto_scroll").show(ui, |ui| self.auto_tab(ui, &ctx)); }
                 Tab::Live => { egui::ScrollArea::vertical().id_salt("live_scroll").show(ui, |ui| self.live_tab(ui, &ctx)); }
                 Tab::Changes => self.changes_tab(ui, &ctx),
@@ -781,7 +789,7 @@ fn trim(v: f64) -> String { let s = format!("{v:.4}"); s.trim_end_matches('0').t
 fn drag_speed(v: f64) -> f64 { if v.abs() >= 50.0 { 1.0 } else if v.abs() >= 5.0 { 0.1 } else { 0.01 } }
 
 /// (key part, label, current value) for each number a change can set.
-fn fields_for(d: &Data, c: &Change) -> Vec<(String, String, f64)> {
+pub fn fields_for(d: &Data, c: &Change) -> Vec<(String, String, f64)> {
     let map = |m: &std::collections::HashMap<String, f64>| {
         let mut v: Vec<(String, String, f64)> = m.iter().map(|(k, x)| (k.clone(), k.clone(), *x)).collect();
         v.sort_by(|a, b| a.0.cmp(&b.0));
@@ -814,7 +822,9 @@ fn short(s: &str, n: usize) -> String { if s.chars().count() <= n { s.to_string(
 // ---- Timed run tab ----------------------------------------------------------------------------
 
 impl App {
-    fn idle(&self) -> bool { self.job.is_none() && !self.live.as_ref().is_some_and(|r| r.running()) }
+    fn idle(&self) -> bool {
+        self.job.is_none() && !self.live.as_ref().is_some_and(|r| r.running()) && !self.ex.as_ref().is_some_and(|e| e.lock().unwrap().running)
+    }
 
     fn live_tab(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         use egui_plot::{Bar, BarChart, Line, Plot, PlotPoints};
@@ -1233,4 +1243,129 @@ impl App {
             });
         }
     }
+}
+
+// ---- Explorer tab (experimental) --------------------------------------------------------------
+
+impl App {
+    fn explore_tab(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        ui.label(RichText::new("Experimental. Runs battles nonstop, tweaking every hero's attack, health, passive and ability numbers, and remembers every set of changes that makes a hero the strongest. Stop it whenever you like: the results are grouped by hero, with every different way that was found, smallest changes first. Nothing changes in the game.").strong());
+        ui.label(RichText::new("Each tweak is measured exactly, on the same random teams every time. Fights a tweak can't affect (teams and enemies without the changed heroes) are reused instead of played again. \"The best\" = the highest strength of all heroes, at least 0.3% ahead of the next one.").weak());
+        let running = self.ex.as_ref().is_some_and(|e| e.lock().unwrap().running);
+        ui.horizontal(|ui| {
+            ui.label("Teams:");
+            ui.add_enabled(!running, egui::DragValue::new(&mut self.ex_teams).range(300..=20000).speed(50.0));
+            ui.separator();
+            ui.add_enabled(!running, egui::Checkbox::new(&mut self.ex_scout, "Fast scouting")).on_hover_text("Score each try on half the enemies with fewer steps first (not exact, about 2-3x more tries), and measure anything that looks like a win exactly before keeping it. Every way shown is exact.");
+            ui.separator();
+            if running {
+                if ui.button("■ Stop and show the results").clicked() { self.ex_stop.store(true, Ordering::Relaxed); }
+            } else if ui.add_enabled(self.idle() && self.data.is_some(), egui::Button::new("▶ Start exploring")).clicked() {
+                self.ex_stop.store(false, Ordering::Relaxed);
+                self.ex_saved = None;
+                self.ex = Some(explore::start(self.data.clone().unwrap(), self.evo.arg(), self.ex_teams, self.ex_scout, self.threads, self.ex_stop.clone(), ctx.clone()));
+            }
+            ui.label(RichText::new(format!("{} threads, evolution: {}", self.threads, self.evo.label())).weak());
+        });
+        let Some(st) = self.ex.clone() else { return };
+        if running { ctx.request_repaint_after(std::time::Duration::from_millis(300)); }
+        let g = st.lock().unwrap();
+        let p = |v: f64| (v.exp() - 1.0) * 100.0;
+        let secs = g.started.elapsed().as_secs_f64();
+        let h = g.names.len();
+        let found = g.ways.iter().filter(|w| !w.is_empty()).count();
+        let total: usize = g.ways.iter().map(|w| w.len()).sum();
+        ui.add_space(4.0);
+        ui.horizontal_wrapped(|ui| {
+            let stat = |ui: &mut egui::Ui, name: &str, v: String| { ui.vertical(|ui| { ui.label(RichText::new(name).weak().small()); ui.label(RichText::new(v).size(18.0).strong()); }); ui.separator(); };
+            if running { ui.spinner(); }
+            stat(ui, if running { "Running for" } else { "Ran for" }, clock(secs));
+            stat(ui, "Sets of changes tried", thousands(g.tried));
+            stat(ui, "Fights played", thousands(g.fights));
+            if g.tried > 0 {
+                let full = g.fights_if_full as f64 * (g.tried + 1) as f64;
+                stat(ui, "Fights reused (not replayed)", format!("{:.0}%  ({:.1}x faster)", (1.0 - g.fights as f64 / full) * 100.0, full / g.fights.max(1) as f64));
+                stat(ui, "Tries per minute", format!("{:.0}", g.tried as f64 / secs.max(1e-6) * 60.0));
+            }
+            if g.scouting { stat(ui, "Re-checked exactly", thousands(g.checked)); }
+            stat(ui, "Heroes made the best", format!("{found} of {h}"));
+            stat(ui, "Ways found", thousands(total as u64));
+        });
+        ui.label(RichText::new(&g.phase).weak());
+        if g.base.iter().all(|v| *v == 0.0) { return; }
+
+        // progress: how close each hero has come to the top
+        ui.add_space(4.0);
+        ui.label(RichText::new("How close each hero has got to being the best (lead over the next hero; green = made the best)").strong());
+        let mut order: Vec<usize> = (0..h).collect();
+        order.sort_by(|&a, &b| g.base[b].partial_cmp(&g.base[a]).unwrap_or(std::cmp::Ordering::Equal));
+        egui::Grid::new("ex_progress").num_columns(6).spacing([14.0, 2.0]).show(ui, |ui| {
+            for (k, &i) in order.iter().enumerate() {
+                let l = g.best_lead[i];
+                let txt = if l.is_finite() { format!("{:+.1}%", p(l)) } else { "-".into() };
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(&g.names[i]).color(rarity_color(&g.rarity[i])));
+                    if i == g.target && running { ui.label(RichText::new("◀").weak()); }
+                });
+                ui.label(if !g.ways[i].is_empty() { RichText::new(format!("{txt} ✔ {}", g.ways[i].len())).color(Color32::from_rgb(90, 200, 120)) } else { RichText::new(txt).weak() });
+                if k % 3 == 2 { ui.end_row(); }
+            }
+        });
+
+        // results, grouped by hero
+        ui.add_space(8.0);
+        ui.horizontal(|ui| {
+            ui.heading("Results");
+            if ui.button("Save as a text file").clicked() {
+                let text = explore::report_text(&g);
+                let dir = std::env::var_os("USERPROFILE").map(|h| std::path::PathBuf::from(h).join("Desktop")).filter(|p| p.exists()).unwrap_or_else(|| self.paths.root.clone());
+                let path = dir.join(format!("Riftfall explorer {}.txt", chrono_stamp()));
+                self.ex_saved = Some(match std::fs::write(&path, text) { Ok(_) => format!("Saved to {}", path.display()), Err(e) => format!("Couldn't save: {e}") });
+            }
+            if let Some(s) = &self.ex_saved { ui.label(RichText::new(s).weak()); }
+        });
+        let mut copy: Option<Vec<Change>> = None;
+        let mut list: Vec<usize> = (0..h).collect();
+        list.sort_by(|&a, &b| (g.ways[b].is_empty()).cmp(&g.ways[a].is_empty()).then(g.names[a].cmp(&g.names[b])));
+        for t in list {
+            let n = g.ways[t].len();
+            let head = if n == 0 { format!("{} ({}): not made the best yet (now {:+.1}%)", g.names[t], g.rarity[t], p(g.base[t])) }
+                else { format!("To make {} ({}) the best: {n} way{} (now {:+.1}%)", g.names[t], g.rarity[t], if n == 1 { "" } else { "s" }, p(g.base[t])) };
+            egui::CollapsingHeader::new(RichText::new(head).color(if n == 0 { Color32::GRAY } else if g.rarity[t] == "Common" { Color32::WHITE } else { rarity_color(&g.rarity[t]) })).id_salt(("ex", t)).show(ui, |ui| {
+                for (i, w) in g.ways[t].iter().enumerate() {
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new(format!("{}.", i + 1)).strong());
+                        ui.label(format!("{} becomes {:+.1}%, {:.1}% ahead of {}", g.names[t], p(w.value), p(w.lead), g.names[w.runner_up]));
+                        let side: Vec<String> = w.moved.iter().filter(|m| m.1.abs() > 0.002).map(|&(j, d)| format!("{} {:+.1}%", g.names[j], d * 100.0)).collect();
+                        if !side.is_empty() { ui.label(RichText::new(format!("(also: {})", side.join(", "))).weak()); }
+                        if ui.small_button("Copy to Try changes").clicked() {
+                            copy = Some(w.changes.iter().map(|&(k, v)| {
+                                let kn = &g.knobs[k];
+                                let parts: Vec<&str> = kn.key.splitn(3, '.').collect();
+                                Change { scope: "HeroData".into(), target: parts[1].into(), field: parts[2].into(), value: v }
+                            }).collect());
+                        }
+                    });
+                    for &(k, v) in &w.changes {
+                        let kn = &g.knobs[k];
+                        let up = (v > kn.base) != kn.key.ends_with("cooldown");
+                        ui.horizontal(|ui| {
+                            ui.add_space(24.0);
+                            ui.label(RichText::new(&g.names[kn.hero]).strong());
+                            ui.label(&kn.label);
+                            ui.label(RichText::new(format!("{} → {}", explore::num(kn.base), explore::num(v))).color(if up { Color32::from_rgb(90, 200, 120) } else { Color32::from_rgb(230, 110, 90) }));
+                        });
+                    }
+                    ui.add_space(3.0);
+                }
+            });
+        }
+        drop(g);
+        if let Some(c) = copy { self.changes = c; self.tab = Tab::Changes; }
+    }
+}
+
+fn chrono_stamp() -> String {
+    let s = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    format!("{}", s)
 }
