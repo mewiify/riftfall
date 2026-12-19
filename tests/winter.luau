@@ -21,6 +21,43 @@ for n = 1, 60 do
 		prev = f.scale
 	end
 end
+-- Winter floor rules: the event's own list (tower.rules) in turn on every 5th floor, two on boss floors from 60.
+local Tower = require(Shared.Progression.Tower)
+assert(W.floor(Winter, 5).rules[1].id == Winter.tower.rules[1] and W.floor(Winter, 10).rules[1].id == Winter.tower.rules[2])
+assert(#W.floor(Winter, 4).rules == 0, "floors between rule floors have no rule")
+for n = 5, 200, 5 do
+	local f, base = W.floor(Winter, n), Tower.floor(n)
+	assert(#f.rules == #base.rules, `floor {n} has as many rules as the normal Tower`)
+	if #f.rules == 2 then
+		assert(f.rules[1].id ~= f.rules[2].id and not Tower.conflict(f.rules[1].id, f.rules[2].id), `floor {n}: two different rules that fit together`)
+	end
+	for _, rule in f.rules do
+		assert(table.find(Winter.tower.rules, rule.id), `floor {n} uses {rule.id}, which is not in Winter.tower.rules`)
+	end
+end
+
+-- Floor rewards (tower.milestones) pay once: only when the best floor passes them.
+local m = Winter.tower.milestones
+assert(#W.milestonesFor(Winter, 0, m[1].floor - 1) == 0, "no reward below the first reward floor")
+assert(#W.milestonesFor(Winter, 0, m[1].floor) == 1, "the first reward floor pays")
+assert(#W.milestonesFor(Winter, m[1].floor, m[1].floor) == 0, "a second clear of that floor pays nothing")
+assert(#W.milestonesFor(Winter, m[1].floor, m[2].floor) == 1, "the next reward floor pays")
+local after = Winter.tower.everyFloorAfter
+assert(after and after.floor == m[#m].floor, "every floor past the last reward floor pays")
+assert(#W.milestonesFor(Winter, 0, m[#m].floor + 10) == #m + 10, "a run past every reward floor pays each one once, then each floor")
+local past = W.milestonesFor(Winter, after.floor + 3, after.floor + 5)
+assert(#past == 2 and past[1].floor == after.floor + 4 and past[1].gems == after.gems and past[1].gold == after.gold, "only floors above the old best pay")
+assert(#W.milestonesFor(Winter, after.floor + 5, after.floor + 5) == 0, "a second clear pays nothing")
+local all = W.milestoneTotal(m)
+local gems, cores = 0, 0
+for _, one in m do
+	gems += one.gems or 0
+	cores += one.cores or 0
+end
+assert(all.gems == gems and all.cores == cores and all.gold == 0)
+assert(W.nextMilestone(Winter, 0) == m[1] and W.nextMilestone(Winter, m[1].floor) == m[2])
+assert(W.nextMilestone(Winter, m[#m].floor).floor == after.floor + 1 and W.nextMilestone(Winter, after.floor + 7).floor == after.floor + 8)
+assert(W.milestoneText({ gems = 300, cores = 1 }) == "300 Gems, 1 Rift Core" and W.milestoneText({ gold = 50, cores = 2 }) == "50 Gold, 2 Rift Cores")
 print("Winter Tower checks passed")
 
 -- Weekly rule challenge
