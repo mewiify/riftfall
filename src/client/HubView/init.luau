@@ -53,6 +53,7 @@ local function picture(p,id,x,y,w,h,z)
 end
 
 local Rules=require(Shared.Progression.Rules)
+local UnitFilter=require(Shared.Progression.UnitFilter)
 local Featured=require(Shared.Progression.Featured)
 local Evolution=require(Shared.Progression.Evolution)
 local Evolutions=require(Shared.Combat.Evolutions)
@@ -60,6 +61,7 @@ local Campaign=require(Shared.Progression.Campaign)
 local BossChallenge=require(Shared.Progression.BossChallenge)
 local Story=require(Shared.Progression.Story)
 local StageStars=require(Shared.Progression.StageStars)
+local NavAlerts=require(Shared.Progression.NavAlerts)
 local Fields=require(script.Parent:WaitForChild("Battlefields"))
 local Enemies=require(Shared.Combat.EnemyData)
 local TeamBuilder=require(script.Parent:WaitForChild("TeamBuilder"))
@@ -436,7 +438,7 @@ function View.new(player,dispatch,battleGui,legacy)
  local bg=fill(hit(gui,"Backdrop",-500,-500,0,0,nil,1),ink)
  bg.Size=UDim2.new(1,1000,1,1000)
  local state,mode,which,stage,result,battle
- local draft,dirty,owned,detail,fromList,folio,filter,all,scroll,dialog
+ local draft,dirty,owned,detail,fromList,folio,filters,all,scroll,dialog
  local width,height,portrait,offset
  local unitsSeen=false
  -- Where a new player should go next, worked out from their progress (Earl, 2026-12-17): Campaign after the
@@ -751,6 +753,7 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   if mode=="units" and state.stage>=4 then unitsSeen=true end
   local goal=nextStop()
+  local dots=NavAlerts.compute(state,workspace:GetServerTimeNow()) -- Update 1: something waiting on that page
   for i,pair in navs do
    local key,id=pair[1],pair[2]
    local active=key==mode or (key=="modes" and (mode=="tower" or mode=="boss" or mode=="duo" or mode=="expeditions")) or (key=="events" and (mode=="winter" or mode=="banner" or mode=="weekly"))
@@ -785,7 +788,7 @@ function View.new(player,dispatch,battleGui,legacy)
    local caption=label(b,id,9,ty-14,w-18,28,if active then hex("F9D893") else hex("FFF3D8"))
    caption.Font=Enum.Font.GothamMedium
    local rewardsGui=player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("RewardsGui")
-   if key=="claim" and ((state.offline and state.offline.minutes>=1) or (rewardsGui and rewardsGui:GetAttribute("HasClaim")==true)) then
+   if (key=="claim" and ((state.offline and state.offline.minutes>=1) or (rewardsGui and rewardsGui:GetAttribute("HasClaim")==true))) or (dots[key] and not active) then
     local dot=fill(frame(b,"Ready",w-37,21,18,18,8),mint)
     curve(dot,12) stroke(dot,ink,2)
    end
@@ -1034,9 +1037,9 @@ function View.new(player,dispatch,battleGui,legacy)
   function() return battleGui:GetAttribute("BattleSpeed") or 1 end,
   function(id) selectHero(id,rowList(draft)) end)
  local function team(l,r)
-  builder.paint(l,r,portrait,{state=state,owned=owned,which=which,draft=draft,dirty=dirty,detail=detail,list=fromList,all=all,filter=filter,scroll=scroll,
+  builder.paint(l,r,portrait,{state=state,owned=owned,which=which,draft=draft,dirty=dirty,detail=detail,list=fromList,all=all,filters=filters,scroll=scroll,
    select=selectHero,heading=function(n) heading=n end,place=place,change=change,levelButton=levelButton,modal=modal,nav=nav,back=back,
-   filterBy=function(key) filter=key scroll=0 draw() end,
+   filterBy=function(kind,value) if kind then filters[kind]=value end scroll=0 draw() end,
    toggleAll=function() all=not all scroll=0 draw() end,
    scrolled=function(y) scroll=y end,
    fill=function(t) draft=t dirty=true draw() end,
@@ -1646,7 +1649,7 @@ function View.new(player,dispatch,battleGui,legacy)
   owned={}
   for _,h in data.heroes do owned[h.id]=h end
   if reset then
-   detail=nil folio=nil dirty=false dialog=nil filter="All" all=page=="index" scroll=0
+   detail=nil folio=nil dirty=false dialog=nil filters=UnitFilter.fresh(filters and filters.sort) all=page=="index" scroll=0
   end
   if not dirty then draft=clone(data[team] or data.team) end
   if not gui.Enabled and not failed then dip() end
