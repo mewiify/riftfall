@@ -1,0 +1,187 @@
+{
+  "unit": "Pyre",
+  "design": "Fire Dancer",
+  "canvas": 1440,
+  "anchor": [
+    720,
+    1340
+  ],
+  "motionScale": 4,
+  "eye": [
+    199.02665995975855,
+    115.76861167002012,
+    84.02816901408451
+  ],
+  "hip": [
+    186,
+    194
+  ],
+  "origin": [
+    248,
+    107
+  ],
+  "layers": [
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "role": "Root",
+      "pivot": [
+        344,
+        631
+      ],
+      "hinge": [
+        186,
+        194
+      ],
+      "left": 400,
+      "top": 145,
+      "width": 623,
+      "height": 1078,
+      "z": 0
+    },
+    {
+      "name": "Sandals",
+      "file": "Parts/Sandals.png",
+      "role": "Foot",
+      "pivot": [
+        166,
+        40
+      ],
+      "hinge": [
+        185,
+        292
+      ],
+      "left": 574,
+      "top": 1128,
+      "width": 288,
+      "height": 183,
+      "z": 1
+    },
+    {
+      "name": "Sash",
+      "file": "Parts/Sash.png",
+      "role": "Tail",
+      "pivot": [
+        28,
+        56
+      ],
+      "hinge": [
+        233,
+        224
+      ],
+      "left": 904,
+      "top": 840,
+      "width": 187,
+      "height": 279,
+      "z": 2
+    },
+    {
+      "name": "Head",
+      "file": "Parts/Head.png",
+      "role": "Head",
+      "pivot": [
+        270,
+        333
+      ],
+      "hinge": [
+        200,
+        144
+      ],
+      "left": 530,
+      "top": 243,
+      "width": 421,
+      "height": 357,
+      "z": 3
+    },
+    {
+      "name": "Ponytail",
+      "file": "Parts/Ponytail.png",
+      "role": "Hair",
+      "pivot": [
+        305,
+        199
+      ],
+      "hinge": [
+        164,
+        97
+      ],
+      "left": 351,
+      "top": 189,
+      "width": 393,
+      "height": 613,
+      "z": 4
+    },
+    {
+      "name": "Reach",
+      "file": "Parts/Reach.png",
+      "role": "Off",
+      "pivot": [
+        303,
+        30
+      ],
+      "hinge": [
+        186,
+        157
+      ],
+      "left": 441,
+      "top": 598,
+      "width": 319,
+      "height": 197,
+      "z": 5
+    },
+    {
+      "name": "RaisedHand",
+      "file": "Parts/RaisedHand.png",
+      "role": "Arm",
+      "pivot": [
+        28,
+        348
+      ],
+      "hinge": [
+        227,
+        145
+      ],
+      "left": 880,
+      "top": 232,
+      "width": 103,
+      "height": 362,
+      "z": 6
+    },
+    {
+      "name": "Flame",
+      "file": "Parts/Flame.png",
+      "role": "Charm",
+      "pivot": [
+        399,
+        396
+      ],
+      "hinge": [
+        188,
+        219
+      ],
+      "left": 353,
+      "top": 480,
+      "width": 703,
+      "height": 518,
+      "z": 7
+    },
+    {
+      "name": "Hoop",
+      "file": "Parts/Hoop.png",
+      "role": "Charm",
+      "pivot": [
+        356,
+        166
+      ],
+      "hinge": [
+        178,
+        70
+      ],
+      "left": 356,
+      "top": 114,
+      "width": 718,
+      "height": 330,
+      "z": 8
+    }
+  ]
+}

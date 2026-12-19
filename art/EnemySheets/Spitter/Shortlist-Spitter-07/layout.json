@@ -1,0 +1,133 @@
+{
+  "unit": "Spitter",
+  "design": "Pitcher Plant",
+  "canvas": 1440,
+  "anchor": [
+    720,
+    1340
+  ],
+  "motionScale": 4,
+  "eye": [
+    142.13804071246818,
+    112.88295165394402,
+    122.24427480916032
+  ],
+  "hip": [
+    165,
+    228
+  ],
+  "origin": [
+    84,
+    137
+  ],
+  "layers": [
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "role": "Root",
+      "pivot": [
+        310,
+        623
+      ],
+      "hinge": [
+        165,
+        228
+      ],
+      "left": 350,
+      "top": 289,
+      "width": 723,
+      "height": 928,
+      "z": 0
+    },
+    {
+      "name": "Roots",
+      "file": "Parts/Roots.png",
+      "role": "Foot",
+      "pivot": [
+        376,
+        6
+      ],
+      "hinge": [
+        169,
+        286
+      ],
+      "left": 300,
+      "top": 1138,
+      "width": 807,
+      "height": 166,
+      "z": 1
+    },
+    {
+      "name": "LeafR",
+      "file": "Parts/LeafR.png",
+      "role": "Hair",
+      "pivot": [
+        52,
+        303
+      ],
+      "hinge": [
+        186,
+        212
+      ],
+      "left": 692,
+      "top": 545,
+      "width": 496,
+      "height": 591,
+      "z": 2
+    },
+    {
+      "name": "LeafL",
+      "file": "Parts/LeafL.png",
+      "role": "Off",
+      "pivot": [
+        378,
+        247
+      ],
+      "hinge": [
+        158,
+        224
+      ],
+      "left": 254,
+      "top": 649,
+      "width": 390,
+      "height": 475,
+      "z": 3
+    },
+    {
+      "name": "Frond",
+      "file": "Parts/Frond.png",
+      "role": "Hair",
+      "pivot": [
+        11,
+        139
+      ],
+      "hinge": [
+        177,
+        65
+      ],
+      "left": 697,
+      "top": 121,
+      "width": 388,
+      "height": 535,
+      "z": 4
+    },
+    {
+      "name": "Corolla",
+      "file": "Parts/Corolla.png",
+      "role": "Arm",
+      "pivot": [
+        377,
+        420
+      ],
+      "hinge": [
+        169,
+        141
+      ],
+      "left": 299,
+      "top": 144,
+      "width": 641,
+      "height": 511,
+      "z": 5
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "unit": "IceFisher",
+  "design": "Moon Hook",
+  "canvas": 1440,
+  "anchor": [
+    720,
+    1340
+  ],
+  "motionScale": 4,
+  "eye": [
+    194.71756152125278,
+    93.40268456375838,
+    88.51006711409396
+  ],
+  "hip": [
+    167,
+    206
+  ],
+  "origin": [
+    251,
+    267
+  ],
+  "layers": [
+    {
+      "name": "Body",
+      "file": "Parts/Body.png",
+      "role": "Root",
+      "pivot": [
+        388,
+        390
+      ],
+      "hinge": [
+        167,
+        206
+      ],
+      "left": 280,
+      "top": 434,
+      "width": 883,
+      "height": 698,
+      "z": 0
+    },
+    {
+      "name": "Mist",
+      "file": "Parts/Mist.png",
+      "role": "Tail",
+      "pivot": [
+        245,
+        166
+      ],
+      "hinge": [
+        137,
+        237
+      ],
+      "left": 303,
+      "top": 782,
+      "width": 467,
+      "height": 470,
+      "z": 1
+    },
+    {
+      "name": "Scarf",
+      "file": "Parts/Scarf.png",
+      "role": "Hair",
+      "pivot": [
+        326,
+        89
+      ],
+      "hinge": [
+        151,
+        144
+      ],
+      "left": 278,
+      "top": 487,
+      "width": 346,
+      "height": 279,
+      "z": 2
+    },
+    {
+      "name": "Hood",
+      "file": "Parts/Hood.png",
+      "role": "Head",
+      "pivot": [
+        400,
+        471
+      ],
+      "hinge": [
+        175,
+        133
+      ],
+      "left": 300,
+      "top": 61,
+      "width": 678,
+      "height": 502,
+      "z": 3
+    },
+    {
+      "name": "Mittens",
+      "file": "Parts/Mittens.png",
+      "role": "Off",
+      "pivot": [
+        4,
+        115
+      ],
+      "hinge": [
+        187,
+        161
+      ],
+      "left": 744,
+      "top": 529,
+      "width": 185,
+      "height": 179,
+      "z": 4
+    },
+    {
+      "name": "Hook",
+      "file": "Parts/Hook.png",
+      "role": "Arm",
+      "pivot": [
+        268,
+        148
+      ],
+      "hinge": [
+        255,
+        128
+      ],
+      "left": 752,
+      "top": 364,
+      "width": 380,
+      "height": 857,
+      "z": 5
+    }
+  ]
+}
