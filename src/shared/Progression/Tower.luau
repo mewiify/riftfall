@@ -1,6 +1,8 @@
 --!strict
 -- The Tower: an endless climb with the same floors for everyone (D-047).
--- Heroes start every floor at full health and can be used on every floor. Each floor pays once.
+-- Heroes start every floor at full health and can be used on every floor.
+-- Seasons (Earl, 2026-12-18): the Tower uses the Duo Tower's 4-week season calendar. Each season everyone
+-- climbs from floor 1 again, and every floor pays its gems again on its first clear that season.
 -- All numbers are placeholders to tune in playtests.
 
 local HeroData = require(script.Parent.Parent.Combat.HeroData)
@@ -17,7 +19,7 @@ Tower.HUMBLE_RARITIES = { Common = true, Rare = true } :: { [string]: boolean }
 
 export type Layout = { Front: { string }, Back: { string } }
 export type Rewards = { gold: number, gems: number, xp: number, cores: number }
-export type Rule = { id: string, name: string, text: string }
+export type Rule = { id: string, name: string, text: string, hint: string? } -- hint: what counters the rule
 export type Floor = {
 	name: string,
 	enemies: Layout,
@@ -32,31 +34,31 @@ export type Floor = {
 -- limit the team instead (Tower.teamProblem). Rule floors go through this list in order, then start
 -- over: floor 5 is the first one, floor 30 is Thorns and floor 90 is Sealed slot.
 Tower.RULES = {
-	{ id = "Shielded", name = "Shielded", text = "Enemies start with a 25% Shield." },
-	{ id = "Chilled", name = "Cold start", text = "Your heroes start with Chill." },
-	{ id = "HalfHealing", name = "Weak healing", text = "All healing is halved." },
-	{ id = "Rallied", name = "Fired up", text = "Enemies start with Rally." },
-	{ id = "Swift", name = "Swift", text = "Enemies are 20% faster." },
-	{ id = "Thorns", name = "Thorns", text = "Enemies deal 20% of hit damage back to the attacker." },
-	{ id = "Enrage", name = "Enrage", text = "Enemies below half health deal 50% more damage." },
-	{ id = "RiftSurge", name = "Rift Surge", text = "Every effect lasts 1 turn longer, for both sides." },
-	{ id = "LastStand", name = "Last Stand", text = "The last enemy standing has double attack." },
-	{ id = "Regrowth", name = "Regrowth", text = "Enemies start with Regen." },
-	{ id = "GuardedBack", name = "Guarded back row", text = "The enemy back row starts with a 50% Shield." },
-	{ id = "Flipped", name = "Flipped", text = "Enemies attack your back row first." },
-	{ id = "Cooldowns", name = "Locked abilities", text = "Your heroes' abilities start on cooldown." },
-	{ id = "Exposed", name = "Exposed", text = "Your back row starts Marked." },
-	{ id = "Humble", name = "Humble floor", text = "Only Common and Rare heroes can fight." },
-	{ id = "ShortFuse", name = "Short fuse", text = "Win within 20 rounds or you lose." },
+	{ id = "Shielded", name = "Shielded", text = "Enemies start with a 25% Shield.", hint = "Big hits and many quick hits break Shields fast." },
+	{ id = "Chilled", name = "Cold start", text = "Your heroes start with Chill.", hint = "Your heroes start slow. A healer or Shield helps you through the first turns." },
+	{ id = "HalfHealing", name = "Weak healing", text = "All healing is halved.", hint = "Healing is weak here. Shields and fast damage work better." },
+	{ id = "Rallied", name = "Fired up", text = "Enemies start with Rally.", hint = "Enemies hit hard from the start. Shield your front row." },
+	{ id = "Swift", name = "Swift", text = "Enemies are 20% faster.", hint = "Enemies act first. Shields and tough front-liners help." },
+	{ id = "Thorns", name = "Thorns", text = "Enemies deal 20% of hit damage back to the attacker.", hint = "Many small hits hurt you back. Use fewer, bigger hits, or Burn and Poison." },
+	{ id = "Enrage", name = "Enrage", text = "Enemies below half health deal 50% more damage.", hint = "Finish hurt enemies quickly. Big hits and Mark work well." },
+	{ id = "RiftSurge", name = "Rift Surge", text = "Every effect lasts 1 turn longer, for both sides.", hint = "Effects last longer. Burn, Poison and Shield teams shine." },
+	{ id = "LastStand", name = "Last Stand", text = "The last enemy standing has double attack.", hint = "Hits on all enemies help the last one fall before it gets strong." },
+	{ id = "Regrowth", name = "Regrowth", text = "Enemies start with Regen.", hint = "Enemies heal every turn. Out-damage it with big hits or Poison." },
+	{ id = "GuardedBack", name = "Guarded back row", text = "The enemy back row starts with a 50% Shield.", hint = "The back row is Shielded. Clear the front first, or break Shields with big hits." },
+	{ id = "Flipped", name = "Flipped", text = "Enemies attack your back row first.", hint = "Your back row gets hit first. Put tough heroes or Shields there." },
+	{ id = "Cooldowns", name = "Locked abilities", text = "Your heroes' abilities start on cooldown.", hint = "Abilities start locked. Heroes with strong passives shine." },
+	{ id = "Exposed", name = "Exposed", text = "Your back row starts Marked.", hint = "Your back row takes extra damage. Shield it or put tough heroes there." },
+	{ id = "Humble", name = "Humble floor", text = "Only Common and Rare heroes can fight.", hint = "Only Commons and Rares. Build a team of them before you climb." },
+	{ id = "ShortFuse", name = "Short fuse", text = "Win within 20 rounds or you lose.", hint = "Only 20 rounds. Bring your hardest hitters." },
 	{ id = "Proof", name = "Proof", text = "Enemies ignore one effect." }, -- shown as one of PROOFS
-	{ id = "Sealed", name = "Sealed slot", text = "Only 4 heroes can fight." },
+	{ id = "Sealed", name = "Sealed slot", text = "Only 4 heroes can fight.", hint = "Only 4 heroes. Pick your strongest four." },
 } :: { Rule }
 
 -- "Proof" takes the next one of these each time it shows up.
 local PROOFS = {
-	{ id = "BurnProof", name = "Burn-proof", text = "Enemies cannot be given Burn." },
-	{ id = "PoisonProof", name = "Poison-proof", text = "Enemies cannot be given Poison." },
-	{ id = "ChillProof", name = "Chill-proof", text = "Enemies cannot be given Chill." },
+	{ id = "BurnProof", name = "Burn-proof", text = "Enemies cannot be given Burn.", hint = "Burn won't work here. Try a Poison or Chill team." },
+	{ id = "PoisonProof", name = "Poison-proof", text = "Enemies cannot be given Poison.", hint = "Poison won't work here. Try a Burn or Chill team." },
+	{ id = "ChillProof", name = "Chill-proof", text = "Enemies cannot be given Chill.", hint = "Chill won't work here. Try a Burn or Poison team." },
 } :: { Rule }
 
 -- Rules that never share a floor: they cancel out, do the same job, or pile up too hard.
@@ -160,6 +162,9 @@ local BOSS_GROUPS: { Layout } = {
 local FIRST_SCALE = 1.1
 local SCALE_PER_FLOOR = 0.06
 local BOSS_SCALE = 0.55 -- the boss is already much tougher than other enemies
+-- Extra strength for single floors (Earl chose the "middle ground", then also floors 31-35, 2026-12-16).
+-- Without it, players who beat floor 30 walk straight on to floor 40.
+local FLOOR_SCALE: { [number]: number } = { [31] = 1.1, [32] = 1.12, [33] = 1.28, [34] = 1.36, [35] = 1.38 }
 
 local function groupFor(n: number): Layout
 	if n % Tower.BOSS_EVERY == 0 then
@@ -174,7 +179,7 @@ function Tower.floor(n: number): Floor
 	local boss = n % Tower.BOSS_EVERY == 0
 	local rules = rulesFor(n)
 	local hasRule = #rules > 0
-	local scale = FIRST_SCALE + SCALE_PER_FLOOR * (n - 1)
+	local scale = (FIRST_SCALE + SCALE_PER_FLOOR * (n - 1)) * (FLOOR_SCALE[n] or 1)
 	if boss then
 		scale *= BOSS_SCALE
 	end
@@ -187,11 +192,18 @@ function Tower.floor(n: number): Floor
 		boss = boss,
 		rewards = {
 			gold = 150 + 20 * n,
-			gems = if boss then 300 elseif hasRule then 150 else 0,
+			gems = if boss then 400 elseif hasRule then 300 else 120, -- paid again on the first clear each season
 			xp = 0,
 			cores = if boss then 3 elseif hasRule then 1 else 0,
 		},
 	}
+end
+
+-- One line on what counters this floor's rules, shown in the enemy preview (Earl, 2026-12-18), or nil.
+-- Two-rule floors show only the first rule's tip, so the box stays readable on phones.
+function Tower.hint(floor: Floor): string?
+	local first = floor.rules[1]
+	return if first then first.hint else nil
 end
 
 local function hasRuleId(floor: Floor, id: string): boolean

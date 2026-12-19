@@ -44,7 +44,7 @@ check("claim before done fails", Dailies.claimTask(s, 1) == nil)
 check("record moves", Dailies.record(s, def.stat, 100))
 check("progress capped", first.progress == def.goal)
 check("record on full does nothing", not Dailies.record(s, def.stat, 1))
-check("claim pays 20", Dailies.claimTask(s, 1) == 20)
+check("claim pays a task", Dailies.claimTask(s, 1) == Dailies.TASK_GEMS)
 check("double claim fails", Dailies.claimTask(s, 1) == nil)
 
 -- Swap
@@ -81,19 +81,19 @@ end
 local c = Dailies.new()
 check("calendar ready day 1", Dailies.calendarReady(c, day))
 local r = Dailies.claimCalendar(c, day)
-check("day 1 pays 40", r ~= nil and r.gems == 40)
+check("day 1 pays 800", r ~= nil and r.gems == 800)
 check("only once a day", Dailies.claimCalendar(c, day) == nil)
 check("missed days not lost", Dailies.calendarSlot(c) == 2)
 local r2 = Dailies.claimCalendar(c, day + 5)
-check("after gap pays day 2", r2 ~= nil and r2.gems == 40 and c.calCount == 2)
+check("after gap pays day 2", r2 ~= nil and r2.gems == 800 and c.calCount == 2)
 for i = 3, 7 do
 	r = Dailies.claimCalendar(c, day + 5 + i)
 end
-check("day 7 big", r ~= nil and r.gems == 300)
+check("day 7 big", r ~= nil and r.gems == 2000)
 for i = 8, 28 do
 	r = Dailies.claimCalendar(c, day + 100 + i)
 end
-check("day 28 big", r ~= nil and r.gems == 500)
+check("day 28 big", r ~= nil and r.gems == 3000)
 check("wraps to day 1", Dailies.calendarSlot(c) == 1)
 local month = 0
 for _, reward in Dailies.CALENDAR do
@@ -109,7 +109,7 @@ for _, t in a.tasks do
 end
 check("has claim", Dailies.hasClaim(a, day))
 local total = Dailies.claimAll(a, day)
-check("claim all = 3x20 + 40", total.gems == 100)
+check("claim all = 3 tasks + day 1", total.gems == 3 * Dailies.TASK_GEMS + 800)
 check("nothing left", not Dailies.hasClaim(a, day))
 
 -- Old or broken save
@@ -145,4 +145,5 @@ for seed = 1, 40 do
 	Dailies.swap(x, 2, seed, open)
 	check("swap changes kind " .. seed, Dailies.byId[x.tasks[2].id].stat ~= before)
 end
-print(if fails == 0 then "new checks passed" else fails .. " failed")
+assert(fails == 0, fails .. " failed")
+print("new checks passed")

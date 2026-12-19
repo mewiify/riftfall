@@ -233,4 +233,38 @@ function DuoBoard.capsuleRank(userId: number, season: number): number?
 	return 0
 end
 
+-- Partner lock check (Earl, 2026-12-17: a locked partner who hasn't played for 7 days frees the other).
+-- One record per player: when they were last in the game, and who they are locked with (0 = nobody).
+-- Studio without data store access keeps it in memory for this server.
+local seenStore: DataStore? = nil
+pcall(function()
+	seenStore = DataStoreService:GetDataStore("RiftfallDuoSeen_v1")
+end)
+local memorySeen: { [number]: { at: number, partner: number } } = {}
+
+function DuoBoard.setSeen(userId: number, partnerId: number)
+	local record = { at = os.time(), partner = partnerId }
+	memorySeen[userId] = record
+	local store = seenStore
+	if store then
+		pcall(function()
+			store:SetAsync("u" .. userId, record)
+		end)
+	end
+end
+
+-- The player's last record, or nil when there is none or it couldn't be read.
+function DuoBoard.getSeen(userId: number): { at: number, partner: number }?
+	local store = seenStore
+	if store then
+		local ok, record = pcall(function()
+			return store:GetAsync("u" .. userId)
+		end)
+		if ok and typeof(record) == "table" and typeof(record.at) == "number" then
+			return { at = record.at, partner = tonumber(record.partner) or 0 }
+		end
+	end
+	return memorySeen[userId]
+end
+
 return DuoBoard

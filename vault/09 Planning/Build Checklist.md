@@ -1,7 +1,7 @@
 ---
 type: planning
 status: proposed
-updated: 2026-12-15
+updated: 2026-12-18
 ---
 # Riftfall: Build Checklist
 
@@ -13,15 +13,17 @@ Every task left to build Riftfall, with an effort score and what counts as finis
 > [!warning] A listed task is not approval to build it
 > The task list comes from a proposed blueprint. Earl still approves each design first. Approved rules are in the [[Decision Log]].
 
-## Where it stands on 2026-12-15
-- Full launch: 26% done (189 of 730 effort points)
-- Public beta: 42% done
-- Estimates: public beta in 1 to 2 weeks, full release in 3 to 5 weeks. These assume the pace of the first three days, or half of it.
+## Where it stands on 2026-12-18
+- Full launch: 33% done (267 of 815 effort points, counting evolution)
+- Public beta: 47% done (227 of 487 effort points)
+- 18 tasks from the [master plan](https://claude.ai/artifact/Ht3VrSgLWxmbEGxFvg9NDS) were added on 2026-12-17.
+- `evolution` and `evolution-paths` (33 points) are only in this note so far, not on the live page.
+- For time estimates, see the live page.
 
 ## How to use this note
-1. The ticks below are a copy from 2026-12-15. If this note and the live page differ, trust the live page.
+1. The ticks below are a copy from 2026-12-18. If this note and the live page differ, trust the live page.
 2. When you finish a task and it fully meets its "done when" text, tick it on the live page and here. Drafts and partly built features do not count.
-3. To tick the live page from Claude, use the artifact database tool `db_write` on slug `d05bbcdb-a0a3-490c-950a-4e41d7b65fa2`: op `set`, path `status/<task id>`, data `{"done": true, "by": "auto", "at": "<UTC time>"}`. If the record already exists, read its version first and pass it as `ifVersion`.
+3. To tick the live page from Claude, use the artifact database tool `db_write` on slug `d05bbcdb-a0a3-490c-950a-4e41d7b65fa2`: op `set`, path `status/<task id>`, data `{"done": true, "by": "auto", "at": "<UTC time>"}`. If the record already exists, read its version first and pass it as `ifVersion`. The page is public, so also pass `shared_live: "public"`.
 4. Never change a record whose `by` is `owner`. Earl set it by hand.
 5. A daily check at about 9:12 PM ticks finished work on the live page. It does not edit this note.
 
@@ -61,6 +63,9 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [ ] **Test on an older phone** (3 pts): Memory, loading and text size measured on a real phone, recorded in the vault `phone-test`
 - [ ] **Move art to a phone-safe delivery method** (8 pts): A chosen method is recorded and the finished heroes load through it `art-delivery`
 - [x] **Bring the vault up to date** (2 pts): Hero count, roadmap and open questions match the game `vault-update`
+- [ ] **Save versioning and migrations** (3 pts): Saves carry a version number and old saves upgrade safely, with Earl, Gabr or Spencer's OK `save-version`
+- [ ] **Roblox data erasure script** (2 pts): An erasure request deletes that player's data in every store `data-erasure`
+- [ ] **Lock the Dev panel in published games** (1 pt): Only Studio and group owners can open the Dev panel `dev-lock`
 
 ## Phase 1: Prove the fun
 
@@ -72,6 +77,7 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [ ] **Battle log and statistics** (4 pts): Damage, healing and effects can be reviewed after a fight `battle-log`
 - [ ] **Rebalance all 28 heroes by rarity** (8 pts): Simulator scores fall inside the blueprint's bands for each rarity `rebalance`
 - [ ] **Test the new combat with ten new players** (4 pts): Eight of ten can name a combo and explain a loss, recorded in the vault `fun-test`
+- [x] **Rift Cores buy hero copies for stars** (3 pts): Players can spend Cores on a copy of a hero they own, with prices by rarity ([[D-159 Rift Cores Buy Hero Copies]]) `cores-job`
 
 ## Phase 2: Make the beta complete
 
@@ -81,12 +87,12 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [ ] **Star cosmetics** (5 pts): Each star unlocks its cosmetic `star-looks`
 - [ ] **Combo Codex** (6 pts): Discovered combos have pages and missing ones have hints `codex`
 - [ ] **Daily tasks and weekly goals** (6 pts): Three daily tasks and five weekly goals pay gems `daily`
-- [ ] **First-week rewards** (3 pts): Seven non-consecutive rewards can be claimed `first-week`
+- [x] **First-week rewards** (3 pts): Seven non-consecutive rewards can be claimed `first-week`
 - [ ] **Daily Timekeeper chance** (1 pt): The first boss win each day uses the 5% roll `daily-shard`
 - [ ] **Daily Riddle with 30 puzzles** (8 pts): One preset puzzle fight a day, with 30 ready `riddles`
 - [ ] **Practice mode** (3 pts): No-reward fights with restart tools `practice`
 - [ ] **Settings and accessibility** (5 pts): Sound, text, motion and controls can be changed and are saved `settings`
-- [ ] **Sound and music** (13 pts): Battles, menus and bosses have sound effects and music `audio`
+- [x] **Sound and music** (13 pts): Battles, menus and bosses have sound effects and music `audio`
 - [ ] **Analytics and live values** (5 pts): Key steps are tracked and values can change without an update `analytics`
 - [ ] **Improved tutorial** (4 pts): Teaches Focus, the Rift meter and the Codex `tutorial`
 - [ ] **Hub with your team in the chapter scene** (5 pts): The hub shows the player's own heroes between battles `hub-scene`
@@ -120,12 +126,23 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [ ] **Art for the three beta bosses** (15 pts): Both chapter bosses and Clock Boss have finished animated art `boss-art-beta`
 - [ ] **Scenes for chapters 1 and 2, Tower and Clock Boss** (10 pts): Four approved backgrounds are in the game `scenes-beta`
 - [ ] **New player hour test** (2 pts): A new player plays for an hour without help or a blocked path `beta-hour`
+- [ ] **Fix the first 15 minutes** (4 pts): Auto and speed are remembered, new heroes join empty slots, the arrow points to Campaign after the first summon, icon buttons have labels `first-15`
+- [ ] **Tell players Pyre is a summonable Legendary** (1 pt): When Pyre leaves after the tutorial, the game says she is a Legendary hero you can summon (no free way back) `pyre-note`
+- [ ] **Codes box** (3 pts): Players can redeem codes once each, and codes can be added without an update `codes`
+- [ ] **Idle protection in the hub** (2 pts): Players waiting in the hub are not kicked after 20 minutes `hub-idle`
+- [x] **Guild chat that follows Roblox age-check rules** (3 pts): Guild chat uses preset messages only ([[D-160 Preset Guild Chat]]) `safe-chat`
+- [ ] **Counter hints on Tower rule floors** (1 pt): The enemy preview says which effects a rule floor blocks ([[D-173 Tower Counter Hints]]) `rule-hints`
+- [ ] **Day-by-day economy test in the nightly suite** (2 pts): The nightly tests report how many days players take to finish the campaign `day-sim`
+- [x] **Sketch cards for heroes without art** (3 pts): Heroes without art show a silhouette card tagged "Art coming" in summons, the Index and teams, not a lettered circle ([[D-162 Sketch Cards for Heroes Without Art]]) `sketch-cards`
 
 ## Phase 3: Run the public beta
 
 - [ ] **Complete Roblox's public release steps** (3 pts): Verification, two-step login, questionnaire and review are finished `public-steps`
 - [ ] **Open the public beta** (3 pts): Invited testers, then the public, can play `beta-live`
 - [ ] **Fix what the beta finds** (13 pts): Two weeks with no known progress loss and 30% next-day return `beta-fixes`
+- [ ] **Reach 100 engaged 16+ players for Roblox's under-16 review** (5 pts): Roblox's Kids and Select evaluation is passed `teen-trial`
+- [ ] **Riftfall title tagline and share links** (1 pt): The game page title has a tagline and every code post uses a share link `tagline`
+- [ ] **Wipe test saves and give testers a Founder frame** (2 pts): Private-test saves are reset before public beta and every tester has the Founder card frame ([[D-165 Test Saves Wiped Before Beta]]) `beta-wipe`
 
 ## Phase 4: Build the full launch
 
@@ -134,17 +151,17 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [ ] **Quick signals** (2 pts): Partners can communicate without typing `signals`
 - [ ] **Duo Tower** (15 pts): Two teams climb together, with a weekly race `duo`
 - [x] **Chapters 3 to 5** (15 pts): 30 more stages are playable `chapters35`
-- [ ] **Main story scenes** (10 pts): Short scenes run across all five chapters `story`
+- [x] **Main story scenes** (10 pts): Short scenes run across all five chapters `story`
 - [ ] **Hero backstories** (6 pts): Each launch hero has three entries `backstories`
-- [ ] **Eight more regular enemies with art** (40 pts): Eight new enemies fight and have finished art `enemy-new`
+- [ ] **Eight more regular enemies with art** (40 pts): Eight new enemies fight and have finished art ([[D-175 Later Work on Hold]]) `enemy-new`
 - [ ] **Three campaign bosses and two challenge bosses** (30 pts): Five more bosses fight and have finished art `bosses-launch`
 - [ ] **Scenes for chapters 3 to 5** (8 pts): Three approved backgrounds are in the game `scenes-launch`
 - [ ] **Brewer art** (5 pts): Animated cutout is playable `art-brewer`
-- [ ] **Drummer art** (5 pts): Animated cutout is playable `art-drummer`
+- [x] **Drummer art** (5 pts): Animated cutout is playable `art-drummer`
 - [x] **Acrobat art** (5 pts): Animated cutout is playable `art-acrobat`
 - [ ] **Bellringer art** (5 pts): Animated cutout is playable `art-bellringer`
 - [ ] **Lancer art** (5 pts): Animated cutout is playable `art-lancer`
-- [ ] **Storm Caller art** (5 pts): Animated cutout is playable `art-stormcaller`
+- [x] **Storm Caller art** (5 pts): Animated cutout is playable `art-stormcaller`
 - [ ] **Duelist art** (5 pts): Animated cutout is playable `art-duelist`
 - [ ] **Puppeteer art** (5 pts): Animated cutout is playable `art-puppeteer`
 - [ ] **Conductor art** (5 pts): Animated cutout is playable `art-conductor`
@@ -162,6 +179,12 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 - [ ] **First seasonal event** (13 pts): A three-week story, rule and hero can run `event`
 - [ ] **Controller support** (5 pts): Every action works without touch `controller`
 - [ ] **News and update page** (2 pts): Events, changes and known problems are listed `news`
+- [ ] **Rift Echoes from spare duplicates** (5 pts): Spare copies of 5-star heroes turn into Rift Cores ([[D-172 Spare Copies Become Rift Cores]]) `echoes`
+- [ ] **Stage stars and chapter chests** (4 pts): Each stage gives up to 3 stars and chapters pay chests at 10, 20 and 30 stars ([[D-169 Stage Stars and Chapter Chests]]) `stage-stars`
+- [ ] **Find a Duo partner from any server** (5 pts): A player alone in a server can be matched with a Duo partner ([[D-167 Duo Partner Matchmaking]]) `duo-queue`
+- [ ] **Late-game gold use** (2 pts): Gold has a use after every hero is at the level cap ([[D-171 Star-ups Cost Gold]]) `gold-sink`
+- [ ] **Hero evolution system** (8 pts): Any 5-star hero can evolve, pick one of two paths and swap for free, in every mode ([[D-154 Hero Evolution]]) `evolution`
+- [ ] **Evolution paths for every hero** (25 pts): Earl has approved both paths for every hero, and they work in battle `evolution-paths`
 
 ## Phase 5: Live PvP update
 
@@ -172,8 +195,7 @@ Effort points are estimates by Claude. The task id is in code style at the end o
 ## Phase 6: Later updates
 
 - [ ] **Rift Run** (15 pts): A solo build-as-you-go run is playable `rift-run`
-- [ ] **Traits** (8 pts): Each hero can hold one random personal bonus `traits`
-- [ ] **Gear** (13 pts): Each hero can wear a weapon and a charm `gear`
+- [ ] **Gear with its own passives and buffs** (16 pts): Each hero can wear gear, and each gear piece gives a buff and its own passive (replaces the Traits idea) ([[D-166 Gear Replaces Traits]]) `gear`
 - [ ] **Trading** (10 pts): Safe exchange of event heroes and cosmetics `trading`
 - [ ] **Gauntlet** (8 pts): Three teams fight linked bosses `gauntlet`
 - [ ] **Guild Expedition** (13 pts): Guilds share a weekly map `expedition`

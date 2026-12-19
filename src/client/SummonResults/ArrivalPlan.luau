@@ -30,28 +30,29 @@ function P.color(n)
 	return if n==1 then c:Lerp(Color3.new(1,1,1),.75) else c
 end
 function P.make(results,reduced)
-	local all,selected={},{}
+	local all={}
 	local lead=1
 	for i,r in results do
 		local hero=assert(heroes[r.id],r.id)
 		local tier=r.rarity or hero.rarity
 		local rank=assert(table.find(P.tiers,tier),tier)
 		local v={i=i,id=r.id,name=hero.name,passive=hero.passive.id,tier=tier,rank=rank,
-			fresh=r.new==true,color=P.color(rank),spec=P.cast[r.id]}
+			fresh=r.new==true,spare=r.spare,color=P.color(rank),spec=P.cast[r.id]}
 		all[i]=v
 		if rank>all[lead].rank or (rank==all[lead].rank and v.fresh and not all[lead].fresh) then lead=i end
-		if #results==1 or rank>=4 or v.fresh then table.insert(selected,v) end
+
 	end
-	table.sort(selected,function(a,b)
+	-- Every hero gets a reveal, best first: rarity, then new heroes before copies (Earl, 2026-12-17).
+	local shots=table.clone(all)
+	table.sort(shots,function(a,b)
 		if a.rank~=b.rank then return a.rank>b.rank end
 		if a.fresh~=b.fresh then return a.fresh end
 		return a.i<b.i
 	end)
-	local gate=if reduced then (if #selected==0 then 2 else .54) else 4.6
-	local length,shots=gate,{}
-	local count=math.min(#selected,if reduced then 1 else 3)
-	for i=count,1,-1 do
-		local v=selected[i]
+	local gate=if reduced then .54 else 4.6
+	local length=gate
+	for n,v in shots do
+		v.n=n
 		v.at=length
 		v.full=v.rank>=4 and v.fresh
 		v.myth=v.full and v.rank==5
@@ -60,8 +61,11 @@ function P.make(results,reduced)
 		v.hit=if reduced then .28 elseif v.myth then 3 elseif v.full then 1.5 elseif v.quick then .39 else .78
 		v.title=if reduced then .45 elseif v.full then v.hit+1.65 elseif v.quick then .77 else 1.56
 		v.start=if reduced then 0 elseif v.full then .35 elseif v.quick then .07 else .14
+		if v.id=="Riftwalker" and not reduced then
+			-- His own cutscene: the card is sewn and torn, he is lit at 5.2 s, and his name comes once he stands still.
+			v.duration,v.hit,v.title,v.start=10.6,5.18,6.8,.35
+		end
 		length+=v.duration
-		table.insert(shots,v)
 	end
 	return {all=all,shots=shots,lead=all[lead],reduced=reduced,gate=gate,length=length}
 end

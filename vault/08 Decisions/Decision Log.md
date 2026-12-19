@@ -155,6 +155,35 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-145 | 2026-12-17 | Weekly challenge: one fight a week with two Tower rules, ranked by fewest rounds, with a top-50 board. | [[D-145 Weekly Challenge]] |
 | D-146 | 2026-12-17 | Heroes keep the DPS, Tank, Support and Healer tags as suggestions only. They give no bonuses or limits. Refines D-021. | [[D-146 Suggested Hero Roles]] |
 | D-147 | 2026-12-17 | Earl approved the smoother Riftwalker v2 design. | [[D-147 Riftwalker v2]] |
+| D-148 | 2026-12-17 | Campaign replays stay unlimited, with no daily cap. | [[D-148 Unlimited Campaign Replays]] |
+| D-149 | 2026-12-17 | Players do not get Pyre back after the tutorial. The game tells them she is a Legendary they can summon. | [[D-149 Pyre After the Tutorial]] |
+| D-150 | 2026-12-17 | The game keeps the name Riftfall. | [[D-150 Keep the Name Riftfall]] |
+| D-151 | 2026-12-17 | A Christmas banner pull costs 100 bells. | [[D-151 Christmas Banner Price]] |
+| D-152 | 2026-12-17 | Snowglobe Keeper has a 0.5% chance per Christmas banner pull. Still no pity. | [[D-152 Snowglobe Keeper Odds]] |
+| D-153 | 2026-12-17 | The Winter Tower softly requires almost-maxed heroes. | [[D-153 Winter Tower Difficulty]] |
+| D-154 | 2026-12-17 | Hero evolution at 5 stars for every rarity: pick one of two paths, swap for free, allowed in PvP. Costs Rift Cores and spare duplicates. | [[D-154 Hero Evolution]] |
+| D-155 | 2026-12-18 | Grunts are human sellswords hired by the Grey Men, paid in grey coins. They run away when beaten. Guard calls them hired swords in the tutorial. | [[D-155 Grunts Are Hired Swords]] |
+| D-156 | 2026-12-18 | "The Mess" is renamed "the Strays". | [[D-156 The Mess Renamed the Strays]] |
+| D-157 | 2026-12-17 | Earl approved the Duelist design for animation and game integration. | [[D-157 Duelist v1]] |
+| D-158 | 2026-12-18 | Campaign length stays as it is: hero level costs are unchanged. | [[D-158 Campaign Length Unchanged]] |
+| D-159 | 2026-12-18 | Rift Cores can buy copies of heroes a player already owns, for stars. Prices are 100, 300, 1,000, 3,000 and 6,000 by rarity. | [[D-159 Rift Cores Buy Hero Copies]] |
+| D-160 | 2026-12-18 | Guild chat uses preset messages only at launch, with no free typing, to follow Roblox's chat age-check rules. | [[D-160 Preset Guild Chat]] |
+| D-161 | 2026-12-18 | Earl approved all 16 shortlisted hero and enemy designs. | [[D-161 Shortlist 16 artwork]] |
+| D-162 | 2026-12-18 | Heroes without art stay summonable and show as silhouette "sketch" cards tagged "Art coming", not lettered circles. | [[D-162 Sketch Cards for Heroes Without Art]] |
+| D-163 | 2026-12-18 | The Christmas banner has no pity; Snowglobe Keeper stays at 0.5%. | [[D-163 Christmas Banner Without Pity]] |
+| D-164 | 2026-12-18 | The paid pass's 3x speed also works on Clock Boss replays, so payers farm Timekeeper shards faster. | [[D-164 Rift Pass Speed on Clock Boss]] |
+| D-165 | 2026-12-18 | Private-test saves are wiped before the public beta, and testers get a Founder frame. | [[D-165 Test Saves Wiped Before Beta]] |
+| D-166 | 2026-12-18 | Traits are dropped. Gear, a later update, gives buffs and its own passives. | [[D-166 Gear Replaces Traits]] |
+| D-167 | 2026-12-18 | Duo Tower gets cross-server "Find a partner" matchmaking, with no computer partner. | [[D-167 Duo Partner Matchmaking]] |
+| D-168 | 2026-12-18 | Gem rework by summons per hour: first clear 330, replay 42, Tower 120/300/400 each season (solo Tower gets seasons), daily task 1,335, calendar 800 a day, Codex 60, weekly 250/+250/+500, expeditions x2.5, Duo unchanged. | [[D-168 Gem Rework]] |
+| D-169 | 2026-12-18 | Campaign stages give up to 3 stars with per-stage round limits; chapter chests at 10/20/30 stars pay 150/300/500 gems. New save list approved. | [[D-169 Stage Stars and Chapter Chests]] |
+| D-170 | 2026-12-18 | Limited heroes don't return by default; reruns case by case. | [[D-170 Limited Heroes Do Not Return]] |
+| D-171 | 2026-12-18 | Star-ups cost gold: 5,000 times the new star. | [[D-171 Star-ups Cost Gold]] |
+| D-172 | 2026-12-18 | Spare 5-star copies turn into Rift Cores at 10% of the copy price (10/30/100/300/600). No Rift Echoes. | [[D-172 Spare Copies Become Rift Cores]] |
+| D-173 | 2026-12-18 | Tower rule floors show a counter hint on the enemy preview. | [[D-173 Tower Counter Hints]] |
+| D-174 | 2026-12-18 | The Clock Boss stays as it is: only wins pay. | [[D-174 Clock Boss Pays Only on Wins]] |
+| D-175 | 2026-12-18 | On hold: new enemies, Echo Duels PvP picks. Loot-box-restricted regions stay as they are. | [[D-175 Later Work on Hold]] |
+| D-176 | 2026-12-18 | Paid gold boosts in PvE: a 2x Gold Booster pass, +50% gold in the Rift Pass and repeatable 24-hour 2x boosts. | [[D-176 Paid Gold Boosts]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |

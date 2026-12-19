@@ -3,3 +3,7 @@
 *.rbxl.lock
 *.rbxlx.lock
 sourcemap.json
+tools/balance/fast.exe
+tools/balance/*.pdb
+tools/balance/*.txt
+tools/balance/*.table

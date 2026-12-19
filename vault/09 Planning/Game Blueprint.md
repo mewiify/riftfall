@@ -47,7 +47,7 @@ Most of this plan builds on approved decisions. These are the places where it ch
 
 Riftfall is a 2D chibi auto-battler RPG on Roblox. Players collect original heroes pulled from other worlds, build teams of five, and watch them fight in a visible turn order while choosing the moments that matter.
 
-The story gives the collecting a reason. A villain's creations, the Mess, broke loose. He tore open a rift to summon heroes who can clean up for him, and every victory secretly feeds that rift (D-044).
+The story gives the collecting a reason. A villain's creations, the Strays (first called the Mess, [[D-156 The Mess Renamed the Strays]]), broke loose. He tore open a rift to summon heroes who can clean up for him, and every victory secretly feeds that rift (D-044).
 
 ### Core identity: set it up, pay it off
 
@@ -334,11 +334,11 @@ Sixteen entries is enough for launch. Each new hero should add at least two.
 
 - **Levels** cost gold and raise health and attack. Some milestones also cost Rift Cores. Levels are the main source of strength.
 - **Stars** come from duplicates. Each star adds 15% stats, as it does today, and would also unlock a cosmetic: a card frame, a portrait, an entrance and a gold name.
-- **No evolution.** Changing a hero's form or kit would hide what the hero does and double the art cost. Long-term growth comes from Mastery instead.
+- **Evolution.** At 5 stars, a hero can evolve and pick one of two paths. See [[D-154 Hero Evolution]]. (This draft first said "no evolution". Earl decided otherwise on 2026-12-17.)
 - **Hero Mastery** rewards using a hero. It is explained in Part 6, because it connects every mode.
 - **Resetting** a hero returns 80% of level costs, as it does today, so experiments are cheap.
-- **Traits (later update).** Each hero can hold one random trait, a small personal bonus such as "Burns this hero applies last one extra turn". Rerolling costs gold, so no new currency is needed. A trait belongs to one hero and never gives a bonus for matching teammates.
-- **Gear (later update).** Each hero gets two slots, a weapon and a charm. Pieces drop from bosses, the Tower and Duo Tower, and move freely between heroes. Gear should support a combo, not only add stats.
+- **Traits.** Dropped ([[D-166 Gear Replaces Traits]]).
+- **Gear (later update).** Each hero gets two slots, a weapon and a charm. Pieces drop from bosses, the Tower and Duo Tower, and move freely between heroes. Gear should support a combo, not only add stats. Earl later decided each piece gives a buff and its own passive ([[D-166 Gear Replaces Traits]]).
 - **Where they count.** Traits and gear work in modes that use a player's own stats. They are switched off in PvP and every other equal-stat mode.
 
 ### Unlocking and collecting

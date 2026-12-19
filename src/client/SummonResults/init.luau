@@ -3,9 +3,13 @@ local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Encoding = game:GetService("EncodingService")
 local CaptureService = game:GetService("CaptureService")
-local StormCaller = require(script.Parent:WaitForChild("StormCallerArt"))
+local Duelist = require(script.Parent:WaitForChild("DuelistArt"))
+local Riftwalker = require(script.Parent:WaitForChild("RiftwalkerArt"))
+local Shortlist = require(script.Parent:WaitForChild("ShortlistArt"))
+local StormCaller = Shortlist.heroes.StormCaller
 local Drummer = require(script.Parent:WaitForChild("DrummerArt"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local SketchCard = require(script.Parent:WaitForChild("SketchCard"))
 local Config = require(Shared.Progression.Config)
 local Heroes = require(Shared.Combat.HeroData)
 local index = require(script:WaitForChild("SheetIndex"))
@@ -85,10 +89,8 @@ local function card(root, result, position)
 	label(holder,string.upper(tier),9,23,116,16,3)
 	local passive = def.passive.id
 	local skill = def.abilities[1] and UIKit.abilityKey(def.abilities[1].id)
-	if not hasPortrait then
-		UIKit.icon(if UIKit.hasIcon(passive) then passive else "Passive",{
-			Position=UDim2.fromOffset(12,145),Size=UDim2.fromOffset(110,110),ZIndex=4
-		}).Parent=holder
+	if not hasPortrait then -- no art yet: a pencil sketch with an "Art coming" tag
+		SketchCard.draw(holder,tier,{x=9,y=50,w=116,h=268,z=3})
 	end
 	local title = label(holder,def.name,5,347,124,25,4)
 	if #def.name>10 and def.name:find(" ") then
@@ -97,8 +99,14 @@ local function card(root, result, position)
 		title.Size=UDim2.fromOffset(124,52)
 	end
 	picture(holder,"Seal"..tier,37,389,60,60,4)
-	if passive=="ChainLightning" and StormCaller.ready then
-		local mark=StormCaller.icon(holder,3)
+	local slot=Shortlist.skills[passive]
+	if slot then
+		local mark=slot[1].icon(holder,slot[2])
+		mark.Position=UDim2.fromOffset(67,419)
+		mark.Size=UDim2.fromOffset(42,42)
+		mark.ZIndex=5
+	elseif (passive=="StrikeBack" and Duelist.ready) or (passive=="ChainLightning" and StormCaller.ready) or (passive=="RiftPower" and Riftwalker.ready) then
+		local mark=if passive=="StrikeBack" then Duelist.icon(holder,3) elseif passive=="RiftPower" then Riftwalker.icon(holder,4) else StormCaller.icon(holder,3)
 		mark.Position=UDim2.fromOffset(67,419)
 		mark.Size=UDim2.fromOffset(42,42)
 		mark.ZIndex=5
@@ -113,6 +121,15 @@ local function card(root, result, position)
 		}).Parent=holder
 	end
 	if result.new then picture(holder,"New",30,-15,74,28,6) end
+	if result.spare then -- a spare copy of a max-star hero turned into Rift Cores
+		local note=label(holder,"+"..result.spare.." Rift Cores",-6,-17,146,30,6)
+		note.BackgroundTransparency=0
+		note.BackgroundColor3=Color3.fromRGB(64,40,120)
+		note.TextColor3=Color3.fromRGB(214,190,255)
+		Instance.new("UICorner",note).CornerRadius=UDim.new(0,8)
+		local pad=Instance.new("UIPadding",note)
+		pad.PaddingLeft,pad.PaddingRight,pad.PaddingTop,pad.PaddingBottom=UDim.new(0,6),UDim.new(0,6),UDim.new(0,4),UDim.new(0,4)
+	end
 	return {box=holder,scale=scale}
 end
 
@@ -230,7 +247,7 @@ local function mount(gui,results,onRepeat,animate)
 		gui:Destroy()
 	end
 	local function dismiss()
-		if not busy and os.clock()-shown>.25 then close() end
+		if not busy and os.clock()-shown>.8 then close() end -- quick taps through the reveals must not skip the results
 	end
 	cover.Activated:Connect(dismiss)
 	done.Activated:Connect(dismiss)
@@ -343,7 +360,7 @@ local function show(results,onRepeat,options)
 				local hero=Heroes[v.id]
 				local tier=v.rarity or (hero and hero.rarity) or "Common"
 				local name=if hero then hero.name else tostring(v.id)
-				local row=label(close,name.."  ·  "..tier..(if v.new then "  NEW" else ""),0,0,1,1,2)
+				local row=label(close,name.."  ·  "..tier..(if v.new then "  NEW" elseif v.spare then "  +"..v.spare.." Rift Cores" else ""),0,0,1,1,2)
 				row.TextColor3=UIKit.RARITY_COLORS[tier] or Color3.new(1,1,1)
 				row.Size=UDim2.fromScale(.9,.057)
 				row.Position=UDim2.fromScale(.05,.435+(i-(#results+1)/2)*.073)

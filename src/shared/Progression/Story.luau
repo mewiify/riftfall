@@ -40,6 +40,9 @@ local CHAPTERS: { Chapter } = {
 				{ "Guard", "Who are you?" },
 				{ "Morrow", "I'm the one who brought you here. You're welcome." },
 				{ "Morrow", "Now go hit those things. Quickly, please. They're eating my fence." },
+				{ "Guard", "The swordsmen too? Are they yours?" },
+				{ "Morrow", "Mine? I don't <i>hire</i>. I <i>build</i>." },
+				{ "Morrow", "<i>(squinting at them)</i> ...Then who's paying them?" },
 			},
 			[2] = {
 				{ "Stoker|Guard", "Where are we?" },
@@ -66,20 +69,20 @@ local CHAPTERS: { Chapter } = {
 			},
 			[5] = {
 				{ "Morrow", "Right. Here's the deal." },
-				{ "Morrow", "I made these creatures. The Mess." },
+				{ "Morrow", "I made these creatures. The Strays." },
 				{ "Morrow", "I made them to take over Wending." },
 				{ "Guard", "...You <i>what?</i>" },
 				{ "Morrow", "It was a very good plan! Then they ran away." },
 				{ "Morrow", "Now they're everywhere, and they're clogging up the Rift." },
 				{ "Morrow", "That's the big crack. The one that brought you here." },
-				{ "Morrow", "Clean up the Mess, and the Rift opens wider." },
+				{ "Morrow", "Round up the Strays, and the Rift opens wider." },
 				{ "Morrow", "When it's open all the way, you go home." },
 				{ "Morrow", "Everyone wins." },
 				{ "Morrow", "Mostly me." },
 				-- Morrow answers Stoker's question, so both lines need Stoker.
 				with("Stoker", {
 					{ "Stoker", "And if we say no?" },
-					{ "Morrow", "Then the Mess is still between you and home. Your choice. Tea?" },
+					{ "Morrow", "Then the Strays are still between you and home. Your choice. Tea?" },
 				}),
 			},
 			[6] = {
@@ -106,7 +109,7 @@ local CHAPTERS: { Chapter } = {
 			},
 			[10] = {
 				{ "Morrow", "Oh, that's a big one." },
-				{ "Morrow", "That's... a lot of Mess in one place." },
+				{ "Morrow", "That's... a lot of Strays in one place." },
 				{ "Guard", "Behind me. All of you." },
 			},
 		},
@@ -119,7 +122,7 @@ local CHAPTERS: { Chapter } = {
 				{ "Guard", "But I want to go home. So we fight." },
 			},
 			[8] = {
-				{ "", "The beaten Mess turn into glowing specks and float up into the crack." },
+				{ "", "The beaten Strays turn into glowing specks and float up into the crack." },
 				with("Herbalist", {
 					{ "Herbalist", "There was a boy in that. Skipping stones." },
 					{ "Herbalist", "Where do they go?" },
@@ -216,7 +219,7 @@ local CHAPTERS: { Chapter } = {
 		},
 		after = {
 			[2] = {
-				{ "Guard", "New plan. We clear out the Mess. Then we wake these people." },
+				{ "Guard", "New plan. We clear out the Strays. Then we wake these people." },
 				{ "Morrow", "That's not the plan. The plan is the Rift." },
 				{ "Guard", "It's <i>my</i> plan." },
 			},
@@ -345,7 +348,7 @@ local CHAPTERS: { Chapter } = {
 				{ "Morrow", "How do you know that?" },
 				{ "Guard", "...I don't." },
 				{ "Morrow", "Well, I'm the expert. We go right." },
-				{ "", "A Mess creature waddles out from the right-hand street." },
+				{ "", "A Stray waddles out from the right-hand street." },
 				{ "Morrow", "We go left." },
 			},
 			[10] = {
@@ -368,10 +371,10 @@ local CHAPTERS: { Chapter } = {
 				{ "Morrow", "Welcome to the Clockworks! My old workshop. Well, my old <i>factory</i>. Well, my old—don't touch anything." },
 				{ "Guard", "This is where you made them." },
 				{ "Morrow", "This is where I <i>built</i> them. Very different. Building is much more respectable." },
-				{ "Morrow", "Shut down the big spring at the end, and no more Mess. Easy!" },
+				{ "Morrow", "Shut down the big spring at the end, and no more Strays. Easy!" },
 			},
 			[2] = {
-				{ "", "Half-built Mess creatures sit on a stopped conveyor belt: a body with no arms, a head with one eye." },
+				{ "", "Half-built Strays sit on a stopped conveyor belt: a body with no arms, a head with one eye." },
 				with("Puppeteer", {
 					{ "Puppeteer", "They're not finished." },
 					{ "Puppeteer", "Nobody finished them. They don't even know what they're for." },
@@ -434,7 +437,7 @@ local CHAPTERS: { Chapter } = {
 				{ "", "Shelves of glass jars, floor to ceiling, each with a label in Morrow's handwriting." },
 				{ "", "\"Tuesday, 2 o'clock, nothing much.\" \"Boy skipping stones.\" \"Piano up the hill.\" \"Hide-and-seek, never found.\"" },
 				with("Herbalist", {
-					{ "Herbalist", "These are the Mess. Every jar. These are what they were." },
+					{ "Herbalist", "These are the Strays. Every jar. These are what they were." },
 				}, {
 					{ "Guard", "He kept them in jars. Like jam." },
 				}),

@@ -39,7 +39,10 @@ local TEMPLATE = {
 	stage = 1, -- highest unlocked campaign stage
 	campaignDone = false,
 	tutorialDone = false, -- won or skipped the guided first battle
-	towerBest = 0, -- highest Tower floor cleared
+	towerBest = 0, -- highest Tower floor ever cleared; Rift Cores are paid only above it
+	-- Each Tower season everyone climbs from floor 1 again (Earl, 2026-12-18: 4-week seasons like Duo, progress
+	-- resets, gems paid again). best = highest floor cleared in that season.
+	towerSeason = { season = 0, best = 0 },
 	towerTeam = { Front = {} :: { string }, Back = {} :: { string } }, -- empty means "same as the campaign team"
 	bossTeam = { Front = {} :: { string }, Back = {} :: { string } },
 	duoBest = 0, -- highest Duo Tower floor cleared (Earl OK'd this save entry 2026-12-17)
@@ -49,14 +52,18 @@ local TEMPLATE = {
 	duoCapsules = { checked = 0, seasons = {} :: { number } },
 	-- Each Duo season everyone climbs from floor 1 again (Earl chose this and OK'd the entry, 2026-12-17). best = highest floor
 	-- cleared in that season; duoBest above stays the all-time best that gems and cores are paid on.
-	duoSeason = { season = 0, best = 0 },
+	-- partnerId/partnerName: the partner this player is locked with for the season (Earl, 2026-12-17:
+	-- "lock duos in once they confirm their partner"); 0 = not locked yet.
+	duoSeason = { season = 0, best = 0, partnerId = 0, partnerName = "" },
 	bossWins = 0,
 	shards = 0, -- Timekeeper shards (BossChallenge)
 	pity = { Epic = 0, Legendary = 0, Mythic = 0 },
 	firstTenDone = false,
 	lastOfflineClaim = 0, -- os.time() the AFK timer counts from; 0 means "set on first load"
 	afk = { stage = 0, clear = 0, bonus = 0 }, -- Afk.Save
-	settings = { music = 0.5, effects = 0.6, muted = false }, -- SettingsService (Earl OK'd this save entry 2026-12-17)
+	-- SettingsService (Earl OK'd this save entry 2026-12-17; auto and speed OK'd later the same day)
+	settings = { music = 0.5, effects = 0.6, muted = false, auto = false, speed = 1 },
+	codes = {} :: { string }, -- codes already redeemed, so each works once (Earl OK'd this save entry 2026-12-17)
 	-- Expeditions.Save: day = the board's day, sent = board missions already sent that day,
 	-- away = missions out now or done but not collected.
 	expeditions = { day = 0, sent = {} :: { number }, away = {} :: { any } },
@@ -68,6 +75,12 @@ local TEMPLATE = {
 	weekly = { paid = 0 },
 	weeklyTeam = { Front = {} :: { string }, Back = {} :: { string } },
 	combos = {} :: { [string]: boolean }, -- Codex combos found, by name (Earl OK'd this save entry 2026-12-17)
+	-- Stage stars (Earl OK'd this save entry 2026-12-18; old saves start at 0 stars). stages = best stars per
+	-- campaign stage, keyed by stage number as text ("12"); chests = chapter chests claimed, "chapter-chest" ("2-1").
+	stageStars = { stages = {} :: { [string]: number }, chests = {} :: { [string]: boolean } },
+	-- First-time tips already shown, by tip id from Shared/Progression/Tips (TipsService). Old saves start empty.
+	-- Earl OK'd this save entry 2026-12-18.
+	tips = {} :: { [string]: boolean },
 }
 
 local store = ProfileStore.New("RiftfallPlayers_v1", TEMPLATE)
@@ -82,6 +95,25 @@ export type Data = typeof(TEMPLATE)
 function PlayerData.get(player: Player): Data?
 	local profile = profiles[player]
 	return if profile then profile.Data else nil
+end
+
+-- Saves now and waits for a save in which `done(savedData)` is true. False if none came within `timeout`.
+function PlayerData.saveNow(player: Player, done: (saved: any) -> boolean, timeout: number?): boolean
+	local profile = profiles[player]
+	if not profile or not profile:IsActive() then
+		return false
+	end
+	local saved = false
+	local connection = profile.OnAfterSave:Connect(function(last: any)
+		saved = saved or done(last)
+	end)
+	profile:Save()
+	local deadline = os.clock() + (timeout or 15)
+	while not saved and os.clock() < deadline do
+		task.wait(0.1)
+	end
+	connection:Disconnect()
+	return saved
 end
 
 -- Waits up to `timeout` seconds for the player's data.
@@ -148,14 +180,41 @@ end
 
 -- What the client sees: everything it needs to draw the hub screens.
 
+-- Highest Tower floor cleared this season. A new season starts everyone at floor 1 again.
+-- Tower seasons follow the Duo Tower's calendar (season 0 = preseason until launch).
+function PlayerData.towerSeasonBest(data: Data): number
+	local season = DuoTower.season(os.time())
+	if data.towerSeason.season ~= season then
+		data.towerSeason.season = season
+		data.towerSeason.best = 0
+	end
+	if season == 0 and data.towerSeason.best < data.towerBest then
+		-- Preseason (before launch): saves from before Tower seasons keep their climb.
+		data.towerSeason.best = data.towerBest
+	end
+	return data.towerSeason.best
+end
+
 -- Highest Duo floor cleared this season. A new season starts everyone at floor 1 again.
 function PlayerData.duoSeasonBest(data: Data): number
 	local season = DuoTower.season(os.time())
 	if data.duoSeason.season ~= season then
 		data.duoSeason.season = season
 		data.duoSeason.best = 0
+		data.duoSeason.partnerId = 0
+		data.duoSeason.partnerName = ""
 	end
 	return data.duoSeason.best
+end
+
+-- The partner this player is locked with this season (userId, name), or nil.
+function PlayerData.duoLockedPartner(data: Data): (number?, string?)
+	PlayerData.duoSeasonBest(data) -- clears the lock when a new season has started
+	local id = data.duoSeason.partnerId or 0
+	if id == 0 then
+		return nil, nil
+	end
+	return id, data.duoSeason.partnerName
 end
 
 function PlayerData.view(player: Player): { [string]: any }?
@@ -178,6 +237,7 @@ function PlayerData.view(player: Player): { [string]: any }?
 			levelGold = gold,
 			levelCores = cores,
 			starCost = Rules.starCost(hero),
+			evo = hero.evo, -- evolution path ("A"/"B"); paths and costs: Progression/Evolution
 			refundGold = refundGold,
 			refundCores = refundCores,
 		})
@@ -191,8 +251,8 @@ function PlayerData.view(player: Player): { [string]: any }?
 		gems = data.gems,
 		cores = data.cores,
 		level = level,
-		xpInLevel = data.xp % Config.PlayerXpPerLevel,
-		xpPerLevel = Config.PlayerXpPerLevel,
+		xpInLevel = data.xp - Rules.xpForLevel(level),
+		xpPerLevel = Rules.xpNeeded(level),
 		slots = Config.teamSlots(level),
 		heroes = heroes,
 		team = data.team,
@@ -200,7 +260,8 @@ function PlayerData.view(player: Player): { [string]: any }?
 		campaignDone = data.campaignDone,
 		stageCount = #Campaign,
 		towerOpen = Tower.unlocked(data.stage, data.campaignDone),
-		towerBest = data.towerBest,
+		towerBest = PlayerData.towerSeasonBest(data), -- this season's climb; the screens read it as "best"
+		towerAllBest = data.towerBest,
 		towerTeam = PlayerData.modeTeam(data, "towerTeam"),
 		bossOpen = BossChallenge.unlocked(data.stage, data.campaignDone),
 		bossWins = data.bossWins,
@@ -243,6 +304,7 @@ function PlayerData.view(player: Player): { [string]: any }?
 			nextDay = Expeditions.nextReset(data.expeditions.day),
 		},
 		combos = data.combos,
+		stageStars = data.stageStars, -- best stars per stage and chests claimed (StageStars.luau)
 	}
 end
 

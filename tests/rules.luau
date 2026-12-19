@@ -6,12 +6,16 @@ local Afk = require(Shared.Progression.Afk)
 local BattleEngine = require(Shared.Combat.BattleEngine)
 local BattleStats = require(Shared.Combat.BattleStats)
 local Campaign = require(Shared.Progression.Campaign)
+local CodeRules = require(Shared.Progression.CodeRules)
 local Config = require(Shared.Progression.Config)
 local DuoTower = require(Shared.Progression.DuoTower)
 local Effects = require(Shared.Combat.Effects)
 local Expeditions = require(Shared.Progression.Expeditions)
+local Evolution = require(Shared.Progression.Evolution)
+local Evolutions = require(Shared.Combat.Evolutions)
 local HeroData = require(Shared.Combat.HeroData)
 local Rules = require(Shared.Progression.Rules)
+local Shop = require(Shared.Progression.Shop)
 
 -- Getting heroes
 local heroes = {}
@@ -94,7 +98,7 @@ assert(Effects.Info.Poison.text == "Deals 15% of the applying unit's attack as d
 assert(Effects.Info.Chill.text:sub(1, 26) == "40% less speed for 2 turns")
 
 -- Every move shows its number, and Expeditions still finds the same effects in the texts
-assert(HeroData.Tracker.abilities[1].text == "Hit every enemy for 50% of my attack.")
+assert(HeroData.Tracker.abilities[1].text == "Hit every enemy for 45% of my attack.")
 for id, def in HeroData do
 	local texts = { def.passive.text }
 	for _, ability in def.abilities do
@@ -112,6 +116,51 @@ for id, effects in {
 	assert(found == #effects, id .. " uses other effects than before")
 	for _, effect in effects do
 		assert(Expeditions.effectsOf(id)[effect], id .. " should use " .. effect)
+	end
+end
+
+-- New heroes join empty party slots, and nobody already there is moved
+do
+	local owned = {}
+	for _, id in { "Guard", "Herbalist", "Stoker", "Warden", "Pyre", "Tracker" } do
+		Rules.grantHero(owned, id)
+	end
+	local function start()
+		return { Front = { "Guard" }, Back = { "Herbalist", "Stoker" } }
+	end
+	local full = start()
+	assert(#Rules.joinTeam(full, owned, { "Pyre" }, 3) == 0 and Rules.teamSize(full) == 3, "a full party stays as it is")
+	local open = start()
+	Rules.joinTeam(open, owned, { "Guard", "Warden", "Pyre", "Tracker" }, 5)
+	assert(Rules.teamSize(open) == 5 and Rules.validTeam(open, owned, 5), "open slots are filled with a legal party")
+	assert(open.Front[1] == "Guard" and open.Back[1] == "Herbalist" and open.Back[2] == "Stoker")
+	local empty = { Front = {}, Back = {} }
+	Rules.joinTeam(empty, owned, { "Herbalist", "Stoker", "Pyre", "Tracker" }, 5)
+	assert(Rules.teamSize(empty) == 4 and Rules.validTeam(empty, owned, 5))
+
+	-- A slot that opens through XP is filled by the strongest hero not in the party
+	local level = Config.PlayerXpPerLevel
+	local four = Rules.xpForLevel(Config.SlotUnlocks[4])
+	owned.Tracker.level = 40
+	local data = { xp = four - 10, team = start(), heroes = owned }
+	assert(Rules.addXp(data, 5) == nil and Rules.teamSize(data.team) == 3 and data.xp == four - 5, "no new slot, nobody joins")
+	local joined = Rules.addXp(data, 5) :: { string }
+	assert(#joined == 1 and joined[1] == "Tracker" and Rules.joinedText(joined) == "Tracker joined your party!")
+	assert(Rules.teamSize(data.team) == 4 and data.team.Front[1] == "Guard" and data.team.Back[1] == "Herbalist")
+	assert(Rules.addXp(data, 5) == nil and Rules.joinedText(nil) == "", "only the opened slot is filled, once")
+	data.team = { Front = { "Guard" }, Back = {} } -- the player keeps slots empty on purpose
+	assert(#(Rules.addXp(data, 2 * level) :: { string }) == 1 and Rules.teamSize(data.team) == 2, "one new slot, one hero")
+	local jump = { xp = 0, team = start(), heroes = owned }
+	assert(#(Rules.addXp(jump, 10 * level) :: { string }) == 2 and Rules.validTeam(jump.team, owned, 5), "two slots at once")
+	local few = { xp = 0, team = start(), heroes = { Guard = owned.Guard, Herbalist = owned.Herbalist, Stoker = owned.Stoker } }
+	assert(Rules.addXp(few, 10 * level) == nil and Rules.teamSize(few.team) == 3, "nobody left to join")
+
+	-- XP per level: 1 more each level, and past level 5 that increase grows by 1 each level
+	for at, more in { 0, 1, 2, 3, 4, 6, 9, 13, 18, 24 } do
+		assert(Rules.xpNeeded(at) == level + more, "XP needed at level " .. at)
+		local total = Rules.xpForLevel(at)
+		assert(Rules.playerLevel(total) == at, "reaches level " .. at)
+		assert(total == 0 or Rules.playerLevel(total - 1) == at - 1, "1 XP short of level " .. at)
 	end
 end
 
@@ -139,5 +188,215 @@ assert(healed > healedSelf and blocked > 0, "healing and blocking must show up i
 -- A whole fight on auto
 local result, turns = BattleEngine.simulateAuto({ Front = { "Guard", "Warden" }, Back = { "Herbalist", "Stoker", "Pyre" } }, Campaign[1].enemies)
 assert(result == "win" and turns > 0, "five heroes must beat stage 1")
+
+-- The guided first battle starts mid-fight, and following Guard (or only attacking) still wins
+do
+	local Tutorial = require(Shared.Progression.Tutorial)
+	local lost, ticked = 0, 0
+	for run = 1, 300 do
+		local battle = BattleEngine.new(Tutorial.TEAM, Tutorial.ENEMIES, { enemyScale = Tutorial.ENEMY_SCALE, enemyHpScale = Tutorial.ENEMY_HP_SCALE })
+		Tutorial.setScene(battle)
+		for _, u in battle.units do
+			assert(u.hp > 0 and u.hp < u.maxHp, "everyone starts hurt")
+			assert(u.shield > 0 or u.regen ~= nil or #u.poisons > 0 or u.marked, u.name .. " starts with no effect on it")
+			assert(#u.burns == 0, "nobody starts Burning, or Stoker's double hit comes before Pyre teaches it")
+		end
+		local listen = run % 2 == 0 -- half follow every lesson, half only use basic attacks
+		local taught, over = {}, nil
+		local herbalist
+		for _, u in battle.units do
+			herbalist = if u.def.id == "Herbalist" then u else herbalist
+		end
+		while not over do
+			if battle.round == 4 and not taught.ticked then
+				taught.ticked = true -- the effects she arrived with run out like any others
+				ticked += 1
+				assert(#herbalist.poisons == 0, "the starting Poison wore off")
+			end
+			if battle.round == 1 and #battle.queue == 0 and not taught.guest then
+				taught.guest = true
+				battle:addHero(Tutorial.GUEST.hero, Tutorial.GUEST.row)
+			end
+			local _, canAct = battle:startTurn()
+			if canAct then
+				local choice = 0
+				for _, move in Tutorial.MOVES do
+					if listen and not taught[move.step] and move.hero == battle.current.def.id and (move.ability == 0 or table.find(battle:readyAbilities(battle.current), move.ability)) then
+						taught[move.step] = true
+						choice = move.ability
+						break
+					end
+				end
+				battle:resolveAction(if battle:needsChoice(false) then choice else nil)
+			end
+			over = battle:endTurn()
+		end
+		if over ~= "win" then
+			lost += 1
+		end
+	end
+	assert(lost == 0, lost .. " of 300 guided first battles were lost")
+	assert(ticked > 0, "no guided first battle reached round 4")
+end
+
+-- Codes: each works once, until its last day
+do
+	local codes = { GIFT = { gems = 5 }, DATED = { gold = 2, expires = "2026-12-31" }, TYPO = { gold = 2, expires = "soon" }, ODD = { gold = -5, gems = 0 / 0 } } :: any
+	local day = os.time({ year = 2026, month = 12, day = 31, hour = 12 })
+	local function check(text: any, used: { string }, now: number?)
+		return CodeRules.check(codes, used, CodeRules.clean(text), now or day)
+	end
+	local pay = check(" gi ft ", {})
+	assert(pay and pay.gems == 5 and pay.gold == 0 and pay.cores == 0, "case and spaces don't matter")
+	assert(not check("GIFT", { "GIFT" }), "a code works once")
+	assert(not check("NOPE", {}) and not check("", {}) and not check(5, {}) and not check(string.rep("A", 500), {}))
+	assert(check("DATED", {}) and not check("DATED", {}, day + 2 * 86400), "a code ends after its last day")
+	assert(not check("TYPO", {}), "a wrong date closes the code")
+	local odd = check("ODD", {})
+	assert(odd and odd.gold == 0 and odd.gems == 0, "strange amounts pay nothing")
+end
+
+-- Robux receipts: Roblox may send the same receipt again, and it must never pay twice
+do
+	local s = Shop.newSave()
+	assert(Shop.markPaid(s, "r1") == true, "a new receipt pays")
+	assert(Shop.markPaid(s, "r1") == false, "the same receipt again pays nothing")
+	for i = 2, 60 do
+		Shop.markPaid(s, "r" .. i)
+	end
+	assert(#s.receipts == 50 and s.receipts[50] == "r60", "only the newest receipts are kept")
+	assert(Shop.markPaid(s, "r60") == false, "the newest receipt is still remembered")
+end
+
+-- Buying one hero copy with Rift Cores (Earl's "Steep" prices).
+do
+	local expect = { Common = 100, Rare = 300, Epic = 1000, Legendary = 3000, Mythic = 6000 }
+	local checked = 0
+	for id, def in HeroData do
+		if typeof(def) == "table" and def.rarity then
+			local cost, why = Rules.copyCost(id)
+			if Config.ShardHeroes[id] or def.event then
+				assert(cost == nil and why, id .. " must not be buyable")
+			else
+				assert(cost == expect[def.rarity], id .. " copy costs the wrong amount")
+				checked += 1
+			end
+		end
+	end
+	assert(checked > 10, "copy prices checked for every hero")
+	assert(Rules.copyCost("Timekeeper") == nil, "the shard hero can't be bought")
+	assert(Rules.copyCost("SnowglobeKeeper") == nil, "event heroes can't be bought")
+	local mine = { Guard = Rules.newHero() }
+	assert(Rules.copyProblem(mine, "Pyre", 99999) == "Not owned", "only owned heroes")
+	assert(Rules.copyProblem(mine, "Guard", 99) ~= nil, "not enough cores")
+	assert(Rules.copyProblem(mine, "Guard", 100) == nil, "exactly enough cores works")
+end
+
+-- Star-ups cost copies, and gold from 4 stars on (2,500 x the new star)
+do
+	local h = Rules.newHero()
+	for star, gold in { [1] = 0, [2] = 0, [3] = 10000, [4] = 12500 } do
+		h.stars = star
+		assert(Rules.starGoldCost(h) == gold, "star gold to " .. (star + 1))
+	end
+	h.stars = Config.MaxStars
+	assert(Rules.starGoldCost(h) == nil and Rules.starProblem(h, 1e9) == "Already max stars", "no cost at max stars")
+	h.stars, h.dupes = 1, 0
+	assert(Rules.starProblem(h, 1e9) ~= nil, "needs the copies")
+	h.dupes = 1
+	assert(Rules.starProblem(h, 0) == nil, "2 stars need no gold")
+	h.stars, h.dupes = 3, 3
+	assert(Rules.starProblem(h, 9999) ~= nil, "not enough gold")
+	assert(Rules.starProblem(h, 10000) == nil, "exactly enough gold works")
+end
+
+-- Star up all: free star-ups first, then gold ones best rarity first until the gold runs out
+do
+	local common, legend
+	for id, def in HeroData do
+		if not def.event then
+			if def.rarity == "Common" and (not common or id < common) then
+				common = id
+			end
+			if def.rarity == "Legendary" and (not legend or id < legend) then
+				legend = id
+			end
+		end
+	end
+	local mine = { [common] = Rules.newHero(), [legend] = Rules.newHero() }
+	mine[common].dupes, mine[legend].dupes = 10, 10 -- enough copies to reach 5 stars (1+2+3+4)
+	local steps, copies, gold = Rules.starUpAll(mine, Rules.starGoldCost({ stars = 3 } :: any) :: number)
+	assert(mine[common].stars == 3, "the Common gets its free stars but no gold is left for 4")
+	assert(mine[legend].stars == 4, "the Legendary gets the gold first")
+	assert(#steps == 2 and copies == 3 + 3 + 3 and gold == Rules.starGoldCost({ stars = 3 } :: any), "totals")
+	local again = Rules.starUpAll(mine, 0)
+	assert(#again == 0, "nothing left without gold")
+	mine[common].dupes = 0
+	assert(#(Rules.starUpAll(mine, 1e9)) == 1 and mine[legend].stars == 5, "one more star for the one with copies")
+end
+
+-- Spare copies of a max-star hero turn into Rift Cores (10% of the copy price), after the Evolution copies
+do
+	local plain
+	for id, def in HeroData do
+		if def.rarity == "Legendary" and not def.event and Config.CoreCopyCost[def.rarity] then
+			plain = id
+			break
+		end
+	end
+	assert(plain, "a Legendary hero")
+	local wallet = { cores = 0 }
+	local mine = { [plain] = Rules.newHero() }
+	local done: any = mine[plain]
+	done.evo = "A" -- already evolved (or nothing to evolve): no copies held back
+	mine[plain].stars = Config.MaxStars - 1
+	local isNew, cores = Rules.grantHero(mine, plain, wallet)
+	assert(not isNew and cores == 0 and mine[plain].dupes == 1, "below max stars every copy is kept")
+	mine[plain].stars = Config.MaxStars
+	isNew, cores = Rules.grantHero(mine, plain, wallet)
+	assert(cores == 2 * 300 and wallet.cores == 600 and mine[plain].dupes == 0, "a max-star hero turns the new copy and old extras into Cores")
+	assert(Rules.copyProblem(mine, plain, 1e9) == Rules.MAX_STARS_NOTE, "no buying copies that would turn into Cores")
+
+	local evo = "Pyre"
+	assert(Evolutions.ByHero[evo], "Pyre evolves")
+	local need = (Evolution.cost(evo))
+	local rate = Config.CoreSpareCopy[HeroData[evo].rarity]
+	mine[evo] = Rules.newHero()
+	mine[evo].stars = Config.MaxStars
+	mine[evo].dupes = need - 1
+	assert(Rules.copyProblem(mine, evo, 1e9) == nil, "copies can still be bought for evolving")
+	isNew, cores = Rules.grantHero(mine, evo)
+	assert(cores == 0 and mine[evo].dupes == need, "copies Evolution needs are kept")
+	isNew, cores = Rules.grantHero(mine, evo)
+	assert(cores == rate and mine[evo].dupes == need, "copies past the Evolution reserve convert")
+	assert(Rules.copyProblem(mine, evo, 1e9) == Rules.MAX_STARS_NOTE, "reserve full: no buying")
+	local evolved: any = mine[evo]
+	evolved.evo = "A"
+	mine[evo].dupes = 0
+	isNew, cores = Rules.grantHero(mine, evo)
+	assert(cores == rate and mine[evo].dupes == 0, "after evolving every new copy converts")
+	assert(Config.CoreSpareCopy.Common == 10 and Config.CoreSpareCopy.Mythic == 600, "spare copy rates")
+end
+
+
+-- Team power for the defeat screen: hero powers added up, the weakest hero, and a recommended power per stage
+do
+	local mine = { Guard = Rules.newHero(), Pyre = Rules.newHero(), Herbalist = Rules.newHero() }
+	mine.Pyre.level = 10
+	local team = { Front = { "Guard" }, Back = { "Pyre", "Herbalist" } }
+	local sum = Rules.power("Guard", mine.Guard) + Rules.power("Pyre", mine.Pyre) + Rules.power("Herbalist", mine.Herbalist)
+	assert(Rules.teamPower(team, mine) == sum, "team power adds up the hero powers")
+	assert(Rules.teamPower({ Front = { "Guard", "Lancer" }, Back = {} }, mine) == Rules.power("Guard", mine.Guard), "heroes not owned count nothing")
+	assert(Rules.weakestHero(team, mine) == "Herbalist", "the weakest hero is the lowest power")
+	assert(Rules.weakestHero({ Front = {}, Back = {} }, mine) == nil, "no weakest hero in an empty team")
+	mine.Guard.stars = 3
+	assert(Rules.teamPower(team, mine) > sum, "more hero stars, more power")
+	for i in Campaign do
+		local three, five = Rules.recommendedPower(i, 3) :: number, Rules.recommendedPower(i, 5) :: number
+		assert(three and five and three > 0 and five > 0 and three % 100 == 0, "every stage has a recommended power")
+	end
+	assert((Rules.recommendedPower(#Campaign, 5) :: number) > (Rules.recommendedPower(1, 5) :: number), "the last stage needs more than the first")
+	assert(Rules.recommendedPower(#Campaign + 1, 5) == nil, "no recommendation past the last stage")
+end
 
 print("All rule tests passed")

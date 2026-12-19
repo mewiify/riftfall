@@ -6,7 +6,7 @@ updated: 2026-12-17
 
 > **Riftfall** is the working title ([[D-045 Working Title Riftfall]]). Another Roblox game already uses the name; revisit before release.
 > **Current stage:** Phase 0, securing the base ([[Phase 0 Audit]])
-> **Playable now:** 28 hero kits, 50 campaign stages, the Tower, the Clock Boss and a guided first battle. Sixteen heroes and Grunt have finished art.
+> **Playable now:** 28 hero kits, 50 campaign stages, the Tower, the Clock Boss and a guided first battle. Seventeen heroes and Grunt have finished art.
 
 ## Status at a glance
 | Area | Status | Note |
@@ -42,7 +42,7 @@ updated: 2026-12-17
 | Hero production method | ✅ 2D cut-out animation | [[D-042 2D Cut-out Animation]] |
 | Factions and lore | ✅ No factions; rich optional lore | [[D-043 Factions and Lore]] |
 | World premise | ✅ The villain's rift | [[D-044 World Premise]] |
-| Working title | ✅ Riftfall (name taken on Roblox, revisit before release) | [[D-045 Working Title Riftfall]] |
+| Name | ✅ Riftfall, final (another Roblox game shares it) | [[D-150 Keep the Name Riftfall]] |
 | Stage 5 | ✅ Signed off | [[D-046 Stage 5 Sign-off]] |
 | Game modes at launch | ✅ Campaign, tower, bosses | [[D-047 Launch Modes]] |
 | PvP | ✅ Live, 10s timer, equalized stats | [[D-048 Live PvP]] · [[D-049 PvP Timer and Equalized Stats]] |

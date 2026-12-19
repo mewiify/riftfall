@@ -1,0 +1,49 @@
+# Overnight game tests (tests/nightly): every night on main, and on pull requests that change the tests.
+# Needs no Studio and no secrets. A red run means a FAIL (something broke); the full report is on the run's
+# summary page and in the "nightly-report" artifact. Run it by hand: Actions > Nightly tests > Run workflow.
+name: Nightly tests
+
+on:
+  schedule:
+    - cron: "0 7 * * *" # 07:00 UTC = 2 AM Eastern
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "quick (about 1 min) or full (about 5 min)"
+        default: full
+        type: choice
+        options: [full, quick]
+  pull_request:
+    paths: ["tests/nightly/**", ".github/workflows/nightly.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  nightly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            src/shared
+            src/server
+            tests
+      - name: Get Lune
+        run: |
+          curl -fsSLo lune.zip https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-linux-x86_64.zip
+          echo "319d7ffaca3a0c18ce3bea918f05a9c4d92baec66b9dde4b497d528bdead6b7e  lune.zip" | sha256sum -c
+          mkdir -p "$HOME/bin" && unzip -q lune.zip -d "$HOME/bin" && chmod +x "$HOME/bin/lune"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: Run the tests
+        run: lune run tests/nightly/run ${{ github.event_name == 'pull_request' && 'quick' || inputs.mode || 'full' }}
+      - name: Report on the summary page
+        if: always()
+        run: test -f tests/nightly/out/report.md && cat tests/nightly/out/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nightly-report
+          path: tests/nightly/out/
+          retention-days: 30

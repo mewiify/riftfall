@@ -9,6 +9,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Rules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("Rules"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local COLORS = UIKit.COLORS
 local make = UIKit.make
@@ -58,11 +59,11 @@ local function button(props: { [string]: any }): TextButton
 	return UIKit.button(props)
 end
 
-local title = label({ Position = UDim2.fromScale(0.03, 0.02), Size = UDim2.fromScale(0.3, 0.09), Text = "Rewards", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = COLORS.active, MaxText = 34 })
-title.Parent = page
-local resetLabel = label({ Position = UDim2.fromScale(0.34, 0.035), Size = UDim2.fromScale(0.3, 0.06), Text = "", TextColor3 = COLORS.muted, MaxText = 18, Outline = false })
+UIKit.panel(page)
+UIKit.heading(page,"Rewards","Rewards",0.111)
+local resetLabel = label({ Position = UDim2.fromScale(0.47, 0.035), Size = UDim2.fromScale(0.3, 0.06), Text = "", TextColor3 = COLORS.muted, MaxText = 18, Outline = false })
 resetLabel.Parent = page
-local closeButton = button({ Position = UDim2.fromScale(0.89, 0.02), Size = UDim2.fromScale(0.09, 0.09), Text = "X", BackgroundColor3 = COLORS.red, MaxText = 26 })
+local closeButton = button({ Position = UDim2.fromScale(0.89, 0.02), Size = UDim2.fromScale(0.09, 0.09), Text = "Close", MaxText = 17 })
 closeButton.Parent = page
 
 local dailyTab = button({ Position = UDim2.fromScale(0.03, 0.13), Size = UDim2.fromScale(0.2, 0.09), Text = "Daily", MaxText = 22 })
@@ -177,7 +178,7 @@ local function drawDaily()
 				offline = res.view.offline
 			end
 			if res.ok and res.result then
-				say(string.format("Collected %d gold and %d XP", res.result.gold, res.result.xp))
+				say(string.format("Collected %d gold and %d XP", res.result.gold, res.result.xp) .. (if res.result.joined then "  " .. Rules.joinedText(res.result.joined) else ""))
 				-- The daily task for collecting is counted on the server; fetch it.
 				ask("get")
 				refreshHub()
@@ -298,8 +299,8 @@ function redraw()
 		return
 	end
 	clearBody()
-	dailyTab.BackgroundColor3 = if tab == "daily" then COLORS.yellow else COLORS.panelLight
-	calendarTab.BackgroundColor3 = if tab == "calendar" then COLORS.yellow else COLORS.panelLight
+	UIKit.tab(dailyTab, tab == "daily")
+	UIKit.tab(calendarTab, tab == "calendar")
 	calendarTab.Text = if state.calReady then "Calendar !" else "Calendar"
 	local anyTask = false
 	for _, t in state.tasks do
@@ -346,7 +347,7 @@ calendarTab.Activated:Connect(function()
 end)
 claimAll.Activated:Connect(function()
 	-- Offline rewards first: collecting them can finish the "Collect offline rewards" task.
-	local parts = {}
+	local parts, joined = {}, ""
 	if offline and offline.minutes >= 1 and not busy then
 		busy = true
 		local ok, res = pcall(function()
@@ -359,6 +360,7 @@ claimAll.Activated:Connect(function()
 			end
 			if res.ok and res.result then
 				table.insert(parts, rewardText({ gold = res.result.gold }))
+				joined = Rules.joinedText(res.result.joined)
 			end
 		end
 	end
@@ -367,7 +369,7 @@ claimAll.Activated:Connect(function()
 		table.insert(parts, rewardText(res.result))
 	end
 	if #parts > 0 then
-		say("Collected " .. table.concat(parts, " and "))
+		say("Collected " .. table.concat(parts, " and ") .. (if joined ~= "" then "  " .. joined else ""))
 		refreshHub()
 	end
 	redraw()
@@ -428,6 +430,9 @@ battleGui:GetAttributeChangedSignal("Tutorial"):Connect(function()
 	end
 end)
 task.spawn(function()
+	while player:GetAttribute("Loading") do -- never pop up over the loading screen
+		player:GetAttributeChangedSignal("Loading"):Wait()
+	end
 	while true do
 		check()
 		task.wait(60)

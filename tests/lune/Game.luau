@@ -1,0 +1,12 @@
+-- Hands the game's shared combat modules to a plain Lune script (see smart_auto_tune.luau).
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+return {
+	BattleEngine = require(Shared.Combat.BattleEngine),
+	HeroData = require(Shared.Combat.HeroData),
+	EnemyData = require(Shared.Combat.EnemyData),
+	SmartAuto = require(Shared.Combat.SmartAuto),
+	Campaign = require(Shared.Progression.Campaign),
+	Tower = require(Shared.Progression.Tower),
+	Config = require(Shared.Progression.Config),
+	Random = Random,
+}

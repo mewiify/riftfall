@@ -1,6 +1,6 @@
 --!strict
 -- Records Codex combos the first time a player's team lands them, and pays for each new one
--- (25 gems + a Codex entry, Earl 2026-12-17). Battle events name the combo: { type = "codex", combo = "Kindling" } (Mechanics, PR 46).
+-- (Lore.COMBO_GEMS gems + a Codex entry; 60 since the 2026-12-18 gem rework). Battle events name the combo: { type = "codex", combo = "Kindling" } (Mechanics, PR 46).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lore = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Codex"):WaitForChild("Lore"))

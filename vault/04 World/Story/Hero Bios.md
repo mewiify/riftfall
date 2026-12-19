@@ -27,13 +27,13 @@ I trained the new recruits, too. Mostly I taught them one thing: you don't stand
 
 ### 2. What I was doing
 The sky over the city went grey. Not cloudy. Grey, like someone had wiped the color off it. Something was coming over the hills, and the inner gates were already closed.
-So I held the Ninth open. Families ran past me with bags and babies and one very angry goose. A little recruit, the youngest I ever had, stood beside me with a shield too big for them. I told her to run. She didn't.
+So I held the Ninth open. Families ran past me with bags and babies and one very angry goose. A little recruit, the youngest I ever had, stood beside me with a shield too big for them. I told the kid to run. The kid didn't.
 The last family was nearly through. I set my feet. And then I was falling out of a different sky, and catching someone who was falling with me.
 I don't know if the last family made it. I don't know if the recruit ran.
 
 ### 3. What I know
 I knew where you would land before you landed. I can't explain that.
-I know the way the Glade's grass bends before the Mess arrive. I know which fence post Morrow leans on when he's lying. I know the words I'm going to say to you before I say them, the way you know the words of a song you don't remember learning.
+I know the way the Glade's grass bends before the Strays arrive. I know which fence post Morrow leans on when he's lying. I know the words I'm going to say to you before I say them, the way you know the words of a song you don't remember learning.
 There are marks on the inside of my shield. Little scratches, in rows. I didn't make them. I think I did make them.
 When this is over, I'd like to go home and find out if that family got through. But I have a feeling I've wanted that before.
 
@@ -154,7 +154,7 @@ I walked for three days to find the sunniest hill in Greenreach. I knelt. I dug 
 Then the sun went sideways, and I was somewhere else. The seed is still in my pocket. I haven't planted it. This place isn't sunny enough.
 
 ### 3. What I know
-The Mess aren't just monsters. I can feel it when I touch them. There's a memory inside each one, like a seed inside a fruit. The Menders remember bandaging knees. The Lurkers remember hiding. They're not bad. They're lost.
+The Strays aren't just monsters. I can feel it when I touch them. There's a memory inside each one, like a seed inside a fruit. The Menders remember bandaging knees. The Lurkers remember hiding. They're not bad. They're lost.
 When we beat them, the memories come loose and float up to the crack in the sky. I've started writing down what each one was before it floats away. Somebody should remember them.
 I wonder if a memory that's floating away could be planted instead. I haven't tried. I'm scared it won't work. I'm more scared it will.
 
@@ -183,9 +183,9 @@ I followed it for nine days. On the ninth, it stopped at the edge of a pond and 
 I raised my dart. And the pond became a sky.
 
 ### 3. What I know
-It was a Lurker. I've seen hundreds of them here, but that one came to **my** world first. The Mess are not staying in Wending. Something is pushing them out through the cracks, into other places, the way a flood pushes mud under a door.
+It was a Lurker. I've seen hundreds of them here, but that one came to **my** world first. The Strays are not staying in Wending. Something is pushing them out through the cracks, into other places, the way a flood pushes mud under a door.
 In the Spill, a Lurker crept around behind us, and I said the words without thinking: "Found you." It stopped, and for one second it looked happy. Then it fought me. I think it was the same one.
-Morrow says the Mess only live in his world. Morrow is wrong, or Morrow is lying. I mark both possibilities.
+Morrow says the Strays only live in his world. Morrow is wrong, or Morrow is lying. I mark both possibilities.
 
 ### Voice lines
 - Start: "Marking targets."
@@ -355,7 +355,7 @@ I was still deciding when the ring floor opened.
 
 ### 3. What I know
 That man in the grey coat had a pocket watch. It was stopped at 3:59. I remember because it was weird; a man that rich, with a broken watch.
-Morrow offered us a deal too. "Clean up the Mess and you go home. Everyone wins." In the gutters we've got a word for deals where everyone wins: *lies*.
+Morrow offered us a deal too. "Round up the Strays and you go home. Everyone wins." In the gutters we've got a word for deals where everyone wins: *lies*.
 I'll fight his monsters. I won't fight *for* him. And if I find that man in the grey coat, here or anywhere else, we're having a fourth round.
 
 ### Voice lines
@@ -410,7 +410,7 @@ She flew straight up into a grey cloud that wasn't there the day before. A milli
 I came out of the cloud in a different sky with a staff full of bees, and no queen.
 
 ### 3. What I know
-Bees can smell time. Fresh moments smell like clover. Old moments smell like dust and honey. And the Mess smell like flowers someone forgot to water.
+Bees can smell time. Fresh moments smell like clover. Old moments smell like dust and honey. And the Strays smell like flowers someone forgot to water.
 My bees have no queen now. They're restless. But sometimes, all at once, they swarm toward one spot, humming the way they hum for royalty. Every time, I find a tiny glittering shard of brass on the ground, like a piece of a broken watch.
 I've kept every piece in a jar. There are four. My bees keep looking for a fifth.
 
@@ -558,7 +558,7 @@ I stood on the highest cliff and called the biggest storm the Isles have ever se
 ...and went straight *through* the ships, as if there was nothing there to hit. Then the storm turned, and pulled me up into it.
 
 ### 3. What I know
-Lightning goes to what's alive. My lightning loves the Mess. It jumps from one to the next, happy as anything, because there's a spark in every one of them: a little moment, still living.
+Lightning goes to what's alive. My lightning loves the Strays. It jumps from one to the next, happy as anything, because there's a spark in every one of them: a little moment, still living.
 But those grey ships had no spark at all. Nothing to hit. Hollow.
 Whatever sails grey through the sky isn't alive. It's just *pretending*. And the sky over Wending, that greyness up behind the Rift, my lightning won't go near it either.
 
@@ -615,9 +615,9 @@ A real thing should not need strings. So, in the middle of the show, with the wh
 The last string. Snip. And I fell, and didn't stop falling until I hit grass in a strange world. My maker was still in my arms. Still wood.
 
 ### 3. What I know
-I understand the Mess better than anyone here. They're made things that want to be real. They do the same thing over and over because that's all their maker gave them. I did that, too, once.
+I understand the Strays better than anyone here. They're made things that want to be real. They do the same thing over and over because that's all their maker gave them. I did that, too, once.
 In the Clockworks, I saw the half-built ones on the belts. Unfinished. Scared. I'm not ashamed to say I cried a little, through wooden eyes, which is hard.
-And I can see strings. Most people can't. The heroes have none. The Mess have short ones, cut. But every so often there's a person in grey with strings running all the way up into the Rift, where something is pulling them.
+And I can see strings. Most people can't. The heroes have none. The Strays have short ones, cut. But every so often there's a person in grey with strings running all the way up into the Rift, where something is pulling them.
 
 ### Voice lines
 - Start: "Places, everyone."
@@ -627,7 +627,7 @@ And I can see strings. Most people can't. The heroes have none. The Mess have sh
 ### Secrets (writers only)
 - The Puppeteer is the puppet; the wooden double is the maker, who may wake one day (arc 3 or an event).
 - Sees the Grey Men's strings into the Rift: proof that they're Tomorrow's puppets.
-- The Puppeteer mirrors the Mess: made things that became real. The emotional bridge between the heroes and the enemies.
+- The Puppeteer mirrors the Strays: made things that became real. The emotional bridge between the heroes and the enemies.
 
 ---
 

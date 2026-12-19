@@ -24,10 +24,10 @@ Expeditions.CORES_FROM_STAGE = 8 -- Rift Cores only once the player has reached 
 -- Mission lengths line up with the 12-hour AFK cap, so one visit collects both.
 Expeditions.LENGTHS = {
 	-- gold = this many wins of the best stage. A full day of all three is about a quarter of a
-	-- full 12-hour AFK collect, and about 0.7 of a summon in gems.
-	{ hours = 8, asks = 2, gold = 0.5, gems = 20, cores = 0 },
-	{ hours = 8, asks = 2, gold = 0.5, gems = 20, cores = 0 },
-	{ hours = 12, asks = 3, gold = 0.75, gems = 30, cores = 1 }, -- cores only when every ask is met
+	-- full 12-hour AFK collect. Gems x2.5 in the gem rework (Earl, 2026-12-18): up to 175 a day.
+	{ hours = 8, asks = 2, gold = 0.5, gems = 50, cores = 0 },
+	{ hours = 8, asks = 2, gold = 0.5, gems = 50, cores = 0 },
+	{ hours = 12, asks = 3, gold = 0.75, gems = 75, cores = 1 }, -- cores only when every ask is met
 }
 Expeditions.BASE_SHARE = 0.4 -- what a mission pays with no asks met; each met ask adds its part of the rest
 Expeditions.BENCH_BONUS = 0.25 -- more gold when none of the heroes are in the campaign team

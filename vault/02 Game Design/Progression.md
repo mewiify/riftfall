@@ -22,7 +22,10 @@ updated: 2026-12-14
 - **Getting stronger:** each hero levels up separately; duplicates make a hero stronger. ([[D-034 How Heroes Get Stronger]])
 - **Partial level refund:** resetting a hero returns part of what was spent on its levels. ([[D-035 Partial Level Refund]])
 - **Duplicates are never refunded.** ([[D-037 Duplicates Not Refunded]])
+- **Player level XP:** level 1 to 2 takes 100 XP and each level takes 1 more. Past level 5 the increase itself grows by 1 each level (106, 109, 113, 118...). (Gabr, 2026-12-18)
 - **Team slots 4 and 5** unlock at set player levels. ([[D-038 Team Slot Unlocks]])
+- **Evolution:** at 5 stars, any hero can evolve and pick one of two paths. ([[D-154 Hero Evolution]])
+- **Rift Cores** can buy copies of owned heroes for stars. ([[D-159 Rift Cores Buy Hero Copies]])
 
 
 

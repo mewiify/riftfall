@@ -26,7 +26,6 @@ local state: any = nil
 local profile: any = nil -- a profile card being shown
 local guildList: { any }? = nil -- browse or search results
 local chat: { any } = {}
-local chatBlocked = false
 local chatLoaded = false
 local chatGuild: string? = nil -- the guild the loaded chat belongs to
 local armed: string? = nil -- a button that needs a second tap
@@ -65,19 +64,25 @@ local window = make("Frame", {
 	BorderSizePixel = 0,
 	Active = true,
 }, { UIKit.corner(0.03), make("UIStroke", { Color = COLORS.panelLight, Thickness = 3 }) })
+UIKit.panel(window)
 window.Parent = stage
 local scale = make("UIScale", {})
 scale.Parent = window
 
 -- The same window everywhere: it shrinks to fit phones and grows on big monitors.
+-- It stays below Roblox's top bar, so the menu and chat buttons don't cover the title on phones.
+local GuiService = game:GetService("GuiService")
 local function fit()
 	local size = stage.AbsoluteSize
 	if size.X <= 0 then
 		return
 	end
-	scale.Scale = math.clamp(math.min((size.X - 16) / WIDTH, (size.Y - 16) / HEIGHT), 0.4, 2.2)
+	local top = GuiService.TopbarInset.Height
+	scale.Scale = math.clamp(math.min((size.X - 16) / WIDTH, (size.Y - 16 - top) / HEIGHT), 0.4, 2.2)
+	window.Position = UDim2.new(0.5, 0, 0.5, top / 2)
 end
 stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fit)
 fit()
 
 local function corner(pixels: number): UICorner
@@ -87,7 +92,7 @@ end
 local function text(props: { [string]: any }): TextLabel
 	local base: { [string]: any } = {
 		BackgroundTransparency = 1,
-		Font = Enum.Font.FredokaOne,
+		Font = Enum.Font.GothamMedium,
 		TextColor3 = COLORS.text,
 		TextSize = 18,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -104,12 +109,14 @@ local function button(caption: string, color: Color3?, width: number?): TextButt
 		Size = UDim2.fromOffset(width or 90, 34),
 		BackgroundColor3 = color or COLORS.panelLight,
 		BorderSizePixel = 0,
-		Font = Enum.Font.FredokaOne,
+		Font = Enum.Font.GothamBold,
 		TextColor3 = COLORS.text,
-		TextSize = 16,
+		TextScaled = true,
 		Text = caption,
 		AutoButtonColor = true,
-	}, { corner(8), make("UIStroke", { Color = COLORS.outline, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
+	}, {corner(7), UIKit.shade(0.82), make("UITextSizeConstraint", {MaxTextSize=16}), make("UIPadding",{PaddingLeft=UDim.new(0,4),PaddingRight=UDim.new(0,4)})})
+	if color == COLORS.yellow then b.BackgroundColor3=COLORS.active b.TextColor3=COLORS.bg end
+	UIKit.trim(b, COLORS.muted, 0.6)
 	return b
 end
 
@@ -127,6 +134,7 @@ local function box(placeholder: string, width: number, maxLength: number): TextB
 		ClearTextOnFocus = false,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, { corner(8), make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }) })
+	UIKit.trim(b, COLORS.active, 0.56)
 	b:GetPropertyChangedSignal("Text"):Connect(function()
 		if utf8.len(b.Text) and (utf8.len(b.Text) :: number) > maxLength then
 			b.Text = string.sub(b.Text, 1, utf8.offset(b.Text, maxLength + 1) - 1)
@@ -135,12 +143,13 @@ local function box(placeholder: string, width: number, maxLength: number): TextB
 	return b
 end
 
-text({ Position = UDim2.fromOffset(18, 8), Size = UDim2.fromOffset(200, 36), Text = "Social", TextSize = 26 }).Parent = window
-local close = button("X", COLORS.red, 40)
-close.Position = UDim2.new(1, -52, 0, 10)
+UIKit.icon("Social",{Position=UDim2.fromOffset(12,9),Size=UDim2.fromOffset(40,38)}).Parent=window
+text({Position=UDim2.fromOffset(57,8),Size=UDim2.fromOffset(95,36),Text="Social",Font=Enum.Font.Merriweather,TextColor3=COLORS.active,TextSize=23}).Parent=window
+local close = button("Close", COLORS.panelLight, 70)
+close.Position = UDim2.new(1, -85, 0, 10)
 close.Parent = window
 
-local tabBar = make("Frame", { Position = UDim2.fromOffset(140, 10), Size = UDim2.fromOffset(520, 36), BackgroundTransparency = 1 }, {
+local tabBar = make("Frame", { Position = UDim2.fromOffset(165, 10), Size = UDim2.fromOffset(520, 36), BackgroundTransparency = 1 }, {
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 })
 tabBar.Parent = window
@@ -282,7 +291,7 @@ local function heading(parent: Instance, caption: string)
 	h.Parent = parent
 end
 
-local function note(parent: Instance, caption: string)
+local function note(parent: Instance, caption: string): TextLabel
 	order += 1
 	local n = text({
 		Size = UDim2.new(1, 0, 0, 0),
@@ -296,6 +305,7 @@ local function note(parent: Instance, caption: string)
 		LayoutOrder = order,
 	})
 	n.Parent = parent
+	return n
 end
 
 -- Buttons sit at the right end of a row, right to left.
@@ -735,13 +745,17 @@ end
 local chatScroller: ScrollingFrame? = nil
 
 local function addChatLine(s: ScrollingFrame, m: any)
+	local empty = s:FindFirstChild("EmptyNote")
+	if empty then
+		empty:Destroy()
+	end
 	order += 1
 	local mine = m.u == player.UserId
 	local line = text({
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		RichText = false,
-		Text = `{m.n}: {m.t}`,
+		Text = `{m.n}: {Social.chatPreset(m.p) or ""}`,
 		TextSize = 16,
 		TextWrapped = true,
 		TextTruncate = Enum.TextTruncate.None,
@@ -775,7 +789,6 @@ local function drawChat()
 			local reply = call("chatHistory", nil, true)
 			if reply and reply.ok then
 				chat = reply.result.messages or {}
-				chatBlocked = reply.result.blocked == true
 				chatLoaded = true
 				chatGuild = state.guild and state.guild.id
 				draw()
@@ -783,43 +796,43 @@ local function drawChat()
 		end)
 		return
 	end
-	if chatBlocked then
-		local s = scroller(10)
-		note(s, "Chat is turned off for your account in your Roblox settings.")
-		return
-	end
-	local s = scroller(10, 56)
+	-- Tap a line to send it (preset lines only, Earl 2026-12-18). Four rows of four buttons.
+	local PER_ROW, ROW_H, GAP = 4, 34, 6
+	local rows = math.ceil(#Social.ChatPresets / PER_ROW)
+	local pad = rows * (ROW_H + GAP) + 14
+	local s = scroller(10, pad)
 	chatScroller = s
 	if #chat == 0 then
-		note(s, "No messages yet. Say hi to your guild!")
+		note(s, "No messages yet. Say hi to your guild!").Name = "EmptyNote"
 	end
 	for _, m in chat do
 		addChatLine(s, m)
 	end
 	scrollToEnd(s)
-	local input = box("Message your guild", 560, Social.ChatMax)
-	input.AnchorPoint = Vector2.new(0, 1)
-	input.Position = UDim2.new(0, 10, 1, -10)
-	input.Size = UDim2.new(1, -120, 0, 36)
-	input.Parent = body
-	local send = button("Send", COLORS.green, 90)
-	send.AnchorPoint = Vector2.new(1, 1)
-	send.Position = UDim2.new(1, -10, 1, -10)
-	send.Parent = body
-	local function go()
-		local message = input.Text
-		if message == "" then
-			return
-		end
-		input.Text = ""
-		task.spawn(call, "chat", message, true)
+	local grid = make("Frame", {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 10, 1, -8),
+		Size = UDim2.new(1, -20, 0, rows * (ROW_H + GAP) - GAP),
+		BackgroundTransparency = 1,
+	}, {
+		make("UIGridLayout", {
+			CellSize = UDim2.new(1 / PER_ROW, -GAP, 0, ROW_H),
+			CellPadding = UDim2.fromOffset(GAP, GAP),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	grid.Parent = body
+	for i, preset in Social.ChatPresets do
+		local b = button(preset.text, COLORS.panelLight, 100)
+		b.LayoutOrder = i
+		b.TextSize = 15
+		b.TextScaled = false
+		b.TextTruncate = Enum.TextTruncate.AtEnd
+		b.Parent = grid
+		b.Activated:Connect(function()
+			task.spawn(call, "chat", preset.id, true)
+		end)
 	end
-	send.Activated:Connect(go)
-	input.FocusLost:Connect(function(enter)
-		if enter then
-			go()
-		end
-	end)
 end
 
 -- Shop tab ------------------------------------------------------------------------------------
@@ -865,7 +878,7 @@ draw = function()
 			badge = #state.guild.requests
 		end
 		b.Text = if badge > 0 then `{name} •` else name
-		b.BackgroundColor3 = if name == tab then COLORS.panelLight else COLORS.panel
+		UIKit.tab(b, name == tab)
 	end
 	clear()
 	chatScroller = nil
