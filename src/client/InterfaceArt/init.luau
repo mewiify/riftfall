@@ -1,7 +1,6 @@
 --!strict
 -- The battlefield, legacy fallback and two chibi sheets. See art/Pack.ps1 for the icon build.
 
-local AssetService = game:GetService("AssetService")
 local EncodingService = game:GetService("EncodingService")
 
 local Fields = require(script.Parent:WaitForChild("Battlefields"))
@@ -33,7 +32,7 @@ local function load(key: string, width: number, height: number): Content?
 		local rgba = EncodingService:DecompressBuffer(packed, Enum.CompressionAlgorithm.Zstd)
 		assert(buffer.len(rgba) == width * height * 4, "Wrong picture size")
 		local size = Vector2.new(width, height)
-		local image = assert(AssetService:CreateEditableImage({ Size = size }), "Image memory unavailable")
+		local image = assert(require(script.Parent:WaitForChild("ImageMemory")).create(size, "Interface icons"), "Image memory unavailable")
 		image:WritePixelsBuffer(Vector2.zero, size, rgba)
 		-- The approved backpack fits the unused fourth 192px cell on the mode row.
 		-- Keep the ordinary 64px inventory icon for small controls.

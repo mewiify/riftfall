@@ -17,7 +17,7 @@ local ok, parts = pcall(function()
 	local edge=1024
 	assert(buffer.len(pixels)==4*edge*edge,"Invalid Riftwalker sheet")
 	local size=Vector2.new(edge,edge)
-	local sheet=assert(game:GetService("AssetService"):CreateEditableImage({Size=size}),"Image memory unavailable")
+	local sheet=assert(require(script.Parent:WaitForChild("ImageMemory")).create(size,"Unit sheet Riftwalker (kept)"),"Image memory unavailable")
 	sheet:WritePixelsBuffer(Vector2.zero,size,pixels)
 	Art.sheet=sheet
 	return Content.fromObject(sheet)

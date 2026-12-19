@@ -30,7 +30,7 @@ local function pixels(name)
 	return data, spec[1], size
 end
 
-local region = require(script.Parent:WaitForChild("CardRegions"))(pixels)
+local region = require(script.Parent:WaitForChild("CardRegions"))(pixels,"Summon card")
 
 local function make(class, parent, name, z, props)
 	local o = Instance.new(class)

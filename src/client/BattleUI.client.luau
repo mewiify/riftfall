@@ -108,7 +108,7 @@ local function loadMoonfall(): Content
 	local data = encoding:Base64Decode(buffer.fromstring(require(source)))
 	local pixels = encoding:DecompressBuffer(data, Enum.CompressionAlgorithm.Zstd)
 	local size = Vector2.new(1024, 208)
-	local image = assert(game:GetService("AssetService"):CreateEditableImage({ Size = size }))
+	local image = assert(require(script.Parent:WaitForChild("ImageMemory")).create(size, "Battle banner"))
 	image:WritePixelsBuffer(Vector2.zero, size, pixels)
 	return Content.fromObject(image)
 end
