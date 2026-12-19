@@ -1,8 +1,8 @@
 --!strict
 -- The server side of the dev panel (DevUI.client.luau): cheats for testing.
--- Every request is checked here, so a player who fakes one gets nothing. Allowed: anyone testing in
--- Studio and, in the published game, only the owner of the group (or account) that owns it.
--- Changing game numbers is for Studio only, because it would change them for everyone on the server.
+-- Every request is checked here, so a player who fakes one gets nothing. Studio only (play tests and
+-- Team Test): in the published game nobody can use it, the owner included, because cheated runs would
+-- land on the live leaderboards and in the owner's real save (audit, 2026-12-19).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,25 +29,8 @@ local rng = Random.new()
 
 -- Who may use it --------------------------------------------------------------------
 
-local permission: { [Player]: boolean } = {}
-
-local function allowed(player: Player): boolean
-	if RunService:IsStudio() then
-		return true
-	end
-	if permission[player] == nil then
-		local isOwner = false
-		if game.CreatorType == Enum.CreatorType.User then
-			isOwner = player.UserId == game.CreatorId
-		else
-			local ok, rank = pcall(function()
-				return (player :: any):GetRankInGroupAsync(game.CreatorId)
-			end)
-			isOwner = ok and rank == 255
-		end
-		permission[player] = isOwner
-	end
-	return permission[player]
+local function allowed(_player: Player): boolean
+	return RunService:IsStudio()
 end
 
 -- Battles ---------------------------------------------------------------------------
@@ -78,8 +61,7 @@ local newBattle = BattleEngine.new
 BattleEngine.new = function(team: any, enemies: any, opts: any): any
 	local battle = newBattle(team, enemies, opts)
 	local player = ownerOf(team)
-	-- Starting a fight must never wait, so this reads the answer allowed() saved when the panel loaded.
-	if not player or not (RunService:IsStudio() or permission[player]) then
+	if not player or not allowed(player) then
 		return battle
 	end
 	local cheat = cheatsOf(player)
@@ -442,6 +424,5 @@ end
 request.Parent = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 
 Players.PlayerRemoving:Connect(function(player)
-	permission[player] = nil
 	cheats[player] = nil
 end)

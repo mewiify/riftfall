@@ -20,7 +20,7 @@ local serde = require("@lune/serde")
 local task = require("@lune/task")
 local load = require("../lune/roblox")
 
-local SUITES = { "data", "engine", "content", "economy", "regression", "existing" }
+local SUITES = { "data", "engine", "content", "economy", "days", "regression", "existing" }
 local OUT = "tests/nightly/out"
 local BASELINE = "tests/nightly/baseline.json"
 local LUNE = process.env.LUNE or "lune"
