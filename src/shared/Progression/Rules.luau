@@ -102,18 +102,15 @@ function Rules.starCost(hero: HeroSave): number?
 	if hero.stars >= Config.MaxStars then
 		return nil
 	end
-	return Config.DuplicatesPerStar * hero.stars
+	return Config.StarCosts[hero.stars].copies
 end
 
--- Gold for the next star (paid with the copies): 0 below Config.StarGoldFrom, nil at max stars.
+-- Gold for the next star (paid with the copies): 0 if that star is free of gold, nil at max stars.
 function Rules.starGoldCost(hero: HeroSave): number?
 	if hero.stars >= Config.MaxStars then
 		return nil
 	end
-	if hero.stars + 1 < Config.StarGoldFrom then
-		return 0
-	end
-	return Config.StarGoldPerStar * (hero.stars + 1)
+	return Config.StarCosts[hero.stars].gold
 end
 
 -- Why this hero can't star up now, or nil if it can.
@@ -133,7 +130,7 @@ function Rules.starProblem(hero: HeroSave, gold: number): string?
 end
 
 -- Every star-up the copies and gold allow, for the "Star up all" button. Changes `heroes` (pass copies to
--- preview). Free star-ups (below Config.StarGoldFrom) go first; gold star-ups then go best rarity first
+-- preview). Star-ups that cost no gold go first; gold star-ups then go best rarity first
 -- and stop when the gold runs out. Returns { { id, from, to } } in id order, copies used and gold spent.
 function Rules.starUpAll(heroes: { [string]: any }, gold: number): ({ { id: string, from: number, to: number } }, number, number)
 	local ids = {}

@@ -86,8 +86,19 @@ local ROUND_LIMITS = {
 	10, 12, 9, 12, 10, 13, 15, 13, 14, 13, -- chapter 4 (4-10: 14 -> 13 after the boss was eased, Earl 2026-12-18)
 	9, 10, 9, 9, 12, 10, 10, 12, 12, 14, -- chapter 5
 }
+-- Chapters 4 and 5 are a little harder than their scale numbers above: chapter 4 enemies x1.03, chapter 5 x1.06
+-- (Gabr, 2026-12-19, D-177). Applies to health too. Tune here rather than in each stage.
+local CHAPTER_HARDER = { [4] = 1.03, [5] = 1.06 }
+
 for i, stage in Campaign do
 	stage.roundLimit = ROUND_LIMITS[i]
+	local harder = CHAPTER_HARDER[math.ceil(i / 10)]
+	if harder then
+		stage.scale *= harder
+		if stage.hpScale then
+			stage.hpScale *= harder
+		end
+	end
 end
 
 return Campaign
