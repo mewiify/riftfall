@@ -10,6 +10,8 @@ local MemoryStoreService = game:GetService("MemoryStoreService")
 local MessagingService = game:GetService("MessagingService")
 local RunService = game:GetService("RunService")
 
+local StoreCache = require(script.Parent.StoreCache)
+
 local Stores = {}
 
 local SOCIAL = "RiftfallSocial_v1" -- one record per player: "S_<userId>"
@@ -33,17 +35,20 @@ local function mem(name: string): { [string]: any }
 	return memory[name]
 end
 
--- One quick read decides whether real stores work here.
+-- One quick read decides whether real stores work here. Only Studio (API access off) falls back to
+-- memory: in a live game a failed read is a short outage, and a memory-only server would quietly lose
+-- every friend, guild and coin change made on it until it shut down. There each call fails on its own
+-- and the player sees "try again" instead.
 do
 	local ok, err = pcall(function()
 		DataStoreService:GetDataStore(SOCIAL):GetAsync("probe")
 	end)
 	if not ok then
-		live = false
 		if RunService:IsStudio() then
+			live = false
 			print("Social: data stores are off in this place, friends and guilds stay in memory", err)
 		else
-			warn("Social: data stores failed, friends and guilds stay in memory", err)
+			warn("Social: data store check failed, still using the stores", err)
 		end
 	end
 end
@@ -155,6 +160,16 @@ local presenceMap = if live then MemoryStoreService:GetHashMap(PRESENCE) else ni
 local chatMap = if live then MemoryStoreService:GetHashMap(CHAT) else nil
 local indexMap = if live then MemoryStoreService:GetSortedMap(INDEX) else nil
 
+-- Friend lists and guild menus read the presence of every friend and member, so answers are kept a
+-- few seconds and shared by everyone on this server who asks about the same player.
+local presenceCache = StoreCache.new(10, 5)
+task.spawn(function()
+	while true do
+		task.wait(60)
+		presenceCache:prune()
+	end
+end)
+
 function Stores.setPresence(userId: number, value: any?)
 	if not presenceMap then
 		mem(PRESENCE)[tostring(userId)] = value
@@ -165,13 +180,21 @@ function Stores.setPresence(userId: number, value: any?)
 	else
 		presenceMap:RemoveAsync(tostring(userId))
 	end
+	presenceCache:set(userId, value)
 end
 
 function Stores.getPresence(userId: number): any
 	if not presenceMap then
 		return mem(PRESENCE)[tostring(userId)]
 	end
-	return presenceMap:GetAsync(tostring(userId))
+	local map = presenceMap
+	local ok, value = presenceCache:get(userId, function()
+		return true, map:GetAsync(tostring(userId))
+	end)
+	if not ok then
+		error("presence read failed")
+	end
+	return value
 end
 
 -- Adds a chat message and keeps the newest `keep`. Returns nothing.

@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Gabr (Claude) | xcreativenamex/audit-social | Pre-launch audit: social request limits and store fallback | src/server/SocialServer.luau, src/server/SocialStores.luau, src/server/SocialChecks.luau | 2026-12-19 |
