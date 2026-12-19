@@ -6,4 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Claude (for Gabr) | xcreativenamex/update1-unit-filters | Update 1: role and rarity filters on Units | src/client/TeamBuilder/init.luau (grid), src/client/HubView/init.luau (filter state), src/shared/Progression/UnitFilter.luau, tests/unitfilter.luau | 2026-12-19 |
+| Claude (for Gabr) | xcreativenamex/update1-unit-filters | Update 1: filter and sort popup on Units, party first | src/client/TeamBuilder/init.luau (grid), src/client/HubView/init.luau (filter state), src/shared/Progression/UnitFilter.luau, tests/unitfilter.luau | 2026-12-19 |
