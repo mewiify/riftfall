@@ -7,6 +7,7 @@ local HeroData = require(Shared.Combat.HeroData)
 local Campaign = require(Shared.Progression.Campaign)
 local Config = require(Shared.Progression.Config)
 local Rules = require(Shared.Progression.Rules)
+local Summoning = require(Shared.Progression.Summoning)
 
 local Sim = {}
 local RANK = Config.RarityRank
@@ -24,31 +25,8 @@ for _, list in pools do
 end
 Sim.pools = pools
 
-local function atLeast(r, min)
-	return if RANK[r] >= RANK[min] then r else min
-end
 local function summonOne(p, force)
-	local roll, rarity = p.rng:NextNumber(0, 100), "Common"
-	for _, e in Config.RarityOdds do
-		if roll < e.chance then
-			rarity = e.rarity
-			break
-		end
-		roll -= e.chance
-	end
-	if force then
-		rarity = atLeast(rarity, force)
-	end
-	if p.pity.Mythic + 1 >= Config.Pity.Mythic then
-		rarity = atLeast(rarity, "Mythic")
-	elseif p.pity.Legendary + 1 >= Config.Pity.Legendary then
-		rarity = atLeast(rarity, "Legendary")
-	elseif p.pity.Epic + 1 >= Config.Pity.Epic then
-		rarity = atLeast(rarity, "Epic")
-	end
-	for _, r in { "Epic", "Legendary", "Mythic" } do
-		p.pity[r] = if RANK[rarity] >= RANK[r] then 0 else p.pity[r] + 1
-	end
+	local rarity = Summoning.rollRarity(p.pity, p.rng, force)
 	local pool = pools[rarity]
 	Rules.grantHero(p.heroes, pool[p.rng:NextInteger(1, #pool)], p)
 	return RANK[rarity]
@@ -155,6 +133,8 @@ local function upgrade(p)
 		p.heroes[low].level += 1
 	end
 end
+-- The day-by-day economy test (tests/nightly/suites/days.luau) spends with the same rules.
+Sim.upgrade = upgrade
 
 -- A deep copy of a running fight. Hero and enemy definitions are shared, not copied.
 local function cloneFight(battle)

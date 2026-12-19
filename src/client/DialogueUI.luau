@@ -226,7 +226,7 @@ function Dialogue.new(stage, onSkip, tutorial)
 				local item=label(scroller,"Entry","",0,0,.96,0,24,ivory,true)
 				item.LayoutOrder=#self.history-i
 				item.TextScaled=false
-				item.TextSize=math.clamp(math.round(stage.AbsoluteSize.Y*.032),16,24)
+				item.TextSize=math.round(math.clamp(math.round(stage.AbsoluteSize.Y*.032),16,24)*Kit.textScale())
 				item.AutomaticSize=Enum.AutomaticSize.Y
 				item.RichText=true
 				local safe=row.name:gsub("&","&amp;"):gsub("<","&lt;"):gsub(">","&gt;")
