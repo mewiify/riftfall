@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Gabr (Claude) | xcreativenamex/hero-tests | Hero ability and passive tests | tests/heroes.luau, tests/lune/rules.luau | 2026-12-19 |
