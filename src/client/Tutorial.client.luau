@@ -152,7 +152,10 @@ local function load(who: Chibi)
 		who.actor = { play = function() end }
 		return
 	end
-	who.regions = (require(module:WaitForChild("Motion")) :: any).regions
+	-- Face swaps come from a hand-made <Hero>Art module's Motion; newer art has none, so the face stays as drawn.
+	local module = script.Parent:FindFirstChild(who.hero .. "Art")
+	local motion = if module and require(module) == art then module:FindFirstChild("Motion") else nil
+	who.regions = if motion then (require(motion) :: any).regions or {} else {}
 	for _, layer in source:GetDescendants() do
 		if layer:IsA("ImageLabel") then
 			local copy = layer:Clone()
