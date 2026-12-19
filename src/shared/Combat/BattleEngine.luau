@@ -67,7 +67,7 @@ export type Unit = {
 	rowBuffActive: boolean,
 	evo: string?, -- evolution path id ("Guard.A"), nil if not evolved
 	evoState: { [string]: any }, -- per-battle state of the evolution path
-	triggerState: { [string]: any }?, -- what the passive's triggers remember; nil without triggers
+	triggerState: { [string]: any }?,
 }
 
 export type Event = { [string]: any }
@@ -198,7 +198,7 @@ local function makeUnit(def: UnitDef, side: string, row: string, slot: number, i
 	}
 end
 
--- A hero's def with the passive at this star level. A number the evolution sets itself stays as its text says.
+-- A number the evolution sets itself does not grow: its text names the final number.
 local function defAtStars(def: UnitDef, stars: number?): UnitDef
 	if not stars or not (stars > 1) then
 		return def
@@ -1191,10 +1191,8 @@ function BattleEngine.afterAttack(self: Battle, u: Unit, target: Unit, chilledBe
 end
 
 -- Passive triggers ------------------------------------------------------------
--- Passives written as data (HeroData `triggers`, moments explained in Effects.Hooks). They run after the start of a
--- turn and after each move, in the order things happened. What a trigger does never sets off another trigger.
+-- What a trigger does never sets off another trigger, so two of them cannot loop.
 
--- What a trigger can give: (battle, owner, receiver, value, turns, events).
 BattleEngine.PassiveGives = {
 	Heal = function(b: any, owner: Unit, to: Unit, value: number, _turns: number?, events: { Event })
 		b:heal(to, math.floor(to.maxHp * value), owner.id, events)
@@ -1225,13 +1223,12 @@ BattleEngine.PassiveGives = {
 	end,
 }
 
--- Who a trigger can reach: (battle, owner, the moment's target).
 BattleEngine.PassiveTargets = {
 	self = function(_b: any, owner: Unit, _target: Unit?): { Unit }
 		return { owner }
 	end,
 	target = function(_b: any, _owner: Unit, target: Unit?): { Unit }
-		return { target :: any } -- empty when the moment has no target
+		return { target :: any }
 	end,
 	weakest = function(b: any, owner: Unit, _target: Unit?): { Unit }
 		return { weakest(b:aliveOn(owner.side)) :: any }
@@ -1253,7 +1250,6 @@ BattleEngine.PassiveTargets = {
 	end,
 }
 
--- The event each effect sends when it lands (for effectApplied).
 local APPLIED = {
 	burnApplied = "Burn", poisonApplied = "Poison", chillApplied = "Chill", marked = "Mark", frozen = "Frozen",
 	trapped = "Trapped", regenGain = "Regen", rallyGain = "Rally", shieldGain = "Shield",
@@ -1261,9 +1257,8 @@ local APPLIED = {
 
 type Moment = { on: string, who: Unit, target: Unit?, effect: string? }
 
--- Reads what just happened out of the events and adds it to `list` as moments for the triggers.
 local function addMoments(self: Battle, list: { Moment }, events: { Event })
-	local lastHit: { [string]: string } = {} -- unit id -> who damaged it last
+	local lastHit: { [string]: string } = {}
 	for i, e in events :: { any } do
 		local source: Unit? = self.byId[e.source or ""]
 		local target: Unit? = self.byId[e.target or ""]
@@ -1313,7 +1308,6 @@ local function fireTrigger(self: Battle, owner: Unit, index: number, target: Uni
 	end
 end
 
--- events: what just happened. started: the battle just began. acting: the unit that just started a turn it can act in.
 local function runTriggers(self: Battle, events: { Event }, started: boolean, acting: Unit?)
 	local owners = {}
 	for _, u in self.units do
@@ -1344,8 +1338,6 @@ local function runTriggers(self: Battle, events: { Event }, started: boolean, ac
 			end
 		end
 	end
-	-- Low health is a state, not an event: it fires once when a unit drops below the line, and again only after
-	-- it has been back above it.
 	for _, owner in owners do
 		local state = owner.triggerState :: { [string]: any }
 		for i, t in owner.def.passive.triggers :: { HeroData.Trigger } do

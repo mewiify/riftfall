@@ -125,7 +125,6 @@ local function heroMults(data: PlayerData.Data): { [string]: number }
 	return mult
 end
 
--- Star levels, for passives that grow with stars.
 local function heroStars(data: PlayerData.Data): { [string]: number }
 	local stars = {}
 	for id, hero in data.heroes do

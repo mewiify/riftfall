@@ -1,6 +1,3 @@
--- Checks for passive triggers (HeroData `triggers`) and star scaling (`perStar`). Run: lune run tests/lune/rules
--- Every passive and number here is made up for the test: no real hero uses a trigger or perStar yet.
--- That the current passives still play the same is checked by tests/lune/replays.luau.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local BattleEngine = require(Shared.Combat.BattleEngine)
 local Effects = require(Shared.Combat.Effects)
@@ -8,7 +5,6 @@ local EnemyData = require(Shared.Combat.EnemyData)
 local Evolutions = require(Shared.Combat.Evolutions)
 local HeroData = require(Shared.Combat.HeroData)
 
--- Runs fn while the heroes in `passives` have made-up passives, then puts the real ones back.
 local function with(passives: { [string]: any }, fn: () -> ())
 	local real = {}
 	for id, passive in passives do
@@ -23,7 +19,6 @@ local function with(passives: { [string]: any }, fn: () -> ())
 	assert(ok, err)
 end
 
--- Herbalist in the back, Guard in front, against one Brute in front and one Slinger behind. The player goes first on ties.
 local function fight(opts: any?, team: any?): any
 	local o = opts or {}
 	o.tieFirst = "P"
@@ -37,7 +32,6 @@ local function unit(b: any, id: string): any
 	end
 	error("no " .. id)
 end
--- Gives this unit the next turn and plays it with the given move.
 local function act(b: any, u: any, choice: number?): ({ any }, { any })
 	b.queue = { u.id }
 	local start, can = b:startTurn()
@@ -53,7 +47,6 @@ local function count(events: { any }, kind: string, target: any?): number
 	return n
 end
 
--- battleStart: once, before anyone acts
 with({ Herbalist = { value = 0.1, triggers = { { on = "battleStart", give = "Shield", to = "team" } } } }, function()
 	local b = fight()
 	local guard, herb = unit(b, "Guard"), unit(b, "Herbalist")
@@ -65,7 +58,6 @@ with({ Herbalist = { value = 0.1, triggers = { { on = "battleStart", give = "Shi
 	assert(guard.shield == 0, "battleStart fires once")
 end)
 
--- turnStart, with every = 3: only on the hero's own 3rd, 6th... turn
 with({ Herbalist = { triggers = { { on = "turnStart", every = 3, give = "Rally", to = "front", turns = 3 } } } }, function()
 	local b = fight()
 	local guard, herb = unit(b, "Guard"), unit(b, "Herbalist")
@@ -82,7 +74,6 @@ with({ Herbalist = { triggers = { { on = "turnStart", every = 3, give = "Rally",
 	assert(unit(b2, "Guard").rally == 0, "a skipped turn is not a turn start")
 end)
 
--- hit: my attacks and abilities that hit an enemy
 with({ Herbalist = { triggers = { { on = "hit", give = "Chill", to = "target" } } } }, function()
 	local b = fight()
 	local brute = unit(b, "Brute")
@@ -92,7 +83,6 @@ with({ Herbalist = { triggers = { { on = "hit", give = "Chill", to = "target" } 
 	assert(brute.chill == Effects.CHILL_TICKS, "my hit Chills its target")
 end)
 
--- hurt: an enemy hits me. Burn and Poison ticks do not count.
 with({ Guard = { triggers = { { on = "hurt", give = "Mark", to = "target" } } } }, function()
 	local b = fight()
 	local guard, brute = unit(b, "Guard"), unit(b, "Brute")
@@ -110,7 +100,6 @@ with({ Herbalist = { triggers = { { on = "hurt", who = "team", give = "Heal", to
 	assert(brute.hp > 1, "who = team: an enemy hitting an ally counts too")
 end)
 
--- kill: I defeat an enemy, also with a Burn. Someone else's kill counts only with who = "team".
 for _, who in { "me", "team" } do
 	with({ Herbalist = { triggers = { { on = "kill", who = who, give = "Regen", to = "self", turns = 4 } } } }, function()
 		local b = fight()
@@ -125,7 +114,6 @@ for _, who in { "me", "team" } do
 	end)
 end
 
--- lowHealth: fires when an ally drops below the line, not again while they stay there, and again after they recover
 with({ Herbalist = { triggers = { { on = "lowHealth", who = "team", below = 0.5, give = "Shield", to = "target", value = 0.2 } } } }, function()
 	local b = fight()
 	local guard, brute = unit(b, "Guard"), unit(b, "Brute")
@@ -144,7 +132,6 @@ with({ Herbalist = { triggers = { { on = "lowHealth", who = "team", below = 0.5,
 	assert(guard.shield > 0, "low again after recovering")
 end)
 
--- effectApplied: I put an effect on someone; `effect` picks which one
 with({ Herbalist = { id = "RegenOnAttack", triggers = {
 	{ on = "effectApplied", effect = "Regen", give = "Rally", to = "target" },
 	{ on = "effectApplied", effect = "Burn", give = "Mark", to = "foes" },
@@ -157,7 +144,6 @@ with({ Herbalist = { id = "RegenOnAttack", triggers = {
 	assert(not unit(b, "Brute").marked, "other effects do not count")
 end)
 
--- combo: I set off a bonus-damage combo
 with({ Herbalist = { triggers = { { on = "combo", give = "Burn", to = "foes", turns = 5 } } } }, function()
 	local b = fight()
 	local herb, brute, slinger = unit(b, "Herbalist"), unit(b, "Brute"), unit(b, "Slinger")
@@ -168,7 +154,6 @@ with({ Herbalist = { triggers = { { on = "combo", give = "Burn", to = "foes", tu
 	assert(#brute.burns == 1 and #slinger.burns == 1 and slinger.burns[1].ticks == 5, "hitting a Marked enemy is a combo")
 end)
 
--- shieldBreak: a Shield I gave breaks; the target is whoever broke it
 with({ Herbalist = { value = 0.5, triggers = { { on = "shieldBreak", give = "Damage", to = "target" } } } }, function()
 	for _, mine in { true, false } do
 		local b = fight()
@@ -181,7 +166,6 @@ with({ Herbalist = { value = 0.5, triggers = { { on = "shieldBreak", give = "Dam
 	end
 end)
 
--- limit: once a battle, once a round
 for limit, expected in { battle = 1, round = 2 } do
 	with({ Herbalist = { triggers = { { on = "hit", limit = limit, give = "Rally", to = "self" } } } }, function()
 		local b = fight()
@@ -196,7 +180,6 @@ for limit, expected in { battle = 1, round = 2 } do
 	end)
 end
 
--- What a trigger does never sets off another trigger, so two of them cannot loop.
 with({
 	Herbalist = { triggers = { { on = "effectApplied", give = "Burn", to = "foes" }, { on = "hit", give = "Burn", to = "target" } } },
 	Guard = { triggers = { { on = "effectApplied", who = "team", give = "Rally", to = "team" } } },
@@ -206,7 +189,6 @@ with({
 	assert(count(events, "burnApplied") == 1 and count(events, "rallyGain") == 0)
 end)
 
--- A fallen or trapped hero's triggers do nothing; weakest picks the most hurt ally.
 for _, state in { "well", "fallen", "trapped" } do
 	with({ Herbalist = { triggers = { { on = "hit", who = "team", give = "Heal", to = "weakest", value = 0.1 } } } }, function()
 		local b = fight()
@@ -220,7 +202,6 @@ end
 
 -- Stars -------------------------------------------------------------------------
 
--- Each star after the first adds the step. Turns only count in whole turns.
 local sample = {
 	id = "Test", text = "Same {v}", value = 0.1, turns = 3, team = 0,
 	perStar = { value = 0.02, turns = 0.5, team = 0.08 },
@@ -236,7 +217,6 @@ for stars, want in { { 0.1, 3, 0, 0.2 }, { 0.12, 3, 0.08, 0.3 }, { 0.14, 4, 0.16
 end
 assert(sample.value == 0.1 and sample.turns == 3 and sample.triggers[1].value == 0.2, "the hero's own data is never changed")
 
--- In a fight: stars reach the right hero, and no stars (or a broken save) means 1 star.
 with({ Herbalist = { value = 0.1, perStar = { value = 0.05 }, triggers = { { on = "battleStart", give = "Shield", to = "self" } } } }, function()
 	for _, case in { { nil, 0.1 }, { 1, 0.1 }, { 3, 0.2 }, { 5, 0.3 }, { 0, 0.1 }, { -4, 0.1 }, { 0 / 0, 0.1 } } :: { any } do
 		local b = fight({ heroStars = { Herbalist = case[1] } })
@@ -245,7 +225,6 @@ with({ Herbalist = { value = 0.1, perStar = { value = 0.05 }, triggers = { { on 
 		assert(math.abs(herb.shield - herb.maxHp * case[2]) <= 1, tostring(case[1]) .. " stars")
 	end
 	assert(HeroData.Herbalist.passive.value == 0.1)
-	-- Duo Tower: each player's own stars. Rival heroes and creatures stay at 1 star.
 	local b = BattleEngine.new({ Front = {}, Back = { "Herbalist" } }, { Front = { "Herbalist" }, Back = {} }, {
 		heroStars = { Herbalist = 5 }, partnerTeam = { Front = {}, Back = { "Herbalist" } }, partnerStars = { Herbalist = 2 },
 		enemyHeroMult = 1, tieFirst = "P",
@@ -256,7 +235,6 @@ with({ Herbalist = { value = 0.1, perStar = { value = 0.05 }, triggers = { { on 
 	end
 end)
 
--- Real passives can grow too: every one that had a fixed number reads it from HeroData when it is there.
 local function grows(hero: string, values: any, opts: any?, play: (any, any) -> number): (number, number)
 	local results = {}
 	for _, stars in { 1, 5 } do
@@ -300,7 +278,6 @@ one, five = grows("Brewer", { turns = 2, perStar = { turns = 0.5 } }, nil, funct
 end)
 assert(one == 2 and five == 4, "Brewer's Rally turns")
 
--- An evolution that sets a number itself ("rises to 60%") keeps it; stars do not go on top, so its text stays true.
 local evolved = Evolutions.def(HeroData.Falconer, "Falconer.A") :: any -- shared by every fight, so the real one goes back after
 local realPassive = evolved.passive
 evolved.passive = table.clone(realPassive)
@@ -313,7 +290,6 @@ for _, stars in { 5, 1 } do
 end
 evolved.passive = realPassive
 
--- Whole fights: empty and full teams, every hook on every hero, moves only a hacked client could send ----------
 local HOOKS, GIVES, TARGETS = {}, {}, {}
 for id in Effects.Hooks do
 	table.insert(HOOKS, id)
@@ -384,7 +360,7 @@ for _ = 1, 40 do
 	assert(r1 == r2 and n1 == n2, "the same fight plays the same way")
 end
 
--- The real data: a typo in a trigger or a perStar would otherwise do nothing, silently. ---------------------------
+-- A typo in a trigger or a perStar would otherwise do nothing, silently.
 local function checkNumbers(label: string, data: any)
 	for name, step in data.perStar or {} do
 		assert(type(step) == "number" and type(data[name]) == "number", label .. ": perStar." .. name .. " needs a number beside it")

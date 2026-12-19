@@ -74,8 +74,6 @@ Effects.Info = {
 	},
 }
 
--- The moments a passive can react to: `on` in HeroData's `triggers`. `who` (default "me", or "team" for anyone on my
--- side) is whose moment counts, and to = "target" is the unit named last on each line.
 Effects.Hooks = {
 	battleStart = "The battle starts, before anyone acts. Target: me.",
 	turnStart = "I start a turn I can act in (every = 3: only every 3rd one). Target: me.",
@@ -88,8 +86,7 @@ Effects.Hooks = {
 	shieldBreak = "A Shield I gave breaks. Target: the unit that broke it.",
 }
 
--- A passive (or anything inside it) at a star level: every star after the first adds each step in `perStar` to the
--- number of the same name. Turns round down, so a step of 0.5 is one more turn at 3 stars and again at 5.
+-- Turns round down, so a step of 0.5 is one more turn at 3 stars and again at 5.
 function Effects.atStars(data: any, stars: number): any
 	local out = table.clone(data)
 	for key, value in data do

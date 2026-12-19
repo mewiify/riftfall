@@ -1,6 +1,3 @@
--- Replays sample fights and compares every event with tests/replays.json, to prove that a change to the fight code
--- left every current passive as it was. Each hero fights plain and on both evolution paths, at 1 to 5 stars, in all
--- four kinds of fight, with enemies, floor rules and moves picked from a fixed seed. Part of `lune run tests/lune/rules`.
 -- Meant to change how fights play? Record them again: lune run tests/lune/replays update
 -- The file also remembers the numbers it was recorded with. After a balance change the fights are different on
 -- purpose, so they are not compared until someone records them again; a rules change on the same numbers fails.
@@ -27,7 +24,6 @@ local function sortedKeys(t)
 	return keys
 end
 
--- Any table as text, always in the same order. Player text, colours and functions do not change a fight.
 local function text(value)
 	if type(value) == "table" then
 		local out = {}
@@ -60,7 +56,6 @@ end
 
 local HEROES, ENEMIES = sortedKeys(HeroData), sortedKeys(EnemyData)
 
--- `first` plus random others (2 front, 3 back), each with its own strength, stars and maybe an evolution.
 local function heroTeam(rng, first, evo)
 	local team, mult, stars, paths = { Front = {}, Back = {} }, {}, {}, {}
 	local id = first
@@ -111,14 +106,12 @@ local function build(rng, kind, hero, evo, tie)
 	return BattleEngine.new(team, enemyGroup(rng), opts)
 end
 
--- The whole fight as one line: how it ended, and a hash of every event and the last state of every unit.
 local function play(b, rng)
 	local log = {}
 	while true do
 		local events, can = b:startTurn()
 		table.insert(log, text(events))
 		if can then
-			-- Half on Auto, the rest by hand, with some moves only a hacked client could send.
 			local choice = nil
 			if b:needsChoice(false) and rng:NextInteger(1, 2) == 1 then
 				choice = ({ 0, 1, 2, 3, 99, -1, 2.5 })[rng:NextInteger(1, 7)]

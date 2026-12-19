@@ -18,10 +18,7 @@ export type Ability = {
 -- "chill": my Chill lasts 1 turn longer if I act first. "late": more damage if my target already acted.
 export type Ambush = { kind: string, value: number? }
 
--- A rule on a passive, all in data: when `on` happens, give `give` to `to`. Example, with made-up numbers:
---   { on = "kill", give = "Heal", to = "weakest", value = 0.1, perStar = { value = 0.02 } }
---   = "When I defeat an enemy, the weakest ally heals 10% of their max health", 2% more with each star after the first.
--- Every `on` is explained in Effects.Hooks. `give` and `to` are listed in BattleEngine (PassiveGives, PassiveTargets).
+-- Example: { on = "kill", give = "Heal", to = "weakest", value = 0.1, perStar = { value = 0.02 } }
 -- A trigger without its own value or turns uses the passive's, so {v} in the text can show it.
 export type Trigger = {
 	on: string,
@@ -29,7 +26,7 @@ export type Trigger = {
 	to: string,
 	who: string?, -- "me" (default) or "team"
 	value: number?, -- a share: of the target's max health (Heal, Shield) or of my attack (Damage)
-	turns: number?, -- for effects that last; without it, their normal length
+	turns: number?,
 	effect: string?, -- effectApplied: only this effect
 	below: number?, -- lowHealth: the share of max health to drop below
 	every: number?, -- turnStart: only every this many turns
@@ -51,7 +48,7 @@ export type UnitDef = {
 	passive: {
 		id: string, text: string, value: number?, team: number?, turns: number?, ambush: Ambush?,
 		triggers: { Trigger }?,
-		perStar: { [string]: number }?, -- what each star after the first adds to value, team or turns (Effects.atStars)
+		perStar: { [string]: number }?,
 	},
 	abilities: { Ability },
 	color: Color3,
