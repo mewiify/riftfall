@@ -194,11 +194,13 @@ pub struct Evaluator {
     pub threads: usize,
     nf: usize,
     cache: Vec<[(u64, f64); 2]>,
+    /// Fights actually played (results taken from the cache don't count).
+    pub played: u64,
 }
 impl Evaluator {
     pub fn new(base: Data, list: Vec<Layout>, threads: usize) -> Evaluator {
         let nf = foes(&base).len();
-        Evaluator { cache: vec![[(0, 0.0); 2]; list.len() * nf], base, list, threads: threads.max(1), nf }
+        Evaluator { cache: vec![[(0, 0.0); 2]; list.len() * nf], base, list, threads: threads.max(1), nf, played: 0 }
     }
     /// The data with changes applied (keys as in `Data::set`).
     pub fn data_with(&self, changes: &[(String, f64)]) -> Data {
@@ -237,6 +239,7 @@ impl Evaluator {
         });
         let mut strengths = Vec::with_capacity(self.list.len());
         for (t, (fresh, st)) in res.into_iter().enumerate() {
+            self.played += fresh.len() as u64 * d.team_power.steps as u64;
             for (fi, key, r) in fresh { let c = &mut self.cache[t * nf + fi]; c[1] = c[0]; c[0] = (key, r); }
             strengths.push(st);
         }

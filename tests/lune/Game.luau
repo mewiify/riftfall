@@ -4,6 +4,8 @@ return {
 	BattleEngine = require(Shared.Combat.BattleEngine),
 	HeroData = require(Shared.Combat.HeroData),
 	EnemyData = require(Shared.Combat.EnemyData),
+	Effects = require(Shared.Combat.Effects),
+	Evolutions = require(Shared.Combat.Evolutions),
 	SmartAuto = require(Shared.Combat.SmartAuto),
 	Campaign = require(Shared.Progression.Campaign),
 	Tower = require(Shared.Progression.Tower),

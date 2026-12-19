@@ -41,7 +41,7 @@ local function unitDef(t, label, id, def, isHero)
 	t.check(def.row == "Front" or def.row == "Back" or def.row == "Mid", "unit row is Front, Back or Mid", label .. " " .. id .. " row " .. tostring(def.row))
 	t.check(type(def.passive) == "table" and type(def.passive.id) == "string", "unit has a passive id", label .. " " .. id)
 	if type(def.passive) == "table" and type(def.passive.id) == "string" and def.passive.id ~= "None" then
-		t.check(knownToEngine(def.passive.id), "passive id is used by BattleEngine", label .. " " .. id .. " passive " .. def.passive.id .. " is never mentioned in BattleEngine.luau, so it does nothing")
+		t.check(knownToEngine(def.passive.id) or def.passive.triggers ~= nil, "passive id is used by BattleEngine", label .. " " .. id .. " passive " .. def.passive.id .. " is never mentioned in BattleEngine.luau, so it does nothing")
 	end
 	t.check(type(def.abilities) == "table" and #def.abilities <= 3, "at most 3 abilities (D-061)", label .. " " .. id)
 	local seen = {}
@@ -65,6 +65,22 @@ local function unitDef(t, label, id, def, isHero)
 		t.check(({ DPS = true, Tank = true, Support = true, Healer = true })[def.class] == true, "hero has a class", id)
 		t.check(def.row == "Front" or def.row == "Back", "hero suggested row is Front or Back", id)
 		t.check(type(def.rowBuffText) == "string" and #def.rowBuffText > 0, "hero has a row buff text", id)
+	end
+end
+
+-- Launch heroes need all three entries: the Story page opens them at 1, 3 and 5 stars.
+local function backstory(t, id)
+	local bio = Backstories[id]
+	if not t.check(bio ~= nil, "every hero has a backstory", id) then
+		return
+	end
+	local function filled(v)
+		return type(v) == "string" and string.find(v, "%S") ~= nil
+	end
+	t.check(filled(bio.card), "backstory has a card line", id)
+	for i = 1, 3 do
+		local entry = bio.entries and bio.entries[i]
+		t.check(entry ~= nil and filled(entry.title) and filled(entry.text), "every hero has three backstory entries with a title and text", id .. " entry " .. i .. " is missing or empty")
 	end
 end
 
@@ -100,8 +116,8 @@ return {
 				heroCount += 1
 				unitDef(t, "hero", id, def, true)
 				byRarity[def.rarity] = (byRarity[def.rarity] or 0) + 1
-				if not def.event then
-					t.check(Backstories[id] ~= nil, "every hero has a backstory", id)
+				if not def.event or Backstories[id] then -- an event hero may have no story, but not half of one
+					backstory(t, id)
 				end
 			end
 		end

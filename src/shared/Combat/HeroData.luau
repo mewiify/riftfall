@@ -18,6 +18,22 @@ export type Ability = {
 -- "chill": my Chill lasts 1 turn longer if I act first. "late": more damage if my target already acted.
 export type Ambush = { kind: string, value: number? }
 
+-- Example: { on = "kill", give = "Heal", to = "weakest", value = 0.1, perStar = { value = 0.02 } }
+-- A trigger without its own value or turns uses the passive's, so {v} in the text can show it.
+export type Trigger = {
+	on: string,
+	give: string,
+	to: string,
+	who: string?, -- "me" (default) or "team"
+	value: number?, -- a share: of the target's max health (Heal, Shield) or of my attack (Damage)
+	turns: number?,
+	effect: string?, -- effectApplied: only this effect
+	below: number?, -- lowHealth: the share of max health to drop below
+	every: number?, -- turnStart: only every this many turns
+	limit: string?, -- "battle" or "round": at most once in each
+	perStar: { [string]: number }?,
+}
+
 export type UnitDef = {
 	id: string,
 	name: string,
@@ -29,7 +45,11 @@ export type UnitDef = {
 	row: string, -- suggested row: "Front" or "Back"
 	rowBuff: { [string]: { hp: number?, atk: number? } },
 	rowBuffText: string,
-	passive: { id: string, text: string, value: number?, team: number?, turns: number?, ambush: Ambush? },
+	passive: {
+		id: string, text: string, value: number?, team: number?, turns: number?, ambush: Ambush?,
+		triggers: { Trigger }?,
+		perStar: { [string]: number }?,
+	},
 	abilities: { Ability },
 	color: Color3,
 	event: boolean?, -- limited event hero: only from its event banner, never from normal summons

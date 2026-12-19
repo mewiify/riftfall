@@ -6,7 +6,7 @@ whether something broke: the run ends in **PASS**, **PASS with warnings** or **F
 ```
 lune run tests/nightly/run                 # quick, about 1 minute: use before merging
 lune run tests/nightly/run full            # the overnight run, about 5 minutes
-lune run tests/nightly/run quick content   # only some suites: data engine content economy regression existing
+lune run tests/nightly/run quick content   # only some suites: data engine content economy days regression existing
 lune run tests/nightly/run full --update-baseline   # accept today's numbers as the new normal
 ```
 
@@ -38,6 +38,7 @@ gives the same numbers.
 | engine | Thousands of random fights in every mode with random and nonsense choices: state stays sane after every turn, fights end, same inputs give the same fight, snapshots can be sent, end rules, Echo Duels mirror fairness |
 | content | A maxed team beats every stage, the first Tower/Duo floors, every weekly challenge and the Clock Boss; the tutorial is always won; the difficulty curve per stage; how far maxed and level-15 teams climb each tower |
 | economy | AFK pay rules, level costs and refunds, one-time gem sources, and whole new-player careers (auto, casual and look-ahead players) through the campaign: replays, walls, quit points, pulls |
+| days | Day by day: a typical player (3 sessions of 20 minutes a day, offline rewards capped at 12 hours, daily tasks, login calendar, summons) with the real reward tables; a table of the day each chapter and the whole campaign is cleared. A report: it only fails if the simulation breaks. Assumptions are at the top of `suites/days.luau` |
 | regression | Golden fights replayed exactly, and a hero win-rate table, to catch changes that reach further than meant |
 | existing | `tests/lune/rules`, the rule tests that also run on every pull request |
 
