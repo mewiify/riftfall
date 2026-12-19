@@ -13,6 +13,8 @@
 local Tower = require(script.Parent.Tower)
 local HeroData = require(script.Parent.Parent.Combat.HeroData)
 local Events = require(script.Parent.Parent.Events)
+local SummonTable = require(script.Parent.SummonTable)
+local Summoning = require(script.Parent.Summoning)
 
 local EventTower = {}
 
@@ -115,7 +117,7 @@ function EventTower.roll(event: Event, rng: Random): string?
 	if #pool == 0 then
 		return nil
 	end
-	if rng:NextNumber() * 100 < event.banner.chance then
+	if Summoning.roll((SummonTable.banners :: any)[event.id].odds, rng) == "Event" then
 		return pool[rng:NextInteger(1, #pool)]
 	end
 	return nil

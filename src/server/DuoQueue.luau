@@ -25,6 +25,10 @@ local canCross = not RunService:IsStudio() and game.PlaceId ~= 0
 local queueMap = if canCross then MemoryStoreService:GetSortedMap(QUEUE_MAP) else nil
 
 local waiting: { Player } = {} -- players queued in this server, oldest first
+-- Players whose entry this server may have written to the shared map. Only those need a RemoveAsync when
+-- they stop looking, so tapping the queue button on and off costs no MemoryStore calls (audit, 2026-12-19:
+-- each tap used to spend one call from the quota every server shares).
+local shared: { [Player]: boolean } = {}
 local expected: { [number]: { host: Player, at: number } } = {} -- players on their way here, by UserId
 -- match(host, guest): host stays, guest gets an invite from host. status(player, text): a note to show.
 local onMatch: ((Player, Player) -> ())? = nil
@@ -46,7 +50,8 @@ end
 
 local function removeShared(player: Player)
 	local map = queueMap
-	if map then
+	if map and shared[player] then
+		shared[player] = nil
 		pcall(function()
 			map:RemoveAsync(tostring(player.UserId))
 		end)
@@ -143,6 +148,7 @@ local function pollOnce()
 	for _, player in table.clone(waiting) do
 		local key = tostring(player.UserId)
 		local found: any = nil
+		shared[player] = true -- set before the call: if they leave meanwhile, leave() still removes the entry
 		pcall(function()
 			map:UpdateAsync(key, function(old: any)
 				if typeof(old) == "table" and old.joinJob then
@@ -184,7 +190,12 @@ local function pollOnce()
 end
 
 function DuoQueue.start()
-	Players.PlayerRemoving:Connect(DuoQueue.leave)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		DuoQueue.leave(player)
+		if shared[player] then
+			task.spawn(removeShared, player)
+		end
+	end)
 	if not canCross then
 		return
 	end

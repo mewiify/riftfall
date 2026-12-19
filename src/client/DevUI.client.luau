@@ -483,6 +483,24 @@ function pages.Progress()
 			end)
 		end
 	end)
+	section("Right to erasure")
+	note("Deletes another player's save, leaderboard scores, guild place and friend links for good. They must be offline. Owner only.")
+	local armedId = if armed and string.sub(armed, 1, 6) == "erase:" then tonumber(string.sub(armed, 7)) else nil
+	field("Erase user ID", armedId or "", { { if armedId then "Sure?" else "Erase", function(value)
+		if not value then
+			say("Type a user ID first", true)
+		elseif armed ~= "erase:" .. value then
+			armed = "erase:" .. value
+			draw()
+			say("Tap Sure? to delete everything for " .. value, true)
+		else
+			armed = nil
+			local res = ask("eraseUser", value, "Erased " .. value)
+			if res and res.result then
+				say(res.result)
+			end
+		end
+	end, COLORS.red } })
 end
 
 local function endFight(ending: string, done: string)

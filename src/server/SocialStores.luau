@@ -10,6 +10,9 @@ local MemoryStoreService = game:GetService("MemoryStoreService")
 local MessagingService = game:GetService("MessagingService")
 local RunService = game:GetService("RunService")
 
+local StoreCache = require(script.Parent.StoreCache)
+local SocialChecks = require(script.Parent.SocialChecks)
+
 local Stores = {}
 
 local SOCIAL = "RiftfallSocial_v1" -- one record per player: "S_<userId>"
@@ -23,6 +26,8 @@ local TOPIC = "RiftfallSocial"
 local PRESENCE_SECONDS = 150
 local CHAT_SECONDS = 30 * 86400
 local INDEX_SECONDS = 45 * 86400 -- the longest MemoryStore allows
+local PARTY = "RiftfallParty_v1" -- MemoryStore: "P_<partyId>" party, "U_<userId>" party id, "I_<userId>" invites
+local PARTY_SECONDS = 3 * 3600 -- parties are for one session; the leader's server keeps them alive
 
 local live = true -- false = memory only
 local memory: { [string]: { [string]: any } } = {}
@@ -33,17 +38,20 @@ local function mem(name: string): { [string]: any }
 	return memory[name]
 end
 
--- One quick read decides whether real stores work here.
+-- One quick read decides whether real stores work here. Only Studio (API access off) falls back to
+-- memory: in a live game a failed read is a short outage, and a memory-only server would quietly lose
+-- every friend, guild and coin change made on it until it shut down. There each call fails on its own
+-- and the player sees "try again" instead.
 do
 	local ok, err = pcall(function()
 		DataStoreService:GetDataStore(SOCIAL):GetAsync("probe")
 	end)
 	if not ok then
-		live = false
 		if RunService:IsStudio() then
+			live = false
 			print("Social: data stores are off in this place, friends and guilds stay in memory", err)
 		else
-			warn("Social: data stores failed, friends and guilds stay in memory", err)
+			warn("Social: data store check failed, still using the stores", err)
 		end
 	end
 end
@@ -154,6 +162,17 @@ end
 local presenceMap = if live then MemoryStoreService:GetHashMap(PRESENCE) else nil
 local chatMap = if live then MemoryStoreService:GetHashMap(CHAT) else nil
 local indexMap = if live then MemoryStoreService:GetSortedMap(INDEX) else nil
+local partyMap = if live then MemoryStoreService:GetHashMap(PARTY) else nil
+
+-- Friend lists and guild menus read the presence of every friend and member, so answers are kept a
+-- few seconds and shared by everyone on this server who asks about the same player.
+local presenceCache = StoreCache.new(10, 5)
+task.spawn(function()
+	while true do
+		task.wait(60)
+		presenceCache:prune()
+	end
+end)
 
 function Stores.setPresence(userId: number, value: any?)
 	if not presenceMap then
@@ -165,13 +184,21 @@ function Stores.setPresence(userId: number, value: any?)
 	else
 		presenceMap:RemoveAsync(tostring(userId))
 	end
+	presenceCache:set(userId, value)
 end
 
 function Stores.getPresence(userId: number): any
 	if not presenceMap then
 		return mem(PRESENCE)[tostring(userId)]
 	end
-	return presenceMap:GetAsync(tostring(userId))
+	local map = presenceMap
+	local ok, value = presenceCache:get(userId, function()
+		return true, map:GetAsync(tostring(userId))
+	end)
+	if not ok then
+		error("presence read failed")
+	end
+	return value
 end
 
 -- Adds a chat message and keeps the newest `keep`. Returns nothing.
@@ -241,10 +268,63 @@ function Stores.topGuilds(count: number): { any }
 	return result
 end
 
+-- Parties (session only, nothing saved: approved by Earl 2026-12-19) -----------------------------
+
+-- Reads one party entry. kind = "P" (a party by id), "U" (the party id of a user), "I" (a user's invites).
+function Stores.getParty(kind: string, id: string): any
+	local key = kind .. "_" .. id
+	if not partyMap then
+		return deepCopy(mem(PARTY)[key])
+	end
+	return partyMap:GetAsync(key)
+end
+
+-- Changes one party entry like `update` (return nil to leave it alone, false to delete it).
+function Stores.updateParty(kind: string, id: string, change: (any) -> any): any
+	local key = kind .. "_" .. id
+	if not partyMap then
+		local result = change(deepCopy(mem(PARTY)[key]))
+		if result == false then
+			mem(PARTY)[key] = nil
+			return nil
+		elseif result ~= nil then
+			mem(PARTY)[key] = deepCopy(result)
+		end
+		return result
+	end
+	local result = nil
+	local removeIt = false
+	partyMap:UpdateAsync(key, function(old)
+		result = change(old)
+		removeIt = result == false
+		if removeIt then
+			return nil
+		end
+		return result
+	end, PARTY_SECONDS)
+	if removeIt then
+		partyMap:RemoveAsync(key)
+		return nil
+	end
+	return result
+end
+
 -- Cross-server messages ------------------------------------------------------------------
 
 local handlers: { (any) -> () } = {}
-local subscribed = false
+-- Messages are spread over TOPICS topics (by guild or user id), because MessagingService lets every
+-- server together receive only about 10 + 20 x servers messages a minute on one topic, and every friend,
+-- guild and chat change sends one (audit, 2026-12-19).
+local TOPICS = 8
+local subscribed: { [number]: boolean } = {}
+
+local function topicOf(data: any): number
+	return SocialChecks.topic(data, TOPICS)
+end
+
+local function topicName(index: number): string
+	return if index == 0 then TOPIC else TOPIC .. index
+end
 
 function Stores.onMessage(handler: (any) -> ())
 	table.insert(handlers, handler)
@@ -258,9 +338,10 @@ end
 
 -- Sends a message to every server, this one included.
 function Stores.broadcast(data: any)
-	if subscribed then
+	local index = topicOf(data)
+	if subscribed[index] then
 		local ok = pcall(function()
-			MessagingService:PublishAsync(TOPIC, data)
+			MessagingService:PublishAsync(topicName(index), data)
 		end)
 		if ok then
 			return -- this server hears its own message through the subscription
@@ -270,17 +351,19 @@ function Stores.broadcast(data: any)
 end
 
 if live then
-	task.spawn(function()
-		local ok, err = pcall(function()
-			MessagingService:SubscribeAsync(TOPIC, function(message)
-				deliver(message.Data)
+	for index = 0, TOPICS - 1 do
+		task.spawn(function()
+			local ok, err = pcall(function()
+				MessagingService:SubscribeAsync(topicName(index), function(message)
+					deliver(message.Data)
+				end)
 			end)
+			subscribed[index] = ok
+			if not ok then
+				warn("Social: could not listen for other servers", topicName(index), err)
+			end
 		end)
-		subscribed = ok
-		if not ok then
-			warn("Social: could not listen for other servers", err)
-		end
-	end)
+	end
 end
 
 return Stores

@@ -79,6 +79,12 @@ Social.Shop = {
 } :: { ShopItem }
 -- Cosmetics join the shop once cosmetics exist in the game.
 
+-- Parties (Earl picked "Session party, follow leader" 2026-12-19). Example numbers: the nightly
+-- balancer and Earl set the real ones.
+Social.PartyMax = 4 -- players in one party, leader included
+Social.PartyInviteSeconds = 300 -- an unanswered party invite runs out after this long
+Social.PartyGraceSeconds = 90 -- the leader (or a member) can be gone this long while changing server
+
 export type Role = "Leader" | "Officer" | "Member"
 Social.RoleRank = { Leader = 3, Officer = 2, Member = 1 }
 
