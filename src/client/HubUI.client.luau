@@ -34,6 +34,7 @@ local Expeditions = require(Shared.Progression:WaitForChild("Expeditions"))
 local Exp: { [string]: any } = {} -- the Expeditions tab's parts, kept in one table (this script is near Luau's 200-local limit)
 Exp.joinedText = require(Shared.Progression:WaitForChild("Rules")).joinedText
 local Featured = require(Shared.Progression:WaitForChild("Featured"))
+Exp.summonChance = require(Shared.Progression:WaitForChild("Summoning")).chance
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
@@ -1332,10 +1333,12 @@ local bannerNote = label({ Position = UDim2.fromScale(0.3, 0.2), Size = UDim2.fr
 bannerNote.Parent = summonBanner
 UIKit.icon("Odds", {Position=UDim2.fromScale(0.04,0.39), Size=UDim2.fromScale(0.09,0.09), ZIndex=8}).Parent = summonBanner
 label({ Position = UDim2.fromScale(0.14, 0.4), Size = UDim2.fromScale(0.82, 0.07), Text = "Odds per summon", TextXAlignment = Enum.TextXAlignment.Left, MaxText = 17, ZIndex = 7 }).Parent = summonBanner
+Exp.oddsLabels = {}
 for i, entry in Config.RarityOdds do
 	local chip = make("Frame", { Position = UDim2.fromScale(0.04 + (i - 1) * 0.186, 0.485), Size = UDim2.fromScale(0.174, 0.16), BackgroundColor3 = RARITY_COLORS[entry.rarity]:Lerp(COLORS.outline, 0.3), ZIndex = 7 }, { corner(0.2), UIKit.outline(2) })
 	label({ Position = UDim2.fromScale(0.04, 0.06), Size = UDim2.fromScale(0.92, 0.4), Text = entry.rarity, MaxText = 15, ZIndex = 8 }).Parent = chip
-	label({ Position = UDim2.fromScale(0.04, 0.46), Size = UDim2.fromScale(0.92, 0.48), Text = tostring(entry.chance) .. "%", TextColor3 = COLORS.active, MaxText = 20, ZIndex = 8 }).Parent = chip
+	Exp.oddsLabels[i] = label({ Position = UDim2.fromScale(0.04, 0.46), Size = UDim2.fromScale(0.92, 0.48), Text = "", TextColor3 = COLORS.active, MaxText = 20, ZIndex = 8 })
+	Exp.oddsLabels[i].Parent = chip
 	chip.Parent = summonBanner
 end
 local pityBars = {}
@@ -1426,6 +1429,9 @@ local function drawSummon()
 		return
 	end
 	Exp.drawFeatured()
+	for i, entry in Config.RarityOdds do
+		Exp.oddsLabels[i].Text = tostring(entry.chance) .. "%"
+	end
 	bannerNote.Text = if view.firstTenDone
 		then "A hero you already own becomes a duplicate, used to add stars."
 		else "Your first 10-summon includes at least one Epic!"
@@ -1849,7 +1855,7 @@ Exp.buildEvents = function()
 			"<b>%s:</b> %d\n\nEach pull has a %s%% chance at %s. Otherwise it is a normal summon.\n\nNo guarantee: there is no pity on this banner.%s",
 			money.label,
 			w.bells,
-			tostring(w.chance),
+			tostring(Exp.summonChance(Ev.event.id, "Event")),
 			banner.heroKind,
 			if #w.heroes == 0 then "\n\n" .. banner.noHero .. ", so pulls are normal summons for now." else ""
 		)
