@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude, hero art audit) | earl/art-memory | Hero icons crop small images instead of holding whole sheets | src/client/ShortlistArt/init.luau, src/client/GuardArt/init.luau | 2026-12-19 |
