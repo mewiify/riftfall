@@ -1,0 +1,217 @@
+-- Shared shortlist renderer. Load textures when visible and release after the last owner leaves.
+local index = require(script:WaitForChild("Index"))
+local run = game:GetService("RunService")
+local tween = game:GetService("TweenService")
+local debris = game:GetService("Debris")
+local enc = game:GetService("EncodingService")
+local book = {heroes={}, enemies={}, skills={}}
+
+local function unpackData(folder,key,n)
+	local blocks = {}
+	for i=1,n do blocks[i] = require(folder:WaitForChild(key..i)) end
+	return enc:DecompressBuffer(enc:Base64Decode(buffer.fromstring(table.concat(blocks))),Enum.CompressionAlgorithm.Zstd)
+end
+
+local function unit(id,spec)
+	local art={ready=true,shortlist=true,attackCue=10/24,passiveIndex=math.max(1,#spec.keys),iconKeys={}}
+	local sheet,clips
+	local count = 0
+	local function load()
+		local folder=script:WaitForChild(spec.dir)
+		if not clips then
+			clips=game:GetService("HttpService"):JSONDecode(buffer.tostring(unpackData(folder,"Clips",1)))
+		end
+		if not sheet then
+			local data=unpackData(folder,"Pixels",spec.chunks)
+			assert(buffer.len(data)==768*768*4,"Corrupt "..id.." texture")
+			local size=Vector2.new(768,768)
+			local image=assert(game:GetService("AssetService"):CreateEditableImage({Size=size}),"Image memory unavailable")
+			image:WritePixelsBuffer(Vector2.zero,size,data)
+			sheet=image
+		end
+	end
+	local function own(holder)
+		if not sheet then
+			local ok,reason=pcall(load)
+			if not ok then warn("Unable to draw "..id,reason) return false end
+		end
+		count+=1
+		holder.Destroying:Once(function()
+			count-=1
+			if count==0 then
+				task.delay(1.5,function()
+					if count==0 and sheet then sheet:Destroy() sheet=nil end
+				end)
+			end
+		end)
+		return true
+	end
+	local function region(view,k)
+		local a=clips.regions[k]
+		view.ImageRectOffset=Vector2.new(a[1],a[2])
+		view.ImageRectSize=Vector2.new(a[3],a[4])
+		view.Name=k
+	end
+	local function image(parent,k)
+		local v=Instance.new("ImageLabel")
+		v.BackgroundTransparency=1
+		v.AnchorPoint=Vector2.new(.5,.5)
+		v.ImageContent=Content.fromObject(sheet)
+		region(v,k)
+		v.Parent=parent
+		return v
+	end
+	for j,k in spec.keys do
+		local idx=if j==1 then art.passiveIndex else j-1
+		table.insert(art.iconKeys,idx)
+		if spec.hero then book.skills[k]={art,idx} end
+	end
+	function art.icon(parent,idx,scale)
+		local v=Instance.new("ImageLabel")
+		v.AnchorPoint=Vector2.new(.5,.5)
+		v.BackgroundTransparency=1
+		v.Position=UDim2.fromScale(.5,.5)
+		v.Size=UDim2.fromScale(scale or 1,scale or 1)
+		v.ScaleType=Enum.ScaleType.Fit
+		if own(v) then
+			v.ImageContent=Content.fromObject(sheet)
+			local key=if not idx or idx==0 then "Face" else "skill"..(spec.keys[idx+1] or spec.keys[1] or "Attack")
+			region(v,key)
+		end
+		v.Parent=parent
+		return v
+	end
+	function art.actor(parent,scale,static)
+		local stage=Instance.new("Frame")
+		stage.Name=spec.id
+		stage.BackgroundTransparency=1
+		stage.AnchorPoint=Vector2.new(.5,.5)
+		stage.Position=UDim2.fromScale(.5,.5)
+		stage.Size=UDim2.fromScale(scale or 1,scale or 1)
+		Instance.new("UIAspectRatioConstraint",stage).AspectRatio=1
+		if not own(stage) then stage:Destroy() return nil end
+		stage.Parent=parent
+		local nodes,actor={},{}
+		local move,clock,rate,last="Idle",0,1,-1
+		local function draw(i)
+			if last==i then return end
+			last=i
+			local f=clips.frames[move][i+1]
+			for n,p in f do
+				local v=nodes[n]
+				if not v then
+					v=image(stage,p[1])
+					v.ZIndex=n+1
+					v.ScaleType=Enum.ScaleType.Stretch
+					nodes[n]=v
+				elseif v.Name~=p[1] then region(v,p[1]) end
+				v.Visible=true
+				v.Position=UDim2.fromScale(.5+(p[2]-180)/402,.905+(p[3]-335)/402)
+				v.Size=UDim2.fromScale(p[4]/402,p[5]/402)
+				v.Rotation=p[6]
+				v.ImageTransparency=1-p[7]
+			end
+			for n=#f+1,#nodes do nodes[n].Visible=false end
+		end
+		function actor.play(name,speed)
+			local key=string.gsub(name or "Idle","%s+","")
+			if key=="Ability" then key=spec.keys[2] or spec.keys[1] or "Heavy" end
+			move=if clips.frames[key] then key else "Attack"
+			clock,rate,last=0,speed or 1,-1
+			draw(0)
+		end
+		draw(0)
+		if static then return actor end
+		local conn=run.PreRender:Connect(function(dt)
+			if not stage.Parent or not parent.Visible or (parent.Parent and parent.Parent:IsA("GuiObject") and not parent.Parent.Visible) then return end
+			local len=#clips.frames[move]
+			clock+=math.min(dt,.1)*rate*24
+			local cue=clips.cues[move]
+			if last<cue and clock>=cue then draw(cue) return end
+			if clock>=len then
+				if move=="Idle" then clock%=len else actor.play("Idle",1) return end
+			end
+			draw(math.floor(clock))
+		end)
+		stage.Destroying:Once(function() conn:Disconnect() end)
+		return actor
+	end
+	function art.impact(move)
+		return math.max(0,spec.cues[move] or 10)/24
+	end
+	function art.cast(field,src,target,move,speed)
+		local rate=speed or 1
+		local cue=art.impact(move)/rate
+		if not src.Parent or not target.Parent or not field.Parent then return cue end
+		local root=Instance.new("Frame")
+		if not own(root) then root:Destroy() return cue end
+		root.Name=id.."Effect"
+		root.Size=UDim2.fromScale(1,1)
+		root.BackgroundTransparency=1
+		root.ZIndex=35
+		root.Parent=field
+		debris:AddItem(root,cue+.46/rate)
+		local size=field.AbsoluteSize
+		local function xy(v)
+			local pt=v.AbsolutePosition+v.AbsoluteSize*.5-field.AbsolutePosition
+			return UDim2.fromScale(pt.X/math.max(size.X,1),pt.Y/math.max(size.Y,1))
+		end
+		local start,finish=xy(src),xy(target)
+		local radius=math.clamp(target.AbsoluteSize.Y*.84,32,152)
+		if src~=target then
+			local shot=image(root,"Ember")
+			shot.ZIndex=36
+			shot.Position=start
+			shot.Size=UDim2.fromOffset(radius*.55,radius*.55)
+			shot.Visible=false
+			task.delay(cue*.38,function()
+				if not root.Parent then return end
+				shot.Visible=true
+				tween:Create(shot,TweenInfo.new(cue*.62,Enum.EasingStyle.Linear),{Position=finish,Rotation=if spec.enemy then 180 else 0}):Play()
+			end)
+			debris:AddItem(shot,cue)
+		end
+		task.delay(cue,function()
+			if not root.Parent then return end
+			for _,key in {"Ripple","Flash"} do
+				local fx=image(root,key)
+				fx.ZIndex=37
+				fx.Position=finish
+				local w=if key=="Ripple" then radius*1.35 else radius*.92
+				fx.Size=UDim2.fromOffset(w*.38,w*.38)
+				tween:Create(fx,TweenInfo.new(.37/rate,Enum.EasingStyle.Quad),{Size=UDim2.fromOffset(w,w),Rotation=42,ImageTransparency=1}):Play()
+			end
+		end)
+		return cue
+	end
+	function art.chill(field,dest,move,speed) return art.cast(field,dest,dest,move,speed) end
+	return art
+end
+for id,spec in index do
+	local list=if spec.hero then book.heroes else book.enemies
+	list[id]=unit(id,spec)
+end
+-- The Fire Dancer replaces the body rig. Keep the existing spell art and contact times.
+if book.heroes.Pyre then
+	local spells = require(script.Parent:WaitForChild("PyreArt"))
+	local dancer = book.heroes.Pyre
+	dancer.cast = spells.cast
+	dancer.impact = spells.impact
+	dancer.attackCue = spells.impact("Attack")
+end
+function book.forUnit(u)
+	if u.defId=="Brute" and (u.slot or 1)%2==0 then return book.enemies.BruteBreaker end
+	return book.enemies[u.defId] or book.heroes[u.defId]
+end
+function book.support(event,actor,target,field,move,speed)
+	if not actor or not actor.art or not actor.art.shortlist or not target then return 0 end
+	local k=event.type
+	if k=="heal" or k=="extraTurn" or k=="shieldGain" or k=="rallyGain" or k=="cleanse" or k=="rescue" or k=="taunt"
+		or (move=="Tangle" and (k=="burnApplied" or k=="poisonApplied" or k=="chillApplied" or k=="marked")) then
+		local passive=if k=="rescue" then "UndoDefeat" elseif k=="cleanse" then "CleanseOnTurn" elseif k=="shieldGain" then "WindUp" else "Attack"
+		return actor.art.cast(field,actor.body,target.body,move or passive,speed)
+	end
+	return 0
+end
+book.skills.TauntSkill=book.skills.Taunt
+return book
