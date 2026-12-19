@@ -7,3 +7,4 @@ that person first.
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
 | Earl (Claude, results thread) | `earl/results-retry` | Results screen: Retry, Next stage, Repeat, combos, why you lost | `src/client/Results.luau`, new `src/shared/Combat/FightTally.luau`, new `src/shared/Progression/LossReason.luau`, the fight-end handler and one tally line in `HubUI.client.luau`, one test block in `tests/rules.luau` | 2026-12-19 |
+| Earl (Claude, turn order thread) | `earl/turn-order-bar` | Bigger, more noticeable battle turn order bar | `src/client/BattleUI.client.luau` (turn order banner only: setRound, drawTurn, turnStrip) | 2026-12-19 |
