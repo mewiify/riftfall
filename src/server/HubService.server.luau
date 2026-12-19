@@ -13,6 +13,7 @@ local GoldBoost = require(script.Parent:WaitForChild("Shop"):WaitForChild("GoldB
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Progression.Config)
 local Rules = require(Shared.Progression.Rules)
+local Featured = require(Shared.Progression.Featured)
 local Tower = require(Shared.Progression.Tower)
 local Campaign = require(Shared.Progression.Campaign)
 local StageStars = require(Shared.Progression.StageStars)
@@ -30,18 +31,6 @@ hubRequest.Parent = remotes
 
 local rng = Random.new()
 local allow = RateLimit.new(20, 1)
-
-local heroesByRarity: { [string]: { string } } = {}
-for id, def in HeroData do
-	-- Shard heroes and event heroes (separate event collection, D-054) never come from normal summons.
-	if not Config.ShardHeroes[id] and not (def :: any).event then
-		heroesByRarity[def.rarity] = heroesByRarity[def.rarity] or {}
-		table.insert(heroesByRarity[def.rarity], id)
-	end
-end
-for _, list in heroesByRarity do
-	table.sort(list)
-end
 
 local function rollRarity(): string
 	local roll = rng:NextNumber(0, 100)
@@ -63,26 +52,30 @@ local function atLeast(rarity: string, minimum: string): string
 end
 
 -- One summon, with pity per rarity (D-032). Returns the hero id and whether it was new.
-local function summonOne(data: PlayerData.Data, forceAtLeast: string?): (string, string, boolean, number)
+-- featuredAt = the time that decides the featured heroes, or nil for none (the event banner).
+local function summonOne(data: PlayerData.Data, forceAtLeast: string?, featuredAt: number?): (string, string, boolean, number)
 	local rarity = rollRarity()
 	if forceAtLeast then
 		rarity = atLeast(rarity, forceAtLeast)
 	end
 	-- Higher pity wins; pity counts summons since the last hero of that rarity or better.
+	local due: string? = nil
 	if data.pity.Mythic + 1 >= Config.Pity.Mythic then
-		rarity = atLeast(rarity, "Mythic")
+		due = "Mythic"
 	elseif data.pity.Legendary + 1 >= Config.Pity.Legendary then
-		rarity = atLeast(rarity, "Legendary")
+		due = "Legendary"
 	elseif data.pity.Epic + 1 >= Config.Pity.Epic then
-		rarity = atLeast(rarity, "Epic")
+		due = "Epic"
+	end
+	if due then
+		rarity = atLeast(rarity, due)
 	end
 	local rank = Config.RarityRank[rarity]
 	data.pity.Epic = if rank >= Config.RarityRank.Epic then 0 else data.pity.Epic + 1
 	data.pity.Legendary = if rank >= Config.RarityRank.Legendary then 0 else data.pity.Legendary + 1
 	data.pity.Mythic = if rank >= Config.RarityRank.Mythic then 0 else data.pity.Mythic + 1
 
-	local pool = heroesByRarity[rarity]
-	local heroId = pool[rng:NextInteger(1, #pool)]
+	local heroId = Featured.pick(rarity, featuredAt, rng, rarity == due)
 	local isNew, spare = Rules.grantHero(data.heroes, heroId, data) -- spare: Rift Cores from a spare max-star copy
 	return heroId, rarity, isNew, spare
 end
@@ -104,9 +97,22 @@ handlers.get = function()
 	return true, nil
 end
 
-handlers.summon = function(_player, data, count)
+-- arg = { count = 1 or 10, featured = { [rarity] = heroId } }: the featured heroes the player was shown.
+handlers.summon = function(_player, data, arg)
+	if typeof(arg) ~= "table" or typeof(arg.featured) ~= "table" then
+		return false, "Bad summon"
+	end
+	local count = arg.count
 	if count ~= 1 and count ~= 10 then
 		return false, "Bad summon"
+	end
+	local now = os.time() -- one set of featured heroes for the whole 10-summon
+	for rarity, id in Featured.current(now) do
+		if typeof(arg.featured[rarity]) ~= "string" then
+			return false, "Bad summon"
+		elseif arg.featured[rarity] ~= id then
+			return false, "The featured heroes just changed. Take a look and summon again."
+		end
 	end
 	local cost = if count == 10 then Config.SummonTenCost else Config.SummonCost
 	if data.gems < cost then
@@ -121,7 +127,7 @@ handlers.summon = function(_player, data, count)
 		if count == 10 and not data.firstTenDone and i == 10 and bestRank < Config.RarityRank[Config.FirstTenGuarantee] then
 			force = Config.FirstTenGuarantee
 		end
-		local heroId, rarity, isNew, spare = summonOne(data, force)
+		local heroId, rarity, isNew, spare = summonOne(data, force, now)
 		bestRank = math.max(bestRank, Config.RarityRank[rarity])
 		table.insert(results, { id = heroId, rarity = rarity, new = isNew, spare = if spare > 0 then spare else nil })
 	end
@@ -152,7 +158,7 @@ handlers.winterSummon = function(_player, data, count)
 			local isNew, spare = Rules.grantHero(data.heroes, eventId, data)
 			table.insert(results, { id = eventId, rarity = HeroData[eventId].rarity, new = isNew, event = true, spare = if spare > 0 then spare else nil })
 		else
-			local heroId, rarity, isNew, spare = summonOne(data, nil)
+			local heroId, rarity, isNew, spare = summonOne(data, nil, nil)
 			table.insert(results, { id = heroId, rarity = rarity, new = isNew, spare = if spare > 0 then spare else nil })
 		end
 	end
