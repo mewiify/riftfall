@@ -551,7 +551,7 @@ local function state(player: Player): any
 			local list = {}
 			for _, other in Players:GetPlayers() do
 				if other ~= player then
-					table.insert(list, { userId = other.UserId, name = other.Name, display = other.DisplayName, isFriend = record.friends[key(other.UserId)] ~= nil or (robloxFriends[player] ~= nil and robloxFriends[player][other.UserId] ~= nil) })
+					table.insert(list, { userId = other.UserId, name = other.Name, display = other.DisplayName, isFriend = record.friends[key(other.UserId)] ~= nil or (robloxFriends[player] ~= nil and robloxFriends[player][other.UserId] ~= nil), requested = record.outgoing[key(other.UserId)] ~= nil })
 				end
 			end
 			table.sort(list, function(x, y)

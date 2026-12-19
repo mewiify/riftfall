@@ -593,9 +593,11 @@ local function drawFriends()
 			end)
 			table.insert(list, look)
 			if not other.isFriend then
-				local add = button("Add", COLORS.green, 70)
+				local add = button(if other.requested then "Asked" else "Add", if other.requested then COLORS.cooling else COLORS.green, 70)
 				add.Activated:Connect(function()
-					act("addFriend", other.userId)
+					if not other.requested then
+						act("addFriend", other.userId)
+					end
 				end)
 				table.insert(list, add)
 			end
