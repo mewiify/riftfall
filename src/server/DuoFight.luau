@@ -179,8 +179,6 @@ function DuoFight.rejoin(session: Session, send: (Session, { [string]: any }) ->
 			fight.players[i] = session
 			session.duoPartner, session.duoHost = partner.player, i == 1
 			partner.duoPartner = session.player
-			session.auto, session.speed = old.auto, old.speed
-			send(session, { type = "auto", auto = session.auto, speed = session.speed })
 			fight.seat(i)
 			send(partner, { type = "duoNote", text = session.player.DisplayName .. " is back." })
 			return true

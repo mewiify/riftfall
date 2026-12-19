@@ -136,7 +136,6 @@ for _, seat in { 1, 2 } do -- either player leaves and comes back: their own her
 	local r = play(function(key, n, host, guest, send, s)
 		local leaver, stayer = if seat == 1 then host else guest, if seat == 1 then guest else host
 		if key == seat .. "await" and not leaver.closed then
-			leaver.auto, leaver.speed = false, 2
 			task.defer(leave, leaver)
 		elseif key == stayer.player.UserId .. "turn" and leaver.closed and not back and s.got[#s.got].state then
 			back = join(seat)
@@ -169,7 +168,7 @@ for _, seat in { 1, 2 } do -- either player leaves and comes back: their own her
 		end
 	end
 	assert(asked > 0, "a returning player picks moves again")
-	assert(back.speed == 2 and back.duoHost == (seat == 1))
+	assert(back.duoHost == (seat == 1))
 	assert(back.duoPartner == stayer.player and stayer.duoPartner == back.player, "they are a pair again")
 	assert(#r.paid == 2 and r.seats[seat] == back)
 	for _, pay in r.paid do
