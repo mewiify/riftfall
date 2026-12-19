@@ -30,9 +30,10 @@ return {
 		payPerFloor = -1, -- extra for each floor above 1
 		bossPayMult = -1, -- boss floors pay this many times as much
 
-		-- Optional: delete these two to keep the normal Tower's floor rules and pay no floor rewards.
+		-- Optional: delete these three to keep the normal Tower's floor rules and pay no floor rewards.
 		rules = { "TODO" } :: { string }?, -- rule ids from Progression/Tower.luau, used in turn on the rule floors
 		milestones = { { floor = -1, gems = -1 } } :: { { floor: number, gems: number?, gold: number?, cores: number? } }?, -- paid once per event
+		everyFloorAfter = { floor = -1, gems = -1, gold = -1 } :: { floor: number, gems: number?, gold: number?, cores: number? }?, -- each floor above `floor` pays this once per event
 	},
 
 	banner = {

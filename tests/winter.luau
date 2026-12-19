@@ -42,7 +42,12 @@ assert(#W.milestonesFor(Winter, 0, m[1].floor - 1) == 0, "no reward below the fi
 assert(#W.milestonesFor(Winter, 0, m[1].floor) == 1, "the first reward floor pays")
 assert(#W.milestonesFor(Winter, m[1].floor, m[1].floor) == 0, "a second clear of that floor pays nothing")
 assert(#W.milestonesFor(Winter, m[1].floor, m[2].floor) == 1, "the next reward floor pays")
-assert(#W.milestonesFor(Winter, 0, m[#m].floor + 50) == #m, "a run past every reward floor pays each one once")
+local after = Winter.tower.everyFloorAfter
+assert(after and after.floor == m[#m].floor, "every floor past the last reward floor pays")
+assert(#W.milestonesFor(Winter, 0, m[#m].floor + 10) == #m + 10, "a run past every reward floor pays each one once, then each floor")
+local past = W.milestonesFor(Winter, after.floor + 3, after.floor + 5)
+assert(#past == 2 and past[1].floor == after.floor + 4 and past[1].gems == after.gems and past[1].gold == after.gold, "only floors above the old best pay")
+assert(#W.milestonesFor(Winter, after.floor + 5, after.floor + 5) == 0, "a second clear pays nothing")
 local all = W.milestoneTotal(m)
 local gems, cores = 0, 0
 for _, one in m do
@@ -50,7 +55,8 @@ for _, one in m do
 	cores += one.cores or 0
 end
 assert(all.gems == gems and all.cores == cores and all.gold == 0)
-assert(W.nextMilestone(Winter, 0) == m[1] and W.nextMilestone(Winter, m[1].floor) == m[2] and W.nextMilestone(Winter, m[#m].floor) == nil)
+assert(W.nextMilestone(Winter, 0) == m[1] and W.nextMilestone(Winter, m[1].floor) == m[2])
+assert(W.nextMilestone(Winter, m[#m].floor).floor == after.floor + 1 and W.nextMilestone(Winter, after.floor + 7).floor == after.floor + 8)
 assert(W.milestoneText({ gems = 300, cores = 1 }) == "300 Gems, 1 Rift Core" and W.milestoneText({ gold = 50, cores = 2 }) == "50 Gold, 2 Rift Cores")
 print("Winter Tower checks passed")
 

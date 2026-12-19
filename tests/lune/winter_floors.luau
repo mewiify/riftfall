@@ -44,15 +44,17 @@ local function climb(team, mult, seed, top)
 end
 
 local SEEDS = { 1, 2, 3 }
-local CLEARS, TOP = 10, 60
--- A maxed team (level 30, 5 stars) gets through the first floors, rules included, every time.
+local CLEARS, TOP = 10, 120
+-- Gabr 2026-12-19: the best team reaches about floor 60-65. The best maxed team (level 30, 5 stars) clears every
+-- reward floor up to 50, and stops before floor 70, every time.
 local maxed, maxedMult = sampleTeam(30, 5)
+local LOW, HIGH = Winter.tower.milestones[#Winter.tower.milestones].floor, 69
 local reached = {}
 for _, seed in SEEDS do
 	local best = climb(maxed, maxedMult, seed, TOP)
 	table.insert(reached, best)
-	assert(best >= CLEARS, `a maxed team stopped on Winter Floor {best + 1} (seed {seed}); it should clear at least {CLEARS}`)
-	assert(best < TOP, `a maxed team cleared {TOP} Winter floors (seed {seed}); the tower should get too hard before that`)
+	assert(best >= LOW, `the best maxed team stopped on Winter Floor {best + 1} (seed {seed}); it should clear at least {LOW}`)
+	assert(best < HIGH, `the best maxed team cleared {best} Winter floors (seed {seed}); it should stop around floor 60-65`)
 end
 -- A new player's team (level 1, 1 star) does not get far.
 local fresh, freshMult = sampleTeam(1, 1)

@@ -32,6 +32,7 @@ export type Event = {
 		bossPayMult: number,
 		rules: { string }?, -- rule ids for this tower's rule floors, in order; nil = the normal Tower's rules
 		milestones: { Milestone }?,
+		everyFloorAfter: Milestone?, -- every floor above `floor` pays this once per event
 	},
 	banner: {
 		name: string,
@@ -59,7 +60,7 @@ local FIELDS: { [string]: any } = {
 		name = "string", floorName = "string", text = "string", color = "Color3", icon = "string",
 		unlockStage = "number", firstScale = "number", growth = "number", bossScale = "number",
 		payFirst = "number", payPerFloor = "number", bossPayMult = "number",
-		rules = "table?", milestones = "table?",
+		rules = "table?", milestones = "table?", everyFloorAfter = "table?",
 	},
 	banner = {
 		name = "string", text = "string", color = "Color3", icon = "string",
@@ -130,10 +131,17 @@ function Events.check(name: string, data: any)
 		end
 	end
 	local last = 0
-	for i, m in data.tower.milestones or {} do
-		local at = `{where}: tower.milestones[{i}]`
-		if type(m) ~= "table" or type(m.floor) ~= "number" or m.floor % 1 ~= 0 or m.floor <= last then
-			error(`{at}.floor must be a whole number, higher than the one before`, 0)
+	local list = table.clone(data.tower.milestones or {})
+	if data.tower.everyFloorAfter then
+		table.insert(list, data.tower.everyFloorAfter)
+	end
+	for i, m in list do
+		local after = data.tower.everyFloorAfter and i == #list
+		local at = if after then `{where}: tower.everyFloorAfter` else `{where}: tower.milestones[{i}]`
+		if type(m) ~= "table" or type(m.floor) ~= "number" or m.floor % 1 ~= 0 or m.floor < last or (m.floor == last and not after) then
+			error(if after
+				then `{at}.floor must be a whole number, at or above the last milestone floor`
+				else `{at}.floor must be a whole number, higher than the one before`, 0)
 		end
 		last = m.floor
 		local paid = 0

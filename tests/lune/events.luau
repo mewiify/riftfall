@@ -93,6 +93,9 @@ broken(function(e) e.tower.milestones = { { floor = 2.5, gems = 1 } } end, "mile
 broken(function(e) e.tower.milestones = { { floor = 5, gem = 1 } } end, "unknown field gem")
 broken(function(e) e.tower.milestones = { { floor = 5, gems = -1 } } end, "milestones[1].gems")
 broken(function(e) e.tower.milestones = { { floor = 5 } } end, "pays nothing")
+broken(function(e) e.tower.everyFloorAfter = { floor = 40, gems = 1 } end, "everyFloorAfter.floor")
+broken(function(e) e.tower.everyFloorAfter = { floor = 50 } end, "everyFloorAfter pays nothing")
+broken(function(e) e.tower.everyFloorAfter = { floor = 50, gold = 1.5 } end, "everyFloorAfter.gold")
 
 -- The template has exactly the right fields, and is refused until it is filled in.
 local blank = require("./roblox")("docs/event-template.luau")

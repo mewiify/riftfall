@@ -122,6 +122,12 @@ function EventTower.milestonesFor(event: Event, oldBest: number, cleared: number
 			table.insert(paid, m)
 		end
 	end
+	local after = event.tower.everyFloorAfter
+	if after then
+		for n = math.max(oldBest, after.floor) + 1, cleared do
+			table.insert(paid, { floor = n, gems = after.gems, gold = after.gold, cores = after.cores })
+		end
+	end
 	return paid
 end
 
@@ -131,6 +137,10 @@ function EventTower.nextMilestone(event: Event, best: number): Events.Milestone?
 		if m.floor > best then
 			return m
 		end
+	end
+	local after = event.tower.everyFloorAfter
+	if after then
+		return { floor = math.max(best, after.floor) + 1, gems = after.gems, gold = after.gold, cores = after.cores }
 	end
 	return nil
 end
