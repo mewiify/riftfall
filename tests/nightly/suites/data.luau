@@ -68,6 +68,22 @@ local function unitDef(t, label, id, def, isHero)
 	end
 end
 
+-- Launch heroes need all three entries: the Story page opens them at 1, 3 and 5 stars.
+local function backstory(t, id)
+	local bio = Backstories[id]
+	if not t.check(bio ~= nil, "every hero has a backstory", id) then
+		return
+	end
+	local function filled(v)
+		return type(v) == "string" and string.find(v, "%S") ~= nil
+	end
+	t.check(filled(bio.card), "backstory has a card line", id)
+	for i = 1, 3 do
+		local entry = bio.entries and bio.entries[i]
+		t.check(entry ~= nil and filled(entry.title) and filled(entry.text), "every hero has three backstory entries with a title and text", id .. " entry " .. i .. " is missing or empty")
+	end
+end
+
 local function layout(t, label, enemies, mixed)
 	local total = 0
 	for _, row in { "Front", "Mid", "Back" } do
@@ -101,7 +117,7 @@ return {
 				unitDef(t, "hero", id, def, true)
 				byRarity[def.rarity] = (byRarity[def.rarity] or 0) + 1
 				if not def.event then
-					t.check(Backstories[id] ~= nil, "every hero has a backstory", id)
+					backstory(t, id)
 				end
 			end
 		end
