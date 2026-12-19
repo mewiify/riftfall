@@ -1,7 +1,20 @@
 -- Runs every rule test without Studio: `lune run tests/lune/rules` in the repo folder. Any broken rule stops it with an error.
+require("./roblox")("tests/social_checks.luau") -- audit fixes: social request checks
+require("./roblox")("tests/input_checks.luau") -- request shapes the server accepts (audit fixes)
+require("./roblox")("tests/duo_rejoin.luau") -- leaving and rejoining a Duo fight
 require("./roblox")("tests/saves.luau") -- save upkeep (src/server/SaveMigrations.luau)
+require("./roblox")("tests/security.luau") -- audit fixes: store caches, request limits, input checks
 local load = require("./roblox")
-for _, name in { "rules", "dailies", "winter", "duo", "stars", "tips", "featured", "autofill", "seasonclock" } do
+for _, name in { "rules", "dailies", "winter", "duo", "stars", "tips", "featured", "autofill", "erasure", "heroes", "unitfilter", "navalerts", "newheroes", "seasonclock" } do
 	load("tests/" .. name .. ".luau")
 end
 require("./events")
+require("./erasure_stores")
+load("tests/passives.luau")
+require("./replays")
+for _, name in { "rules", "dailies", "winter", "duo", "stars", "tips", "featured", "autofill" } do
+	load("tests/" .. name .. ".luau")
+end
+require("./events")
+require("./roblox")("tests/weekly_board.luau") -- weekly board reads (src/server/WeeklyBoard.luau)
+load("tests/summoning.luau")
