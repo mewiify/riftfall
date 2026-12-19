@@ -11,6 +11,25 @@ local CodeRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 local request = Instance.new("RemoteFunction")
 request.Name = "CodeRequest"
 
+-- Group codes (CodeRules: group = true or a group id). IsInGroupAsync asks Roblox fresh; IsInGroup is the older
+-- call, which Roblox caches for the session. nil = the check failed, so the player is told to try again.
+local function member(player: Player): (number) -> boolean?
+	return function(groupId: number): boolean?
+		local ok, result = pcall(function()
+			local p = player :: any
+			if typeof(p.IsInGroupAsync) == "function" then
+				return p:IsInGroupAsync(groupId)
+			end
+			return p:IsInGroup(groupId)
+		end)
+		if ok and typeof(result) == "boolean" then
+			return result
+		end
+		return nil
+	end
+end
+local ownerGroup: number? = if game.CreatorType == Enum.CreatorType.Group then game.CreatorId else nil
+
 local WAIT = 1 -- seconds between tries, so nobody can guess codes quickly
 local lastTry: { [Player]: number } = {}
 Players.PlayerRemoving:Connect(function(player)
@@ -28,7 +47,7 @@ request.OnServerInvoke = function(player: Player, text: any)
 		return { ok = false, message = "Still loading" }
 	end
 	local code = CodeRules.clean(text)
-	local pay, problem = CodeRules.check(Codes.all(), data.codes, code, os.time())
+	local pay, problem = CodeRules.check(Codes.all(), data.codes, code, os.time(), member(player), ownerGroup)
 	if not pay then
 		return { ok = false, message = problem }
 	end

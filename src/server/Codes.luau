@@ -4,6 +4,7 @@
 -- Two places hold codes:
 --   1. The live config "codes" on the Creator Hub (Configs page, type JSON). New codes there work within
 --      minutes, without a game update. Example: { "MYCODE": { "gems": 1, "expires": "2026-12-31" } }
+--      Group-only code: add "group": true (the group that owns the game) or "group": 12345 (that group's id).
 --   2. CODES below, for codes that ship with an update.
 -- Write codes in capitals. Codes and their rewards need an OK from Earl, Gabr or Spencer; none is decided yet.
 
@@ -18,6 +19,7 @@ local CODES: { [string]: CodeRules.Code } = {}
 if RunService:IsStudio() then
 	CODES.TEST = { gold = 1 } -- placeholder, works in Studio only
 	CODES.TESTOLD = { gold = 1, expires = "2020-01-01" }
+	CODES.TESTGROUP = { gold = 1, group = true } -- needs the game's group; in a person-owned place it never pays
 end
 
 local Codes = {}
