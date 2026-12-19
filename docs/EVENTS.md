@@ -9,10 +9,11 @@ a banner where players spend it for a chance at an event hero. The winter event 
 2. Replace every `"TODO"` and `-1`. Look at `Winter.luau` for examples. `id` is the file name.
    Prices, odds, rewards, names, heroes and dates need an OK from Earl or Gabr first.
 3. Add the name at the end of `LIST` in `src/shared/Events/init.luau`.
-4. Give it its own save entry (see below).
-5. Run `lune run tests/lune/rules` in the repo folder. It names the file and the field if something is wrong or
+4. Add its odds under `banners` in `src/shared/Progression/SummonTable.luau`, with the same name. They must add up to 100.
+5. Give it its own save entry (see below).
+6. Run `lune run tests/lune/rules` in the repo folder. It names the file and the field if something is wrong or
    missing. Pull requests run the same test.
-6. Play it in Studio, then set `start` and `finish`, in the file or in live config (below).
+7. Play it in Studio, then set `start` and `finish`, in the file or in live config (below).
 
 The event hero itself is built like any hero. Set `event = true` on it in `HeroData.luau` (see `SnowglobeKeeper`), so
 normal summons never give it.

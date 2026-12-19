@@ -3,7 +3,11 @@ local P=require(script.Parent.ArrivalPlan)
 return function(gui,results,present,options)
 	local opts=if run:IsStudio() then options or {} else {}
 	local reduced=opts.reduced
-	if reduced==nil then reduced=game.GuiService.ReducedMotionEnabled end
+	if reduced==nil then
+		-- The short arrival: for Reduce motion, and for Reduce effects on slower phones.
+		local Settings=require(script.Parent.Parent.Settings)
+		reduced=Settings.reducedMotion() or Settings.get("reducedEffects")
+	end
 	local plan=P.make(results,reduced)
 	local stack={}
 	local closed=false

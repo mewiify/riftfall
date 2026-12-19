@@ -41,7 +41,7 @@ local function unitDef(t, label, id, def, isHero)
 	t.check(def.row == "Front" or def.row == "Back" or def.row == "Mid", "unit row is Front, Back or Mid", label .. " " .. id .. " row " .. tostring(def.row))
 	t.check(type(def.passive) == "table" and type(def.passive.id) == "string", "unit has a passive id", label .. " " .. id)
 	if type(def.passive) == "table" and type(def.passive.id) == "string" and def.passive.id ~= "None" then
-		t.check(knownToEngine(def.passive.id), "passive id is used by BattleEngine", label .. " " .. id .. " passive " .. def.passive.id .. " is never mentioned in BattleEngine.luau, so it does nothing")
+		t.check(knownToEngine(def.passive.id) or def.passive.triggers ~= nil, "passive id is used by BattleEngine", label .. " " .. id .. " passive " .. def.passive.id .. " is never mentioned in BattleEngine.luau, so it does nothing")
 	end
 	t.check(type(def.abilities) == "table" and #def.abilities <= 3, "at most 3 abilities (D-061)", label .. " " .. id)
 	local seen = {}

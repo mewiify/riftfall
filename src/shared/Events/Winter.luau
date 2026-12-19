@@ -75,7 +75,7 @@ return {
 
 		pullCost = 100,
 		tenPullCost = 1000,
-		chance = 0.5, -- percent per pull to get an event hero; otherwise a normal summon
+		-- The chance of an event hero is in Progression/SummonTable.luau.
 		-- Event heroes (event = true in HeroData, so they never come from normal summons). Ids not in
 		-- HeroData yet are skipped, so listing a hero before it is built is safe.
 		heroes = { "SnowglobeKeeper" },

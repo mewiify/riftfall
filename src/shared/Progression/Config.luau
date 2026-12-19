@@ -2,6 +2,8 @@
 -- Core loop numbers for the prototype. EVERY number here is a placeholder to tune in playtests.
 -- Decisions: D-016 core loop, D-031..D-039 progression and economy, D-066 onboarding.
 
+local SummonTable = require(script.Parent.SummonTable)
+
 local Config = {}
 
 -- Currencies (D-036). Names are placeholders.
@@ -17,21 +19,12 @@ Config.StartingGems = 1000 -- enough for one 10-summon
 Config.StartingGold = 500
 Config.ReplayGems = 42 -- for winning a cleared campaign stage again, so nobody gets stuck (Gabr, 2026-12-17; 42 from the gem rework, 2026-12-18)
 
--- Summoning (D-031, D-032 pity per rarity). Odds must be shown before spending (Roblox paid random items rules).
+-- Summoning. The odds, guarantees and star costs are in SummonTable.luau; these names point at its tables.
+Config.RarityOdds = SummonTable.banners.Rift.odds
+Config.Pity = SummonTable.banners.Rift.pity
+Config.StarCosts = SummonTable.stars -- by current stars: what the next star costs
 Config.SummonCost = 100 -- gems per summon
 Config.SummonTenCost = 1000
-Config.RarityOdds = { -- must add up to 100. Mythic 0.5 -> 0.3, the rest went to Common (Gabr, 2026-12-18)
-	{ rarity = "Common", chance = 69.7 },
-	{ rarity = "Rare", chance = 22 },
-	{ rarity = "Epic", chance = 6.5 },
-	{ rarity = "Legendary", chance = 1.5 },
-	{ rarity = "Mythic", chance = 0.3 },
-}
-Config.Pity = { -- summons without that rarity (or better) before it is guaranteed
-	Epic = 30,
-	Legendary = 100,
-	Mythic = 300,
-}
 -- The rotating featured heroes of the gem banner, one per rarity listed here (Featured.luau; Gabr, 2026-12-18).
 Config.Featured = {
 	periodSeconds = 3600,
@@ -50,9 +43,6 @@ Config.MaxLevel = 30
 Config.LevelStatBonus = 0.08 -- +8% health and attack per level above 1
 Config.MaxStars = 5
 Config.StarStatBonus = 0.15 -- +15% health and attack per star above 1
-Config.DuplicatesPerStar = 1
-Config.StarGoldPerStar = 2500 -- star-ups also cost gold: this times the new star (to 4 stars 10,000, to 5 stars 12,500) (Earl, 2026-12-18)
-Config.StarGoldFrom = 4 -- stars below this are free of gold (2 and 3 stars cost copies only) (Earl, 2026-12-18)
 -- Rift Cores for one copy (duplicate) of an owned hero, by rarity. Approved by Earl ("Steep", 2026-12-18); numbers are placeholders like the rest.
 -- Shard heroes and event heroes can't be bought this way.
 Config.CoreCopyCost = { Common = 100, Rare = 300, Epic = 1000, Legendary = 3000, Mythic = 6000 } :: { [string]: number }
@@ -62,9 +52,20 @@ Config.CoreSpareCopy = { Common = 10, Rare = 30, Epic = 100, Legendary = 300, My
 Config.LevelRefundRatio = 0.8 -- D-035 suggested ~80%
 Config.CoreLevels = { [15] = 1, [20] = 2 } -- going past these levels also costs Rift Cores
 
+-- Every 10 levels costs a lot more gold, so the campaign takes a few days instead of one sitting (Gabr, 2026-12-19,
+-- D-177). Levels 10-19 cost 2x, levels 20-29 cost 3x. Highest level first; a level below every entry costs 1x.
+Config.LevelGoldTiers = { { from = 20, mult = 3 }, { from = 10, mult = 2 } } :: { { from: number, mult: number } }
+
 function Config.levelGoldCost(level: number): number
 	-- gold to go from `level` to `level + 1`
-	return 40 * level + 20
+	local mult = 1
+	for _, tier in Config.LevelGoldTiers do
+		if level >= tier.from then
+			mult = tier.mult
+			break
+		end
+	end
+	return (40 * level + 20) * mult
 end
 
 function Config.statMultiplier(level: number, stars: number): number

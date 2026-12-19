@@ -379,6 +379,20 @@ local function build()
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Top,
 	})
+	-- The Text size setting (Settings window) makes hints bigger, right away.
+	local function scale()
+		text.TextSize = math.round(15 * UIKit.textScale())
+		frame.Size = UDim2.fromOffset(math.round(WIDTH * UIKit.textScale()), 0) -- a wider box, so lines stay short
+	end
+	scale()
+	local settingsModule = script.Parent:FindFirstChild("Settings")
+	if settingsModule then
+		(require(settingsModule) :: any).changed:Connect(function(key)
+			if key == "textSize" then
+				scale()
+			end
+		end)
+	end
 	text.Parent = frame
 	frame.Parent = gui
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
