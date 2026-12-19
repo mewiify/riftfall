@@ -2008,6 +2008,7 @@ for name, p in Exp.ev.panels do
 end
 
 local styled: any = nil
+local lastHubError: any = nil
 local summonFromHub: any = nil
 function redraw()
 	if view then
@@ -2025,10 +2026,16 @@ function redraw()
 	if styled then
 		local ok, reason = pcall(styled.render, isOpen and battleGui:GetAttribute("Tutorial") ~= true, view, current, editing, selectedStage, lastResult, inBattle)
 		if not ok then
+			-- Plain panels for now only: the next redraw tries the styled hub again, so one error can't
+			-- leave the player on the old-looking hub for the rest of the session.
 			styled.hide()
-			styled = nil
-			warn("Using standard hub panels", reason)
+			if reason ~= lastHubError then
+				lastHubError = reason
+				warn("Using standard hub panels", reason)
+			end
 			if current == "events" then current = "campaign" end
+		else
+			lastHubError = nil
 		end
 	end
 	for name, p in panels do
@@ -2821,10 +2828,11 @@ end)
 do
 	local saves = 0
 	local function dispatch(key: string, arg: any?): any
-		if key == "fallback" then
-			styled = nil
-			if current == "events" then current = "campaign" end
-			redraw()
+		if key == "fallback" then -- this page broke in the styled hub: it shows on the plain panels until the player moves on
+			if current == "events" then
+				current = "campaign"
+				redraw()
+			end
 		elseif key == "back" then
 			goBack()
 		elseif key == "units" then

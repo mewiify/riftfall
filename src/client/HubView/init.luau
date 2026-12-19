@@ -1628,7 +1628,7 @@ function View.new(player,dispatch,battleGui,legacy)
    failed=true
    gui.Enabled=false
    Fields.preview()
-   warn("Using standard hub panels",err)
+   warn("Using standard hub panels on this page",mode,err)
    task.defer(dispatch,"fallback")
   end
  end
@@ -1655,6 +1655,7 @@ function View.new(player,dispatch,battleGui,legacy)
   for _,h in data.heroes do owned[h.id]=h end
   if reset then
    detail=nil folio=nil dirty=false dialog=nil filters=UnitFilter.fresh(filters and filters.sort) all=page=="index" scroll=0
+   failed=false -- a page that broke falls back only until the player opens another page
   end
   if not dirty then draft=clone(data[team] or data.team) end
   if not gui.Enabled and not failed then dip() end
