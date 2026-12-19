@@ -78,6 +78,13 @@ add("Economy", "Summon 10 cost", Config, "SummonTenCost", 0, 1e6, true)
 for _, entry in Config.RarityOdds do
 	add("Economy", entry.rarity .. " odds %", entry, "chance", 0, 100, false)
 end
+for _, rarity in { "Epic", "Legendary", "Mythic" } do
+	add("Economy", rarity .. " pity", Config.Pity, rarity, 1, 1e5, true)
+end
+for star, cost in Config.StarCosts do
+	add("Economy", `Copies for {star + 1} stars`, cost, "copies", 1, 1e5, true)
+	add("Economy", `Gold for {star + 1} stars`, cost, "gold", 0, 1e7, true)
+end
 add("Economy", "Stats per level", Config, "LevelStatBonus", 0, 10, false)
 add("Economy", "Stats per star", Config, "StarStatBonus", 0, 10, false)
 add("Economy", "Level refund share", Config, "LevelRefundRatio", 0, 1, false)
