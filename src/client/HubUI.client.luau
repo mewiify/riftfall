@@ -34,6 +34,7 @@ local Expeditions = require(Shared.Progression:WaitForChild("Expeditions"))
 local Exp: { [string]: any } = {} -- the Expeditions tab's parts, kept in one table (this script is near Luau's 200-local limit)
 Exp.joinedText = require(Shared.Progression:WaitForChild("Rules")).joinedText
 local Featured = require(Shared.Progression:WaitForChild("Featured"))
+Exp.summonChance = require(Shared.Progression:WaitForChild("Summoning")).chance
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
@@ -1332,10 +1333,12 @@ local bannerNote = label({ Position = UDim2.fromScale(0.3, 0.2), Size = UDim2.fr
 bannerNote.Parent = summonBanner
 UIKit.icon("Odds", {Position=UDim2.fromScale(0.04,0.39), Size=UDim2.fromScale(0.09,0.09), ZIndex=8}).Parent = summonBanner
 label({ Position = UDim2.fromScale(0.14, 0.4), Size = UDim2.fromScale(0.82, 0.07), Text = "Odds per summon", TextXAlignment = Enum.TextXAlignment.Left, MaxText = 17, ZIndex = 7 }).Parent = summonBanner
+Exp.oddsLabels = {}
 for i, entry in Config.RarityOdds do
 	local chip = make("Frame", { Position = UDim2.fromScale(0.04 + (i - 1) * 0.186, 0.485), Size = UDim2.fromScale(0.174, 0.16), BackgroundColor3 = RARITY_COLORS[entry.rarity]:Lerp(COLORS.outline, 0.3), ZIndex = 7 }, { corner(0.2), UIKit.outline(2) })
 	label({ Position = UDim2.fromScale(0.04, 0.06), Size = UDim2.fromScale(0.92, 0.4), Text = entry.rarity, MaxText = 15, ZIndex = 8 }).Parent = chip
-	label({ Position = UDim2.fromScale(0.04, 0.46), Size = UDim2.fromScale(0.92, 0.48), Text = tostring(entry.chance) .. "%", TextColor3 = COLORS.active, MaxText = 20, ZIndex = 8 }).Parent = chip
+	Exp.oddsLabels[i] = label({ Position = UDim2.fromScale(0.04, 0.46), Size = UDim2.fromScale(0.92, 0.48), Text = "", TextColor3 = COLORS.active, MaxText = 20, ZIndex = 8 })
+	Exp.oddsLabels[i].Parent = chip
 	chip.Parent = summonBanner
 end
 local pityBars = {}
@@ -1426,6 +1429,9 @@ local function drawSummon()
 		return
 	end
 	Exp.drawFeatured()
+	for i, entry in Config.RarityOdds do
+		Exp.oddsLabels[i].Text = tostring(entry.chance) .. "%"
+	end
 	bannerNote.Text = if view.firstTenDone
 		then "A hero you already own becomes a duplicate, used to add stars."
 		else "Your first 10-summon includes at least one Epic!"
@@ -1777,6 +1783,15 @@ Exp.buildEvents = function()
 		end
 		return 1, false
 	end
+	-- The next floor reward this event still has to pay (event.tower.milestones), for the Winter Tower panel.
+	local function nextRewardText(best: number): string
+		local m = EventTower.nextMilestone(Ev.event, best)
+		if m then
+			return string.format("<b>Next reward:</b> %s %d pays %s", Ev.event.tower.floorName, m.floor, EventTower.milestoneText(m))
+		end
+		return if Ev.event.tower.milestones then "<b>Floor rewards:</b> all earned" else ""
+	end
+
 	local function drawWinter()
 		if not view then
 			return
@@ -1787,10 +1802,11 @@ Exp.buildEvents = function()
 		local f = EventTower.floor(Ev.event, floorN)
 		local money = Ev.event.currency
 		winterInfo.Text = string.format(
-			"<b>%s:</b> %d\n<b>Best floor:</b> %d\n%s\n\nEvery floor gets harder. Heroes heal fully between floors. If you lose, the run ends but you keep every %s.\n\nStart at half your best floor to skip ahead (skipped floors pay no %s).%s",
+			"<b>%s:</b> %d\n<b>Best floor:</b> %d\n%s\n%s\n\nEvery floor gets harder. Heroes heal fully between floors. If you lose, the run ends but you keep every %s.\n\nStart at half your best floor to skip ahead (skipped floors pay no %s).%s",
 			money.label,
 			w.bells,
 			w.best,
+			nextRewardText(w.best),
 			if running then string.format("<b>Run:</b> floor %d next", floorN) else "No run going",
 			money.one,
 			money.many,
@@ -1798,8 +1814,8 @@ Exp.buildEvents = function()
 		)
 		winterResult.Text = Ev.result
 		winterTitle.Text = string.format("%s%s   +%d %s", f.name, if f.boss then "  Boss" else "", f.bells, money.many)
-		if #f.rules > 0 then
-			winterTitle.Text ..= "   " .. f.rules[1].name
+		for _, rule in f.rules do
+			winterTitle.Text ..= "   " .. rule.name
 		end
 		drawEnemies(winterEnemies, f)
 		drawTeam(winterTeamRow, winterTeamTitle, "winterTeam")
@@ -1849,7 +1865,7 @@ Exp.buildEvents = function()
 			"<b>%s:</b> %d\n\nEach pull has a %s%% chance at %s. Otherwise it is a normal summon.\n\nNo guarantee: there is no pity on this banner.%s",
 			money.label,
 			w.bells,
-			tostring(w.chance),
+			tostring(Exp.summonChance(Ev.event.id, "Event")),
 			banner.heroKind,
 			if #w.heroes == 0 then "\n\n" .. banner.noHero .. ", so pulls are normal summons for now." else ""
 		)
@@ -2541,6 +2557,9 @@ Exp.wireEvents = function()
 		if message.result == "win" and winter then
 			ev.run = message.nextFloor
 			text = string.format("Cleared %s %d!  +%d %s", floorName, message.fight, message.rewards.bells, money)
+			if message.rewards.milestone then
+				text ..= "\nFloor reward: " .. EventTower.milestoneText(message.rewards.milestone)
+			end
 		elseif message.result == "win" then
 			text = string.format("Won in %d rounds! Check the leaderboard.", message.turns)
 		elseif message.result == "quit" then
@@ -2595,6 +2614,7 @@ game:GetService("UserInputService").InputBegan:Connect(function()
 end)
 
 battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
+	require(Shared.Combat.FightTally).track(message) -- combos and big moments, for the results screen
 	if message.type == "duo" then
 		local hadInvites = #(duoState.invites or {})
 		duoState = message
@@ -2717,6 +2737,17 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 					recommended = if message.mode == "campaign" then Rules.recommendedPower(message.fight, view.slots) else nil,
 					weakest = Rules.weakestHero(team, owned),
 				}
+				-- The main reason for the loss, from what the fight reported (LossReason.luau).
+				local tally = require(Shared.Combat.FightTally).get()
+				local _, why = require(Shared.Progression.LossReason).pick({
+					hitLimit = message.hitLimit,
+					stats = message.stats,
+					bigHit = tally.bigHit,
+					firstFall = tally.firstFall,
+					power = message.help.power,
+					recommended = message.help.recommended,
+				})
+				message.help.reason = why
 			end
 		end
 		local target = if boss then bossResultLabel elseif duo then duoResultLabel elseif tower then towerResultLabel else resultLabel
@@ -2736,6 +2767,13 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		if message.result ~= "quit" then
 			require(script.Parent:WaitForChild("Results")).last = { message = message, text = text }
 		end
+		-- Campaign results get Retry and Next stage buttons (Results.luau). The next stage is open if it is
+		-- unlocked already, or this was the first win here (the save is fetched again after the screen).
+		if message.mode == "campaign" and message.result ~= "quit" and view and typeof(message.fight) == "number" then
+			local onward = message.fight + 1
+			local open = onward <= #Campaign and (onward <= view.stage or (message.result == "win" and message.firstClear == true))
+			message.nav = { retry = message.fight, next = if open then onward else nil }
+		end
 		if message.replay then
 			-- Another fight is about to start. Only a shard or a new party member is worth a notice.
 			if r and (r.shard or r.joined) then
@@ -2754,7 +2792,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		elseif not require(script.Parent:WaitForChild("Results")).show(message, text, 1.2) then
 			return -- the next fight already started (the Duo partner was faster)
 		end
-		local jump = require(script.Parent:WaitForChild("Results")).jump -- a defeat button: the weakest hero or the party
+		local jump = require(script.Parent:WaitForChild("Results")).jump -- a button: the weakest hero, the party, or a stage to fight
 		if message.mode == "campaign" and message.firstClear and view then
 			while busy do
 				task.wait() -- a summon may be on screen
@@ -2762,7 +2800,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			require(script.Parent:WaitForChild("StoryScene")).play(message.fight, "after", view.team)
 		end
 		inBattle = false
-		if jump and message.help then
+		if jump and jump.units and message.help then
 			editing = message.help.team
 			open("units")
 		elseif not panelOpen() then
@@ -2783,6 +2821,11 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		redraw()
 		if jump and jump.hero and styled and styled.focus then
 			styled.focus(jump.hero)
+		end
+		if jump and jump.stage and not inBattle then -- Retry or Next stage
+			selectedStage = jump.stage
+			lastResult = ""
+			battleAction:FireServer("start", jump.stage)
 		end
 		-- Auto next stage and auto replay are run by the server now (CampaignAuto.client.luau, free for everyone).
 	end

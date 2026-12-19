@@ -1,7 +1,7 @@
 --!strict
 -- Template for a new event. Copy it to src/shared/Events/<Name>.luau and follow docs/EVENTS.md.
 -- Every "TODO" and -1 must be replaced: the game and the tests refuse the file until then.
--- Prices, odds, rewards and dates need an OK from Earl, Gabr or Spencer before they go in.
+-- Prices, odds, rewards and dates need an OK from Earl or Gabr before they go in.
 
 return {
 	id = "TODO", -- the same as the file name, for example "Spring"
@@ -29,6 +29,11 @@ return {
 		payFirst = -1, -- currency for floor 1
 		payPerFloor = -1, -- extra for each floor above 1
 		bossPayMult = -1, -- boss floors pay this many times as much
+
+		-- Optional: delete these three to keep the normal Tower's floor rules and pay no floor rewards.
+		rules = { "TODO" } :: { string }?, -- rule ids from Progression/Tower.luau, used in turn on the rule floors
+		milestones = { { floor = -1, gems = -1 } } :: { { floor: number, gems: number?, gold: number?, cores: number? } }?, -- paid once per event
+		everyFloorAfter = { floor = -1, gems = -1, gold = -1 } :: { floor: number, gems: number?, gold: number?, cores: number? }?, -- each floor above `floor` pays this once per event
 	},
 
 	banner = {
@@ -42,7 +47,7 @@ return {
 
 		pullCost = -1,
 		tenPullCost = -1,
-		chance = -1, -- percent per pull
+		-- The chance of an event hero goes in Progression/SummonTable.luau.
 		heroes = {} :: { string }, -- HeroData ids with event = true
 	},
 }

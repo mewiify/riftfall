@@ -8,12 +8,14 @@ local RunService = game:GetService("RunService")
 local PlayerData = require(script.Parent.PlayerData)
 local RateLimit = require(script.Parent.RateLimit)
 local DailyRewards = require(script.Parent.DailyRewards)
+local Analytics = require(script.Parent.Analytics)
 local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus
 local GoldBoost = require(script.Parent:WaitForChild("Shop"):WaitForChild("GoldBoost")) -- paid gold boosts
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Progression.Config)
 local Rules = require(Shared.Progression.Rules)
 local Featured = require(Shared.Progression.Featured)
+local Summoning = require(Shared.Progression.Summoning)
 local Tower = require(Shared.Progression.Tower)
 local Campaign = require(Shared.Progression.Campaign)
 local StageStars = require(Shared.Progression.StageStars)
@@ -32,50 +34,11 @@ hubRequest.Parent = remotes
 local rng = Random.new()
 local allow = RateLimit.new(20, 1)
 
-local function rollRarity(): string
-	local roll = rng:NextNumber(0, 100)
-	local total = 0
-	for _, entry in Config.RarityOdds do
-		total += entry.chance
-		if roll < total then
-			return entry.rarity
-		end
-	end
-	return Config.RarityOdds[1].rarity
-end
-
-local function atLeast(rarity: string, minimum: string): string
-	if Config.RarityRank[rarity] >= Config.RarityRank[minimum] then
-		return rarity
-	end
-	return minimum
-end
-
 -- One summon, with pity per rarity (D-032). Returns the hero id and whether it was new.
 -- featuredAt = the time that decides the featured heroes, or nil for none (the event banner).
 local function summonOne(data: PlayerData.Data, forceAtLeast: string?, featuredAt: number?): (string, string, boolean, number)
-	local rarity = rollRarity()
-	if forceAtLeast then
-		rarity = atLeast(rarity, forceAtLeast)
-	end
-	-- Higher pity wins; pity counts summons since the last hero of that rarity or better.
-	local due: string? = nil
-	if data.pity.Mythic + 1 >= Config.Pity.Mythic then
-		due = "Mythic"
-	elseif data.pity.Legendary + 1 >= Config.Pity.Legendary then
-		due = "Legendary"
-	elseif data.pity.Epic + 1 >= Config.Pity.Epic then
-		due = "Epic"
-	end
-	if due then
-		rarity = atLeast(rarity, due)
-	end
-	local rank = Config.RarityRank[rarity]
-	data.pity.Epic = if rank >= Config.RarityRank.Epic then 0 else data.pity.Epic + 1
-	data.pity.Legendary = if rank >= Config.RarityRank.Legendary then 0 else data.pity.Legendary + 1
-	data.pity.Mythic = if rank >= Config.RarityRank.Mythic then 0 else data.pity.Mythic + 1
-
-	local heroId = Featured.pick(rarity, featuredAt, rng, rarity == due)
+	local rarity, fromPity = Summoning.rollRarity(data.pity, rng, forceAtLeast)
+	local heroId = Featured.pick(rarity, featuredAt, rng, fromPity)
 	local isNew, spare = Rules.grantHero(data.heroes, heroId, data) -- spare: Rift Cores from a spare max-star copy
 	return heroId, rarity, isNew, spare
 end
@@ -98,7 +61,7 @@ handlers.get = function()
 end
 
 -- arg = { count = 1 or 10, featured = { [rarity] = heroId } }: the featured heroes the player was shown.
-handlers.summon = function(_player, data, arg)
+handlers.summon = function(player, data, arg)
 	if typeof(arg) ~= "table" or typeof(arg.featured) ~= "table" then
 		return false, "Bad summon"
 	end
@@ -119,6 +82,7 @@ handlers.summon = function(_player, data, arg)
 		return false, "Not enough " .. Config.CurrencyNames.gems
 	end
 	data.gems -= cost
+	Analytics:spent(player, data, "gems", cost, "Shop", "summon" .. count)
 	local results = {}
 	local bestRank = 0
 	for i = 1, count do
@@ -182,6 +146,7 @@ handlers.levelUp = function(player, data, heroId)
 		return false, string.format("Needs %d %s (from harder stages)", cores, Config.CurrencyNames.cores)
 	end
 	data.gold -= gold
+	Analytics:spent(player, data, "gold", gold, "Gameplay", "levelUp")
 	data.cores -= cores
 	hero.goldSpent += gold
 	hero.coresSpent += cores
@@ -190,7 +155,7 @@ handlers.levelUp = function(player, data, heroId)
 	return true, nil
 end
 
-handlers.starUp = function(_player, data, heroId)
+handlers.starUp = function(player, data, heroId)
 	-- "Star up all" on the Units screen: arg = { all = true }. The server redoes every check itself.
 	if typeof(heroId) == "table" and heroId.all == true then
 		local steps, copies, gold = Rules.starUpAll(data.heroes, data.gold)
@@ -198,6 +163,7 @@ handlers.starUp = function(_player, data, heroId)
 			return false, "No hero can star up right now"
 		end
 		data.gold -= gold -- D-037: duplicates and star gold are never refunded
+		Analytics:spent(player, data, "gold", gold, "Gameplay", "starUpAll")
 		return true, { steps = steps, copies = copies, gold = gold }
 	end
 	local hero = typeof(heroId) == "string" and data.heroes[heroId]
@@ -210,6 +176,7 @@ handlers.starUp = function(_player, data, heroId)
 	end
 	hero.dupes -= Rules.starCost(hero) :: number -- D-037: duplicates are never refunded
 	data.gold -= Rules.starGoldCost(hero) :: number -- star gold is never refunded either (resets give back level costs only)
+	Analytics:spent(player, data, "gold", Rules.starGoldCost(hero), "Gameplay", "starUp") -- before stars go up, so the same cost
 	hero.stars += 1
 	return true, nil
 end
@@ -251,13 +218,14 @@ handlers.evolve = function(_player, data, arg)
 end
 
 -- D-035: reset levels and get part of the cost back.
-handlers.reset = function(_player, data, heroId)
+handlers.reset = function(player, data, heroId)
 	local hero = typeof(heroId) == "string" and data.heroes[heroId]
 	if not hero or hero.level <= 1 then
 		return false, "Nothing to reset"
 	end
 	local gold, cores = Rules.refund(hero)
 	data.gold += gold
+	Analytics:earned(player, data, "gold", gold, "Gameplay", "levelReset")
 	data.cores += cores
 	hero.level = 1
 	hero.goldSpent = 0
@@ -297,6 +265,7 @@ handlers.claimOffline = function(player, data)
 	end
 	local gold = math.floor(pay.gold * (1 + GoldBoost.total(player, SocialServer.goldBonus(player))))
 	data.gold += gold
+	Analytics:earned(player, data, "gold", gold, "TimedReward", "offline")
 	local joined = Rules.addXp(data, pay.xp)
 	data.afk.bonus -= pay.bonusUsed
 	data.lastOfflineClaim = os.time()
@@ -305,7 +274,7 @@ handlers.claimOffline = function(player, data)
 end
 
 -- Chapter chests: arg = { chapter = 2, chest = 1 }. Each opens once, after enough stage stars in that chapter.
-handlers.claimChest = function(_player, data, arg)
+handlers.claimChest = function(player, data, arg)
 	if typeof(arg) ~= "table" or typeof(arg.chapter) ~= "number" or typeof(arg.chest) ~= "number" then
 		return false, "Bad chest"
 	end
@@ -327,6 +296,7 @@ handlers.claimChest = function(_player, data, arg)
 	data.gems += pay.gems
 	data.gold += pay.gold
 	data.cores += pay.cores
+	Analytics:paid(player, data, pay, "Gameplay", "chapterChest")
 	return true, { gems = pay.gems, gold = pay.gold, cores = pay.cores }
 end
 
@@ -354,7 +324,7 @@ handlers.expeditionSend = function(player, data, arg)
 	return true, nil
 end
 
-handlers.expeditionCollect = function(_player, data, slot)
+handlers.expeditionCollect = function(player, data, slot)
 	local away = typeof(slot) == "number" and data.expeditions.away[slot]
 	if not away then
 		return false, "Nothing to collect"
@@ -365,6 +335,7 @@ handlers.expeditionCollect = function(_player, data, slot)
 	data.gold += away.pay.gold
 	data.gems += away.pay.gems
 	data.cores += away.pay.cores
+	Analytics:paid(player, data, away.pay, "TimedReward", "expedition")
 	return true, away.pay
 end
 

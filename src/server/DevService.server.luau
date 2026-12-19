@@ -1,14 +1,17 @@
 --!strict
 -- The server side of the dev panel (DevUI.client.luau): cheats for testing.
--- Every request is checked here, so a player who fakes one gets nothing. Allowed: anyone testing in
--- Studio and, in the published game, only the owner of the group (or account) that owns it.
--- Changing game numbers is for Studio only, because it would change them for everyone on the server.
+-- Every request is checked here, so a player who fakes one gets nothing. Studio only (play tests and
+-- Team Test): in the published game nobody can use it, the owner included, because cheated runs would
+-- land on the live leaderboards and in the owner's real save (audit, 2026-12-19).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local PlayerData = require(script.Parent.PlayerData)
+local BetaTesters = require(script.Parent.BetaTesters)
+local BetaWipe = require(script.Parent.BetaWipe)
+local DataErasureLive = require(script.Parent.DataErasureLive)
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BattleEngine = require(Shared:WaitForChild("Combat"):WaitForChild("BattleEngine")) :: any
 local HeroData = require(Shared.Combat:WaitForChild("HeroData"))
@@ -29,25 +32,8 @@ local rng = Random.new()
 
 -- Who may use it --------------------------------------------------------------------
 
-local permission: { [Player]: boolean } = {}
-
-local function allowed(player: Player): boolean
-	if RunService:IsStudio() then
-		return true
-	end
-	if permission[player] == nil then
-		local isOwner = false
-		if game.CreatorType == Enum.CreatorType.User then
-			isOwner = player.UserId == game.CreatorId
-		else
-			local ok, rank = pcall(function()
-				return (player :: any):GetRankInGroupAsync(game.CreatorId)
-			end)
-			isOwner = ok and rank == 255
-		end
-		permission[player] = isOwner
-	end
-	return permission[player]
+local function allowed(_player: Player): boolean
+	return RunService:IsStudio()
 end
 
 -- Battles ---------------------------------------------------------------------------
@@ -78,8 +64,7 @@ local newBattle = BattleEngine.new
 BattleEngine.new = function(team: any, enemies: any, opts: any): any
 	local battle = newBattle(team, enemies, opts)
 	local player = ownerOf(team)
-	-- Starting a fight must never wait, so this reads the answer allowed() saved when the panel loaded.
-	if not player or not (RunService:IsStudio() or permission[player]) then
+	if not player or not allowed(player) then
 		return battle
 	end
 	local cheat = cheatsOf(player)
@@ -424,6 +409,39 @@ actions.resetTweaks = function()
 	return true, nil
 end
 
+-- The private-test wipe (D-165, BetaWipe.luau). A dry run unless arg.dryRun is false; the real run also needs
+-- arg.confirm = BetaWipe.CONFIRM, and outside Studio BetaWipe.ALLOW_LIVE. Only with Earl or Gabr's OK.
+-- From the client command bar: game.ReplicatedStorage.RiftfallRemotes.DevRequest:InvokeServer("betaWipe", { dryRun = true })
+actions.betaWipe = function(player, _data, arg)
+	local args = if typeof(arg) == "table" then arg else {}
+	local report, why = BetaWipe.run({
+		testers = BetaTesters,
+		dryRun = args.dryRun ~= false,
+		confirm = if typeof(args.confirm) == "string" then args.confirm else nil,
+		studio = RunService:IsStudio(),
+		owner = allowed(player),
+		read = PlayerData.readOffline,
+		fresh = PlayerData.freshSave,
+		online = function(userId: number): boolean
+			return Players:GetPlayerByUserId(userId) ~= nil
+		end,
+	})
+	if not report then
+		return false, why
+	end
+	print("Beta wipe" .. (if report.dryRun then " (dry run)" else "") .. ":", #report.wiped, "saves, skipped", #report.skipped)
+	for _, skip in report.skipped do
+		print("  skipped", skip.id, skip.reason)
+	end
+	return true, report
+end
+
+-- Right to erasure: deletes another player's data from every store (DataErasureLive.luau). The player
+-- must be offline, so it can't be used on yourself while you play.
+actions.eraseUser = function(_player, _data, userId)
+	return DataErasureLive.run(userId)
+end
+
 -- Requests --------------------------------------------------------------------------
 
 local request = Instance.new("RemoteFunction")
@@ -442,6 +460,5 @@ end
 request.Parent = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 
 Players.PlayerRemoving:Connect(function(player)
-	permission[player] = nil
 	cheats[player] = nil
 end)
