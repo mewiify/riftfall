@@ -14,6 +14,7 @@ local socialEvent = remotes:WaitForChild("SocialEvent") :: RemoteEvent
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Social = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Social"):WaitForChild("Social"))
 local HeroData = require(ReplicatedStorage.Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
+local GuildBrowse = require(ReplicatedStorage.Shared:WaitForChild("Social"):WaitForChild("GuildBrowse"))
 
 local COLORS = UIKit.COLORS
 local make = UIKit.make
@@ -25,6 +26,10 @@ local tab = "Friends"
 local state: any = nil
 local profile: any = nil -- a profile card being shown
 local guildList: { any }? = nil -- browse or search results
+local guildQuery: string? = nil -- the name searched for, or nil for the top guilds
+local guildFetchedAt: number? = nil -- os.clock() when guildList came in; nil = fetch again (GuildBrowse.stale)
+local guildLoading = false
+local guildFailed = false
 local chat: { any } = {}
 local chatLoaded = false
 local chatGuild: string? = nil -- the guild the loaded chat belongs to
@@ -365,6 +370,80 @@ local function showProfile(userId: number)
 	end)
 end
 
+-- A "Party" invite button for a friend or guildmate, or nil when they can't be invited right now.
+local function partyButton(userId: number): TextButton?
+	local party = state and state.party
+	if party then
+		if not party.isLeader or #party.members >= party.max then
+			return nil
+		end
+		for _, m in party.members do
+			if m.userId == userId then
+				return nil
+			end
+		end
+	end
+	local b = button("Party", COLORS.purple, 70)
+	b.Activated:Connect(function()
+		act("partyInvite", userId)
+	end)
+	return b
+end
+
+local function drawParty(s: ScrollingFrame)
+	for _, invite in state.partyInvites or {} do
+		local r = row(s)
+		text({ Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -230, 1, 0), Text = `{invite.from} invites you to a party` }).Parent = r
+		local yes = button("Join", COLORS.green, 80)
+		yes.Activated:Connect(function()
+			act("partyAccept", invite.id)
+		end)
+		local no = button("No", COLORS.red, 60)
+		no.Activated:Connect(function()
+			act("partyDecline", invite.id)
+		end)
+		rowButtons(r, { yes, no })
+	end
+	local party = state.party
+	if not party then
+		return
+	end
+	heading(s, `Your party ({#party.members}/{party.max})` .. (if party.leaderMoving then "   •   leader changing server..." else ""))
+	if party.canFollow then
+		local r = row(s)
+		text({ Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -150, 1, 0), Text = "Your leader is in another server", TextColor3 = COLORS.active }).Parent = r
+		local follow = button("Follow", COLORS.blue, 100)
+		follow.Activated:Connect(function()
+			act("partyFollow")
+		end)
+		rowButtons(r, { follow })
+	end
+	for _, m in party.members do
+		local r = row(s)
+		dot(r, m.place)
+		local me = m.userId == player.UserId
+		text({ Position = UDim2.fromOffset(30, 0), Size = UDim2.new(1, -260, 1, 0), Text = m.name .. (if m.isLeader then "  (leader)" else "") .. (if me then "  (you)" else "") }).Parent = r
+		local list = {}
+		if me then
+			table.insert(list, confirmButton("partyLeave", "Leave", 80, function()
+				act("partyLeave")
+			end))
+		else
+			local look = button("Profile", COLORS.panelLight, 80)
+			look.Activated:Connect(function()
+				showProfile(m.userId)
+			end)
+			table.insert(list, look)
+			if party.isLeader then
+				table.insert(list, confirmButton("partyKick" .. m.userId, "Remove", 84, function()
+					act("partyKick", m.userId)
+				end))
+			end
+		end
+		rowButtons(r, list)
+	end
+end
+
 -- Profile card --------------------------------------------------------------------------------
 
 local function drawProfile()
@@ -379,10 +458,28 @@ local function drawProfile()
 	end)
 	text({ Position = UDim2.fromOffset(112, 8), Size = UDim2.new(1, -130, 0, 34), Text = `{p.display or p.name}  @{p.name}`, TextSize = 22 }).Parent = body
 	heading(s, "Player")
-	note(s, `Level {p.level}   •   Campaign stage {p.stage}   •   Heroes {p.heroes}`)
+	local index = if p.indexTotal then `Index {p.heroes}/{p.indexTotal}` else `Heroes {p.heroes}`
+	note(s, `Level {p.level}   •   {index}   •   Campaign stage {p.stage}`)
 	note(s, `Tower best floor {p.towerBest}   •   Duo Tower best {p.duoBest}`)
 	note(s, if p.guild then `Guild: {p.guild}` else "Not in a guild")
-	heading(s, `Best team   •   Power {p.power}`)
+	-- Top team: the 5 strongest heroes. Cards saved before 2026-12-19 don't have it.
+	if p.top and #p.top > 0 then
+		heading(s, `Top team   •   Power {p.topPower}`)
+		for _, hero in p.top do
+			local def = HeroData[hero.id]
+			local r = row(s, 38)
+			text({ Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0.5, -12, 1, 0), Text = if def then def.name or hero.id else hero.id }).Parent = r
+			text({
+				Position = UDim2.new(0.5, 0, 0, 0),
+				Size = UDim2.new(0.5, -12, 1, 0),
+				Text = `Lv {hero.level}   {string.rep("★", hero.stars or 1)}   Power {hero.power}`,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				TextColor3 = if def then UIKit.RARITY_COLORS[def.rarity] or COLORS.muted else COLORS.muted,
+				TextSize = 16,
+			}).Parent = r
+		end
+	end
+	heading(s, `Campaign team   •   Power {p.power}`)
 	for _, side in { "Front", "Back" } do
 		local names = {}
 		for _, hero in (p.team and p.team[side]) or {} do
@@ -446,6 +543,29 @@ local function drawFriends()
 	end)
 
 	local s = scroller(50)
+	do
+		-- Look up anyone's profile by Roblox username.
+		local r = row(s, 46)
+		local who = box("Look up a player's profile", 300, 20)
+		who.AnchorPoint = Vector2.new(0, 0.5)
+		who.Position = UDim2.new(0, 6, 0.5, 0)
+		who.Parent = r
+		local view = button("View", COLORS.blue, 80)
+		view.Activated:Connect(function()
+			if who.Text ~= "" then
+				local name = who.Text
+				task.spawn(function()
+					local reply = call("profile", name, true)
+					if reply and reply.ok then
+						profile = reply.result
+						draw()
+					end
+				end)
+			end
+		end)
+		rowButtons(r, { view })
+	end
+	drawParty(s)
 	if #state.requests > 0 then
 		heading(s, `Friend requests ({#state.requests})`)
 		for _, request in state.requests do
@@ -464,6 +584,29 @@ local function drawFriends()
 				showProfile(request.userId)
 			end)
 			rowButtons(r, { look, yes, no })
+		end
+	end
+	if state.here and #state.here > 0 then
+		heading(s, `In this server ({#state.here})`)
+		for _, other in state.here do
+			local r = row(s)
+			text({ Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -260, 1, 0), Text = `{other.display}  @{other.name}` }).Parent = r
+			local list = {}
+			local look = button("Profile", COLORS.panelLight, 80)
+			look.Activated:Connect(function()
+				showProfile(other.userId)
+			end)
+			table.insert(list, look)
+			if not other.isFriend then
+				local add = button(if other.requested then "Asked" else "Add", if other.requested then COLORS.cooling else COLORS.green, 70)
+				add.Activated:Connect(function()
+					if not other.requested then
+						act("addFriend", other.userId)
+					end
+				end)
+				table.insert(list, add)
+			end
+			rowButtons(r, list)
 		end
 	end
 	heading(s, `Friends ({#state.friends})   •   gifts are {Social.GiftGold} gold, open {state.giftsLeft} more today`)
@@ -497,6 +640,10 @@ local function drawFriends()
 			end
 		end)
 		table.insert(list, gift)
+		local invite = if friend.place ~= "offline" then partyButton(friend.userId) else nil
+		if invite then
+			table.insert(list, invite)
+		end
 		if friend.canJoin then
 			local join = button("Join", COLORS.blue, 70)
 			join.Activated:Connect(function()
@@ -515,18 +662,50 @@ end
 
 -- Guild tab -----------------------------------------------------------------------------------
 
+-- Asks the server for the list again (the top guilds, or the last search). Keeps showing the old list meanwhile.
+-- Another social request may still be running (call returns nil then), so it tries a few times.
+local function fetchGuilds()
+	if guildLoading then
+		return
+	end
+	guildLoading = true
+	local query = guildQuery
+	task.spawn(function()
+		local reply
+		for _ = 1, GuildBrowse.RETRIES do
+			reply = if query then call("search", query) else call("browse", nil, true)
+			if reply then
+				break
+			end
+			task.wait(GuildBrowse.RETRY_WAIT)
+		end
+		guildLoading = false
+		if query ~= guildQuery then
+			draw() -- the player searched for something else meanwhile: drawing fetches that instead
+			return
+		end
+		if reply and reply.ok then
+			guildList, guildFailed = reply.result, false
+		elseif query then
+			guildList, guildFailed = {}, false -- "No guild has that name" was already said
+		else
+			guildFailed = guildList == nil
+		end
+		guildFetchedAt = os.clock()
+		draw()
+	end)
+end
+
 local function drawGuildList(s: ScrollingFrame)
+	if GuildBrowse.stale(guildFetchedAt, os.clock()) then
+		fetchGuilds()
+	end
 	if not guildList then
-		note(s, "Loading guilds...")
-		task.spawn(function()
-			local reply = call("browse", nil, true)
-			guildList = if reply and reply.ok then reply.result else {}
-			draw()
-		end)
+		note(s, if guildFailed then "Couldn't load guilds. Tap Top guilds to try again." else "Loading guilds...")
 		return
 	end
 	if #guildList == 0 then
-		note(s, "No guilds found. Start the first one!")
+		note(s, if guildQuery then "No guild has that name." else "No guilds found. Start the first one!")
 	end
 	for _, g in guildList do
 		local r = row(s, 54)
@@ -539,10 +718,11 @@ local function drawGuildList(s: ScrollingFrame)
 			TextSize = 14,
 			Font = Enum.Font.GothamMedium,
 		}).Parent = r
-		local waiting = state.appliedTo == g.id
-		local join = button(if waiting then "Asked" elseif g.open then "Join" else "Ask to join", if waiting then COLORS.cooling elseif g.open then COLORS.green else COLORS.blue, 130)
+		local label, kind = GuildBrowse.joinButton(g, state.appliedTo)
+		local join = button(label, if kind == "asked" then COLORS.cooling elseif kind == "join" then COLORS.green else COLORS.blue, 130)
 		join.Activated:Connect(function()
-			if not waiting then
+			if kind ~= "asked" then
+				guildFetchedAt = nil -- whatever the answer, the list may be out of date: fetch it again
 				act("joinGuild", g.id)
 			end
 		end)
@@ -592,19 +772,14 @@ local function drawNoGuild()
 		if search.Text == "" then
 			return
 		end
-		task.spawn(function()
-			local reply = call("search", search.Text)
-			if reply and reply.ok then
-				guildList = reply.result
-				draw()
-			end
-		end)
+		guildQuery, guildList, guildFetchedAt, guildFailed = search.Text, nil, nil, false
+		draw()
 	end)
 	local top = button("Top guilds", COLORS.panelLight, 120)
 	top.Position = UDim2.fromOffset(424, 8)
 	top.Parent = r
 	top.Activated:Connect(function()
-		guildList = nil
+		guildQuery, guildList, guildFetchedAt, guildFailed = nil, nil, nil, false
 		draw()
 	end)
 	drawGuildList(s)
@@ -642,7 +817,7 @@ local function drawGuild()
 			Font = Enum.Font.GothamMedium,
 		}).Parent = r
 		local leave = confirmButton("leave", "Leave guild", 120, function()
-			guildList = nil
+			guildFetchedAt = nil
 			act("leaveGuild")
 		end)
 		rowButtons(r, { check, leave })
@@ -704,6 +879,11 @@ local function drawGuild()
 				showProfile(m.userId)
 			end)
 			table.insert(list, look)
+			local invite = if m.place ~= "offline" then partyButton(m.userId) else nil
+			if invite then
+				invite.Size = UDim2.fromOffset(64, 34)
+				table.insert(list, invite)
+			end
 			if m.canJoin then
 				local join = button("Join", COLORS.blue, 60)
 				join.Activated:Connect(function()
@@ -873,7 +1053,7 @@ draw = function()
 	for name, b in tabButtons do
 		local badge = 0
 		if state and name == "Friends" then
-			badge = #state.requests + (if state.gifts > 0 then 1 else 0)
+			badge = #state.requests + #(state.partyInvites or {}) + (if state.gifts > 0 then 1 else 0)
 		elseif state and name == "Guild" and state.guild and (Social.RoleRank[state.guild.myRole] or 1) >= 2 then
 			badge = #state.guild.requests
 		end
@@ -905,7 +1085,7 @@ local function open()
 	gui.Enabled = true
 	profile = nil
 	armed = nil
-	guildList = nil
+	guildFetchedAt = nil -- keep showing the last list while a fresh one loads
 	draw()
 	task.spawn(function()
 		call("refresh", nil, true)

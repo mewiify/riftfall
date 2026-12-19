@@ -12,6 +12,7 @@ local Acrobat = require(script.Parent:WaitForChild("AcrobatArt"))
 local FrostKnight = require(script.Parent:WaitForChild("FrostKnightArt"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local SketchCard = require(script.Parent:WaitForChild("SketchCard"))
+local HubScene = require(script.Parent:WaitForChild("HubScene"))
 local Config = require(Shared.Progression.Config)
 local Heroes = require(Shared.Combat.HeroData)
 local index = require(script:WaitForChild("SheetIndex"))
@@ -52,13 +53,16 @@ local function picture(p,id,x,y,w,h,z)
 end
 
 local Rules=require(Shared.Progression.Rules)
+local UnitFilter=require(Shared.Progression.UnitFilter)
 local Featured=require(Shared.Progression.Featured)
 local Evolution=require(Shared.Progression.Evolution)
 local Evolutions=require(Shared.Combat.Evolutions)
+local NewHeroes=require(Shared.Progression.NewHeroes)
 local Campaign=require(Shared.Progression.Campaign)
 local BossChallenge=require(Shared.Progression.BossChallenge)
 local Story=require(Shared.Progression.Story)
 local StageStars=require(Shared.Progression.StageStars)
+local NavAlerts=require(Shared.Progression.NavAlerts)
 local Fields=require(script.Parent:WaitForChild("Battlefields"))
 local Enemies=require(Shared.Combat.EnemyData)
 local TeamBuilder=require(script.Parent:WaitForChild("TeamBuilder"))
@@ -321,6 +325,7 @@ end
 
 -- The hub uses the same icons and battle state as the field.
 local Tower=require(Shared.Progression.Tower)
+local SeasonClock=require(Shared.Progression.SeasonClock)
 local Expeditions=require(Shared.Progression.Expeditions)
 local Boss=require(Shared.Progression.BossChallenge)
 local hex=Color3.fromHex
@@ -436,7 +441,7 @@ function View.new(player,dispatch,battleGui,legacy)
  local bg=fill(hit(gui,"Backdrop",-500,-500,0,0,nil,1),ink)
  bg.Size=UDim2.new(1,1000,1,1000)
  local state,mode,which,stage,result,battle
- local draft,dirty,owned,detail,fromList,folio,filter,all,scroll,dialog
+ local draft,dirty,owned,detail,fromList,folio,filters,all,scroll,dialog
  local width,height,portrait,offset
  local unitsSeen=false
  -- Where a new player should go next, worked out from their progress (Earl, 2026-12-17): Campaign after the
@@ -458,6 +463,7 @@ function View.new(player,dispatch,battleGui,legacy)
  local shown,trip,seen      -- page on screen, running transition, popup already shown
  local heading=1            -- which way the last arrow pointed
  local keep={}              -- leaving objects that a rebuild must not clear
+ local scene=HubScene.new() -- the team standing in the chapter scene (campaign page), built once and reused
  local fieldUp=false
  local veilGui=Instance.new("ScreenGui")
  veilGui.Name="RiftfallVeil"
@@ -750,6 +756,7 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   if mode=="units" and state.stage>=4 then unitsSeen=true end
   local goal=nextStop()
+  local dots=NavAlerts.compute(state,workspace:GetServerTimeNow()) -- Update 1: something waiting on that page
   for i,pair in navs do
    local key,id=pair[1],pair[2]
    local active=key==mode or (key=="modes" and (mode=="tower" or mode=="boss" or mode=="duo" or mode=="expeditions")) or (key=="events" and (mode=="winter" or mode=="banner" or mode=="weekly"))
@@ -784,7 +791,7 @@ function View.new(player,dispatch,battleGui,legacy)
    local caption=label(b,id,9,ty-14,w-18,28,if active then hex("F9D893") else hex("FFF3D8"))
    caption.Font=Enum.Font.GothamMedium
    local rewardsGui=player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("RewardsGui")
-   if key=="claim" and ((state.offline and state.offline.minutes>=1) or (rewardsGui and rewardsGui:GetAttribute("HasClaim")==true)) then
+   if (key=="claim" and ((state.offline and state.offline.minutes>=1) or (rewardsGui and rewardsGui:GetAttribute("HasClaim")==true))) or (dots[key] and not active) then
     local dot=fill(frame(b,"Ready",w-37,21,18,18,8),mint)
     curve(dot,12) stroke(dot,ink,2)
    end
@@ -886,6 +893,7 @@ function View.new(player,dispatch,battleGui,legacy)
     label(b,Heroes[id].name,14,342,204,47,white,false,true)
     label(b,Heroes[id].rarity,18,397,196,26,colors[Heroes[id].rarity])
     badge(b,Heroes[id],80,438,72)
+    if NewHeroes.isNew(id,now) then TeamBuilder.newTag(b,150,12,70,28,8) end -- heroes from the latest update (Update 1)
     label(r,"Up next: "..Heroes[coming[Heroes[id].rarity]].name,x-10,650,252,29,gold)
    end
    label(r,"Select a hero to see their skills.",14,711,710,29,mist)
@@ -959,32 +967,14 @@ function View.new(player,dispatch,battleGui,legacy)
    local limit=Instance.new("UITextSizeConstraint")
    limit.MaxTextSize=29 limit.Parent=desc
    local status=if e[4] then (if e[6]=="tower" then "Best floor  "..state.towerBest elseif e[6]=="duo" then "Season floor  "..(state.duoSeasonBest or 0) elseif e[6]=="expeditions" then "Away  "..#state.expeditions.away else "Shards  "..state.shards.." / "..Boss.SHARDS_NEEDED) else e[5]
+   local reset=e[4] and (e[6]=="tower" or e[6]=="duo") and SeasonClock.text(workspace:GetServerTimeNow()) -- Update 1
+   if reset then label(b,reset,24,h-158,w-48,26,mint).Name="SeasonClock" end
    local bar=frame(b,"Status",19,h-126,w-38,91,4)
    picture(bar,if e[4] then "Gold_Rest" else "Quiet_Rest",0,0,w-38,91,1)
    icon(bar,if e[4] then "Attack" else "Lock",21,19,50)
    label(bar,status,72,24,w-139,36,if e[4] then ink else gold)
    pressable(b)
   end
- end
- local function lineup(p,t,y,edit)
-  local list=rowList(t)
-  local n=math.max(3,#list)
-  local w=math.min(247,795/n-12) -- shrink the banners for four or five heroes
-  local h=math.min(505,w*2.25)
-  for i,id in list do
-   banner(p,id,owned[id],rowOf(t,id),30+(i-1)*(795/n)+(795/n-w)/2,y+(500-h)/2,w,h,function() selectHero(id,list) end)
-  end
-  for i=#list+1,state.slots do
-   if i>n then break end
-   local x=30+(i-.5)*795/n
-   local b=hit(p,"Empty"..i,x-w/2,y+102,w,280,function()
-    if edit then modal("Add a hero","Choose a hero in your roster and select a row.") else nav("units") end
-   end)
-   picture(b,"Empty_slot",0,0,w,260,1)
-   icon(b,"EditTeam",w*.29,88,w*.42)
-  end
-  picture(p,"Coin_bar",676,38,149,51,2)
-  label(p,#list.." / "..state.slots,676,47,149,30,mint)
  end
  local function enemies(p,list,x,y,w,st)
   local size=math.min(106,(w-14*(#list-1))/#list)
@@ -1013,7 +1003,11 @@ function View.new(player,dispatch,battleGui,legacy)
   local st=Campaign[stage]
   local pay=st.rewards
   label(l,"YOUR PARTY",44,48,332,31,white,true)
-  lineup(l,state.team,119,false)
+  -- The team itself stands in the chapter scene under this panel (HubScene, placed in paint).
+  local list=rowList(state.team)
+  picture(l,"Coin_bar",676,38,149,51,2)
+  label(l,#list.." / "..state.slots,676,47,149,30,mint)
+  if #list==0 then label(l,"No heroes in your party yet.",130,330,600,40,mist) end
   action(l,"EditParty","Edit party","EditTeam",42,664,246,78,function() nav("units") end)
   local msg=label(l,if result=="" then "Select a hero to view their skills." else result,310,657,if Results.last then 290 else 510,81,white,true)
   if Results.last then action(l,"LastBattle","Last battle","Info",606,664,222,78,Results.reopen) end
@@ -1049,9 +1043,9 @@ function View.new(player,dispatch,battleGui,legacy)
   function() return battleGui:GetAttribute("BattleSpeed") or 1 end,
   function(id) selectHero(id,rowList(draft)) end)
  local function team(l,r)
-  builder.paint(l,r,portrait,{state=state,owned=owned,which=which,draft=draft,dirty=dirty,detail=detail,list=fromList,all=all,filter=filter,scroll=scroll,
+  builder.paint(l,r,portrait,{state=state,owned=owned,which=which,draft=draft,dirty=dirty,detail=detail,list=fromList,all=all,filters=filters,scroll=scroll,
    select=selectHero,heading=function(n) heading=n end,place=place,change=change,levelButton=levelButton,modal=modal,nav=nav,back=back,
-   filterBy=function(key) filter=key scroll=0 draw() end,
+   filterBy=function(kind,value) if kind then filters[kind]=value end scroll=0 draw() end,
    toggleAll=function() all=not all scroll=0 draw() end,
    scrolled=function(y) scroll=y end,
    fill=function(t) draft=t dirty=true draw() end,
@@ -1592,6 +1586,16 @@ function View.new(player,dispatch,battleGui,legacy)
   elseif mode=="summon" then summon(l,r)
   elseif mode=="campaign" then campaign(l,r)
   else event(l,r) end
+  -- Your team in the chapter scene, under the left panel of the campaign page only.
+  if mode=="campaign" and not detail and not folio and not legacy[mode] then
+   scene.show(screen,{team=state.team,owned=owned,heroes=Heroes,ground=content,card=art,x=start_,y=253+95,z=1,
+    tap=function(b,id,list) Motion.pressed=b selectHero(id,list) end,
+    free=state.slots-#rowList(state.team),add=function() nav("units") end})
+   local root=scene.root()
+   if root then keep[root]=true end
+  else
+   scene.hide(mode=="summon")
+  end
   for _,o in screen:GetChildren() do
    if o:IsA("GuiObject") and not keep[o] then
     if o.Name=="PageBar" then o:SetAttribute("Page",true)
@@ -1642,6 +1646,7 @@ function View.new(player,dispatch,battleGui,legacy)
    seen=nil
    local demo=gui:FindFirstChild("PyreShowcase")
    if demo then demo:Destroy() end
+   scene.hide()
    return
   end
   local pageKey=if page=="index" then "units" else page
@@ -1650,7 +1655,7 @@ function View.new(player,dispatch,battleGui,legacy)
   owned={}
   for _,h in data.heroes do owned[h.id]=h end
   if reset then
-   detail=nil folio=nil dirty=false dialog=nil filter="All" all=page=="index" scroll=0
+   detail=nil folio=nil dirty=false dialog=nil filters=UnitFilter.fresh(filters and filters.sort) all=page=="index" scroll=0
   end
   if not dirty then draft=clone(data[team] or data.team) end
   if not gui.Enabled and not failed then dip() end
@@ -1710,6 +1715,6 @@ function View.new(player,dispatch,battleGui,legacy)
   if not table.find(list,id) then list={id} end
   fromList=list folio=nil detail=id draw()
  end
- return {tickFeatured=function() if tickFeatured then tickFeatured() end end,render=render,entrance=entrance,focus=focus,hide=function() settle(true) unmount() gui.Enabled=false Fields.preview() end}
+ return {tickFeatured=function() if tickFeatured then tickFeatured() end end,render=render,entrance=entrance,focus=focus,hide=function() settle(true) unmount() scene.hide() gui.Enabled=false Fields.preview() end}
 end
 return View

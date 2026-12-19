@@ -184,6 +184,7 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-174 | 2026-12-18 | The Clock Boss stays as it is: only wins pay. | [[D-174 Clock Boss Pays Only on Wins]] |
 | D-175 | 2026-12-18 | On hold: new enemies, Echo Duels PvP picks. Loot-box-restricted regions stay as they are. | [[D-175 Later Work on Hold]] |
 | D-176 | 2026-12-18 | Paid gold boosts in PvE: a 2x Gold Booster pass, +50% gold in the Rift Pass and repeatable 24-hour 2x boosts. | [[D-176 Paid Gold Boosts]] |
+| D-177 | 2026-12-19 | Proposed (Gabr, Earl to confirm): levels 10-19 cost 2x gold, 20-29 cost 3x; chapter 4 enemies +3%, chapter 5 +6%. Replaces D-158. | [[D-177 Steeper Levels and Harder Chapters 4-5]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |
