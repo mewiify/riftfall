@@ -26,6 +26,8 @@ normal summons never give it.
 - `tower.milestones`: rewards paid once per event, the first time a player clears that floor, for example
   `{ floor = 10, gems = 300, cores = 1 }`. Each pays `gems`, `gold` or `cores`. They are worked out from the saved best
   floor, so they need no save entry. Floors go up in order.
+- `tower.everyFloorAfter`: every floor above `floor` pays this once per event, for example
+  `{ floor = 50, gems = 200, gold = 1500 }`. `floor` is at or above the last milestone floor.
 
 ## Dates
 
