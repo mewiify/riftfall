@@ -12,7 +12,7 @@ require("./events")
 require("./erasure_stores")
 load("tests/passives.luau")
 require("./replays")
-for _, name in { "rules", "dailies", "winter", "duo", "stars", "tips", "featured", "autofill" } do
+for _, name in { "rules", "dailies", "winter", "duo", "stars", "tips", "featured", "autofill", "welcome_back" } do
 	load("tests/" .. name .. ".luau")
 end
 require("./events")
