@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude, settings/audio thread) | `earl/settings-access` | Settings and accessibility: text size, reduced motion, reduced effects, controls page | `src/client/Settings.luau`, `SettingsUI.client.luau`, `src/server/SettingsService.server.luau`, `UIKit.luau` (text size), `BattleUI.client.luau` (motion/effects/shortcuts only), reduced-motion reads in `HubView/init.luau` and `SummonResults/RiftArrival.luau`, `Starfall.luau` | 2026-12-19 |
