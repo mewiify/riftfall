@@ -105,6 +105,7 @@ for id, def in HeroData do
 		table.insert(texts, ability.text)
 	end
 	assert(not string.find(table.concat(texts), "[{}]"), id .. " has a text with an unfilled number")
+	assert(def.event or not string.find(table.concat(texts), "TODO", 1, true), id .. " is still a draft (tools/new-hero) and can't be in summons")
 end
 for id, effects in {
 	Tracker = { "Poison", "Mark" }, Stoker = { "Burn" }, Pyre = { "Burn" }, Guard = { "Shield" }, Alchemist = { "Poison" },
