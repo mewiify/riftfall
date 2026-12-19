@@ -3,8 +3,13 @@
 -- A missing or broken file stops with an error that names the file and the field.
 
 local HeroData = require(script.Parent.Combat.HeroData)
+local Tower = require(script.Parent.Progression.Tower)
 
 local LIST = { "Winter" } -- file names, oldest first
+
+-- A reward paid once per event, the first time a player clears this floor (works out from the saved best floor,
+-- so it needs no save entry of its own).
+export type Milestone = { floor: number, gems: number?, gold: number?, cores: number? }
 
 export type Event = {
 	id: string,
@@ -25,6 +30,8 @@ export type Event = {
 		payFirst: number,
 		payPerFloor: number,
 		bossPayMult: number,
+		rules: { string }?, -- rule ids for this tower's rule floors, in order; nil = the normal Tower's rules
+		milestones: { Milestone }?,
 	},
 	banner: {
 		name: string,
@@ -52,6 +59,7 @@ local FIELDS: { [string]: any } = {
 		name = "string", floorName = "string", text = "string", color = "Color3", icon = "string",
 		unlockStage = "number", firstScale = "number", growth = "number", bossScale = "number",
 		payFirst = "number", payPerFloor = "number", bossPayMult = "number",
+		rules = "table?", milestones = "table?",
 	},
 	banner = {
 		name = "string", text = "string", color = "Color3", icon = "string",
@@ -104,6 +112,43 @@ function Events.check(name: string, data: any)
 		error(`{where}: banner.pullCost and banner.tenPullCost must be at least 1`, 0)
 	elseif data.banner.chance > 100 then
 		error(`{where}: banner.chance is a percent, 100 at most`, 0)
+	end
+	local rules = data.tower.rules
+	if rules then
+		if #rules == 0 then
+			error(`{where}: tower.rules is empty; leave it out to use the normal Tower's rules`, 0)
+		end
+		for i, id in rules do
+			if type(id) ~= "string" or not Tower.ruleById(id) then
+				error(`{where}: tower.rules[{i}] "{tostring(id)}" is not a floor rule in Progression/Tower.luau`, 0)
+			end
+			for j = i + 1, #rules do
+				if Tower.conflict(id, rules[j]) then
+					error(`{where}: tower.rules has {id} and {rules[j]}, which never share a floor`, 0)
+				end
+			end
+		end
+	end
+	local last = 0
+	for i, m in data.tower.milestones or {} do
+		local at = `{where}: tower.milestones[{i}]`
+		if type(m) ~= "table" or type(m.floor) ~= "number" or m.floor % 1 ~= 0 or m.floor <= last then
+			error(`{at}.floor must be a whole number, higher than the one before`, 0)
+		end
+		last = m.floor
+		local paid = 0
+		for key, value in m do
+			if key ~= "floor" and key ~= "gems" and key ~= "gold" and key ~= "cores" then
+				error(`{at}: unknown field {tostring(key)}`, 0)
+			elseif type(value) ~= "number" or value < 0 or value % 1 ~= 0 then
+				error(`{at}.{tostring(key)} must be a whole number, 0 or more`, 0)
+			elseif key ~= "floor" then
+				paid += value
+			end
+		end
+		if paid == 0 then
+			error(`{at} pays nothing; give it gems, gold or cores`, 0)
+		end
 	end
 	for _, id in data.banner.heroes do
 		local hero = (HeroData :: any)[id]

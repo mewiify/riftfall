@@ -7,7 +7,7 @@ a banner where players spend it for a chance at an event hero. The winter event 
 
 1. Copy `docs/event-template.luau` to `src/shared/Events/<Name>.luau`, for example `Spring.luau`.
 2. Replace every `"TODO"` and `-1`. Look at `Winter.luau` for examples. `id` is the file name.
-   Prices, odds, rewards, names, heroes and dates need an OK from Earl, Gabr or Spencer first.
+   Prices, odds, rewards, names, heroes and dates need an OK from Earl or Gabr first.
 3. Add the name at the end of `LIST` in `src/shared/Events/init.luau`.
 4. Give it its own save entry (see below).
 5. Run `lune run tests/lune/rules` in the repo folder. It names the file and the field if something is wrong or
@@ -16,6 +16,16 @@ a banner where players spend it for a chance at an event hero. The winter event 
 
 The event hero itself is built like any hero. Set `event = true` on it in `HeroData.luau` (see `SnowglobeKeeper`), so
 normal summons never give it.
+
+## Floor rules and floor rewards (optional)
+
+- `tower.rules`: rule ids from `src/shared/Progression/Tower.luau` (for example `"Chilled"`, `"ChillProof"`). The event
+  tower uses them in turn on the floors where the normal Tower has a rule (every 5th floor), two on boss floors from
+  floor 60. Two rules that never share a floor (`CONFLICTS` in Tower.luau) can't both be in the list. Leave it out to
+  use the normal Tower's rules.
+- `tower.milestones`: rewards paid once per event, the first time a player clears that floor, for example
+  `{ floor = 10, gems = 300, cores = 1 }`. Each pays `gems`, `gold` or `cores`. They are worked out from the saved best
+  floor, so they need no save entry. Floors go up in order.
 
 ## Dates
 
@@ -42,6 +52,6 @@ Two events cannot share an entry, and the test fails if an entry is missing. New
 | Event data | `src/shared/Events/<Name>.luau` |
 | List of events, checks, which event runs | `src/shared/Events/init.luau` |
 | Tower and banner rules, the same for every event | `src/shared/Progression/EventTower.luau` |
-| Tests | `tests/lune/events.luau`, `tests/winter.luau` |
+| Tests | `tests/lune/events.luau`, `tests/winter.luau`, `tests/lune/winter_floors.luau` |
 
 Some code names still say `winter` (`startWinter`, `winterSummon`, `view.winter`). They mean "the event being shown".

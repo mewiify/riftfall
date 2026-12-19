@@ -38,6 +38,20 @@ return {
 		payFirst = 5, -- bells for floor 1
 		payPerFloor = 1, -- extra bells for each floor above 1
 		bossPayMult = 2, -- boss floors pay double
+
+		-- Rule floors (every 5th) take these in order, then start over: floor 5 Cold start, floor 10 Shielded, and so
+		-- on. Winter-themed picks from the normal Tower's rules. Claude's default, waiting for the team's OK.
+		rules = { "Chilled", "Shielded", "ChillProof", "Swift", "HalfHealing" },
+
+		-- Paid once per event, the first time a player clears the floor. Example numbers, waiting for the team's OK.
+		-- A maxed team reaches about floor 19 to 24, a level 28 4-star team about 17 (D-153).
+		milestones = {
+			{ floor = 5, gems = 150 },
+			{ floor = 10, gems = 300, cores = 1 },
+			{ floor = 15, gems = 450 },
+			{ floor = 20, gems = 600, cores = 2 },
+			{ floor = 25, gems = 1000, cores = 3 },
+		},
 	},
 
 	banner = {
