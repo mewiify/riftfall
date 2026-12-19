@@ -373,7 +373,7 @@ if RunService:IsStudio() then
 		end
 		data.tutorialDone = true
 		data.stage = math.max(data.stage, Tower.UNLOCK_STAGE + 1)
-		data.xp = math.max(data.xp, Config.PlayerXpPerLevel * (Config.SlotUnlocks[5] - 1))
+		data.xp = math.max(data.xp, Rules.xpForLevel(Config.SlotUnlocks[5]))
 		data.towerBest = math.max(0, arg.floor // 1 - 1)
 		data.towerSeason.season, data.towerSeason.best = DuoTower.season(os.time()), data.towerBest
 		data.duoBest = math.max(0, (arg.duoFloor or arg.floor) // 1 - 1)
