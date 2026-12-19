@@ -12,6 +12,7 @@ local TextService = game:GetService("TextService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Progression.Config) :: any
 local Rules = require(Shared.Progression.Rules) :: any
+local NewHeroes = require(Shared.Progression.NewHeroes)
 local Heroes = require(Shared.Combat.HeroData) :: { [string]: any }
 local Evolutions = require(Shared.Combat.Evolutions) :: any
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
@@ -364,6 +365,21 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 				cover.BackgroundTransparency = 0.08
 				UIKit.make("UICorner", { CornerRadius = UDim.new(0, 16) }).Parent = cover
 				ui.icon(b, "Lock", 41, 46, 47).ZIndex = 7
+			end
+			if NewHeroes.isNew(id, workspace:GetServerTimeNow()) then -- heroes from the latest update (Update 1)
+				local tag = UIKit.label({
+					Name = "New",
+					Text = "NEW",
+					Position = pos(70, 7),
+					Size = pos(52, 22),
+					ZIndex = 8,
+					BackgroundTransparency = 0,
+					BackgroundColor3 = Color3.fromHex("E0464C"),
+					TextColor3 = WHITE,
+					MaxText = 100,
+				})
+				UIKit.corner(0.35).Parent = tag
+				tag.Parent = b
 			end
 		end
 		list.CanvasPosition = Vector2.new(0, c.scroll)
