@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Claude (for Gabr) | xcreativenamex/update1-guild-refresh | Update 1: guild browse list refresh | src/client/SocialUI.client.luau (guild list), src/shared/Social/GuildBrowse.luau, tests/guildbrowse.luau | 2026-12-19 |
