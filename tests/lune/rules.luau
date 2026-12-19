@@ -1,4 +1,5 @@
 -- Runs every rule test without Studio: `lune run tests/lune/rules` in the repo folder. Any broken rule stops it with an error.
+require("./roblox")("tests/input_checks.luau") -- request shapes the server accepts (audit fixes)
 require("./roblox")("tests/duo_rejoin.luau") -- leaving and rejoining a Duo fight
 require("./roblox")("tests/saves.luau") -- save upkeep (src/server/SaveMigrations.luau)
 require("./roblox")("tests/security.luau") -- audit fixes: store caches, request limits, input checks
