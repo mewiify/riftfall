@@ -20,6 +20,7 @@ local TextService = game:GetService("TextService")
 local PlayerData = require(script.Parent.PlayerData)
 local Stores = require(script.Parent.SocialStores)
 local RateLimit = require(script.Parent.RateLimit)
+local Analytics = require(script.Parent.Analytics)
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Social = require(Shared:WaitForChild("Social"):WaitForChild("Social"))
 local Rules = require(Shared:WaitForChild("Progression"):WaitForChild("Rules"))
@@ -788,6 +789,7 @@ actions.claimGifts = function(player)
 		return false, "No gifts to open"
 	end
 	data.gold += opened * Social.GiftGold
+	Analytics:earned(player, data, "gold", opened * Social.GiftGold, "Gameplay", "friendGift")
 	return true, `+{opened * Social.GiftGold} gold from {opened} gift{if opened == 1 then "" else "s"}`
 end
 
@@ -1286,6 +1288,7 @@ actions.buy = function(player, arg)
 		return false, problemText
 	end
 	data.gold += item.gold or 0
+	Analytics:earned(player, data, "gold", item.gold, "Shop", "guild_" .. item.id)
 	data.cores += item.cores or 0
 	return true, `Bought {item.name}`
 end

@@ -38,6 +38,7 @@ local GoldBoost = require(script.Parent:WaitForChild("Shop"):WaitForChild("GoldB
 local DuoBoard = require(script.Parent.DuoBoard)
 local DuoQueue = require(script.Parent.DuoQueue) -- find a Duo partner in any server
 local EchoDuel = require(script.Parent.EchoDuel)
+local Analytics = require(script.Parent.Analytics)
 local DailyRewards = require(script.Parent.DailyRewards)
 local WeeklyBoard = require(script.Parent.WeeklyBoard)
 local EventTower = require(Progression:WaitForChild("EventTower"))
@@ -304,6 +305,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 					shown.roundLimit = stage.roundLimit
 				end
 			end
+			Analytics:paid(session.player, current, rewards, "Gameplay", mode) -- campaign, Tower and boss gold and gems
 			final = result
 			DailyRewards.battleEnded(session.player, mode, result, stats:summary())
 			if winter and result ~= "win" then
@@ -714,6 +716,7 @@ local function runDuo(host: Session, guest: Session)
 		local data = PlayerData.get(s.player)
 		if result == "win" and data then
 			rewards, firstClear = payDuo(data, index, floor, GoldBoost.total(s.player, SocialServer.goldBonus(s.player)))
+			Analytics:paid(s.player, data, rewards, "Gameplay", "duo")
 			-- Saving can take seconds, and the partner must not wait for it to be paid.
 			task.spawn(DuoBoard.submit, s.player, players[3 - table.find(players, s) :: number].player.Name, index, battle.round)
 		end
@@ -1153,6 +1156,7 @@ local function checkWeekly(player: Player)
 		local gems = WeeklyChallenge.reward(rank, total)
 		if gems > 0 then
 			data.gems += gems
+			Analytics:earned(player, data, "gems", gems, "Gameplay", "weeklyChallenge")
 			local session = sessions[player]
 			if session then
 				send(session, { type = "duoNote", text = string.format("Weekly Challenge %d: you placed #%d and earned %d gems!", week, rank, gems) })
