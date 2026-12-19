@@ -387,7 +387,7 @@ do
 
 	-- This page uses fixed text sizes, so it follows the Text size setting directly.
 	local function scaleText()
-		local scale = ({ 1, 1.2, 1.4 })[Settings.get("textSize")] or 1
+		local scale = Settings.textScale()
 		for _, item in labels do
 			item.label.TextSize = math.round(item.base * scale)
 		end

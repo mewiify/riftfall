@@ -381,8 +381,13 @@ local logLabel = label({
 logLabel.Parent = root
 -- In a battle, messages sit in the open ground between the two front lines, clear of every
 -- unit's name, HP bar and effects. In menus, notices sit on a dark plate under the page.
-logLabel.Position = UDim2.fromScale(0.405, 0.665)
-logLabel.Size = UDim2.fromScale(0.19, 0.12)
+-- Larger text (Settings > Display > Text size) makes this box bigger around the same middle.
+local function placeLog()
+	local scale = UIKit.textScale()
+	logLabel.Size = UDim2.fromScale(0.19 * scale, 0.12 * scale)
+	logLabel.Position = UDim2.fromScale(0.5 - 0.095 * scale, 0.725 - 0.06 * scale)
+end
+placeLog()
 local function placeToast()
 	local inBattle = gui:GetAttribute("Center") == "battle"
 	toast.Position = if inBattle then logLabel.Position else UDim2.fromScale(0.16, 0.885)
@@ -391,6 +396,12 @@ local function placeToast()
 end
 gui:GetAttributeChangedSignal("Center"):Connect(placeToast)
 placeToast()
+require(script.Parent:WaitForChild("Settings")).changed:Connect(function(key)
+	if key == "textSize" then
+		placeLog()
+		placeToast()
+	end
+end)
 toast:GetPropertyChangedSignal("Text"):Connect(function()
 	placeToast()
 	logLabel.Visible = toast.Text == "" and gui:GetAttribute("Tutorial") ~= true
@@ -594,7 +605,9 @@ local function showCard(defId: string, unit: { [string]: any }?)
 			table.insert(lines, if unit.rowBuffActive then "Row buff: active" else "Row buff: not active in this row")
 		end
 	end
-	local withArt = hasArt(defId)
+	-- With larger text on a phone, the words get the whole card instead of sharing it with the picture.
+	local roomy = UIKit.textScale() > 1 and gui.AbsoluteSize.Y < 600
+	local withArt = hasArt(defId) and not roomy
 	cardArt:ClearAllChildren()
 	if withArt then
 		local art=if unit then (Shortlist.forUnit(unit) or visuals[defId]) else visuals[defId]

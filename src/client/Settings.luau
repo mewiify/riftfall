@@ -51,6 +51,12 @@ function Settings.reducedMotion(): boolean
 	return GuiService.ReducedMotionEnabled
 end
 
+-- How much bigger text is drawn: 1, 1.2 or 1.4 for Normal, Large and Larger.
+local TEXT_SCALES = { 1, 1.2, 1.4 }
+function Settings.textScale(): number
+	return TEXT_SCALES[values.textSize] or 1
+end
+
 -- The Reset button in the Settings window: sound only. Auto and speed have their own buttons.
 function Settings.reset()
 	for _, key in { "music", "effects", "muted" } do
