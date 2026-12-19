@@ -25,13 +25,21 @@ local CARD = Vector2.new(214, 250)
 local FEET = 0.58
 local BODY_SCALE = 1.5
 local ACTOR_SCALE = 1.39 * 1.5
--- Rows: x = middle of the row's top unit, share of the scene. top/bottom = feet of the first and
--- last unit. Each lower unit steps a little further back, as in battle.
-local ROWS = {
-	Front = { x = 0.66, top = 0.56, bottom = 0.86 },
-	Back = { x = 0.34, top = 0.46, bottom = 0.92 },
+-- Where heroes stand, by how many share a row: {x, y} of the feet, as shares of the scene.
+-- Front (nearer the enemy) on the right, Back on the left, as in battle. Rows of three zigzag
+-- (the middle hero steps forward) so nobody stands right behind a neighbour.
+local SPOTS = {
+	Front = {
+		{ { 0.74, 0.76 } },
+		{ { 0.66, 0.66 }, { 0.86, 0.86 } },
+	},
+	Back = {
+		{ { 0.30, 0.72 } },
+		{ { 0.18, 0.64 }, { 0.40, 0.84 } },
+		{ { 0.11, 0.62 }, { 0.28, 0.86 }, { 0.45, 0.62 } },
+	},
 }
-local ROW_STEP = 0.06
+local CROWD_SCALE = 0.88 -- heroes are drawn a little smaller once four or five share the scene
 local IDLE_WAIT = 20 -- seconds a hidden scene keeps its heroes before letting them go
 
 local function make(class: string, parent: Instance?, props: { [string]: any }): any
@@ -64,11 +72,10 @@ function HubScene.spots(team: { Front: { string }, Back: { string } }, free: num
 	end
 	for _, row in { "Front", "Back" } do
 		local list = rows[row]
-		local r = ROWS[row]
-		local n = #list
+		local layout = SPOTS[row][math.min(#list, #SPOTS[row])]
 		for i, id in list do
-			local t = if n <= 1 then 0.5 else (i - 1) / (n - 1)
-			out[id] = { x = r.x - (i - 1) * ROW_STEP, y = r.top + (r.bottom - r.top) * t, row = row }
+			local at = layout[math.min(i, #layout)]
+			out[id] = { x = at[1], y = at[2], row = row }
 		end
 	end
 	return out
@@ -154,8 +161,24 @@ function HubScene.new()
 			ZIndex = z,
 			Active = false,
 		})
-		-- The chapter's ground, clear where the team stands and fading into the dimmed backdrop above and below.
-		ground = make("ImageLabel", f, {
+		-- The chapter's ground, clear where the team stands and fading into the dimmed backdrop on every
+		-- side: the picture fades top and bottom, the group around it fades left and right. The group only
+		-- redraws when the chapter changes.
+		local fade = make("CanvasGroup", f, {
+			Name = "GroundFade",
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 1,
+		})
+		make("UIGradient", fade, {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.16, 0.1),
+				NumberSequenceKeypoint.new(0.84, 0.1),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		})
+		ground = make("ImageLabel", fade, {
 			Name = "Ground",
 			BackgroundTransparency = 1,
 			Size = UDim2.fromScale(1, 1),
@@ -168,8 +191,8 @@ function HubScene.new()
 			Rotation = 90,
 			Transparency = NumberSequence.new({
 				NumberSequenceKeypoint.new(0, 1),
-				NumberSequenceKeypoint.new(0.3, 0.15),
-				NumberSequenceKeypoint.new(0.85, 0.15),
+				NumberSequenceKeypoint.new(0.3, 0),
+				NumberSequenceKeypoint.new(0.85, 0),
 				NumberSequenceKeypoint.new(1, 1),
 			}),
 		})
@@ -227,7 +250,7 @@ function HubScene.new()
 		end
 		if not actor then
 			-- No battle art: the hero's card stands on the ground (a sketch card when there is no art yet).
-			local w, h = CARD.X * 0.5, CARD.X * 0.5 * 1.6
+			local w, h = CARD.X * 0.66, CARD.X * 0.66 * 1.5
 			local holder = make("Frame", b, {
 				Name = "Card",
 				BackgroundTransparency = 1,
@@ -239,19 +262,26 @@ function HubScene.new()
 				warn("Hub scene card for " .. id .. " unavailable", err)
 			end
 		end
-		local name = make("TextLabel", b, {
-			Name = "Caption",
+		-- Names sit in one layer above every hero (ZIndex in the scene), so no hero covers another's name.
+		local name = make("TextLabel", f, {
+			Name = "Name" .. id,
 			BackgroundTransparency = 1,
-			Position = UDim2.fromScale(0, FEET + 0.06),
-			Size = UDim2.fromScale(1, 0.12),
+			AnchorPoint = Vector2.new(0.5, 0),
+			Size = UDim2.fromOffset(300, 60),
 			Font = Enum.Font.GothamBold,
-			TextScaled = true,
+			RichText = true,
+			TextScaled = false,
+			TextWrapped = false,
+			TextYAlignment = Enum.TextYAlignment.Top,
 			TextColor3 = Color3.fromHex("FFF8E9"),
 			TextStrokeTransparency = 0.35,
 			TextStrokeColor3 = Color3.fromHex("050C1D"),
 			Text = d and d.name or id,
-			ZIndex = 30,
+			ZIndex = 80,
 		})
+		b.Destroying:Once(function()
+			name:Destroy()
+		end)
 		units[id] = { frame = b, name = name, actor = actor }
 	end
 
@@ -275,7 +305,10 @@ function HubScene.new()
 			if opts.ground then
 				g.ImageContent = opts.ground
 			end
-			g.Visible = opts.ground ~= nil
+			local holder = g.Parent
+			if holder and holder:IsA("GuiObject") then
+				holder.Visible = opts.ground ~= nil
+			end
 		end
 		tapFn = opts.tap
 		addFn = opts.add
@@ -309,6 +342,13 @@ function HubScene.new()
 				end
 			end
 		end
+		-- Phones: names are drawn larger so they stay readable after the hub shrinks to the screen.
+		local camera = workspace.CurrentCamera
+		local small = camera ~= nil and camera.ViewportSize.Y < 600
+		local nameSize = if small then 46 else 28
+		local levelSize = if small then 36 else 22
+		local crowd = #order >= 4
+		local cardSize = if crowd then UDim2.fromOffset(CARD.X * CROWD_SCALE, CARD.Y * CROWD_SCALE) else UDim2.fromOffset(CARD.X, CARD.Y)
 		for id, spot in spots do
 			if id:sub(1, 1) == "+" then
 				continue
@@ -320,9 +360,18 @@ function HubScene.new()
 			u.frame.Visible = true
 			u.frame.Position = UDim2.fromScale(spot.x, spot.y)
 			u.frame.ZIndex = 2 + math.floor(spot.y * 20) -- lower heroes stand in front
+			u.frame.Size = cardSize
+			u.name.Visible = true
+			u.name.TextSize = nameSize
+			u.name.Size = UDim2.fromOffset(320, nameSize + levelSize + 6)
+			u.name.Position = UDim2.new(spot.x, 0, spot.y, math.floor(cardSize.Y.Offset * 0.1))
 			local h = opts.owned[id]
 			local d = opts.heroes[id]
-			u.name.Text = (d and d.name or id) .. (if h and h.level then "  Lv " .. h.level else "")
+			local text = d and d.name or id
+			if h and h.level then
+				text ..= '\n<font size="' .. levelSize .. '" color="#FFDE93">Lv ' .. h.level .. "</font>"
+			end
+			u.name.Text = text
 		end
 	end
 
@@ -335,6 +384,7 @@ function HubScene.new()
 		root.Visible = false
 		for _, u in units do
 			u.frame.Visible = false -- the art modules skip their idle loop while their card is hidden
+			u.name.Visible = false
 		end
 		token += 1
 		local mine = token
