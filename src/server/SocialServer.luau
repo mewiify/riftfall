@@ -20,6 +20,7 @@ local TextService = game:GetService("TextService")
 local PlayerData = require(script.Parent.PlayerData)
 local Stores = require(script.Parent.SocialStores)
 local RateLimit = require(script.Parent.RateLimit)
+local SocialChecks = require(script.Parent.SocialChecks)
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Social = require(Shared:WaitForChild("Social"):WaitForChild("Social"))
 local Rules = require(Shared:WaitForChild("Progression"):WaitForChild("Rules"))
@@ -364,12 +365,23 @@ local function flushPoints(player: Player)
 	local whole = math.floor(total)
 	pending[player] = total - whole
 	if whole > 0 then
-		local given = addPoints(player, whole)
+		local added, given = pcall(addPoints, player, whole)
+		if not added then
+			pending[player] = (pending[player] or 0) + whole -- keep them for the next try
+			return
+		end
 		if given > 0 then
-			updateRecord(player.UserId, function(r)
-				r.coins += given
-				return r
-			end)
+			-- The guild already has the XP, so try a few times to give the matching coins.
+			for attempt = 1, 3 do
+				local paid = pcall(updateRecord, player.UserId, function(r)
+					r.coins += given
+					return r
+				end)
+				if paid then
+					break
+				end
+				task.wait(attempt)
+			end
 		end
 	end
 end
@@ -569,10 +581,7 @@ local actions: { [string]: (Player, any) -> (boolean, any) } = {}
 -- Studio's test players (Test > Server and Clients) have user ids below zero, so allow those
 -- in Studio only, or nothing that picks a player from a list can be tested there.
 local function userIdArg(arg: any): number?
-	if type(arg) ~= "number" or arg ~= math.floor(arg) or arg == 0 then
-		return nil
-	end
-	return if arg > 0 or RunService:IsStudio() then arg else nil
+	return SocialChecks.userId(arg, RunService:IsStudio())
 end
 
 local function isRobloxFriend(player: Player, userId: number): boolean
@@ -589,8 +598,14 @@ local function isFriend(player: Player, userId: number): boolean
 	return myRecord(player).friends[key(userId)] ~= nil or isRobloxFriend(player, userId)
 end
 
+-- The last state each player was sent, handed back when a "state" request is refused (too many,
+-- or another request still running) so the menu keeps what it showed.
+local lastState: { [Player]: any } = {}
+
 actions.state = function(player)
-	return true, state(player)
+	local s = state(player)
+	lastState[player] = s
+	return true, s
 end
 
 actions.refresh = function(player)
@@ -649,6 +664,7 @@ actions.addFriend = function(player, arg)
 	if record.incoming[key(target)] then
 		return actions.accept(player, target)
 	end
+
 	local result = "sent"
 	updateRecord(target, function(r)
 		if r.friends[key(player.UserId)] then
@@ -674,6 +690,17 @@ actions.addFriend = function(player, arg)
 			r.friends[key(target)] = now()
 		else
 			r.outgoing[key(target)] = now()
+			-- Keep only the newest requests sent, so the record can't grow without end.
+			local count, oldest, oldestAt = 0, nil, math.huge
+			for id, at in r.outgoing do
+				count += 1
+				if at < oldestAt then
+					oldest, oldestAt = id, at
+				end
+			end
+			if count > Social.MaxFriends and oldest then
+				r.outgoing[oldest] = nil
+			end
 		end
 		return r
 	end)
@@ -686,9 +713,17 @@ actions.accept = function(player, arg)
 	if not from then
 		return false, "Pick a request"
 	end
-	local ok = false
+	local ok, full = false, false
 	updateRecord(player.UserId, function(r)
 		if not r.incoming[key(from)] then
+			return nil
+		end
+		local count = 0
+		for _ in r.friends do
+			count += 1
+		end
+		full = count >= Social.MaxFriends
+		if full then
 			return nil
 		end
 		r.incoming[key(from)] = nil
@@ -697,6 +732,9 @@ actions.accept = function(player, arg)
 		ok = true
 		return r
 	end)
+	if full then
+		return false, `Your friend list is full ({Social.MaxFriends})`
+	end
 	if not ok then
 		return false, "That request is gone"
 	end
@@ -716,10 +754,19 @@ actions.decline = function(player, arg)
 	if not from then
 		return false, "Pick a request"
 	end
+	local had = false
 	updateRecord(player.UserId, function(r)
+		had = r.incoming[key(from)] ~= nil
+		if not had then
+			return nil
+		end
 		r.incoming[key(from)] = nil
 		return r
 	end)
+	-- Nothing to decline: stop here, so a made-up id costs no more store calls and no fresh state.
+	if not had then
+		return false, "That request is gone"
+	end
 	updateRecord(from, function(r)
 		if not r.outgoing[key(player.UserId)] then
 			return nil
@@ -735,11 +782,19 @@ actions.unfriend = function(player, arg)
 	if not other then
 		return false, "Pick a friend"
 	end
+	local had = false
 	updateRecord(player.UserId, function(r)
+		had = r.friends[key(other)] ~= nil or r.sent[key(other)] ~= nil
+		if not had then
+			return nil
+		end
 		r.friends[key(other)] = nil
 		r.sent[key(other)] = nil
 		return r
 	end)
+	if not had then
+		return false, "They're not on your friend list"
+	end
 	updateRecord(other, function(r)
 		if not r.friends[key(player.UserId)] then
 			return nil
@@ -928,7 +983,7 @@ local function enterGuild(userId: number, name: string, id: string, asRole: stri
 		return false, "Already in a guild"
 	end
 	local full = false
-	local guild = updateGuild(id, function(g)
+	local wrote, guild = pcall(updateGuild, id, function(g)
 		g.requests = g.requests or {}
 		g.requests[key(userId)] = nil
 		if g.members[key(userId)] then
@@ -941,15 +996,40 @@ local function enterGuild(userId: number, name: string, id: string, asRole: stri
 		g.members[key(userId)] = { name = name, role = asRole, joined = now(), seen = now(), xp = 0 }
 		return g
 	end)
-	if not guild then
-		updateRecord(userId, function(r)
+	if not wrote or not guild then
+		-- Undo the claim on the record, also when the guild write failed (before, a store error left the
+		-- record pointing at a guild that never added them).
+		pcall(updateRecord, userId, function(r)
 			if r.guild ~= id then
 				return nil
 			end
 			r.guild = nil
 			return r
 		end)
+		if not wrote then
+			return false, "Couldn't join, try again"
+		end
 		return false, if full then "That guild is full" else "That guild no longer exists"
+	end
+	-- A membership check on another server can run between the two writes, see the record's guild
+	-- without them in it yet, and clear the record. Set it again, so they aren't left in the guild's
+	-- member list with no guild of their own (audit, 2026-12-19).
+	local elsewhere = false
+	pcall(updateRecord, userId, function(r)
+		elsewhere = r.guild ~= nil and r.guild ~= id
+		if r.guild ~= nil then
+			return nil
+		end
+		r.guild = id
+		r.applied = nil
+		return r
+	end)
+	if elsewhere then
+		pcall(updateGuild, id, function(g)
+			g.members[key(userId)] = nil
+			return g
+		end)
+		return false, "Already in a guild"
 	end
 	return true, nil
 end
@@ -1008,7 +1088,8 @@ actions.createGuild = function(player, arg)
 	if not Stores.claimName(name, id) then
 		return false, "Another guild has that name"
 	end
-	local created = Stores.updateGuild(id, function(old)
+	-- Store errors below must not leave the name claimed by a guild that was never made.
+	local okCreate, created = pcall(Stores.updateGuild, id, function(old)
 		if old ~= nil then
 			return nil
 		end
@@ -1023,15 +1104,16 @@ actions.createGuild = function(player, arg)
 			requests = {},
 		}
 	end)
-	if not created then
-		Stores.freeName(name)
+	if not okCreate or not created then
+		pcall(Stores.removeGuild, id)
+		pcall(Stores.freeName, name)
 		return false, "Couldn't create it, try again"
 	end
-	local ok, err = enterGuild(player.UserId, player.Name, id, "Leader")
-	if not ok then
-		Stores.removeGuild(id)
-		Stores.freeName(name)
-		return false, err
+	local okEnter, ok, err = pcall(enterGuild, player.UserId, player.Name, id, "Leader")
+	if not okEnter or not ok then
+		pcall(Stores.removeGuild, id)
+		pcall(Stores.freeName, name)
+		return false, if okEnter then err else "Couldn't create it, try again"
 	end
 	return true, `{name} is open for members!`
 end
@@ -1140,9 +1222,15 @@ actions.declineMember = function(player, arg)
 	return true, nil
 end
 
-local function removeMember(id: string, userId: number)
-	local emptied = false
+-- `allowed`, if given, is checked against the guild as stored right now; when it says no, nothing
+-- changes and this returns false.
+local function removeMember(id: string, userId: number, allowed: ((Guild) -> boolean)?): boolean
+	local emptied, refused = false, false
 	local result = updateGuild(id, function(g)
+		refused = allowed ~= nil and not allowed(g)
+		if refused then
+			return nil
+		end
 		g.members[key(userId)] = nil
 		if memberCount(g) == 0 then
 			emptied = true
@@ -1177,6 +1265,9 @@ local function removeMember(id: string, userId: number)
 		pcall(Stores.clearChat, id)
 		guilds[id] = nil
 	end
+	if refused then
+		return false
+	end
 	updateRecord(userId, function(r)
 		if r.guild ~= id then
 			return nil
@@ -1184,6 +1275,7 @@ local function removeMember(id: string, userId: number)
 		r.guild = nil
 		return r
 	end)
+	return true
 end
 
 actions.leaveGuild = function(player)
@@ -1209,7 +1301,13 @@ actions.kick = function(player, arg)
 	if Social.RoleRank[theirs] >= Social.RoleRank[role(guild, player.UserId) :: string] then
 		return false, "You can only remove members below you"
 	end
-	removeMember(guild.id, target)
+	-- Check the roles again inside the write: this server's copy of the guild can be out of date.
+	local removed = removeMember(guild.id, target, function(g)
+		return SocialChecks.canKick(g, player.UserId, target, Social.RoleRank)
+	end)
+	if not removed then
+		return false, "You can only remove members below you"
+	end
 	ping(target)
 	pingGuild(guild.id)
 	return true, "Removed from the guild"
@@ -1346,6 +1444,18 @@ actions.buy = function(player, arg)
 	end)
 	if problemText then
 		return false, problemText
+	end
+	if PlayerData.get(player) ~= data then
+		-- They left (their save closed) while the coins were spent: give the coins back instead of paying
+		-- into a save that won't be written again.
+		pcall(updateRecord, player.UserId, function(r)
+			r.coins += item.cost
+			if r.shopWeek == week and (r.bought[item.id] or 0) > 0 then
+				r.bought[item.id] -= 1
+			end
+			return r
+		end)
+		return false, "Something went wrong, try again"
 	end
 	data.gold += item.gold or 0
 	data.cores += item.cores or 0
@@ -1832,6 +1942,8 @@ event.Name = "SocialEvent"
 local busy: { [Player]: boolean } = {}
 -- Most actions read or write data stores, and the whole server shares one budget for those.
 local allow = RateLimit.new(30, 60)
+-- "state" reads presence for every friend and guild member, so it has its own, looser limit.
+local allowState = RateLimit.new(20, 10)
 
 request.OnServerInvoke = function(player: Player, action: any, arg: any): any
 	if typeof(action) ~= "string" or not actions[action] then
@@ -1843,8 +1955,13 @@ request.OnServerInvoke = function(player: Player, action: any, arg: any): any
 	if action ~= "state" and not allow(player) then
 		return { ok = false, message = "Slow down a little" }
 	end
-	while busy[player] do
-		task.wait()
+	-- The game's own menu waits for each answer before it asks again, so a second request while
+	-- one is running only comes from a script. Refuse it instead of queueing it up.
+	if busy[player] or (action == "state" and not allowState(player)) then
+		if action == "state" and lastState[player] then
+			return { ok = true, result = lastState[player] }
+		end
+		return { ok = false }
 	end
 	busy[player] = true
 	local ok, success, result = pcall(actions[action], player, arg)
@@ -1999,6 +2116,7 @@ Players.PlayerRemoving:Connect(function(player)
 	pending[player] = nil
 	lastChat[player] = nil
 	lastList[player] = nil
+	lastState[player] = nil
 	busy[player] = nil
 	-- Drop guilds nobody here belongs to any more.
 	for id in guilds do
