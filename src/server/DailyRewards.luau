@@ -51,7 +51,7 @@ end
 function DailyRewards.view(player: Player, data: any): { [string]: any }
 	local save = DailyRewards.save(player, data)
 	local view = Dailies.view(save, os.time())
-	view.challenge = DailyChallenge.view(save, os.time()) -- the Daily Challenge card on the Rewards page
+	view.challenge = DailyChallenge.view(save, os.time(), PlayerData.highestCleared(data)) -- the Daily Challenge card on the Rewards page
 	view.tutorialDone = not PlayerData.needsTutorial(data) -- saves older than the tutorial count as done
 	return view
 end

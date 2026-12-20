@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Dailies = require(Shared:WaitForChild("Progression"):WaitForChild("Dailies"))
 local Traits = require(Shared:WaitForChild("Combat"):WaitForChild("Traits"))
+local Campaign = require(Shared:WaitForChild("Progression"):WaitForChild("Campaign"))
 local List = require(script.Parent.DailyChallengeList)
 
 export type Layout = List.Layout
@@ -21,7 +22,8 @@ export type Entry = List.Entry
 local DailyChallenge = {}
 
 DailyChallenge.POWER = 3 -- every pool hero fights at this power (health and attack), whatever the player owns
-DailyChallenge.REWARD = { gems = 500, gold = 1000 } -- paid for the first win of each day
+DailyChallenge.REWARD = { gems = 500, gold = 1000 } -- paid for the first win of each day; gold is the least it pays
+DailyChallenge.STAGE_GOLD = 2 -- the gold is at least this many times the best cleared stage's gold (Gabr's pick, 2026-12-19)
 DailyChallenge.LIST = List
 
 -- A small seeded generator (Park-Miller), so a cycle's order is the same on every server and never uses math.random.
@@ -147,21 +149,29 @@ function DailyChallenge.canPlay(save: Dailies.Save, day: number): boolean
 	return save.challengeDay < day
 end
 
+-- What the first win of a day pays: 500 gems, and gold of 1000 or twice the best cleared campaign stage's gold,
+-- whichever is more, so it still matters late in the campaign. cleared = PlayerData.highestCleared (0 = none).
+function DailyChallenge.reward(cleared: number): { gems: number, gold: number }
+	local stage = Campaign[cleared]
+	local stageGold = if stage and stage.rewards then stage.rewards.gold else 0
+	return { gems = DailyChallenge.REWARD.gems, gold = math.max(DailyChallenge.REWARD.gold, DailyChallenge.STAGE_GOLD * stageGold) }
+end
+
 -- What the Rewards page gets. Never the answer or the kind. No start layout either: the client builds it
 -- with Rules.arrange from the player's own picks, so nothing here hints at the answer.
-function DailyChallenge.view(save: Dailies.Save, now: number): { [string]: any }
+function DailyChallenge.view(save: Dailies.Save, now: number, cleared: number?): { [string]: any }
 	local day = Dailies.dayNumber(now)
 	local _, entry = DailyChallenge.forDay(day)
 	local trait = if entry.trait then Traits.LIST[entry.trait] else nil
 	return {
 		name = entry.name,
-		day = day % #List + 1, -- the day of the cycle (1 to 250)
+		day = day % #List + 1, -- the day of the cycle (1 to #LIST)
 		trait = if trait then { name = trait.name, text = trait.text } else nil,
 		enemies = entry.enemies,
 		enemyPower = entry.scale,
 		pool = entry.pool,
 		solved = not DailyChallenge.canPlay(save, day),
-		reward = DailyChallenge.REWARD,
+		reward = DailyChallenge.reward(cleared or 0),
 		resetIn = Dailies.secondsToReset(now),
 	}
 end

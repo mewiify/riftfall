@@ -326,9 +326,10 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				firstClear = DailyChallenge.claim(save, index)
 				rewards = {}
 				if firstClear then
-					current.gems += DailyChallenge.REWARD.gems
-					current.gold += DailyChallenge.REWARD.gold
-					rewards = { gems = DailyChallenge.REWARD.gems, gold = DailyChallenge.REWARD.gold }
+					local pay = DailyChallenge.reward(PlayerData.highestCleared(current))
+					current.gems += pay.gems
+					current.gold += pay.gold
+					rewards = { gems = pay.gems, gold = pay.gold }
 				end
 			elseif result == "win" and current and weekly then
 				firstClear = false
@@ -374,9 +375,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 			end
 			Analytics:paid(session.player, current, rewards, "Gameplay", mode) -- campaign, Tower and boss gold and gems
 			final = result
-			if not challenge then -- Daily Challenge wins don't count toward tasks or weekly goals
-				DailyRewards.battleEnded(session.player, mode, result, stats:summary())
-			end
+			DailyRewards.battleEnded(session.player, mode, result, stats:summary()) -- Daily Challenge fights count too (Gabr: "Count them")
 			if winter and result ~= "win" then
 				session.winterRun = nil -- the run is over; bells already earned are kept
 			end

@@ -169,7 +169,23 @@ local view = DailyChallenge.view(Dailies.new(), now)
 local _, today = DailyChallenge.forDay(Dailies.dayNumber(now))
 check("view shows today's challenge", view.name == today.name and view.pool == today.pool and view.enemies == today.enemies)
 check("view day is the day of the cycle", view.day == Dailies.dayNumber(now) % count + 1)
-check("view enemy power and reward", view.enemyPower == today.scale and view.reward == DailyChallenge.REWARD)
+check("view enemy power and reward", view.enemyPower == today.scale and view.reward.gems == 500 and view.reward.gold == 1000)
+
+-- The gold: 1000 at least, or twice the best cleared stage's gold (Gabr's pick).
+local Campaign = require(Shared.Progression.Campaign)
+check("reward with no stage cleared", DailyChallenge.reward(0).gold == 1000 and DailyChallenge.reward(0).gems == 500)
+local last = Campaign[#Campaign]
+check("reward late in the campaign is twice the stage gold",
+	DailyChallenge.reward(#Campaign).gold == math.max(1000, 2 * last.rewards.gold) and DailyChallenge.reward(#Campaign).gems == 500)
+check("reward is 1000 or twice the stage gold at every stage", (function()
+	for i = 1, #Campaign do
+		if DailyChallenge.reward(i).gold ~= math.max(1000, 2 * Campaign[i].rewards.gold) then
+			return false
+		end
+	end
+	return true
+end)())
+check("view shows the scaled reward", DailyChallenge.view(Dailies.new(), os.time(), #Campaign).reward.gold == DailyChallenge.reward(#Campaign).gold)
 check("view trait", if today.trait then view.trait.name == Traits.LIST[today.trait].name and view.trait.text == Traits.LIST[today.trait].text else view.trait == nil)
 check("view has no answer, kind or start", view.answer == nil and view.kind == nil and view.start == nil)
 for _, v in view do
