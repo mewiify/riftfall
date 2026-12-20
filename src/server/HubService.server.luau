@@ -99,12 +99,13 @@ handlers.summon = function(player, data, arg)
 		data.firstTenDone = true
 	end
 	joinParty(data, results)
+	DailyRewards.record(player, "summon", count) -- the "Summon a hero" daily task
 	return true, results
 end
 
 -- Event banner: event currency only, no pity (Earl, 2026-12-17). Each pull has a small chance at an
 -- event hero; otherwise it is a normal summon (which still counts toward normal pity).
-handlers.winterSummon = function(_player, data, count)
+handlers.winterSummon = function(player, data, count)
 	local event = Events.shown(os.time())
 	local cost = EventTower.pullCost(event, count)
 	if not cost then
@@ -127,6 +128,7 @@ handlers.winterSummon = function(_player, data, count)
 		end
 	end
 	joinParty(data, results)
+	DailyRewards.record(player, "summon", count) -- the "Summon a hero" daily task
 	return true, results
 end
 

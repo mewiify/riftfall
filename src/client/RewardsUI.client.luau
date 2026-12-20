@@ -164,7 +164,9 @@ end
 
 local function drawDaily()
 	-- Offline rewards stay one tap away here, since the Rewards button opens this page.
-	local row = make("Frame", { Size = UDim2.fromScale(1, 0.2), BackgroundColor3 = COLORS.inset, ZIndex = 3 }, { UIKit.corner(0.2) :: Instance, UIKit.outline(2.5) })
+	-- Rows: offline rewards, up to 5 tasks, then the all-done bonus, all in the body's height.
+	local ROW, STEP, TOP = 0.118, 0.13, 0.13
+	local row = make("Frame", { Size = UDim2.fromScale(1, ROW), BackgroundColor3 = COLORS.inset, ZIndex = 3 }, { UIKit.corner(0.2) :: Instance, UIKit.outline(2.5) })
 	row.Parent = body
 	local minutes = if offline then offline.minutes else 0
 	label({ Position = UDim2.fromScale(0.03, 0.1), Size = UDim2.fromScale(0.6, 0.8), ZIndex = 4, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 22,
@@ -197,8 +199,8 @@ local function drawDaily()
 	end)
 
 	for i, item in state.tasks do
-		local y = 0.24 + (i - 1) * 0.22
-		local card = make("Frame", { Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, 0.2), BackgroundColor3 = COLORS.panelLight, ZIndex = 3 }, { UIKit.corner(0.2) :: Instance, UIKit.outline(2.5), UIKit.shade(0.85) })
+		local y = TOP + (i - 1) * STEP
+		local card = make("Frame", { Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, ROW), BackgroundColor3 = COLORS.panelLight, ZIndex = 3 }, { UIKit.corner(0.2) :: Instance, UIKit.outline(2.5), UIKit.shade(0.85) })
 		card.Parent = body
 		label({ Position = UDim2.fromScale(0.03, 0.06), Size = UDim2.fromScale(0.5, 0.5), ZIndex = 4, Text = item.text, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 24 }).Parent = card
 		local barBack = make("Frame", { Position = UDim2.fromScale(0.03, 0.62), Size = UDim2.fromScale(0.5, 0.26), BackgroundColor3 = COLORS.inset, ZIndex = 4 }, { UIKit.corner(0.4) :: Instance, UIKit.outline(2) })
@@ -243,6 +245,43 @@ local function drawDaily()
 	end
 	if #state.tasks == 0 then
 		label({ Position = UDim2.fromScale(0, 0.4), Size = UDim2.fromScale(1, 0.15), Text = "No tasks today.", MaxText = 24 }).Parent = body
+		return
+	end
+
+	-- The all-done bonus: paid once a day when every task above is finished.
+	local bonus = state.bonus
+	if bonus then
+		local y = TOP + #state.tasks * STEP
+		local card = make("Frame", { Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, ROW), BackgroundColor3 = COLORS.inset, ZIndex = 3 }, { UIKit.corner(0.2) :: Instance, UIKit.outline(2.5) })
+		card.Parent = body
+		local finished = 0
+		for _, item in state.tasks do
+			finished += if item.done then 1 else 0
+		end
+		label({ Position = UDim2.fromScale(0.03, 0.08), Size = UDim2.fromScale(0.68, 0.84), ZIndex = 4, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 22,
+			Text = string.format("All tasks done (%d/%d): %s", finished, #state.tasks, rewardText(bonus.reward)) }).Parent = card
+		local action = button({ Position = UDim2.fromScale(0.74, 0.12), Size = UDim2.fromScale(0.24, 0.76), ZIndex = 4, MaxText = 20, Text = "" })
+		action.Parent = card
+		if bonus.claimed then
+			action.Text = "Done"
+			action.BackgroundColor3 = COLORS.cooling
+			action.AutoButtonColor = false
+		elseif bonus.ready then
+			action.Text = "Claim"
+			action.BackgroundColor3 = COLORS.green
+			action.Activated:Connect(function()
+				local res = ask("claimBonus")
+				if res and res.ok then
+					say("+" .. rewardText(res.result))
+					refreshHub()
+				end
+				redraw()
+			end)
+		else
+			action.Text = "Locked"
+			action.BackgroundColor3 = COLORS.cooling
+			action.AutoButtonColor = false
+		end
 	end
 end
 

@@ -298,6 +298,16 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 			local rewards: { [string]: any }? = nil
 			local firstClear = false
 			local current = PlayerData.get(session.player)
+			if result == "win" and current then
+				-- The "Win without losing a hero" daily task.
+				local fell = false
+				for _, u in battle.units do
+					fell = fell or (u.side == "P" and not u.alive)
+				end
+				if not fell then
+					DailyRewards.record(session.player, "flawless")
+				end
+			end
 			if result == "win" and current and boss then
 				firstClear = current.bossWins == 0
 				rewards = payBoss(current, GoldBoost.total(session.player, SocialServer.goldBonus(session.player)))
@@ -356,6 +366,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 					else
 						current.campaignDone = true
 					end
+					DailyRewards.record(session.player, "newStage") -- the "Clear a new campaign stage" daily task
 				end
 				if not tower then
 					Afk.record(current.afk, PlayerData.highestCleared(current), index, length)
