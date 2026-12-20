@@ -9,6 +9,8 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BattleEngine = require(Shared:WaitForChild("Combat"):WaitForChild("BattleEngine"))
 local BattleStats = require(Shared:WaitForChild("Combat"):WaitForChild("BattleStats"))
+local HeroData = require(Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
+local Evolutions = require(Shared:WaitForChild("Combat"):WaitForChild("Evolutions"))
 local Progression = Shared:WaitForChild("Progression")
 local Afk = require(Progression:WaitForChild("Afk"))
 local Campaign = require(Progression:WaitForChild("Campaign"))
@@ -112,6 +114,18 @@ local function payBoss(data: PlayerData.Data, goldBonus: number): { [string]: an
 		end
 	end
 	return rewards
+end
+
+-- The most abilities one unit can have: its own, plus the one an evolution path adds. A choice above it is refused.
+local MAX_ABILITIES = 0
+for _, def in HeroData do
+	MAX_ABILITIES = math.max(MAX_ABILITIES, #def.abilities)
+end
+for _, path in Evolutions.Paths do
+	local def = HeroData[path.hero]
+	if def and path.ability then
+		MAX_ABILITIES = math.max(MAX_ABILITIES, #def.abilities + 1)
+	end
 end
 
 -- A first-time tip pop-up holds a solo fight while the player reads it. It can never hold one for long.
@@ -279,14 +293,15 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				-- They are worked out from the saved best floor, so they need no save entry of their own.
 				local earned = EventTower.milestonesFor(event, save.best, index)
 				save.best = EventTower.newBest(save.best, index)
-				rewards = { bells = bells }
+				local towerPay: { [string]: any } = { bells = bells }
 				if #earned > 0 then
 					local pay = EventTower.milestoneTotal(earned)
 					current.gems += pay.gems
 					current.gold += pay.gold
 					current.cores += pay.cores
-					rewards.milestone = { gems = pay.gems, gold = pay.gold, cores = pay.cores }
+					towerPay.milestone = { gems = pay.gems, gold = pay.gold, cores = pay.cores }
 				end
+				rewards = towerPay
 			elseif result == "win" and current and weekly then
 				firstClear = false
 				rewards = {}
@@ -1057,7 +1072,8 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 			return
 		end
 		local choice = math.floor(value)
-		if choice < 0 or choice > 3 then
+		-- Written as "not (in range)" so NaN is refused too. Evolved heroes can have a 4th ability.
+		if not (choice >= 0 and choice <= MAX_ABILITIES) then
 			return
 		end
 		session.choiceSignal:Fire(choice)
@@ -1233,6 +1249,10 @@ DuoQueue.setHandlers(function(host: Player, guest: Player)
 	if not hs or not gs or hs.duoPartner or gs.duoPartner then
 		if hs then
 			send(hs, { type = "duoNote", text = "The match fell through. Tap Find a partner to look again." })
+		end
+		-- The guest travelled here for this match: tell them too, unless they already have a partner.
+		if gs and not gs.duoPartner then
+			send(gs, { type = "duoNote", text = "The match fell through. Tap Find a partner to look again." })
 		end
 		return
 	end

@@ -18,7 +18,8 @@ local cropRegion = require(script.Parent:WaitForChild("CardRegions"))(function(i
 	local data = enc:DecompressBuffer(enc:Base64Decode(buffer.fromstring(table.concat(blocks))),Enum.CompressionAlgorithm.Zstd)
 	assert(buffer.len(data)==SIZE*SIZE*4,"Corrupt "..id.." texture")
 	return data, SIZE
-end)
+end,"Unit icon")
+local ImageMemory = require(script.Parent:WaitForChild("ImageMemory"))
 
 local function unpackData(folder,key,n)
 	local blocks = {}
@@ -41,7 +42,7 @@ local function unit(id,spec)
 			local data=unpackData(folder,"Pixels",spec.chunks)
 			assert(buffer.len(data)==768*768*4,"Corrupt "..id.." texture")
 			local size=Vector2.new(768,768)
-			local image=assert(game:GetService("AssetService"):CreateEditableImage({Size=size}),"Image memory unavailable")
+			local image=assert(ImageMemory.create(size,"Unit sheet "..id),"Image memory unavailable")
 			image:WritePixelsBuffer(Vector2.zero,size,data)
 			sheet=image
 		end
@@ -56,7 +57,7 @@ local function unit(id,spec)
 			count-=1
 			if count==0 then
 				task.delay(1.5,function()
-					if count==0 and sheet then sheet:Destroy() sheet=nil end
+					if count==0 and sheet then ImageMemory.free(sheet) sheet=nil end
 				end)
 			end
 		end)

@@ -1,5 +1,6 @@
 -- Keep full resolution, but only allocate the visible card regions on the image heap.
-local function makeRegionCache(decode)
+local ImageMemory = require(script.Parent:WaitForChild("ImageMemory"))
+local function makeRegionCache(decode, owner)
 	local pages, items = {}, {}
 	local warned = false
 	local function acquire(name, id, rect)
@@ -24,7 +25,7 @@ local function makeRegionCache(decode)
 				end
 				-- CreateEditableImage returns nil when the device's image memory is full. Draw nothing for this
 				-- card instead of stopping the hub or the summon screen, and try again next time it is shown.
-				local image = game:GetService("AssetService"):CreateEditableImage({Size=size})
+				local image = ImageMemory.create(size, (owner or "Cards").." "..tostring(id))
 				if not image then
 					if not warned then
 						warned = true
@@ -44,7 +45,7 @@ local function makeRegionCache(decode)
 				task.defer(function()
 					if items[id] == entry and entry.count == 0 then
 						items[id] = nil
-						entry.image:Destroy()
+						ImageMemory.free(entry.image)
 					end
 				end)
 			end

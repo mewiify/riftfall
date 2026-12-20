@@ -23,6 +23,7 @@ local Config = require(Progression:WaitForChild("Config"))
 local Rules = require(Progression:WaitForChild("Rules"))
 local Tower = require(Progression:WaitForChild("Tower"))
 local Tweaks = require(Shared:WaitForChild("Dev"):WaitForChild("Tweaks"))
+local Events = require(Shared:WaitForChild("Events"))
 
 local MAX_MONEY = 1e9
 local MAX_PLAYER_LEVEL = 1000
@@ -48,13 +49,33 @@ local function cheatsOf(player: Player): Cheats
 	return cheats[player]
 end
 
+-- Every saved team besides the campaign team: Tower, boss, Duo, weekly and each event's own.
+local function modeTeamKeys(): { string }
+	local keys = { "towerTeam", "bossTeam", "duoTeam", "weeklyTeam" }
+	for _, event in Events.list do
+		if not table.find(keys, event.save.team) then
+			table.insert(keys, event.save.team)
+		end
+	end
+	return keys
+end
+local MODE_TEAMS = modeTeamKeys()
+
 -- BattleService hands the saved team itself to the engine, which tells us whose battle it is.
 -- The guided first battle uses its own team, so it is never changed.
 local function ownerOf(team: any): Player?
 	for _, player in Players:GetPlayers() do
-		local data = PlayerData.get(player)
-		if data and (team == data.team or team == data.towerTeam or team == data.bossTeam or team == data.duoTeam) then
+		local data = PlayerData.get(player) :: any
+		if not data then
+			continue
+		end
+		if team == data.team then
 			return player
+		end
+		for _, key in MODE_TEAMS do
+			if team == data[key] then
+				return player
+			end
 		end
 	end
 	return nil
@@ -122,7 +143,7 @@ local function fixTeams(data: PlayerData.Data)
 	if not Rules.validTeam(data.team, data.heroes, slots) then
 		data.team = Rules.autoFill(data.heroes, slots)
 	end
-	for _, key in { "towerTeam", "bossTeam", "duoTeam" } do
+	for _, key in MODE_TEAMS do
 		if not Rules.validTeam((data :: any)[key], data.heroes, slots) then
 			(data :: any)[key] = { Front = {}, Back = {} } -- empty means "same as the campaign team"
 		end
@@ -354,9 +375,9 @@ actions.resetSave = function(player, data)
 		data.heroes[id] = Rules.newHero()
 	end
 	data.team = { Front = { "Guard" }, Back = { "Herbalist", "Stoker" } }
-	data.towerTeam = { Front = {}, Back = {} }
-	data.bossTeam = { Front = {}, Back = {} }
-	data.duoTeam = { Front = {}, Back = {} }
+	for _, key in MODE_TEAMS do
+		(data :: any)[key] = { Front = {}, Back = {} }
+	end
 	data.duoBest = 0
 	data.duoSeason = { season = 0, best = 0, partnerId = 0, partnerName = "" }
 	data.duoCapsules = { checked = 0, seasons = {} }

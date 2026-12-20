@@ -31,7 +31,7 @@ local function pixels(name)
 	return data, spec[1], size
 end
 
-local region = require(script.Parent:WaitForChild("CardRegions"))(pixels)
+local region = require(script.Parent:WaitForChild("CardRegions"))(pixels,"Hub card")
 
 local function make(class, parent, name, z, props)
 	local o = Instance.new(class)
@@ -1587,7 +1587,9 @@ function View.new(player,dispatch,battleGui,legacy)
   heading=1
  end
  function draw()
-  if failed then return end
+  -- No page while the hub is closed (render(false) cleared mode). A popup or card asked for after a server reply
+  -- can arrive then; painting it would draw a page that doesn't exist and turn hub motion off for the session.
+  if failed or not mode then return end
   local ok,err=pcall(paint)
   if not ok and not still then
    -- Motion is a finish, never a dependency: drop it and draw the same page without it.
@@ -1603,7 +1605,7 @@ function View.new(player,dispatch,battleGui,legacy)
    failed=true
    gui.Enabled=false
    Fields.preview()
-   warn("Using standard hub panels",err)
+   warn("Using standard hub panels on this page",mode,err)
    task.defer(dispatch,"fallback")
   end
  end
@@ -1632,8 +1634,20 @@ function View.new(player,dispatch,battleGui,legacy)
   if reset then
    showLast=false
    detail=nil folio=nil dirty=false dialog=nil filters=UnitFilter.fresh(filters and filters.sort) all=page=="index" scroll=0
+   failed=false -- a page that broke falls back only until the player opens another page
   end
-  if not dirty then draft=clone(data[team] or data.team) end
+  if not dirty then draft=clone(data[team] or data.team)
+  else
+   -- An unsaved party can still hold a hero the fresh data no longer has (the dev panel removed it or reset the
+   -- save): the Units page reads each party hero's stats and would break.
+   for _,row in {"Front","Back"} do
+    for i=#draft[row],1,-1 do
+     if not owned[draft[row][i]] then table.remove(draft[row],i) end
+    end
+   end
+  end
+  -- Same for an open unit card: the Units page's card needs the hero's own levels and stars.
+  if detail and pageKey=="units" and not owned[detail] then detail=nil end
   if not gui.Enabled and not failed then dip() end
   draw()
   gui.Enabled=not failed

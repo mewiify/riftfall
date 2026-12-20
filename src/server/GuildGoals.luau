@@ -79,7 +79,7 @@ function GuildGoals.record(player: Player, stat: string, amount: number)
 	local batch = pending[guild.id]
 	if not batch or batch.week ~= week then
 		batch = { week = week, by = {} }
-		pending[guild.id] = batch
+		pending[guild.id] = batch :: Batch
 	end
 	local key = tostring(player.UserId)
 	local mine = batch.by[key] or {}
@@ -112,7 +112,7 @@ function GuildGoals.flush(id: string): boolean
 		return true -- play from last week no longer counts
 	end
 	local finished = false
-	local ok, err = pcall(d.updateGuild, id, function(g)
+	local ok, err = pcall(d.updateGuild, id, function(g): any
 		-- May run more than once: it only reads `batch` and changes `g`.
 		finished = false
 		if type(g.members) ~= "table" then
@@ -178,7 +178,7 @@ local function claim(player: Player, arg: any): (boolean, any)
 	if not goalId then
 		return false, "Pick a goal"
 	end
-	local allow = d.allow or limit
+	local allow: ((Player) -> boolean)? = d.allow or limit
 	if allow and not allow(player) then
 		return false, "Slow down a little"
 	end
@@ -215,7 +215,7 @@ local function claim(player: Player, arg: any): (boolean, any)
 	end)
 	if not paid then
 		-- Give the claim back so the player can try again.
-		pcall(d.updateGuild, id, function(g)
+		pcall(d.updateGuild, id, function(g): any
 			local state = g.goals
 			if type(state) ~= "table" or state.week ~= week or type(state.claimed) ~= "table" or not state.claimed[key] then
 				return nil
@@ -242,7 +242,9 @@ function GuildGoals.attach(actions: { [string]: (Player, any) -> (boolean, any) 
 	task.spawn(function()
 		while true do
 			task.wait(Goals.FLUSH_SECONDS)
-			local ok, err = pcall(GuildGoals.flushAll, false)
+			local ok, err = pcall(function()
+				GuildGoals.flushAll(false)
+			end)
 			if not ok then
 				warn("Guild goals: flush failed", err)
 			end

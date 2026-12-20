@@ -769,8 +769,9 @@ function Messaging.subscribe(self: any, world: any, topic: string, callback: (an
 			n += 1
 		end
 	end
-	if n >= 5 + 2 * #world.clients then
-		storeWarn(world, `MessagingService: {n + 1} subscriptions on one server, over the limit of 5 + 2 per player`)
+	-- Roblox's limit: 20 + 8 per player (create.roblox.com/docs/cloud/guides/usage-messaging).
+	if n >= 20 + 8 * #world.clients then
+		storeWarn(world, `MessagingService: {n + 1} subscriptions on one server, over the limit of 20 + 8 per player`)
 	end
 	local sub = setmetatable({ world = world, topic = topic, callback = callback, connected = true, Connected = true }, SubMeta)
 	table.insert(self.subscriptions, sub)

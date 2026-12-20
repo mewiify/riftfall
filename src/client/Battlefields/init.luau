@@ -2,7 +2,6 @@
 -- Battlefield pictures. The chapters share one texture, and only the selected scene is loaded.
 -- The older picture (Tower and Boss Challenge) keeps its own texture, so it can never show up in
 -- place of a chapter.
-local AssetService = game:GetService("AssetService")
 local Encoding = game:GetService("EncodingService")
 local Campaign = require(game:GetService("ReplicatedStorage").Shared.Progression.Campaign)
 local scenes = require(script:WaitForChild("Index")) :: {{name: string, parts: number}}
@@ -35,7 +34,7 @@ local function show(n: number): Content?
 			local rgba = pixels(n)
 			-- A new fight or a different chapter may be selected while chunks arrive.
 			if requested ~= n then return end
-			local target = image or assert(AssetService:CreateEditableImage({ Size = size }), "Image memory unavailable")
+			local target = image or assert(require(script.Parent:WaitForChild("ImageMemory")).create(size, "Battlefield"), "Image memory unavailable")
 			target:WritePixelsBuffer(Vector2.zero, size, rgba)
 			image, current = target, n
 		end)

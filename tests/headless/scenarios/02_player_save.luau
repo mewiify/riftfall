@@ -16,7 +16,7 @@ return {
 		end
 		t.equal(reply.view.gems, Config.StartingGems, "starting gems")
 
-		local ok2, summon = alice:invoke("HubRequest", "summon", { count = 10, featured = Featured.current(os.time()) })
+		local ok2, summon = alice:invoke("HubRequest", "summon", { count = 10, featured = Featured.current(math.floor(u:clock())) })
 		t.check(ok2 and summon.ok, "10-summon failed: " .. tostring(summon and summon.message))
 		local gemsAfter = Config.StartingGems - Config.SummonTenCost
 		t.equal(summon.view.gems, gemsAfter, "gems after a 10-summon")

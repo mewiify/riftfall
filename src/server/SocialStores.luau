@@ -113,6 +113,19 @@ local function remove(name: string, key: string)
 	store(name):RemoveAsync(key)
 end
 
+-- Whether this server can make another data store write now and still keep some for player saves
+-- (ProfileStore uses the same UpdateAsync budget). Always true with the stores in memory.
+local WRITE_RESERVE = 20
+function Stores.canWrite(): boolean
+	if not live then
+		return true
+	end
+	local ok, left = pcall(function()
+		return DataStoreService:GetRequestBudgetForRequestType(Enum.DataStoreRequestType.UpdateAsync)
+	end)
+	return not ok or type(left) ~= "number" or left > WRITE_RESERVE
+end
+
 -- Social records --------------------------------------------------------------------
 
 function Stores.getSocial(userId: number): any
