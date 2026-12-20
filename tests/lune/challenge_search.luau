@@ -382,8 +382,8 @@ local function evaluate(pool: { string }, enemies, fast: boolean)
 	end
 	-- Just above what the best team without the core can beat, so most teams built around the core win too.
 	local scale = math.floor(math.min(mOther * LEVEL, (mCore + mOther) / 2) * 100) / 100
-	if not wins(answer, enemies, scale * (1 + MARGIN)) then
-		return nil, "answer lost above the level"
+	if not wins(answer, enemies, scale) or not wins(answer, enemies, scale * (1 + MARGIN)) then
+		return nil, "answer lost at or above the level" -- both, since a win at one level doesn't always mean a win just below it
 	end
 	local below = scale * (1 - MARGIN)
 	-- Checks at the chosen level: nothing without the core wins, few teams win, and the fill buttons lose.

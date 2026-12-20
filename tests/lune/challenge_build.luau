@@ -1,6 +1,7 @@
 -- Builds src/server/DailyChallengeList.luau from the finder's output: `lune run tests/lune/challenge_build [folder]`.
--- Reads <folder>/out_<kind>.txt for each kind (lines from tests/lune/challenge_search.luau; other lines are skipped),
--- takes the first PER_KIND lines of each kind (args[2], default 10), gives each a name from tests/lune/challenge_names.luau
+-- Reads <folder>/out_<kind>.txt and out_<kind>2.txt (a second run) for each kind (lines from tests/lune/challenge_search.luau; other lines are skipped),
+-- takes TOTAL entries (args[2], default 100) round-robin across the kinds, so a kind the finder found few of
+-- is made up by the others, gives each a name from tests/lune/challenge_names.luau
 -- (`return { thaw = { "...", ... }, ... }`, 25 per kind; "<kind> <n>" while a name is missing) and the kind's trait.
 -- A missing kind just gives fewer entries. tests/challenge.luau checks the result.
 local fs = require("@lune/fs")
@@ -9,7 +10,8 @@ local process = require("@lune/process")
 
 local FOLDER = process.args[1] or "/home/claude/gen"
 local OUT = "src/server/DailyChallengeList.luau"
-local PER_KIND = tonumber(process.args[2]) or 10 -- 10 kinds x 10 = 100 for now
+local TOTAL = tonumber(process.args[2]) or 100 -- Gabr: "just do 100 for now"
+local PER_KIND = 25 -- names per kind
 local KINDS = { "thaw", "kindling", "hunt", "ironwall", "storm", "shadow", "backdoor", "hour", "papercuts", "shine" }
 local TRAITS = { thaw = "Frostbitten", kindling = "DryBark", hunt = "Exposed", ironwall = "Ironhide", storm = "Cursed" }
 
@@ -32,12 +34,14 @@ local function layout(t: { Front: { string }, Back: { string } }): string
 	return "{ Front = " .. list(t.Front) .. ", Back = " .. list(t.Back) .. " }"
 end
 
-local lines = {}
+local found: { [string]: { string } } = {}
 local counts = {}
 local total = 0
 for _, kind in KINDS do
-	local path = FOLDER .. "/out_" .. kind .. ".txt"
+	found[kind] = {}
 	local n = 0
+	local seenBody: { [string]: boolean } = {}
+	for _, path in { FOLDER .. "/out_" .. kind .. ".txt", FOLDER .. "/out_" .. kind .. "2.txt" } do
 	if fs.isFile(path) then
 		for _, line in string.split(fs.readFile(path), "\n") do
 			if n >= PER_KIND then
@@ -47,6 +51,11 @@ for _, kind in KINDS do
 				local body, note = string.match(line, "^(.-)%s*,?%s*%-%-%s*(.*)$")
 				body = body or line
 				body = string.gsub(body :: string, ",%s*$", "")
+				local poolKey = string.match(body :: string, "pool = (%b{})") or body
+				if seenBody[poolKey .. (string.match(body :: string, "enemies = (%b{})") or "")] then
+					continue
+				end
+				seenBody[poolKey .. (string.match(body :: string, "enemies = (%b{})") or "")] = true
 				local ok, e = pcall(function()
 					return (luau.load("return " .. body, { debugName = path }) :: any)()
 				end)
@@ -60,14 +69,38 @@ for _, kind in KINDS do
 					name = kind .. " " .. n
 				end
 				local trait = TRAITS[kind]
-				table.insert(lines, string.format("\t{ name = %q, kind = %q, %senemies = %s, scale = %.2f, pool = %s, answer = %s },%s",
+				table.insert(found[kind], string.format("\t{ name = %q, kind = %q, %senemies = %s, scale = %.2f, pool = %s, answer = %s },%s",
 					name, kind, if trait then string.format("trait = %q, ", trait) else "", layout(e.enemies), e.scale,
 					list(e.pool), layout(e.answer), if note and note ~= "" then " -- " .. note else ""))
 			end
 		end
 	end
-	counts[kind] = n
-	total += n
+	end
+	counts[kind] = 0
+end
+
+-- Round-robin over the kinds until TOTAL, then in kind order.
+local taken: { [string]: number } = {}
+for _, kind in KINDS do
+	taken[kind] = 0
+end
+local progress = true
+while total < TOTAL and progress do
+	progress = false
+	for _, kind in KINDS do
+		if total < TOTAL and taken[kind] < #found[kind] then
+			taken[kind] += 1
+			total += 1
+			progress = true
+		end
+	end
+end
+local lines = {}
+for _, kind in KINDS do
+	for i = 1, taken[kind] do
+		table.insert(lines, found[kind][i])
+	end
+	counts[kind] = taken[kind]
 end
 
 local out = {
