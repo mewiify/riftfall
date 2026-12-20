@@ -41,7 +41,8 @@ local gui = make("ScreenGui", {
 })
 local stage = UIKit.stage(gui)
 
--- Side-menu button, right under Rewards wherever the hub draws it (same idea as the Shop button).
+-- In the hub the Codex icon sits top left beside Settings (HubView menu()) and fires OpenCodex.
+-- This button is only for a fight, where the hub is hidden: it sits under the right ribbon.
 -- Hidden during the guided first battle and while a fight's results show.
 local openButton = UIKit.button({
 	Name = "OpenCodex",
@@ -50,15 +51,9 @@ local openButton = UIKit.button({
 	MaxText = 22,
 	Visible = false,
 })
-local function rewardsButton(): (GuiObject?, LayerCollector?)
+local function hubShowing(): boolean
 	local styled = playerGui:FindFirstChild("RiftfallHubView")
-	if styled and styled:IsA("ScreenGui") and styled.Enabled then
-		local b = styled:FindFirstChild("GoRewards", true)
-		if b and b:IsA("GuiObject") then
-			return b, styled
-		end
-	end
-	return nil, nil
+	return styled ~= nil and styled:IsA("ScreenGui") and styled.Enabled
 end
 local function blocked(): boolean
 	local results = playerGui:FindFirstChild("RiftfallResults")
@@ -69,31 +64,17 @@ local function follow()
 		openButton.Visible = false
 		return
 	end
-	local target, layer = rewardsButton()
-	if not target or not layer then
-		-- No styled hub (for example during a fight): sit under the right ribbon (ends at 0.698),
-		-- above the Surrender button (starts at 0.795).
-		if openButton.Parent ~= stage then
-			openButton.Parent = stage
-		end
-		openButton.Position = UDim2.fromScale(0.89, 0.708)
-		openButton.Size = UDim2.fromScale(0.1, 0.075)
-		openButton.ZIndex = 1
-		openButton.Visible = true
+	if hubShowing() then
+		openButton.Visible = false -- the hub has its own Codex icon
 		return
 	end
-	if openButton.Parent ~= layer then
-		openButton.Parent = layer
+	-- During a fight: sit under the right ribbon (ends at 0.698), above the Surrender button (starts at 0.795).
+	if openButton.Parent ~= stage then
+		openButton.Parent = stage
 	end
-	local at = target.AbsolutePosition - layer.AbsolutePosition
-	local size = target.AbsoluteSize
-	local h = math.max(36, math.floor(size.Y * 0.42))
-	local w = math.max(90, math.floor(size.X))
-	local gap = 6
-	local below = at.Y + size.Y + gap + h <= layer.AbsoluteSize.Y
-	openButton.Size = UDim2.fromOffset(w, h)
-	openButton.Position = UDim2.fromOffset(at.X, if below then at.Y + size.Y + gap else at.Y - gap - h)
-	openButton.ZIndex = 20
+	openButton.Position = UDim2.fromScale(0.89, 0.708)
+	openButton.Size = UDim2.fromScale(0.1, 0.075)
+	openButton.ZIndex = 1
 	openButton.Visible = true
 end
 task.spawn(function()
@@ -107,7 +88,7 @@ local panel = make("Frame", {
 	Name = "Codex",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromScale(0.78, 0.86),
+	Size = UIKit.WINDOW_BIG,
 	BackgroundColor3 = COLORS.panel,
 	Visible = false,
 	ZIndex = 10,
@@ -122,14 +103,6 @@ UIKit.label({
 	MaxText = 34,
 	ZIndex = 11,
 }).Parent = panel
-local closeButton = UIKit.button({
-	Position = UDim2.fromScale(0.86, 0.025),
-	Size = UDim2.fromScale(0.12, 0.08),
-	Text = "Close",
-	BackgroundColor3 = COLORS.red,
-	ZIndex = 11,
-})
-closeButton.Parent = panel
 local counter = UIKit.label({
 	Position = UDim2.fromScale(0.55, 0.03),
 	Size = UDim2.fromScale(0.29, 0.07),
@@ -482,7 +455,7 @@ for name, b in tabButtons do
 		redraw()
 	end)
 end
-openButton.Activated:Connect(function()
+local function toggle()
 	if panel.Visible then
 		panel.Visible = false
 		return
@@ -490,8 +463,12 @@ openButton.Activated:Connect(function()
 	refresh()
 	panel.Visible = true
 	redraw()
-end)
-closeButton.Activated:Connect(function()
+end
+openButton.Activated:Connect(toggle)
+local openEvent = make("BindableEvent", { Name = "OpenCodex" }) -- fired by the hub's Codex icon
+openEvent.Event:Connect(toggle)
+openEvent.Parent = playerGui
+UIKit.closeButton(panel, function()
 	panel.Visible = false
 end)
 

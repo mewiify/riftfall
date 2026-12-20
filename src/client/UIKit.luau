@@ -33,13 +33,19 @@ UIKit.COLORS = {
 	pink = Color3.fromHex("874872"),
 }
 
+-- The hub's rarity colours (HubView: mist, mint, lilac, gold, rose), used on every screen.
 UIKit.RARITY_COLORS = {
-	Common = Color3.fromRGB(180, 180, 180),
-	Rare = Color3.fromRGB(80, 150, 255),
-	Epic = Color3.fromRGB(180, 90, 255),
-	Legendary = Color3.fromRGB(255, 170, 40),
-	Mythic = Color3.fromRGB(255, 80, 120),
+	Common = Color3.fromHex("CEDDF4"),
+	Rare = Color3.fromHex("92FFF1"),
+	Epic = Color3.fromHex("E4B5FF"),
+	Legendary = Color3.fromHex("FFDE93"),
+	Mythic = Color3.fromHex("FFB1C1"),
 }
+
+-- The two window sizes (share of the 16:9 stage). Big: Shop, Codex, Rewards, News, Social.
+-- Small: Settings, Welcome back, tips and other short notes.
+UIKit.WINDOW_BIG = UDim2.fromScale(0.66, 0.76)
+UIKit.WINDOW_SMALL = UDim2.fromScale(0.5, 0.6)
 
 UIKit.CLASS_COLORS = {
 	DPS = Color3.fromRGB(226, 78, 66),
@@ -439,6 +445,26 @@ function UIKit.button(props: { [string]: any }): TextButton
 		b.MouseEnter:Connect(function() b.TextColor3 = Color3.fromHex("FFD488") end)
 		b.MouseLeave:Connect(function() b.TextColor3 = Color3.fromHex("FFF3D8") end)
 	end
+	return b
+end
+
+-- The one close button every window uses: the Close icon, in the window's top-right corner.
+-- Windows close only with it (or their own Cancel), never by a tap outside.
+function UIKit.closeButton(parent: GuiObject, onClose: () -> ()): TextButton
+	local b = UIKit.make("TextButton", {
+		Name = "Close",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -UIKit.px(6), 0, UIKit.px(6)),
+		Size = UDim2.fromScale(0.07, 0.07),
+		BackgroundTransparency = 1,
+		Text = "",
+		ZIndex = parent.ZIndex + 5,
+	}, { UIKit.make("UIAspectRatioConstraint", { AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height }) :: Instance })
+	-- Keep it a comfortable tap target on small screens.
+	UIKit.make("UISizeConstraint", { MinSize = Vector2.new(36, 36) }).Parent = b
+	UIKit.icon("Close", { Size = UDim2.fromScale(1, 1), ZIndex = b.ZIndex + 1 }).Parent = b
+	b.Activated:Connect(onClose)
+	b.Parent = parent
 	return b
 end
 

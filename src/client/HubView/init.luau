@@ -423,6 +423,14 @@ local function deckButton(p,id,txt,key,x,y,w,h,fn,active)
  return b
 end
 
+-- The one close button every window uses: the Close icon in the top-right corner (UIKit.closeButton outside the hub).
+local function closeX(p,w,fn)
+ local b=hit(p,"Close",w-92,14,78,78,fn,9)
+ icon(b,"Close",6,6,66)
+ pressable(b)
+ return b
+end
+
 local View={}
 function View.new(player,dispatch,battleGui,legacy)
  local gui=Instance.new("ScreenGui")
@@ -582,7 +590,7 @@ function View.new(player,dispatch,battleGui,legacy)
  player:GetAttributeChangedSignal("AutoReplay"):Connect(refreshControls) -- campaign auto replay (CampaignAuto.client.luau)
  player:GetAttributeChangedSignal("AutoNext"):Connect(refreshControls) -- campaign auto next stage
  local function modal(title,body,confirm,fn,explained,paint)
-  dialog={title,body,confirm,fn,nil,explained,paint} -- the fifth one adds the Auto and Speed buttons, paint draws its own content
+  dialog={title,body,confirm,fn,nil,explained,paint} -- the fifth one adds the Auto retry and Auto next switches, paint draws its own content
   draw()
  end
  local function askLeave(fn)
@@ -666,15 +674,16 @@ function View.new(player,dispatch,battleGui,legacy)
   deckButton(p,"Auto","Auto: "..(if auto then "ON" else "OFF"),"Auto",x,y,w,h,function() control("Auto") end,auto)
   deckButton(p,"Speed","Speed: "..speed.."x","Speed",x+w+16,y,w,h,function() control("Speed") end,speed>1)
  end
- -- Campaign auto replay and auto next stage: after a win the server starts the same stage again, or the
- -- next one. Only one can be on; CampaignAuto.client.luau keeps the server and both switches in step.
+ -- Campaign Auto retry and Auto next: the server plays the stage again after a fight, or moves on to the
+ -- next stage after a win. Both can be on: a win moves on, a loss tries again.
+ -- They live only in Settings (this popup and SettingsUI); CampaignAuto.client.luau keeps the server in step.
  local function repeats(p,x,y,w,h)
   local again=player:GetAttribute("AutoReplay")==true
   local onward=player:GetAttribute("AutoNext")==true
-  deckButton(p,"AutoReplay","Replay: "..(if again then "ON" else "OFF"),"Replay",x,y,w,h,function()
+  deckButton(p,"AutoReplay","Auto retry: "..(if again then "ON" else "OFF"),"Replay",x,y,w,h,function()
    player:SetAttribute("AutoReplay",not again)
   end,again)
-  deckButton(p,"AutoNext","Next: "..(if onward then "ON" else "OFF"),"AutoNext",x+w+16,y,w,h,function()
+  deckButton(p,"AutoNext","Auto next: "..(if onward then "ON" else "OFF"),"AutoNext",x+w+16,y,w,h,function()
    player:SetAttribute("AutoNext",not onward)
   end,onward)
  end
@@ -712,7 +721,7 @@ function View.new(player,dispatch,battleGui,legacy)
   local sx=if portrait then 4 else offset
   local toolWidth=if portrait then 76 else 124
   local step=toolWidth+(if portrait then 8 else 22)
-  local left=if portrait then sx+step*3 else math.max(506,sx+step*3)
+  local left=if portrait then sx+step*5 else math.max(506,sx+step*5)
   local right=if portrait then 873 else 1515
   local titleH=if portrait then 72 else 120
   local brand=surface(screen,"Banner",left,if portrait then 4 else 8,right-left,titleH,"34315D","171936",hex("F8D692"),16,3)
@@ -720,7 +729,7 @@ function View.new(player,dispatch,battleGui,legacy)
   local toolY=if portrait then 4 else 23
   local toolH=if portrait then 72 else 88
   deckButton(screen,"Settings","","Settings",sx,toolY,toolWidth,toolH,function()
-   dialog={"Settings","Change the battle speed or let your heroes act automatically. Music and sound volume are under Sound.","Sound",function()
+   dialog={"Settings","Auto retry plays a campaign stage again after each fight. Auto next moves on to the next stage after a win. With both on, a win moves on and a loss tries again. Music, sound and the rest are under All settings.","All settings",function()
     local open=script.Parent:FindFirstChild("OpenSettings") -- SettingsUI.client.luau
     if open then open:Fire() end
    end,true}
@@ -732,6 +741,13 @@ function View.new(player,dispatch,battleGui,legacy)
    if open and open:IsA("BindableEvent") then open:Fire() end
   end)
   deckButton(screen,"GoSocial","","Social",sx+2*step,toolY,toolWidth,toolH,function() launch("social") end)
+  -- News (NewsUI.client.luau) and Codex (CodexUI.client.luau) listen on these events in PlayerGui.
+  local function openWindow(name)
+   local open=player.PlayerGui:FindFirstChild(name)
+   if open and open:IsA("BindableEvent") then open:Fire() end
+  end
+  deckButton(screen,"GoNews","",if UIKit.hasIcon("News") then "News" else "Info",sx+3*step,toolY,toolWidth,toolH,function() openWindow("OpenNews") end)
+  deckButton(screen,"GoCodex","",if UIKit.hasIcon("Codex") then "Codex" else "Index",sx+4*step,toolY,toolWidth,toolH,function() openWindow("OpenCodex") end)
   local cw=if portrait then 170 else 171
   local walletX=if portrait then 4 else width-3*cw-23
   for i,key in {"Gold","Gems","Cores"} do
@@ -800,10 +816,6 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   if portrait then controls(screen,429,1951,211,84)
   else controls(screen,1576,1072,233,102) end
-  if mode=="campaign" then
-   if portrait then repeats(screen,4,1951,203,84) -- left of Auto, below the page ribbon
-   else repeats(screen,1078,1072,233,102) end
-  end
   if not legacy[mode] and (folio or mode~="units") then
    local header=surface(screen,"PageBar",x,153,panelW,86,"2A2C4C","151932",hex("857E86"),13,3)
    icon(header,if detail then "Units" elseif mode=="campaign" then "Campaign" elseif mode=="modes" then "Modes" elseif mode=="summon" then "Summon" elseif mode=="units" then "Units" else "Events",22,10,65)
@@ -1190,10 +1202,11 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   local p=surface(mask,"Chapters",(width-840)/2,(height-920)/2,840,920,"252E51","11172E",gold,26,2)
   p.Active=true
+  closeX(p,840,dismiss)
   arrow(p,"PreviousChapter",26,22,false,function() turn(-1) end)
-  arrow(p,"NextChapter",735,22,true,function() turn(1) end)
-  label(p,"CHAPTER "..n.."  /  "..#Fields.scenes,130,24,580,23,gold)
-  label(p,Story.place(n) or Fields.scenes[n].name,110,55,620,46,white,false,true)
+  arrow(p,"NextChapter",652,22,true,function() turn(1) end) -- left of the X
+  label(p,"CHAPTER "..n.."  /  "..#Fields.scenes,110,24,540,23,gold)
+  label(p,Story.place(n) or Fields.scenes[n].name,105,55,550,46,white,false,true)
   if art then
    local field=make("ImageLabel",p,"BattlefieldPreview",3,{
     Position=pos(36,118),Size=pos(768,352),ImageContent=art,ScaleType=Enum.ScaleType.Fit
@@ -1247,7 +1260,9 @@ function View.new(player,dispatch,battleGui,legacy)
  local function popup(art)
   local item=dialog
   local function dismiss() dialog=nil draw() end
-  local mask=fill(hit(screen,"Dismiss",0,0,width,height,dismiss,30),ink,.18)
+  -- The shade only blocks the page behind: windows close with their X (Gabr: no tap-outside close).
+  local mask=fill(hit(screen,"Dismiss",0,0,width,height,nil,30),ink,.18)
+  mask.Active=true
   if item.chapter then chapters(mask,item,dismiss,art) return end
   local h=if item[5] or item[6] or item[7] then 570 else 458
   local p=frame(mask,"Dialog",(width-776)/2,(height-h)/2,776,h)
@@ -1255,16 +1270,31 @@ function View.new(player,dispatch,battleGui,legacy)
   curve(p,20)
   UIKit.rule(p,104/h,.89)
   p.Active=true
-  label(p,item[1],57,46,662,46,gold,false,true)
+  label(p,item[1],57,46,600,46,gold,false,true)
+  closeX(p,776,dismiss)
   local body=label(p,item[2],60,110,656,if item[6] then 296 else 184)
   body.RichText=item[6]==true -- other texts can hold player names, which must not count as markup
   body.TextWrapped=true
   local limit=Instance.new("UITextSizeConstraint")
   limit.MaxTextSize=32 limit.Parent=body
   if item[7] then item[7](p) end
-  if item[5] then controls(p,109,310,271,99) end
-  action(p,"Cancel",if item[3] and not item[5] then "Cancel" else "Close",nil,if item[3] then 80 else 245,h-120,286,79,dismiss)
-  if item[3] then action(p,"Accept",item[3],nil,410,h-120,286,79,function() dialog=nil draw() item[4]() end,"Gold") end
+  if item[5] then
+   -- Settings: the text and the two switches scroll, so more settings can join them later.
+   body.Parent=nil
+   local list=make("ScrollingFrame",p,"Scroll",3,{Position=pos(40,110),Size=pos(696,h-250),BackgroundTransparency=1,
+    BorderSizePixel=0,CanvasSize=pos(0,300),ScrollBarThickness=8,ScrollingDirection=Enum.ScrollingDirection.Y})
+   body.Position=pos(20,0)
+   body.Parent=list
+   repeats(list,40,196,300,99)
+  end
+  if item[3] and not item[5] then
+   action(p,"Cancel","Cancel",nil,80,h-120,286,79,dismiss)
+   action(p,"Accept",item[3],nil,410,h-120,286,79,function() dialog=nil draw() item[4]() end,"Gold")
+  elseif item[3] then
+   action(p,"Accept",item[3],nil,245,h-120,286,79,function() dialog=nil draw() item[4]() end,"Gold")
+  else
+   action(p,"Cancel","Close",nil,245,h-120,286,79,dismiss)
+  end
  end
  local function contents() -- everything on the hub canvas that belongs to the current page
   local list={}

@@ -72,7 +72,7 @@ type Session = {
 	quit: boolean, -- the player pressed Surrender
 	replay: boolean, -- fight the boss again after every win
 	replayWins: number, -- wins in a row on auto replay
-	campaignAuto: string?, -- after a campaign win: "replay" fights the same stage again, "next" the next stage
+	campaignAuto: string?, -- "replay" (Auto retry), "next" (Auto next) or "both"; see runBattle
 	idle: boolean, -- no input for a long time, so rejoin after this fight
 	idleMoveAt: number, -- os.clock() from which an idle hub player may be moved; stops faked notices from causing endless moves
 	resume: Rejoin.Farm?, -- farming to pick up again after a rejoin
@@ -400,15 +400,20 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				end
 				session.replayWins = if session.replay then session.replayWins + 1 else 0
 			end
-			-- Campaign auto replay / auto next stage: a win goes on to another fight, anything else stops it.
+			-- Campaign Auto retry / Auto next (Gabr, 2026-12-20: both can be on). Auto next: a win goes on
+			-- to the next unlocked stage. Auto retry: a loss fights the same stage again, and so does a win
+			-- when Auto next has no stage to go to (or is off). Anything else stops the chain.
 			if mode == "campaign" and session.campaignAuto then
 				local last = if current then math.min(current.stage, #Campaign) else 0
-				if result == "win" and session.campaignAuto == "replay" then
-					chainTo = index
-				elseif result == "win" and session.campaignAuto == "next" and index + 1 <= last then
+				local auto = session.campaignAuto
+				local retry = auto == "replay" or auto == "both"
+				local onward = auto == "next" or auto == "both"
+				if result == "win" and onward and index + 1 <= last then
 					chainTo = index + 1
+				elseif (result == "win" or result == "lose") and retry and not session.quit then
+					chainTo = index
 				else
-					session.campaignAuto = nil -- a loss, End Battle, or no stage left to go on to
+					session.campaignAuto = nil -- End Battle, or nothing left to go on to
 				end
 			end
 			send(session, {
@@ -458,8 +463,8 @@ local function runBoss(session: Session, wins: number?)
 	end
 end
 
--- A campaign stage. With auto replay or auto next stage on, every win goes straight on to another fight
--- (runBattle picks which), until a loss, End Battle, the switch going off, the last stage, or leaving.
+-- A campaign stage. With Auto retry or Auto next on, the fight goes straight on to another one
+-- (runBattle picks which), until End Battle, the switches going off, nothing left to go on to, or leaving.
 local function runCampaign(session: Session, index: number)
 	local again = false
 	while true do
@@ -1148,8 +1153,8 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 			end
 		end
 	elseif action == "setCampaignAuto" then
-		-- "replay", "next" or false. Only one can be on. Turning one on turns Auto on too.
-		if value ~= "replay" and value ~= "next" and value ~= false then
+		-- "replay" (Auto retry), "next" (Auto next), "both" or false. Turning one on turns Auto on too.
+		if value ~= "replay" and value ~= "next" and value ~= "both" and value ~= false then
 			return
 		end
 		session.campaignAuto = value or nil
