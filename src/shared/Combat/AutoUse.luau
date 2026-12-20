@@ -77,9 +77,9 @@ AutoUse.Abilities = {
 	FastForward = SCORED,
 	Rewind = SCORED,
 	SlowTime = SCORED,
-	Snowglobe = SCORED, -- forcing it made the Keeper weaker (Gabr, 2026-12-19)
+	Snowglobe = { when = "allyLow", below = 0.3 }, -- hide a badly hurt ally
 	FlurryShake = SCORED,
-	Keepsake = { when = "allyLow", below = 0.3 }, -- hide a badly hurt ally
+	SnowDome = SCORED,
 
 	-- Evolution abilities (Evolutions)
 	EvoRallytheRanks = SCORED,
