@@ -644,13 +644,17 @@ static void runAll(void) {
 	WaitForMultipleObjects(THREADS, h, TRUE, INFINITE);
 	for (int i = 0; i < THREADS; i++) CloseHandle(h[i]);
 }
+static int cmpf(const void *a, const void *b) { float x = *(const float *)a, y = *(const float *)b; return (x > y) - (x < y); }
 static int cmp(const void *a, const void *b) { double x = tot[*(const int *)a], y = tot[*(const int *)b]; return x < y ? 1 : x > y ? -1 : 0; }
 // Prints: campaign average, share of Legendaries in the best 2% of teams without Mythics, average, overflow (engine limits hit, in fights actually fought: cached ones are skipped),
 // then per hero: NAME, value with random teammates, value in its best 3% of teams, share of the best 2% without Timekeeper,
-// then "pair X" for each two Mythics (how much more they give together than apart)
+// then "pair X" for each two Mythics (how much more they give together than apart),
+// then "carry NAME X" for each hero: how far its teams stand above an average team when its teammates are the weakest quarter
+// (a Mythic is judged without other Mythics beside it, or Rift Clash would hide how well it carries)
 static void report(const double *ref) {
 	static int *ord; if (!ord) ord = malloc(sizeof(int) * nteams);
-	const double W[3] = { .4, .4, .2 }; double mu = 0, camp = 0;
+	const double W[3] = { .49, .3, .21 }; // campaign and bosses 70%, PvP 30%
+	double mu = 0, camp = 0;
 	for (int t = 0; t < nteams; t++) { tot[t] = 0; for (int g = 0; g < 3; g++) tot[t] += W[g] * (str[g][t] - ref[2 * g]) / ref[2 * g + 1]; mu += tot[t]; camp += str[0][t]; ord[t] = t; }
 	mu /= nteams; camp /= nteams; qsort(ord, nteams, sizeof(int), cmp);
 	static double sum[64], top[64], pair[64][64]; static int n[64], k1[64], in1[64], pn[64][64];
@@ -669,15 +673,26 @@ static void report(const double *ref) {
 	printf("%.6f %.6f %.6f %ld", camp, (double)cores / lim, mu, overflow); overflow = 0;
 	for (int i = 0; i < ndefs; i++) if (defs[i].hero) printf(" %s %.5f %.5f %.5f", defs[i].name, sum[i] / n[i] - mu, top[i] / k1[i], (double)in1[i] / lim);
 	for (int i = 0; i < ndefs; i++) for (int j = 0; j < i; j++) if (defs[i].rarity == 4 && defs[j].rarity == 4) printf(" pair %.5f", pair[i][j] / pn[i][j] - sum[i] / n[i] - sum[j] / n[j] + mu);
+	static float *mates; if (!mates) mates = malloc(sizeof(float) * nteams * 2);
+	for (int h = 0; h < ndefs; h++) if (defs[h].hero) {
+		float *v = mates, *sorted = mates + nteams; int m = 0; double low = 0; int got = 0;
+		for (int t = 0; t < nteams; t++) { double x = 0; int in = 0; for (int i = 0; i < 5; i++) { int a = (int)(teams[t].d[i] - defs); if (a == h) in |= 1; else { x += sum[a] / n[a]; if (defs[h].rarity == 4 && defs[a].rarity == 4) in |= 2; } } in = in == 1; v[t] = in ? (float)x : 1e9f; if (in) sorted[m++] = (float)x; }
+		qsort(sorted, m, sizeof(float), cmpf); float cut = sorted[m / 4];
+		for (int t = 0; t < nteams; t++) if (v[t] <= cut) { low += tot[t]; got++; }
+		printf(" carry %s %.5f", defs[h].name, low / got - mu);
+	}
 	printf("\n"); fflush(stdout);
 }
 static void set(char *key, double v) {
-	char *a = strtok(key, "."), *b = strtok(0, "."), *c = strtok(0, "."), *d = strtok(0, ".");
+	char *a = strtok(key, "."), *b = strtok(0, "."), *c = strtok(0, "."), *d = strtok(0, "."), *e = strtok(0, "."), *g = strtok(0, ".");
 	if (strcmp(a, "HeroData")) { char full[64]; sprintf(full, "%s.%s", a, b); *K(full) = v; return; }
 	Def *x = &defs[defOf(b, 1)];
 	if (!strcmp(c, "hp")) x->hp = v;
 	else if (!strcmp(c, "atk")) x->atk = v;
-	else if (!strcmp(c, "abilities")) x->ab[atoi(d) - 1].value = v;
+	else if (!strcmp(c, "spd")) x->spd = v;
+	else if (!strcmp(c, "abilities")) { if (!strcmp(e, "cooldown")) x->ab[atoi(d) - 1].cooldown = (int)v; else x->ab[atoi(d) - 1].value = v; }
+	else if (!strcmp(d, "triggers")) { if (!strcmp(g, "turns")) x->startTurns = (int)v; else x->startValue = v; }
+	else if (!strcmp(d, "ambush")) x->ambushValue = v;
 	else if (!strcmp(d, "value")) x->value = v;
 	else if (!strcmp(d, "team")) x->team = v;
 	else if (!strcmp(d, "turns")) x->turns = (int)v;
