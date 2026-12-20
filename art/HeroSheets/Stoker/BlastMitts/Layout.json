@@ -1,0 +1,356 @@
+{
+  "canvas": [
+    864,
+    1080
+  ],
+  "groundAnchor": [
+    440,
+    1040
+  ],
+  "order": "Back to front. Left and top are from the top left of the canvas. Set all rotations to zero for idle. The pivots are in pixels.",
+  "near": "screen left",
+  "far": "screen right",
+  "layers": [
+    {
+      "name": "FarLeg",
+      "left": 427,
+      "top": 619,
+      "parent": "Root",
+      "width": 232,
+      "height": 408,
+      "pivot": [
+        61,
+        51
+      ],
+      "canvasPivot": [
+        488,
+        670
+      ],
+      "region": [
+        293,
+        3,
+        130,
+        228
+      ]
+    },
+    {
+      "name": "NearLeg",
+      "left": 241,
+      "top": 617,
+      "parent": "Root",
+      "width": 207,
+      "height": 425,
+      "pivot": [
+        153,
+        50
+      ],
+      "canvasPivot": [
+        394,
+        667
+      ],
+      "region": [
+        3,
+        3,
+        116,
+        238
+      ]
+    },
+    {
+      "name": "FarArm",
+      "left": 478,
+      "top": 440,
+      "parent": "Torso",
+      "width": 147,
+      "height": 151,
+      "pivot": [
+        14,
+        52
+      ],
+      "canvasPivot": [
+        492,
+        492
+      ],
+      "region": [
+        304,
+        574,
+        82,
+        85
+      ]
+    },
+    {
+      "name": "Torso",
+      "left": 301,
+      "top": 388,
+      "parent": "Root",
+      "width": 290,
+      "height": 411,
+      "pivot": [
+        138,
+        219
+      ],
+      "canvasPivot": [
+        439,
+        607
+      ],
+      "region": [
+        125,
+        3,
+        162,
+        230
+      ]
+    },
+    {
+      "name": "NearArm",
+      "left": 218,
+      "top": 455,
+      "parent": "Torso",
+      "width": 160,
+      "height": 181,
+      "pivot": [
+        118,
+        42
+      ],
+      "canvasPivot": [
+        336,
+        497
+      ],
+      "region": [
+        208,
+        574,
+        90,
+        101
+      ]
+    },
+    {
+      "name": "BackHair",
+      "left": 229,
+      "top": 116,
+      "parent": "Face",
+      "width": 295,
+      "height": 266,
+      "pivot": [
+        143,
+        120
+      ],
+      "canvasPivot": [
+        372,
+        236
+      ],
+      "region": [
+        451,
+        415,
+        165,
+        149
+      ]
+    },
+    {
+      "name": "Face",
+      "left": 269,
+      "top": 172,
+      "parent": "Torso",
+      "width": 279,
+      "height": 274,
+      "pivot": [
+        145,
+        245
+      ],
+      "canvasPivot": [
+        414,
+        417
+      ],
+      "region": [
+        171,
+        247,
+        156,
+        153
+      ]
+    },
+    {
+      "name": "FrontHair",
+      "left": 135,
+      "top": 48,
+      "parent": "Face",
+      "width": 457,
+      "height": 338,
+      "pivot": [
+        297,
+        178
+      ],
+      "canvasPivot": [
+        432,
+        226
+      ],
+      "region": [
+        429,
+        3,
+        256,
+        189
+      ]
+    },
+    {
+      "name": "Goggles",
+      "left": 238,
+      "top": 148,
+      "parent": "Face",
+      "width": 356,
+      "height": 197,
+      "pivot": [
+        191,
+        66
+      ],
+      "canvasPivot": [
+        429,
+        214
+      ],
+      "region": [
+        3,
+        574,
+        199,
+        110
+      ]
+    },
+    {
+      "name": "LowerMitt",
+      "left": 137,
+      "top": 529,
+      "parent": "NearArm",
+      "width": 211,
+      "height": 270,
+      "pivot": [
+        160,
+        23
+      ],
+      "canvasPivot": [
+        297,
+        552
+      ],
+      "region": [
+        327,
+        415,
+        118,
+        151
+      ]
+    },
+    {
+      "name": "RaisedMitt",
+      "left": 531,
+      "top": 330,
+      "parent": "FarArm",
+      "width": 196,
+      "height": 259,
+      "pivot": [
+        41,
+        222
+      ],
+      "canvasPivot": [
+        572,
+        552
+      ],
+      "region": [
+        622,
+        415,
+        110,
+        145
+      ]
+    }
+  ],
+  "atlas": "../Parts.png",
+  "regions": {
+    "NearLeg": [
+      3,
+      3,
+      116,
+      238
+    ],
+    "Torso": [
+      125,
+      3,
+      162,
+      230
+    ],
+    "FarLeg": [
+      293,
+      3,
+      130,
+      228
+    ],
+    "FrontHair": [
+      429,
+      3,
+      256,
+      189
+    ],
+    "Portrait": [
+      3,
+      247,
+      162,
+      162
+    ],
+    "Face": [
+      171,
+      247,
+      156,
+      153
+    ],
+    "Blink": [
+      333,
+      247,
+      156,
+      153
+    ],
+    "Smile": [
+      495,
+      247,
+      156,
+      153
+    ],
+    "Cast": [
+      3,
+      415,
+      156,
+      153
+    ],
+    "Hurt": [
+      165,
+      415,
+      156,
+      153
+    ],
+    "LowerMitt": [
+      327,
+      415,
+      118,
+      151
+    ],
+    "BackHair": [
+      451,
+      415,
+      165,
+      149
+    ],
+    "RaisedMitt": [
+      622,
+      415,
+      110,
+      145
+    ],
+    "Goggles": [
+      3,
+      574,
+      199,
+      110
+    ],
+    "NearArm": [
+      208,
+      574,
+      90,
+      101
+    ],
+    "FarArm": [
+      304,
+      574,
+      82,
+      85
+    ]
+  }
+}

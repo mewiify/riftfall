@@ -3,11 +3,55 @@ local Art = {}
 local run = game:GetService("RunService")
 local tween = game:GetService("TweenService")
 local images = require(script.Parent:WaitForChild("ArtImages"))
-local ok, parts, icons = pcall(function()
-	return images.content("Stoker", "Parts"), images.content("Stoker", "Icons")
+local ok, icons = pcall(function()
+	return images.content("Stoker", "Icons")
 end)
 Art.ready = ok
-if not ok then warn("Stoker art unavailable. Using the original controls. ", parts) end
+local motion = require(script:WaitForChild("Motion"))
+local parts, atlas
+local users = 0
+
+local function mittPixels()
+	local enc = game:GetService("EncodingService")
+	local chunks = {}
+	for i = 1, 7 do
+		chunks[i] = require(script:WaitForChild("Mitts" .. i, 8))
+	end
+	local packed = enc:Base64Decode(buffer.fromstring(table.concat(chunks)))
+	local rgba = enc:DecompressBuffer(packed, Enum.CompressionAlgorithm.Zstd)
+	assert(buffer.len(rgba) == 768*768*4, "Stoker atlas has the wrong size")
+	return rgba, 768
+end
+-- The small portrait is cropped into its own image, so lists and summons don't hold the whole atlas.
+local cropRegion = require(script.Parent:WaitForChild("CardRegions"))(mittPixels,"Stoker portrait")
+
+local function build()
+	local rgba = mittPixels()
+	local size = Vector2.new(768, 768)
+	local img = assert(require(script.Parent:WaitForChild("ImageMemory")).create(size, "Unit sheet Stoker"), "Stoker image memory unavailable")
+	img:WritePixelsBuffer(Vector2.zero, size, rgba)
+	atlas, parts = img, Content.fromObject(img)
+end
+
+local function acquire(view)
+	if not atlas then
+		local loaded, err = pcall(build)
+		if not loaded then warn(err) return false end
+	end
+	users += 1
+	view.Destroying:Once(function()
+		users -= 1
+		if users == 0 then
+			task.delay(1.5, function()
+				if users == 0 and atlas then
+					require(script.Parent:WaitForChild("ImageMemory")).free(atlas)
+					atlas, parts = nil, nil
+				end
+			end)
+		end
+	end)
+	return true
+end
 
 local function image(parent, content, edge, pos, size)
 	local view = Instance.new("ImageLabel")
@@ -23,12 +67,8 @@ local function image(parent, content, edge, pos, size)
 	return view
 end
 
--- Crop the face, hair and collar from the resting cutout.
-local PORTRAIT = {x=474,y=203,size=554}
-local PORTRAIT_LAYERS = {Hair=true, Back=true, Head=true, Costume=true, Sleeve=true}
-local portraitMotion = nil
+-- The goggles and eyes is the focal point of the small battle portrait.
 local function portrait(parent, scale)
-	portraitMotion = portraitMotion or require(script:WaitForChild("Motion"))
 	local frame = Instance.new("Frame")
 	frame.Name = "StokerVisual"
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -37,24 +77,12 @@ local function portrait(parent, scale)
 	frame.BackgroundTransparency = 1
 	frame.ClipsDescendants = true
 	Instance.new("UIAspectRatioConstraint", frame).AspectRatio = 1
-	for layerIndex, pose in portraitMotion.Idle[1] do
-		if PORTRAIT_LAYERS[pose[1]] then
-			local rect = portraitMotion.regions[pose[1]]
-			-- No rotation here: rotated images ignore clipping.
-			local view = image(
-				frame,
-				parts,
-				1,
-				UDim2.fromScale((pose[2] - PORTRAIT.x) / PORTRAIT.size, (pose[3] - PORTRAIT.y) / PORTRAIT.size),
-				UDim2.fromScale(pose[4] / PORTRAIT.size, pose[5] / PORTRAIT.size)
-			)
-			view.Name = pose[1]
-			view.ZIndex = layerIndex
-			view.ScaleType = Enum.ScaleType.Stretch
-			view.ImageRectOffset = Vector2.new(rect[1], rect[2])
-			view.ImageRectSize = Vector2.new(rect[3], rect[4])
-		end
-	end
+	local rect = motion.regions.Portrait
+	local loaded, content, release = pcall(cropRegion, "Mitts", "StokerPortrait", {"Mitts", rect[1], rect[2], rect[3], rect[4] or rect[3]})
+	if not loaded then warn(content) frame:Destroy() return nil end
+	local v = image(frame, content, rect[3], UDim2.fromScale(.5,.5), UDim2.fromScale(1,1))
+	v.ImageRectSize = Vector2.zero -- the crop is the whole image
+	frame.Destroying:Once(release)
 	frame.Parent = parent
 	return frame
 end
@@ -69,23 +97,17 @@ function Art.icon(parent, number, scale)
 	return view
 end
 
-local motion = require(script:WaitForChild("Motion"))
 local seconds = { Idle = 2.4, Attack = 0.72, Forge = 0.8, Empowered = 0.88, Hit = 0.48 }
 
 local function interpolate(a, b, t)
 	return a + (b - a) * t
 end
 
-local function offset(w,h,angle,u,v)
-	local dx,dy = (u-.5)*w,(v-.5)*h
-	local c,s = math.cos(math.rad(angle)),math.sin(math.rad(angle))
-	return c*dx-s*dy, s*dx+c*dy
-end
 local function turn(a,b,t)
 	return a + ((b-a+180)%360-180)*t
 end
 
-function Art.actor(parent, scale)
+function Art.actor(parent, scale, manual)
 	if not ok then return nil end
 	local stage = Instance.new("Frame")
 	stage.Name = "Stoker"
@@ -94,6 +116,7 @@ function Art.actor(parent, scale)
 	stage.Size = UDim2.fromScale(scale or 1, scale or 1)
 	stage.BackgroundTransparency = 1
 	Instance.new("UIAspectRatioConstraint", stage).AspectRatio = 1
+	if not acquire(stage) then stage:Destroy() return nil end
 	stage.Parent = parent
 
 	local views = {}
@@ -108,7 +131,6 @@ function Art.actor(parent, scale)
 	local clip, elapsed, rate = "Idle", 0, 1
 	local previous, blendTime = {}, 0
 	local function draw()
-		local hammer = nil
 		local frames = motion[clip]
 		local frame = elapsed / seconds[clip] * #frames
 		local index = math.floor(frame)
@@ -140,14 +162,6 @@ function Art.actor(parent, scale)
 				width = interpolate(from[4],width,weight)
 				height = interpolate(from[5],height,weight)
 			end
-			-- Solve the grip after interpolation so the handle stays inside the fist.
-			if view.Name == "Hammer" then
-				hammer = view
-			elseif view.Name == "Grip" and hammer then
-				local gx,gy = offset(width,height,angle,73/294,73/276)
-				local hx,hy = offset(hammer.Size.X.Scale*1440,hammer.Size.Y.Scale*1440,hammer.Rotation,288/1028,342/580)
-				hammer.Position = UDim2.fromScale((x+gx-hx)/1440,(y+gy-hy)/1440)
-			end
 			view.Position = UDim2.fromScale(x / 1440, y / 1440)
 			view.Visible = width > 0.5
 			view.Size = UDim2.fromScale(width / 1440, height / 1440)
@@ -165,7 +179,17 @@ function Art.actor(parent, scale)
 		rate, elapsed = speed or 1, 0
 		draw()
 	end
+	function actor.seconds(name)
+		return seconds[name] or seconds.Idle
+	end
+	function actor.sample(name, phase)
+		clip = if seconds[name] then name else "Idle"
+		elapsed = math.clamp(phase, 0, 0.999999) * seconds[clip]
+		blendTime = 0
+		draw()
+	end
 	draw()
+	if manual then return actor end
 	local connection = run.PreRender:Connect(function(dt)
 		if not parent.Visible or (parent.Parent and parent.Parent:IsA("GuiObject") and not parent.Parent.Visible) then
 			return
