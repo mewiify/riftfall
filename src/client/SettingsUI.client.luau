@@ -126,12 +126,13 @@ end)
 
 -- One row: a name (and an optional hint below it) on the left, a control on the right.
 -- Rows keep their shape (width to height) so the list can scroll.
+-- ScaleWithParentSize sets the height from the width; the default type fits inside the zero height and hides the row.
 local function row(page: Frame, index: number, name: string, hint: string?): Frame
 	local r = make("Frame", {
 		LayoutOrder = index,
 		Size = UDim2.fromScale(0.92, 0),
 		BackgroundColor3 = COLORS.inset,
-	}, { UIKit.corner(0.25) :: Instance, make("UIAspectRatioConstraint", { AspectRatio = 7.5 }) })
+	}, { UIKit.corner(0.25) :: Instance, make("UIAspectRatioConstraint", { AspectRatio = 7.5, AspectType = Enum.AspectType.ScaleWithParentSize }) })
 	UIKit.label({
 		Text = name,
 		TextXAlignment = Enum.TextXAlignment.Left,
