@@ -930,8 +930,9 @@ function View.new(player,dispatch,battleGui,legacy)
   }
   for i,e in entries do
    -- Four cards: a row of four on wide screens, a 2x2 grid on tall ones.
-   local w,h=if portrait then 418 else 385,if portrait then 760 else 742
-   local x,y=if portrait then 14+(i-1)%2*434 else 240+(i-1)*405,if portrait then 273+math.floor((i-1)/2)*790 else 270
+   -- On tall screens the second row ends above the nav ribbon (y 1799), so the cards no longer cover it.
+   local w,h=if portrait then 418 else 385,if portrait then 736 else 742
+   local x,y=if portrait then 14+(i-1)%2*434 else 240+(i-1)*405,if portrait then 255+math.floor((i-1)/2)*752 else 270
    local function enter()
     if e[4] then nav(e[6])
     else modal(e[2],e[5].." in Campaign to unlock this mode.","Campaign",function() nav("campaign") end) end
@@ -967,7 +968,7 @@ function View.new(player,dispatch,battleGui,legacy)
    icon(b,if e[6]=="expeditions" then (if UIKit.hasIcon("Expeditions") then "Expeditions" else "Inventory") else e[1],mid-124,65,248)
    label(b,e[2],14,361,w-28,48,white,false,true)
    UIKit.rule(b,443/h,.74)
-   local desc=label(b,e[3],24,466,w-48,118,mist)
+   local desc=label(b,e[3],24,466,w-48,h-642,mist) -- ends above the season clock
    desc.TextWrapped=true
    desc.Font=Enum.Font.GothamMedium
    local limit=Instance.new("UITextSizeConstraint")
