@@ -38,7 +38,7 @@ stage.ZIndex = 2 -- above the dim, so taps on the window never reach it
 local card = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromScale(0.46, 0.5),
+	Size = UIKit.WINDOW_SMALL,
 	BackgroundColor3 = COLORS.panel,
 	ZIndex = 2,
 }, { UIKit.corner(0.05) :: Instance, UIKit.outline(4), UIKit.shade(0.72) })
@@ -163,8 +163,7 @@ claim.Activated:Connect(function()
 		claim.Text = "Claim"
 	end
 end)
-later.Activated:Connect(close)
-dim.Activated:Connect(close)
+later.Activated:Connect(close) -- no X here (Gabr): Claim or Later, and the background never closes it
 
 battleEvent.OnClientEvent:Connect(function(message: any)
 	if typeof(message) ~= "table" then

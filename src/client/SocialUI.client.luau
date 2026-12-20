@@ -74,7 +74,8 @@ window.Parent = stage
 local scale = make("UIScale", {})
 scale.Parent = window
 
--- The same window everywhere: it shrinks to fit phones and grows on big monitors.
+-- The same window everywhere: it takes the big window size (UIKit.WINDOW_BIG), so it shrinks to fit
+-- phones and grows on big monitors.
 -- It stays below Roblox's top bar, so the menu and chat buttons don't cover the title on phones.
 local GuiService = game:GetService("GuiService")
 local function fit()
@@ -83,7 +84,10 @@ local function fit()
 		return
 	end
 	local top = GuiService.TopbarInset.Height
-	scale.Scale = math.clamp(math.min((size.X - 16) / WIDTH, (size.Y - 16 - top) / HEIGHT), 0.4, 2.2)
+	local big = UIKit.WINDOW_BIG
+	local fitX = math.min(size.X * big.X.Scale, size.X - 16) / WIDTH
+	local fitY = math.min(size.Y * big.Y.Scale, size.Y - 16 - top) / HEIGHT
+	scale.Scale = math.clamp(math.min(fitX, fitY), 0.4, 2.2)
 	window.Position = UDim2.new(0.5, 0, 0.5, top / 2)
 end
 stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
@@ -150,9 +154,6 @@ end
 
 UIKit.icon("Social",{Position=UDim2.fromOffset(12,9),Size=UDim2.fromOffset(40,38)}).Parent=window
 text({Position=UDim2.fromOffset(57,8),Size=UDim2.fromOffset(95,36),Text="Social",Font=Enum.Font.Merriweather,TextColor3=COLORS.active,TextSize=23}).Parent=window
-local close = button("Close", COLORS.panelLight, 70)
-close.Position = UDim2.new(1, -85, 0, 10)
-close.Parent = window
 
 local tabBar = make("Frame", { Position = UDim2.fromOffset(165, 10), Size = UDim2.fromOffset(520, 36), BackgroundTransparency = 1 }, {
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
@@ -1100,8 +1101,7 @@ local function hide()
 	armed = nil
 end
 
-close.Activated:Connect(hide)
-shade.Activated:Connect(hide)
+UIKit.closeButton(window, hide) -- the dark background no longer closes the window
 
 socialEvent.OnClientEvent:Connect(function(kind: string, data: any)
 	if kind == "chat" then

@@ -47,7 +47,7 @@ local stage = UIKit.stage(gui)
 local page = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.52),
-	Size = UDim2.fromScale(0.7, 0.8),
+	Size = UIKit.WINDOW_BIG,
 	BackgroundColor3 = COLORS.panel,
 	ZIndex = 2,
 }, { UIKit.corner(0.04) :: Instance, UIKit.outline(4), UIKit.shade(0.72) })
@@ -66,8 +66,6 @@ UIKit.panel(page)
 UIKit.heading(page,"Rewards","Rewards",0.111)
 local resetLabel = label({ Position = UDim2.fromScale(0.47, 0.035), Size = UDim2.fromScale(0.3, 0.06), Text = "", TextColor3 = COLORS.muted, MaxText = 18, Outline = false })
 resetLabel.Parent = page
-local closeButton = button({ Position = UDim2.fromScale(0.89, 0.02), Size = UDim2.fromScale(0.09, 0.09), Text = "Close", MaxText = 17 })
-closeButton.Parent = page
 
 local dailyTab = button({ Position = UDim2.fromScale(0.03, 0.13), Size = UDim2.fromScale(0.16, 0.09), Text = "Daily", MaxText = 22 })
 dailyTab.Parent = page
@@ -671,8 +669,7 @@ function close() -- declared above, for the Daily Challenge's Fight button
 	gui.Enabled = false
 end
 
-closeButton.Activated:Connect(close)
-dim.Activated:Connect(close)
+UIKit.closeButton(page, close) -- the dark background no longer closes the window
 dailyTab.Activated:Connect(function()
 	tab = "daily"
 	redraw()

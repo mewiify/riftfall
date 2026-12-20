@@ -95,7 +95,7 @@ local function present(id: string, tip: TipData.Tip)
 		Name = "Tip",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.55),
-		Size = UDim2.fromScale(0.5, 0.4),
+		Size = UIKit.WINDOW_SMALL,
 		BackgroundColor3 = COLORS.panel,
 		ZIndex = 2,
 	}, { UIKit.corner(0.06), UIKit.outline(4), UIKit.shade(0.75), make("UISizeConstraint", { MinSize = Vector2.new(300, 190) }) })
@@ -148,11 +148,13 @@ local function present(id: string, tip: TipData.Tip)
 			ok.BackgroundColor3 = COLORS.yellow
 		end
 	end)
-	ok.Activated:Connect(function()
+	local function close()
 		if os.clock() >= readyAt then
 			done:Fire()
 		end
-	end)
+	end
+	ok.Activated:Connect(close)
+	UIKit.closeButton(panel, close) -- the shared X; it waits like Got it does
 	markSeen(id)
 	task.spawn(flush)
 
