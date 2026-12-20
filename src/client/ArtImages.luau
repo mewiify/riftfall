@@ -31,6 +31,7 @@ local UNUSED: { [string]: { [string]: boolean } } = {
 	Sniper = { Parts = true, Icons = true },
 	StormCaller = { Parts = true },
 	Guard = { Parts = true },
+	Pyre = { Parts = true, Icons = true, Body1 = true, Body2 = true }, -- the Fire Dancer keeps only the spell sheets
 }
 
 -- Start downloading at once so heroes don't pop in late. The first battle's characters go first.
