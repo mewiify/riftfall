@@ -1250,6 +1250,10 @@ DuoQueue.setHandlers(function(host: Player, guest: Player)
 		if hs then
 			send(hs, { type = "duoNote", text = "The match fell through. Tap Find a partner to look again." })
 		end
+		-- The guest travelled here for this match: tell them too, unless they already have a partner.
+		if gs and not gs.duoPartner then
+			send(gs, { type = "duoNote", text = "The match fell through. Tap Find a partner to look again." })
+		end
 		return
 	end
 	gs.duoInvites[host] = true
