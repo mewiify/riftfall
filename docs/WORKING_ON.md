@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude) | earl/studio-fix-hub-flash | Loading screen | src/first/Loading/init.client.luau | 2026-12-19 |
