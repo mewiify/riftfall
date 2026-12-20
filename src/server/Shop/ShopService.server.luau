@@ -245,7 +245,7 @@ function handlers.testBuy(player, data, arg)
 		grantTimedBoost(player, s)
 		return true, "2x gold for 24 hours (Studio test)"
 	end
-	local pack = typeof(arg) == "string" and Shop.pack(arg)
+	local pack = if typeof(arg) == "string" then Shop.pack(arg) else nil
 	if pack then
 		if gemsRestricted(player) then
 			return false, "Gem packs aren't sold in your region"
@@ -253,7 +253,7 @@ function handlers.testBuy(player, data, arg)
 		grantPack(data, pack)
 		return true, string.format("+%d gems (Studio test)", pack.gems)
 	end
-	local c = typeof(arg) == "string" and Shop.cosmetic(arg)
+	local c = if typeof(arg) == "string" then Shop.cosmetic(arg) else nil
 	if c and c.robux then
 		s.owned[c.id] = true
 		return true, c.name .. " unlocked (Studio test)"

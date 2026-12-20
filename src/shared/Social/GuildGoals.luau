@@ -155,7 +155,7 @@ function GuildGoals.battleStats(mode: string, result: string, summary: { any }?)
 		out.boss = 1
 	end
 	local combos = 0
-	for _, row in summary or {} do
+	for _, row in (summary or {}) :: { any } do
 		if type(row) == "table" and row.side == "P" and type(row.combos) == "number" then
 			combos += row.combos
 		end

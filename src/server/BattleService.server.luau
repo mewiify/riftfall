@@ -279,14 +279,15 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				-- They are worked out from the saved best floor, so they need no save entry of their own.
 				local earned = EventTower.milestonesFor(event, save.best, index)
 				save.best = EventTower.newBest(save.best, index)
-				rewards = { bells = bells }
+				local towerPay: { [string]: any } = { bells = bells }
 				if #earned > 0 then
 					local pay = EventTower.milestoneTotal(earned)
 					current.gems += pay.gems
 					current.gold += pay.gold
 					current.cores += pay.cores
-					rewards.milestone = { gems = pay.gems, gold = pay.gold, cores = pay.cores }
+					towerPay.milestone = { gems = pay.gems, gold = pay.gold, cores = pay.cores }
 				end
+				rewards = towerPay
 			elseif result == "win" and current and weekly then
 				firstClear = false
 				rewards = {}
