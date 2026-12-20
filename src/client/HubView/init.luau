@@ -157,7 +157,7 @@ end
 local function label(p,s,x,y,w,h,c,left,title)
  local l=make("TextLabel",p,"Caption",5,{Position=pos(x,y),Size=pos(w,h),Text=tostring(s),TextColor3=c or white,
  TextScaled=true,Font=Enum.Font.BuilderSansBold,TextXAlignment=if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center})
- if title then l.FontFace=UIKit.TITLE_FONT; l.TextStrokeTransparency=.6 l.TextStrokeColor3=Color3.fromHex("050C1D") end
+ if title then l.FontFace=UIKit.TITLE_FONT; l.TextStrokeTransparency=.6; l.TextStrokeColor3=Color3.fromHex("050C1D") end
  return l
 end
 local duelIcons={StrikeBack=3,EnGarde=1,Flurry=2}
