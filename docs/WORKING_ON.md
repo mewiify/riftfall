@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Gabr (Claude) | `xcreativenamex/team-power-plan` | Team Power plan (docs only) | `docs/design/team-power.md`, `docs/ROADMAP.md` | 2026-12-19 |
