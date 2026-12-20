@@ -102,6 +102,17 @@ function Dailies.fix(save: any): Save
 			save[k] = v
 		end
 	end
+	-- Drop tasks whose id left the pool in an update. view() leaves them out, so the rows the client
+	-- numbers its claims and swaps by would no longer match save.tasks.
+	local tasks = {}
+	for _, task in save.tasks do
+		if typeof(task) == "table" and byId[task.id] then
+			table.insert(tasks, task)
+		end
+	end
+	if #tasks ~= #save.tasks then
+		save.tasks = tasks
+	end
 	return save
 end
 
