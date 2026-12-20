@@ -700,7 +700,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		portraitCard(right, c, d, h)
 		local p = panel(right, "Controls", 481, 5, 258, 866, 2, 20, ink, Color3.fromHex("766B72"), 2)
 		p.BackgroundTransparency = 0.18
-		ui.action(p, "Back", "All heroes", "Back", 0, 0, 258, 80, c.back, "Gold")
+		ui.action(p, "Back", "Back", "Back", 0, 0, 258, 80, c.back, "Gold") -- one step back, to all heroes
 		if #c.list > 1 then
 			local at = table.find(c.list, id) or 1
 			local function step(n: number)
@@ -753,6 +753,11 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			ui.label(star, if richEnough then "Star up" else "Needs gold", 65, 8, 177, 28, WHITE)
 			ui.icon(star, "Gold", 64, 37, 26)
 			ui.label(star, ui.num(starGold), 94, 38, 148, 23, if richEnough then MINT else MIST)
+		elseif not h.starCost and Evolutions.ByHero[id] and c.evolve then
+			-- At max stars the button becomes Evolve, as on the hero page (the same dialog: HubView evolve).
+			ui.action(p, "StarUp", if h.evo then "Path " .. h.evo else "Evolve", "StarUp", 0, 278, 258, 72, function()
+				c.evolve(id)
+			end)
 		else
 			ui.action(p, "StarUp", if h.starCost then "Star up" else "Max stars", "StarUp", 0, 278, 258, 72, ask("starUp", h.starCost and h.dupes >= h.starCost))
 		end
@@ -775,19 +780,20 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		else
 			ui.label(p, why or "Can't be bought", 12, 397, 234, 57, MIST).TextWrapped = true
 		end
-		ui.action(p, "Reset", "Reset", "Reset", 0, 469, 258, 68, ask("reset", h.level > 1))
-		ui.label(p, "FORMATION", 10, 551, 238, 22, MIST)
+		-- Upgrades first, then formation, then Reset and Story at the bottom (Gabr), as on the hero page.
+		ui.label(p, "FORMATION", 10, 474, 238, 22, MIST)
 		local row = if table.find(c.draft.Front, id) then "Front" elseif table.find(c.draft.Back, id) then "Back" else nil
 		for i, key in { "Front", "Back" } do
-			ui.action(p, key, key .. " row", key .. "Row", 0, 582 + (i - 1) * 70, 258, 68, function()
+			ui.action(p, key, key .. " row", key .. "Row", 0, 502 + (i - 1) * 70, 258, 68, function()
 				c.place(id, key)
 			end, if key == row then "Aqua" else "Quiet")
 		end
-		ui.action(p, "Remove", "Remove", "Remove", 0, 722, 258, 68, if row
+		ui.action(p, "Remove", "Remove", "Remove", 0, 642, 258, 68, if row
 			then function()
 				c.place(id)
 			end
 			else nil)
+		ui.action(p, "Reset", "Reset", "Reset", 0, 722, 258, 68, ask("reset", h.level > 1))
 		ui.action(p, "Story", "Story", "Index", 0, 792, 258, 70, if Backstory.has(id)
 			then function()
 				Backstory.open(id, h.stars)

@@ -627,12 +627,13 @@ function View.new(player,dispatch,battleGui,legacy)
  end
  -- Levels up on every tap, without a question: the button itself shows the next level and the price.
  local leveling=false
- local function levelButton(p,y,id)
+ local function levelButton(p,y,id,x)
   local h=owned[id]
-  if not h.levelGold then action(p,"LevelUp","Max level","LevelUp",429,y,258,75) return end
+  x=x or 429
+  if not h.levelGold then action(p,"LevelUp","Max level","LevelUp",x,y,258,75) return end
   local cores=h.levelCores>0
   local enough=state.gold>=h.levelGold and state.cores>=h.levelCores
-  local b=action(p,"LevelUp","","LevelUp",429,y,258,75,if enough then function()
+  local b=action(p,"LevelUp","","LevelUp",x,y,258,75,if enough then function()
    if leveling then return end
    leveling=true
    local res=dispatch("levelUp",id)
@@ -647,6 +648,25 @@ function View.new(player,dispatch,battleGui,legacy)
    icon(b,"Cores",174,33,32)
    label(b,h.levelCores,209,34,32,30,c,true)
   end
+ end
+ -- Hero evolution: at max stars the star button becomes Evolve, then shows the path (swap is free).
+ -- Shared by the hero page and the hero card on the Units page.
+ local function evolve(id)
+  local d,h=Heroes[id],owned[id]
+  local paths=Evolution.paths(id)
+  local dupes,cores=Evolution.cost(id)
+  local lines={}
+  for _,p in paths do
+   table.insert(lines,string.format("%s  %s%s: %s",p.key,p.name,if p.cooldown then " (cooldown "..p.cooldown..")" else "",p.text))
+  end
+  table.insert(lines,if h.evo then "Swapping paths is free." else string.format("Costs %d spare duplicates (you have %d) and %d Rift Cores.",dupes,h.dupes,cores))
+  modal(if h.evo then "Change "..d.name.."'s path" else "Evolve "..d.name,table.concat(lines,"\n\n"),nil,nil,nil,function(p)
+   for i,path in paths do
+    local mine=h.evo==path.key
+    action(p,"Path"..path.key,(if mine then "Current: " else "Take ")..path.name,nil,if i==1 then 80 else 410,325,286,79,
+     if mine then nil else function() dialog=nil draw() change("evolve",{id=id,path=path.key}) end,"Gold")
+   end
+  end)
  end
  local function selectHero(id,list)
   fromList=list
@@ -818,13 +838,14 @@ function View.new(player,dispatch,battleGui,legacy)
   else controls(screen,1576,1072,233,102) end
   if not legacy[mode] and (folio or mode~="units") then
    local header=surface(screen,"PageBar",x,153,panelW,86,"2A2C4C","151932",hex("857E86"),13,3)
-   icon(header,if detail then "Units" elseif mode=="campaign" then "Campaign" elseif mode=="modes" then "Modes" elseif mode=="summon" then "Summon" elseif mode=="units" then "Units" else "Events",22,10,65)
-   label(header,title,103,19,panelW-520,46,gold,true,true)
-   local help=hit(header,"Help",panelW-379,3,84,80,function()
+   -- Back sits at the top left on every page (Gabr), then the page's icon and title, and Help at the right.
+   action(header,"Back",if battle and not detail then "Back to battle" else "Back","Back",6,6,271,77,back)
+   icon(header,if detail then "Units" elseif mode=="campaign" then "Campaign" elseif mode=="modes" then "Modes" elseif mode=="summon" then "Summon" elseif mode=="units" then "Units" else "Events",296,10,65)
+   label(header,title,377,19,panelW-480,46,gold,true,true)
+   local help=hit(header,"Help",panelW-96,3,84,80,function()
     modal(title,if detail then Heroes[detail].rowBuffText elseif mode=="units" then "Select a hero to assign a row. Save your party before leaving." elseif mode=="summon" then "Each draw advances the guarantee counters. Pulling that rarity or better resets its counter." elseif mode=="modes" then "Clear campaign stages to unlock the Tower and Boss Challenge." else "Select the stage name to choose a stage. Select a hero to see skills and stats.")
    end)
    picture(help,"Help",12,10,58,58,1)
-   action(header,"Back",if battle and not detail then "Back to battle" else "Back","Back",panelW-284,6,271,77,back)
   end
  end
  -- The rotating featured heroes. tickFeatured updates the countdown on the open Summon page.
@@ -1029,7 +1050,7 @@ function View.new(player,dispatch,battleGui,legacy)
   function(id) selectHero(id,rowList(draft)) end)
  local function team(l,r)
   builder.paint(l,r,portrait,{state=state,owned=owned,which=which,draft=draft,dirty=dirty,detail=detail,list=fromList,all=all,filters=filters,scroll=scroll,
-   select=selectHero,heading=function(n) heading=n end,place=place,change=change,levelButton=levelButton,modal=modal,nav=nav,back=back,
+   select=selectHero,heading=function(n) heading=n end,place=place,change=change,levelButton=levelButton,evolve=evolve,modal=modal,nav=nav,back=back,
    filterBy=function(kind,value) if kind then filters[kind]=value end scroll=0 draw() end,
    toggleAll=function() all=not all scroll=0 draw() end,
    scrolled=function(y) scroll=y end,
@@ -1061,7 +1082,7 @@ function View.new(player,dispatch,battleGui,legacy)
   for i=1,stars do picture(card,"Star",w/2+34*(i-1-stars/2),449,34,34,4) end
   label(card,d.name,28,487,w-56,57,white,false,true)
   label(card,string.upper(d.rarity.."  •  "..d.class),32,548,w-64,24,colors[d.rarity])
-  -- Buttons under the portrait share the row evenly: Preview, Base card (Pyre) and Story.
+  -- Buttons under the portrait share the row evenly: Preview and Base card (Pyre). Story is on the right, beside Reset.
   local under={}
   if index.Rects["Card"..id] then
    table.insert(under,{"Showcase","Preview","Preview",function()
@@ -1070,10 +1091,6 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   if id=="Pyre" then
    table.insert(under,{"BaseCard","Base card","Index",function() folio=true draw() end})
-  end
-  if Backstory.has(id) then
-   -- Backstory entries open at 1, 3 and 5 stars (Earl, 2026-12-17).
-   table.insert(under,{"Story","Story","Index",function() Backstory.open(id,if h then h.stars else 0) end})
   end
   local bw=math.min(270,(820-20*(#under-1))/math.max(#under,1))
   local bx=(860-(#under*bw+20*(#under-1)))/2
@@ -1095,7 +1112,7 @@ function View.new(player,dispatch,battleGui,legacy)
   local shown=if h and h.evo then Evolutions.def(d,id.."."..h.evo) else d
   local skills={shown.passive}
   for _,a in shown.abilities do table.insert(skills,a) end
-  local gap=math.min(113,327/#skills)
+  local gap=math.min(100,282/#skills) -- leaves room for the three rows of buttons below
   for i,a in skills do
    local y=225+(i-1)*gap
    local b=hit(r,"Skill"..i,45,y,640,gap-5,function() modal(a.name or "Passive",Keywords.explain(a.text),nil,nil,true) end)
@@ -1113,8 +1130,10 @@ function View.new(player,dispatch,battleGui,legacy)
    limit.MaxTextSize=24 limit.Parent=desc
   end
   if not h then
-   label(r,"Not owned",60,589,606,31,mist)
-   action(r,"Return","Back","Back",225,650,270,76,back)
+   label(r,"Not owned",60,560,606,31,mist)
+   if Backstory.has(id) then
+    action(r,"Story","Story","Index",225,640,270,76,function() Backstory.open(id,0) end)
+   end
    return
   end
   local function promote(key)
@@ -1124,45 +1143,45 @@ function View.new(player,dispatch,battleGui,legacy)
     modal("Reset "..d.name.." to level 1?","You get back "..num(h.refundGold).." Gold and "..(h.refundCores or 0).." Rift Cores. Stars stay the same.","Reset",function() change(key,id) end)
    end
   end
-  -- Hero evolution: at max stars the star button becomes Evolve, then shows the path (swap is free).
-  local function evolve()
-   local paths=Evolution.paths(id)
-   local dupes,cores=Evolution.cost(id)
-   local lines={}
-   for _,p in paths do
-    table.insert(lines,string.format("%s  %s%s: %s",p.key,p.name,if p.cooldown then " (cooldown "..p.cooldown..")" else "",p.text))
-   end
-   table.insert(lines,if h.evo then "Swapping paths is free." else string.format("Costs %d spare duplicates (you have %d) and %d Rift Cores.",dupes,h.dupes,cores))
-   modal(if h.evo then "Change "..d.name.."'s path" else "Evolve "..d.name,table.concat(lines,"\n\n"),nil,nil,nil,function(p)
-    for i,path in paths do
-     local mine=h.evo==path.key
-     action(p,"Path"..path.key,(if mine then "Current: " else "Take ")..path.name,nil,if i==1 then 80 else 410,325,286,79,
-      if mine then nil else function() dialog=nil draw() change("evolve",{id=id,path=path.key}) end,"Gold")
-    end
-   end)
-  end
+  -- The same order as the hero card on the Units page (Gabr): upgrades first (Level up, Star up or Evolve,
+  -- Buy copy), then where the hero stands in the party, then Reset and Story at the bottom.
+  local row1,row2,row3=520,603,686
+  levelButton(r,row1,id,41)
   if h.starCost then
    -- Star up costs copies and gold (Rules.starGoldCost); the button shows the gold and greys out when short.
    local starGold=Rules.starGoldCost(h) or 0
    local richEnough=state.gold>=starGold
    local ready=richEnough and h.dupes>=h.starCost
    if starGold==0 then
-    action(r,"StarUp","Star up","StarUp",41,557,204,75,if ready then function() promote("starUp") end else nil)
+    action(r,"StarUp","Star up","StarUp",307,row1,204,75,if ready then function() promote("starUp") end else nil)
    else
-    local b=action(r,"StarUp","","StarUp",41,557,204,75,if ready then function() promote("starUp") end else nil,"Gold")
+    local b=action(r,"StarUp","","StarUp",307,row1,204,75,if ready then function() promote("starUp") end else nil,"Gold")
     local c=if ready then ink else white
     label(b,if richEnough then "Star up" else "Needs gold",76,6,120,28,c)
     icon(b,"Gold",74,35,30)
     label(b,num(starGold),106,36,92,28,c,true)
    end
   elseif Evolutions.ByHero[id] then
-   action(r,"StarUp",if h.evo then "Path "..h.evo else "Evolve","StarUp",41,557,204,75,evolve)
+   action(r,"StarUp",if h.evo then "Path "..h.evo else "Evolve","StarUp",307,row1,204,75,function() evolve(id) end)
   else
-   action(r,"StarUp","Max stars","StarUp",41,557,204,75,nil)
+   action(r,"StarUp","Max stars","StarUp",307,row1,204,75,nil)
   end
-  action(r,"Reset","Reset","Reset",252,557,169,75,if h.level>1 then function() promote("reset") end else nil)
-  levelButton(r,557,id)
-  action(r,"EditParty","Edit party","EditTeam",189,644,349,76,function() nav("units") end)
+  -- Buy copy, as on the Units page: Rift Cores for one more duplicate, until spare copies would turn into Cores.
+  local price=Rules.copyCost(id)
+  if price and h.dupes>=Rules.copiesKept(h,id) then price=nil end
+  local enough=price~=nil and state.cores>=price
+  local buy=action(r,"BuyCopy","","Cores",519,row1,168,75,if enough then function()
+   modal("Buy a copy of "..d.name.."?","Costs "..num(price or 0).." Rift Cores. The copy counts like a summoned duplicate.","Buy copy",function() change("buyCopy",id) end)
+  end else nil)
+  local bc=if enough then white else mist
+  label(buy,"Buy copy",57,7,100,27,bc)
+  label(buy,if price then num(price) else "None",57,38,100,25,bc,true)
+  local standing=rowOf(state.team,id)
+  label(r,if standing=="Front" then "Front row" elseif standing=="Back" then "Back row" else "Not in your party",48,row2+22,300,32,mist,true)
+  action(r,"EditParty","Edit party","EditTeam",369,row2,318,75,function() nav("units") end)
+  action(r,"Reset","Reset","Reset",41,row3,318,70,if h.level>1 then function() promote("reset") end else nil)
+  -- Backstory entries open at 1, 3 and 5 stars (Earl, 2026-12-17).
+  action(r,"Story","Story","Index",369,row3,318,70,if Backstory.has(id) then function() Backstory.open(id,h.stars) end else nil)
  end
  local function chapters(mask,item,dismiss,art)
   local n=item.chapter
