@@ -58,6 +58,8 @@ local BATTLE_START_DELAY = 0.8
 local TURN_START_DELAY = 0.45
 local ACTION_DELAY = 0.9
 local REPLAY_DELAY = 1.5 -- pause between two boss fights on auto replay
+local IDLE_MOVE_AFTER = 12 * 60 -- seconds in this server before a hub player can be moved; the client reports idle at 13 minutes
+local IDLE_MOVE_RETRY = 60 -- seconds until the next try after a failed move, or after leaving a Duo or Echo queue
 
 local rng = Random.new()
 
@@ -72,6 +74,7 @@ type Session = {
 	replayWins: number, -- wins in a row on auto replay
 	campaignAuto: string?, -- after a campaign win: "replay" fights the same stage again, "next" the next stage
 	idle: boolean, -- no input for a long time, so rejoin after this fight
+	idleMoveAt: number, -- os.clock() from which an idle hub player may be moved; stops faked notices from causing endless moves
 	resume: Rejoin.Farm?, -- farming to pick up again after a rejoin
 	choiceSignal: BindableEvent,
 	closed: boolean,
@@ -967,6 +970,26 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 end)
 
+-- Moves an idle player who is in the hub to a fresh server, before Roblox's 20 minute kick.
+local function moveIdleHub(session: Session)
+	local player = session.player
+	local data = PlayerData.get(player)
+	if session.running or not data or PlayerData.needsTutorial(data) then
+		return
+	end
+	if session.duoPartner or DuoQueue.isQueued(player) or Echo.isQueued(player) then
+		session.idleMoveAt = math.max(session.idleMoveAt, os.clock() + IDLE_MOVE_RETRY) -- a match may be about to send them somewhere
+		return
+	end
+	if os.clock() < session.idleMoveAt then
+		return
+	end
+	session.running = true -- nothing else may start while the move is tried
+	Rejoin.send(player, { speed = session.speed, wins = 0 })
+	session.running = false
+	session.idleMoveAt = os.clock() + IDLE_MOVE_RETRY
+end
+
 -- The hub has loaded and can follow a fight: pick up farming after an idle rejoin, or offer a Duo return.
 local function hubReady(session: Session)
 	local player = session.player
@@ -1003,7 +1026,7 @@ local function hubReady(session: Session)
 		send(session, { type = "auto", auto = true, speed = farm.speed })
 		send(session, { type = "campaignAuto", value = farm.chain })
 		task.spawn(runCampaign, session, farm.stage)
-	elseif farm and BossChallenge.unlocked(data.stage, data.campaignDone) then
+	elseif farm and farm.wins > 0 and BossChallenge.unlocked(data.stage, data.campaignDone) then
 		session.auto = true
 		session.replay = true
 		session.speed = farm.speed
@@ -1038,6 +1061,9 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		hubReady(session)
 	elseif action == "idle" then
 		session.idle = value == true
+		if session.idle then
+			moveIdleHub(session)
+		end
 	elseif action == "start" then
 		if session.running or typeof(value) ~= "number" then
 			return
@@ -1259,6 +1285,7 @@ local function onPlayerAdded(player: Player)
 		replayWins = 0,
 		campaignAuto = nil,
 		idle = false,
+		idleMoveAt = os.clock() + IDLE_MOVE_AFTER,
 		resume = Rejoin.arrived(player),
 		choiceSignal = Instance.new("BindableEvent"),
 		closed = false,
