@@ -110,6 +110,17 @@ def tag(m, changes):
 
 def say(*a):
     line = time.strftime('%H:%M ') + ' '.join(map(str, a)); print(line, flush=True); S['log'] = S['log'][-400:] + [line]
+def teams():
+    """The 3 best teams and each hero's best team, scored like the search (campaign 49%, bosses 21%, PvP 30%).
+    Exact results for the current numbers are already in fast.exe's cache, so this fights almost nothing."""
+    W = (.49, .3, .21); scored = []
+    EXACT.ask('dump ' + B + 'view.txt', S['nums'])
+    for line in open(B + 'view.txt'):
+        t, *x = line.split(); scored.append((sum(w * (float(v) - REF[2 * g]) / REF[2 * g + 1] for g, (w, v) in enumerate(zip(W, x))), t))
+    scored.sort(reverse=True); mine = {}
+    for v, t in scored:
+        for h in re.split('[,|]', t): mine.setdefault(h, t)
+    return [[t, round(v, 3)] for v, t in scored[:3]], mine
 def view(done):
     """What the balance dashboard shows (search_dash.py in Gabr's riftfall-balance folder reads it)."""
     m, m0 = S['now'], S['before']; out = {}
@@ -117,7 +128,9 @@ def view(done):
         i = 1 + 4 * H.index(h); r = HEROES[h]; t = TARGET[r]; b = MYTHIC if r == 'Mythic' else BAND
         out[h] = {'rarity': r, 'inside': inside(m, h), 'problem': problem(m, h), 'now': m[i:i + 4], 'before': m0[i:i + 4],
                   'target': [t[0], t[1], t[2] if FAIR[h] else None, CARRY if r == 'Mythic' else None], 'band': [b['alone'], b['best'], b['share'], None]}
-    return {'heroes': out, 'began': BEGAN, 'ends': END, 'done': done, 'fights': S['fights'], 'camp': [CAMP, m[0]], 'score': [score(m0, dict(ORIG)), score(m, S['nums'])]}
+    top, mine = teams()
+    for h in out: out[h]['team'] = mine.get(h)
+    return {'heroes': out, 'teams': top, 'began': BEGAN, 'ends': END, 'done': done, 'fights': S['fights'], 'camp': [CAMP, m[0]], 'score': [score(m0, dict(ORIG)), score(m, S['nums'])]}
 def write(done=''):
     S['fights'] = S.get('fights0', 0) + QUICK.fought + EXACT.fought; S['view'] = view(done)
     with open(STATE + '.tmp', 'w') as f: json.dump(S, f)
@@ -230,7 +243,7 @@ if __name__ == '__main__':
     open(B + 'search.txt', 'w').write('\n'.join(lines) + '\n')
     tk = [t for t in every if 'Timekeeper' not in t]; FAIR = {h: sum(h in t for t in tk) / len(tk) for h in H}  # the C sim counts share without Timekeeper teams
     QUICK, EXACT = Sim(B + 'every.txt', False), Sim(B + 'every.txt', True)
-    rows = EXACT.dump(B + 'start.txt'); ref = [f(c) for c in zip(*rows) for f in (mean, pstdev)]; QUICK.setref(ref); EXACT.setref(ref)
+    rows = EXACT.dump(B + 'start.txt'); REF = ref = [f(c) for c in zip(*rows) for f in (mean, pstdev)]; QUICK.setref(ref); EXACT.setref(ref)
     before = EXACT.read(ORIG); CAMP = before[0]
     TARGET = {r: [mean(before[1 + 4 * H.index(h) + j] for h in H if HEROES[h] == r and (j < 2 or FAIR[h])) for j in range(3)] for r in RARITIES}  # each rarity stays as strong as it is now
     S = json.load(open(STATE)) if os.path.exists(STATE) else {}
