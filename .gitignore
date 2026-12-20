@@ -17,3 +17,4 @@ desktop.ini
 .lint-cache/
 tools/balance/search.json*
 tools/balance/STOP
+tools/balance/__pycache__/
