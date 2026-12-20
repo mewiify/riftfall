@@ -821,7 +821,7 @@ function View.new(player,dispatch,battleGui,legacy)
    icon(header,if detail then "Units" elseif mode=="campaign" then "Campaign" elseif mode=="modes" then "Modes" elseif mode=="summon" then "Summon" elseif mode=="units" then "Units" else "Events",22,10,65)
    label(header,title,103,19,panelW-520,46,gold,true,true)
    local help=hit(header,"Help",panelW-379,3,84,80,function()
-    modal(title,if detail then Heroes[detail].rowBuffText elseif mode=="units" then "Select a hero to assign a row. Save your party before leaving." elseif mode=="events" then "This is an event preview. The party, cost and rewards are examples." elseif mode=="summon" then "Each draw advances the guarantee counters. Pulling that rarity or better resets its counter." elseif mode=="modes" then "Clear campaign stages to unlock the Tower and Boss Challenge." else "Select the stage name to choose a stage. Select a hero to see skills and stats.")
+    modal(title,if detail then Heroes[detail].rowBuffText elseif mode=="units" then "Select a hero to assign a row. Save your party before leaving." elseif mode=="summon" then "Each draw advances the guarantee counters. Pulling that rarity or better resets its counter." elseif mode=="modes" then "Clear campaign stages to unlock the Tower and Boss Challenge." else "Select the stage name to choose a stage. Select a hero to see skills and stats.")
    end)
    picture(help,"Help",12,10,58,58,1)
    action(header,"Back",if battle and not detail then "Back to battle" else "Back","Back",panelW-284,6,271,77,back)
@@ -1039,7 +1039,7 @@ function View.new(player,dispatch,battleGui,legacy)
  end
  local function hero(l,r)
   local id=detail
-  local d,h=Heroes[id],if mode=="events" then nil else owned[id]
+  local d,h=Heroes[id],owned[id]
   local mult=h and h.mult or 1
   local list=fromList
   local function step(n)
@@ -1113,7 +1113,7 @@ function View.new(player,dispatch,battleGui,legacy)
    limit.MaxTextSize=24 limit.Parent=desc
   end
   if not h then
-   label(r,if mode=="events" then "Event preview" else "Not owned",60,589,606,31,mist)
+   label(r,"Not owned",60,589,606,31,mist)
    action(r,"Return","Back","Back",225,650,270,76,back)
    return
   end
@@ -1163,36 +1163,6 @@ function View.new(player,dispatch,battleGui,legacy)
   action(r,"Reset","Reset","Reset",252,557,169,75,if h.level>1 then function() promote("reset") end else nil)
   levelButton(r,557,id)
   action(r,"EditParty","Edit party","EditTeam",189,644,349,76,function() nav("units") end)
- end
- local function event(l,r)
-  local list={"Warden","Alchemist","Tracker","Pyre"}
-  icon(l,"Attack",37,43,60)
-  label(l,"POWER    9,253",105,56,330,33,white,true)
-  chip(l,"Info","Cost   59 / 66",529,42,288)
-  for i,id in list do
-   banner(l,id,nil,Heroes[id].row,32+200*(i-1),153,188,382,function() selectHero(id,list) end,({15,16,12,16})[i])
-  end
-  label(l,"SUPPORT",32,612,157,26,white,true)
-  for i=1,6 do
-   picture(l,"Support_slot",188+(i-1)*104,587,78,79,2)
-   icon(l,"Lock",208+(i-1)*104,608,39)
-  end
-  label(l,"Select a portrait to inspect the sample party.",36,702,772,29,white,true)
-  fill(frame(r,"Shade",0,0,739,787,1),ink,.45)
-  picture(r,"Event_seal",16,36,159,159,2)
-  icon(r,"SeasonalEvent",50,70,90)
-  label(r,"EVENT PREVIEW",190,44,441,25,gold,true)
-  label(r,"The broken bridge",190,83,518,53,white,true,true)
-  label(r,"Defeat the patrol guarding the crossing.",190,154,518,27,white,true)
-  section(r,"Enemies",59,250,603)
-  enemies(r,{"Grunt","Grunt","Slinger","Slinger"},59,312,627,{scale=1})
-  section(r,"Rewards",59,478,376)
-  section(r,"First clear",456,478,230)
-  chip(r,"Gold","120",59,534,159)
-  chip(r,"XP","70 XP",229,534,176)
-  chip(r,"Gems","350",469,534,175)
-  label(r,"Sample rewards only",48,649,305,28,mist)
-  action(r,"Return","Campaign","Campaign",376,627,292,86,function() nav("campaign") end,"Gold")
  end
  local function chapters(mask,item,dismiss,art)
   local n=item.chapter
@@ -1589,7 +1559,7 @@ function View.new(player,dispatch,battleGui,legacy)
   elseif detail then hero(l,r)
   elseif mode=="summon" then summon()
   elseif mode=="campaign" then campaign(l,r)
-  else event(l,r) end
+  else error("no Events panel to borrow") end -- the old Event preview page is gone: the standard panels take over
   -- Your team in the chapter scene, under the left panel of the campaign page only.
   if mode=="campaign" and not detail and not folio and not legacy[mode] then
    scene.show(screen,{team=state.team,owned=owned,heroes=Heroes,ground=content,card=art,x=start_,y=253+95,z=1,

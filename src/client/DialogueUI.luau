@@ -164,7 +164,7 @@ end
 
 local function highlighted(text, key)
 	if not key then return text end
-	local keyword = ({AttackButton="Attack", SummonTen="Summon 10",TurnOrder="bar"})[key] or key
+	local keyword = ({AttackButton="Attack", SummonTen="Summon 10",Pull10="Summon 10",TurnOrder="bar"})[key] or key
 	return (text:gsub(keyword,'<font color="#9EF0D9"><b>%0</b></font>',1))
 end
 
