@@ -221,9 +221,9 @@ end
 -- the late campaign stages); 1 is average. Health and attack alone ranked plain Commons above
 -- heroes with strong kits. Re-measure after big changes to the heroes.
 local STRENGTH: { [string]: number } = {
-	SnowglobeKeeper = 1.3,
-	Riftwalker = 1.25,
 	Timekeeper = 1.25,
+	Riftwalker = 1.22,
+	SnowglobeKeeper = 1.2,
 	Alchemist = 1.04,
 	Beekeeper = 1.03,
 	Pyre = 1.02,
