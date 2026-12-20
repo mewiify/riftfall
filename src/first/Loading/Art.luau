@@ -24,20 +24,20 @@ Art.Scene = {
 
 -- A hero with 0 here is left out of the shuffle until its picture is uploaded.
 Art.Heroes = {
-	Pyre = 130041913172405,
-	Warden = 76160203620346,
+	Pyre = 0, -- new look in art/LoadingScreen, waiting for upload (old picture was 130041913172405)
+	Warden = 0, -- new look in art/LoadingScreen, waiting for upload (old picture was 76160203620346)
 	FrostKnight = 125777747089548,
 	Tracker = 105655264994465,
-	Guard = 92084381270678,
+	Guard = 0, -- new look in art/LoadingScreen, waiting for upload (old picture was 92084381270678)
 	Herbalist = 75738148058787,
 	Stoker = 76157552475349,
-	Skater = 70481370173329,
+	Skater = 0, -- new look in art/LoadingScreen, waiting for upload (old picture was 70481370173329)
 	Drummer = 87980618278912,
 	Brawler = 77419805395296,
 	Acrobat = 109406803675468,
 	Beekeeper = 73329595919632,
-	StormCaller = 99022870174587,
-	Sniper = 132044286890979,
+	StormCaller = 0, -- new look in art/LoadingScreen, waiting for upload (old picture was 99022870174587)
+	Sniper = 0, -- new look in art/LoadingScreen, waiting for upload (old picture was 132044286890979)
 	Alchemist = 129786430433970,
 }
 

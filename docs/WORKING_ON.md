@@ -8,3 +8,4 @@ that person first.
 |---|---|---|---|---|
 | Claude | xcreativenamex/update1-tower-page-countdown | Update 1: Tower page season countdown | src/client/HubUI.client.luau | 2026-12-20 |
 | Claude | xcreativenamex/update1-duo-countdown | Update 1: Duo Tower page season countdown | src/client/HubUI.client.luau | 2026-12-20 |
+| Claude (Earl) | earl/art-audit | Outdated art audit | src/client/GuardArt/init.luau, src/client/ArtImages.luau, src/first/Loading/Art.luau, src/first/Loading/Heroes.luau, art/LoadingScreen/Hero*.png | 2026-12-20 |
