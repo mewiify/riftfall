@@ -398,20 +398,23 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 				table.insert(mine, id)
 			end
 		end
+		-- Five heroes across, like the five party slots (Gabr). Tiles are drawn at 129 x 139 and scaled down to fit.
+		local ACROSS, FIT = 5, 0.868
+		local STEP_X, STEP_Y = 120, 129
 		local list = ui.make("ScrollingFrame", p, "Roster", 5, {
 			Position = pos(70, 182),
 			Size = pos(612, 438),
-			CanvasSize = pos(0, math.max(0, math.ceil(#ids / 4) * 148 - 8)),
+			CanvasSize = pos(0, math.max(0, math.ceil(#ids / ACROSS) * STEP_Y - 8)),
 			ScrollBarThickness = 8,
 			ScrollBarImageColor3 = MINT,
 			ScrollingDirection = Enum.ScrollingDirection.Y,
 		})
-		for i = 1, math.max(12, #ids) do
+		for i = 1, math.max(ACROSS * 3, #ids) do
 			local id = ids[i]
-			local x, y = (i - 1) % 4 * 150 + 4, math.floor((i - 1) / 4) * 148
+			local x, y = (i - 1) % ACROSS * STEP_X + 2, math.floor((i - 1) / ACROSS) * STEP_Y
 			if not id then
-				ui.picture(list, "Empty_slot", x, y, 129, 139, 1)
-				ui.icon(list, "Lock", x + 42, y + 42, 52)
+				ui.picture(list, "Empty_slot", x, y, 112, 121, 1)
+				ui.icon(list, "Lock", x + 37, y + 37, 45)
 				continue
 			end
 			local d = Heroes[id]
@@ -422,6 +425,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 					end
 				end
 				else nil)
+			UIKit.make("UIScale", { Scale = FIT }).Parent = b
 			tile(b, id)
 			if owned[id] then
 				b.InputBegan:Connect(function(input)
