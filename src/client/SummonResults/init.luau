@@ -156,6 +156,7 @@ local function mount(gui,results,onRepeat,animate)
 	UIKit.icon("Gems",{Position=UDim2.fromOffset(97,86),Size=UDim2.fromOffset(31,31),ZIndex=2}).Parent=again
 	local cost=label(again,amount(price),138,90,114,24,2)
 	cost.TextXAlignment=Enum.TextXAlignment.Left
+	again.Visible=onRepeat~=nil -- the event banner's pulls have no Repeat here (it is priced in gems)
 	local share=button(board,"Share",0,0,192,108,6)
 	picture(share,"Share",22,27,128,54,2)
 	local done=button(board,"Continue",0,0,290,108,6)
@@ -284,7 +285,7 @@ local function mount(gui,results,onRepeat,animate)
 	local confirm=choice("Summon",399,Color3.fromRGB(243,192,106))
 	confirm.Label.TextColor3=Color3.fromRGB(22,25,49)
 	again.Activated:Connect(function()
-		if busy or prompt.Visible then return end
+		if busy or prompt.Visible or not onRepeat then return end
 		notice.Visible=false
 		stars=Featured.current(workspace:GetServerTimeNow())
 		oddsTitle.Text="Odds per summon. Featured: "..Featured.names(stars)

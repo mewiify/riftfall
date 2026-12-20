@@ -1891,6 +1891,41 @@ Exp.buildEvents = function()
 		Ev.oddsList.Visible = not Ev.oddsList.Visible
 		Ev.oddsButton.Text = if Ev.oddsList.Visible then "Close odds" else "Odds for each hero"
 	end)
+	-- Pulls ask first, like the main Summon page: the cost, what the player has, and Cancel or Pull.
+	do
+		local box = make("TextButton", { Text = "", AutoButtonColor = false, Position = UDim2.fromScale(0.25, 0.22), Size = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = COLORS.panel, Visible = false, ZIndex = 30 }, { corner(0.06) :: Instance, UIKit.outline(3, COLORS.active) :: Instance })
+		box.Parent = bannerPanel
+		local text = label({ Position = UDim2.fromScale(0.06, 0.08), Size = UDim2.fromScale(0.88, 0.5), Text = "", TextWrapped = true, MaxText = 22, ZIndex = 31 })
+		text.Parent = box
+		local cancel = button({ Name = "Cancel", Position = UDim2.fromScale(0.06, 0.66), Size = UDim2.fromScale(0.41, 0.26), Text = "Cancel", BackgroundColor3 = COLORS.panelLight, MaxText = 22, ZIndex = 31 })
+		cancel.Parent = box
+		local yes = button({ Name = "ConfirmPull", Position = UDim2.fromScale(0.53, 0.66), Size = UDim2.fromScale(0.41, 0.26), Text = "Pull", BackgroundColor3 = COLORS.purple, MaxText = 22, ZIndex = 31 })
+		yes.Parent = box
+		local go: (() -> ())? = nil
+		cancel.Activated:Connect(function()
+			box.Visible, go = false, nil
+		end)
+		yes.Activated:Connect(function()
+			local run = go
+			box.Visible, go = false, nil
+			if run then
+				run()
+			end
+		end)
+		-- count pulls for cost of the event's currency; have is what the player holds. Not enough: says so instead.
+		function Ev.ask(count: number, cost: number, have: number, run: () -> ())
+			local money = Ev.event.currency
+			if have < cost then
+				text.Text = string.format("You need %d more %s for this pull.", cost - have, money.many)
+				yes.Visible, go = false, nil
+			else
+				text.Text = string.format("Pull x%d for %d %s?\nYou have %d.", count, cost, money.many, have)
+				yes.Visible, go = true, run
+			end
+			cancel.Text = if yes.Visible then "Cancel" else "OK"
+			box.Visible = true
+		end
+	end
 
 	local function drawBanner()
 		if not view then
@@ -2572,20 +2607,37 @@ Exp.wireEvents = function()
 	b.startSkip.Activated:Connect(function()
 		startWinter(if ev.run then "one" else "skip")
 	end)
+	-- Like the main Summon page: confirm first, then the same reveal screen (SummonResults), with no Repeat
+	-- there because its Repeat is priced in gems. The banner keeps the pulls in its row as before.
 	local function pull(count: number)
 		local res = request("winterSummon", count)
 		if res and res.ok then
 			ev.pulls = res.result
-			for _, p in res.result do
-				if p.event then
-					showToast("You got " .. HeroData[p.id].name .. "!")
+			redraw()
+			local shown = pcall(function()
+				local screen = require(script.Parent:WaitForChild("SummonResults")) :: any
+				assert(screen.show(res.result, nil))
+			end)
+			if not shown then
+				for _, p in res.result do
+					if p.event then
+						showToast("You got " .. HeroData[p.id].name .. "!")
+					end
 				end
 			end
-			redraw()
 		end
 	end
-	b.pullOne.Activated:Connect(function() pull(1) end)
-	b.pullTen.Activated:Connect(function() pull(10) end)
+	local function ask(count: number)
+		if not view then
+			return
+		end
+		local w = view.winter
+		ev.ask(count, if count == 10 then w.tenCost else w.pullCost, w.bells, function()
+			pull(count)
+		end)
+	end
+	b.pullOne.Activated:Connect(function() ask(1) end)
+	b.pullTen.Activated:Connect(function() ask(10) end)
 	b.boardToggle.Activated:Connect(function()
 		ev.showBoard = not ev.showBoard
 		if ev.showBoard then
