@@ -160,6 +160,10 @@ local function pollOnce()
 				map:RemoveAsync(key)
 			end)
 			teleportTo(player, found.code, found.match)
+		elseif not EchoQueue.isQueued(player) then
+			-- They stopped looking or left while the write was on its way, and leave()'s remove may have
+			-- landed first: take the fresh entry out again, so nobody is sent to a duel they won't come to.
+			removeShared(player)
 		end
 	end
 	if #waiting == 0 then
