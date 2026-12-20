@@ -3,10 +3,11 @@ require("./roblox")("tests/social_checks.luau") -- audit fixes: social request c
 require("./roblox")("tests/input_checks.luau") -- request shapes the server accepts (audit fixes)
 require("./roblox")("tests/duo_rejoin.luau") -- leaving and rejoining a Duo fight
 require("./roblox")("tests/codex_credit.luau") -- Codex combos pay only the hero's own player
+require("./roblox")("tests/codex_hints.luau") -- Codex pages for found combos, hints for missing ones
 require("./roblox")("tests/saves.luau") -- save upkeep (src/server/SaveMigrations.luau)
 require("./roblox")("tests/security.luau") -- audit fixes: store caches, request limits, input checks
 local load = require("./roblox")
-for _, name in { "rules", "dailies", "winter", "duo", "stars", "tips", "featured", "autofill", "erasure", "heroes", "unitfilter", "navalerts", "newheroes", "seasonclock", "guildbrowse", "boards", "controller", "stat_lines", "guildgoals", "analytics", "smart_auto" } do
+for _, name in { "rules", "dailies", "winter", "duo", "stars", "tips", "featured", "autofill", "erasure", "heroes", "unitfilter", "navalerts", "newheroes", "seasonclock", "guildbrowse", "boards", "controller", "stat_lines", "guildgoals", "analytics", "smart_auto", "challenge" } do
 	load("tests/" .. name .. ".luau")
 end
 require("./events")

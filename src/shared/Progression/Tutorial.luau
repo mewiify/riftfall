@@ -13,7 +13,9 @@ Tutorial.ENEMY_HP_SCALE = 1.6
 
 -- The player falls into a fight that is already going (Earl, 2026-12-18): everyone starts hurt
 -- and carrying effects. No Burn yet, or Stoker's double hit would come before Pyre teaches it.
-Tutorial.START_HP = { P = 0.72, E = 0.68 }
+-- The fight ends on Pyre's Detonate (Earl, 2026-12-20): the first Grunt falls early, so the team's Burn piles
+-- onto the second one, which is left with less health than Detonate deals. tests/rules.luau checks it.
+Tutorial.START_HP = { P = 0.72, E = { 0.28, 0.65 } } -- E: each Grunt, in slot order
 Tutorial.START_SHIELD = 0.06 -- Guard's leftover Shield, a share of max health: it breaks in a hit or two, before Protect
 -- The talk before the first lesson. The words are in Tutorial.client.luau, under these names.
 Tutorial.OPENING = { "fallen", "reply", "outsider", "where", "mess", "easy", "hello" }
@@ -21,11 +23,12 @@ Tutorial.OPENING = { "fallen", "reply", "outsider", "where", "mess", "easy", "he
 function Tutorial.setScene(battle: any)
 	local heroes, grunts = {}, {}
 	for _, unit in battle.units do
-		unit.hp = math.max(1, math.floor(unit.maxHp * Tutorial.START_HP[unit.side]))
 		if unit.side == "P" then
+			unit.hp = math.max(1, math.floor(unit.maxHp * Tutorial.START_HP.P))
 			heroes[unit.def.id] = unit
 		else
 			table.insert(grunts, unit)
+			unit.hp = math.max(1, math.floor(unit.maxHp * Tutorial.START_HP.E[#grunts]))
 		end
 	end
 	local events = {} -- nobody sees these: the effects were there before the player arrived

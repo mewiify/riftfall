@@ -2,8 +2,9 @@
 -- Daily tasks (D-016, Earl's pick A1) and the 28-day login calendar (Earl's pick, 2026-12-17).
 -- Pure rules: the server keeps the save and pays. Every number here is a placeholder until playtests.
 --
--- Daily tasks: 3 a day, any mode, 1,335 gems each, one free swap a day. Not banked: unfinished
--- tasks are gone at the reset (banked dailies were rejected).
+-- Daily tasks: 5 a day, any mode, 800 gems each, one free swap a day (Gabr 2026-12-19: 5 at 800, about the
+-- same gems a day as 3 at 1,335). Finishing all of a day's tasks pays a bonus (gold and Rift Cores) once.
+-- Not banked: unfinished tasks are gone at the reset (banked dailies were rejected).
 -- Login calendar: one claim per day you log in, 28 days, then it starts over. Missed days are
 -- not lost: the calendar only moves when you claim. Every 7th day pays more.
 -- Reset: one time for everyone (pick C1), RESET_HOUR_UTC.
@@ -13,8 +14,9 @@
 local Dailies = {}
 
 Dailies.RESET_HOUR_UTC = 5 -- 05:00 UTC = midnight US Eastern (1 AM in summer)
-Dailies.TASKS_PER_DAY = 3
-Dailies.TASK_GEMS = 1335 -- Earl 2026-12-18: daily tasks worth about 40 summons a day (3 x 1,335)
+Dailies.TASKS_PER_DAY = 5
+Dailies.TASK_GEMS = 800 -- Gabr 2026-12-19: 5 x 800 = 4,000 a day, close to Earl's 3 x 1,335 (about 40 summons a day)
+Dailies.ALL_DONE = { gems = 0, cores = 2, gold = 2000 } -- the bonus for finishing every task of a day (Gabr's pick)
 Dailies.SWAPS_PER_DAY = 1
 Dailies.WEEKLY_GEMS = 2000 -- example number: 5 goals a week, about 25 summons each week in all
 
@@ -23,11 +25,13 @@ export type TaskDef = {
 	text: string,
 	stat: string, -- what the server reports with Dailies.record
 	goal: number,
-	needs: string?, -- "tower" or "boss": only offered once that mode is open
+	needs: string?, -- "tower", "boss", "challenge" or "newStage": only offered while the player can do it
 }
 
 -- Stats the server reports: "win" (any won battle), "combo" (player hits with a combo bonus),
--- "tower" / "boss" (a finished fight there, won or lost), "levelUp", "collect" (offline rewards).
+-- "tower" / "boss" (a finished fight there, won or lost), "levelUp", "collect" (offline rewards),
+-- "challenge" (a finished Daily Challenge fight), "summon" (heroes summoned), "newStage" (a campaign stage
+-- cleared for the first time), "flawless" (a won battle where no hero of the player's fell).
 Dailies.POOL = {
 	{ id = "win3", text = "Win 3 battles", stat = "win", goal = 3 },
 	{ id = "win6", text = "Win 6 battles", stat = "win", goal = 6 },
@@ -37,6 +41,10 @@ Dailies.POOL = {
 	{ id = "collect", text = "Collect offline rewards", stat = "collect", goal = 1 },
 	{ id = "tower", text = "Fight a Tower floor", stat = "tower", goal = 1, needs = "tower" },
 	{ id = "boss", text = "Fight the Boss Challenge", stat = "boss", goal = 1, needs = "boss" },
+	{ id = "challenge", text = "Play the Daily Challenge", stat = "challenge", goal = 1, needs = "challenge" },
+	{ id = "summon", text = "Summon a hero", stat = "summon", goal = 1 },
+	{ id = "newStage", text = "Clear a new campaign stage", stat = "newStage", goal = 1, needs = "newStage" },
+	{ id = "flawless", text = "Win without losing a hero", stat = "flawless", goal = 1 },
 } :: { TaskDef }
 
 -- The same 5 goals every week. "dailyTask" counts each daily task the player collects.
@@ -60,7 +68,7 @@ for _, def in Dailies.POOL do
 end
 Dailies.byId = byId
 
-export type Reward = { gems: number, cores: number }
+export type Reward = { gems: number, cores: number, gold: number? }
 
 -- 28 login days. Every 7th day is the big one.
 Dailies.CALENDAR_DAYS = 28
@@ -85,10 +93,12 @@ export type Save = {
 	calDay: number, -- the day number of the last calendar claim
 	week: number, -- the week number the weekly goals belong to (0 = never rolled)
 	weekly: { Task }, -- this week's goals, in the order of Dailies.WEEKLY
+	bonusDay: number, -- the day number the all-done bonus was last paid (0 = never; Gabr's OK 2026-12-19)
+	challengeDay: number, -- the day number of the last Daily Challenge win that paid (-1 = never; server/DailyChallenge)
 }
 
 function Dailies.new(): Save
-	return { day = 0, tasks = {}, swaps = 0, calCount = 0, calDay = 0, week = 0, weekly = {} }
+	return { day = 0, tasks = {}, swaps = 0, calCount = 0, calDay = 0, week = 0, weekly = {}, bonusDay = 0, challengeDay = -1 }
 end
 
 -- Fills in anything an older or missing save lacks.
@@ -321,6 +331,30 @@ function Dailies.swap(save: Save, index: number, seed: number, open: { [string]:
 	return true, nil
 end
 
+-- True when every one of today's tasks is finished and today's all-done bonus is not paid yet.
+function Dailies.bonusReady(save: Save): boolean
+	if #save.tasks == 0 or save.bonusDay >= save.day then
+		return false
+	end
+	for _, task in save.tasks do
+		if not Dailies.isDone(task) then
+			return false
+		end
+	end
+	return true
+end
+
+-- Pays today's all-done bonus once. Returns the reward, or nil and a reason.
+function Dailies.claimBonus(save: Save): (Reward?, string?)
+	if #save.tasks > 0 and save.bonusDay >= save.day then
+		return nil, "Already collected"
+	elseif not Dailies.bonusReady(save) then
+		return nil, "Finish every task first"
+	end
+	save.bonusDay = save.day
+	return table.clone(Dailies.ALL_DONE), nil
+end
+
 -- The calendar day (1-28) the next claim pays.
 function Dailies.calendarSlot(save: Save): number
 	return save.calCount % Dailies.CALENDAR_DAYS + 1
@@ -340,14 +374,20 @@ function Dailies.claimCalendar(save: Save, day: number): (Reward?, string?)
 	return table.clone(reward), nil
 end
 
--- Collects every finished task, every finished weekly goal and today's calendar day.
+-- Collects every finished task, the all-done bonus, every finished weekly goal and today's calendar day.
 function Dailies.claimAll(save: Save, day: number): Reward
-	local total = { gems = 0, cores = 0 }
+	local total = { gems = 0, cores = 0, gold = 0 }
 	for i in save.tasks do
 		local gems = Dailies.claimTask(save, i)
 		if gems then
 			total.gems += gems
 		end
+	end
+	local bonus = Dailies.claimBonus(save)
+	if bonus then
+		total.gems += bonus.gems
+		total.cores += bonus.cores
+		total.gold += bonus.gold or 0
 	end
 	-- After the daily tasks, so a task collected now can finish "Collect 15 daily tasks".
 	for i in save.weekly or ({} :: { Task }) do
@@ -366,7 +406,7 @@ end
 
 -- True when something can be collected now (for the red dot).
 function Dailies.hasClaim(save: Save, day: number): boolean
-	if Dailies.calendarReady(save, day) then
+	if Dailies.calendarReady(save, day) or Dailies.bonusReady(save) then
 		return true
 	end
 	for _, task in save.tasks do
@@ -420,6 +460,7 @@ function Dailies.view(save: Save, now: number): { [string]: any }
 		weekly = weekly,
 		weekResetIn = Dailies.secondsToWeekReset(now),
 		swapsLeft = math.max(0, Dailies.SWAPS_PER_DAY - save.swaps),
+		bonus = { reward = Dailies.ALL_DONE, ready = Dailies.bonusReady(save), claimed = #save.tasks > 0 and save.bonusDay >= save.day },
 		calendar = CALENDAR,
 		calSlot = Dailies.calendarSlot(save),
 		calReady = Dailies.calendarReady(save, day),

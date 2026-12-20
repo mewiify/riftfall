@@ -127,6 +127,7 @@ From the team checklist of December 18, 2026 ("Riftfall checklist: now through l
 - [ ] Battle speed: 2x free, 3x in the convenience pass
 - [ ] Finish Expeditions, Duo Tower, Weekly Challenge and Winter Tower screens
 - [ ] Beta title and profile border on profiles
+- [ ] Team Power (proposed, Needs OK; FE and BE): show a rough power number for your team and the enemy team in battle, the team builder and stage select, with no win chance. Plan: [docs/design/team-power.md](design/team-power.md)
 - [ ] Check every screen on phone, tablet and PC
 
 ### Before beta: art (FE)

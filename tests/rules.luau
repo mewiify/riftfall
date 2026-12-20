@@ -193,7 +193,7 @@ assert(result == "win" and turns > 0, "five heroes must beat stage 1")
 -- The guided first battle starts mid-fight, and following Guard (or only attacking) still wins
 do
 	local Tutorial = require(Shared.Progression.Tutorial)
-	local lost, ticked = 0, 0
+	local lost = 0
 	for run = 1, 300 do
 		local battle = BattleEngine.new(Tutorial.TEAM, Tutorial.ENEMIES, { enemyScale = Tutorial.ENEMY_SCALE, enemyHpScale = Tutorial.ENEMY_HP_SCALE })
 		Tutorial.setScene(battle)
@@ -208,10 +208,13 @@ do
 		for _, u in battle.units do
 			herbalist = if u.def.id == "Herbalist" then u else herbalist
 		end
+		for _, poison in herbalist.poisons do
+			-- The fight now ends in round 3 (on Pyre's Detonate), so the length is checked here as well.
+			assert(poison.ticks <= 3, "the starting Poison on Herbalist must wear off by round 4")
+		end
 		while not over do
 			if battle.round == 4 and not taught.ticked then
 				taught.ticked = true -- the effects she arrived with run out like any others
-				ticked += 1
 				assert(#herbalist.poisons == 0, "the starting Poison wore off")
 			end
 			if battle.round == 1 and #battle.queue == 0 and not taught.guest then
@@ -237,7 +240,55 @@ do
 		end
 	end
 	assert(lost == 0, lost .. " of 300 guided first battles were lost")
-	assert(ticked > 0, "no guided first battle reached round 4")
+
+	-- Played the way BattleService.runTutorial plays it (each lesson's move is the one used), the fight
+	-- always ends on Pyre's Detonate killing the last enemy, and the moves before it never finish the fight.
+	local ended = 0
+	for _ = 1, 1000 do
+		local battle = BattleEngine.new(Tutorial.TEAM, Tutorial.ENEMIES, { enemyScale = Tutorial.ENEMY_SCALE, enemyHpScale = Tutorial.ENEMY_HP_SCALE })
+		Tutorial.setScene(battle)
+		local taught, over, finisher = {}, nil, nil
+		while not over do
+			if battle.round == 1 and #battle.queue == 0 and not taught.guest then
+				taught.guest = true
+				battle:addHero(Tutorial.GUEST.hero, Tutorial.GUEST.row)
+			end
+			local _, canAct = battle:startTurn()
+			local unit = battle.current
+			if canAct and unit then
+				local choice = nil
+				if battle:needsChoice(false) then
+					choice = 0
+					local ready = battle:readyAbilities(unit)
+					for _, move in Tutorial.MOVES do
+						if not taught[move.step] and move.hero == unit.def.id and (move.ability == 0 or table.find(ready, move.ability)) then
+							taught[move.step] = true
+							choice = move.ability
+							break
+						end
+					end
+				end
+				local alive = 0
+				for _, u in battle.units do
+					alive += if u.side == "E" and u.hp > 0 then 1 else 0
+				end
+				battle:resolveAction(choice)
+				local left = 0
+				for _, u in battle.units do
+					left += if u.side == "E" and u.hp > 0 then 1 else 0
+				end
+				if alive > 0 and left == 0 then
+					finisher = unit.def.id .. ":" .. tostring(choice)
+				end
+			end
+			over = battle:endTurn()
+		end
+		assert(over == "win", "a guided first battle was lost")
+		assert(finisher == Tutorial.GUEST.hero .. ":2", "the guided first battle must end on Pyre's Detonate, not " .. tostring(finisher))
+		assert(taught.detonate, "Pyre never got to Detonate")
+		ended += 1
+	end
+	assert(ended == 1000)
 end
 
 -- Codes: each works once, until its last day

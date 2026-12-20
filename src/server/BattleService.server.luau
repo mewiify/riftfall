@@ -11,6 +11,7 @@ local BattleEngine = require(Shared:WaitForChild("Combat"):WaitForChild("BattleE
 local BattleStats = require(Shared:WaitForChild("Combat"):WaitForChild("BattleStats"))
 local HeroData = require(Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
 local Evolutions = require(Shared:WaitForChild("Combat"):WaitForChild("Evolutions"))
+local Traits = require(Shared:WaitForChild("Combat"):WaitForChild("Traits")) -- Daily Challenge enemy traits
 local Progression = Shared:WaitForChild("Progression")
 local Afk = require(Progression:WaitForChild("Afk"))
 local Campaign = require(Progression:WaitForChild("Campaign"))
@@ -46,10 +47,12 @@ local DuoQueue = require(script.Parent.DuoQueue) -- find a Duo partner in any se
 local EchoDuel = require(script.Parent.EchoDuel)
 local Analytics = require(script.Parent.Analytics)
 local DailyRewards = require(script.Parent.DailyRewards)
+local DailyChallenge = require(script.Parent.DailyChallenge)
 local WeeklyBoard = require(script.Parent.WeeklyBoard)
 local EventTower = require(Progression:WaitForChild("EventTower"))
 local Events = require(ReplicatedStorage.Shared:WaitForChild("Events"))
 local WeeklyChallenge = require(Progression:WaitForChild("WeeklyChallenge"))
+local Dailies = require(Progression:WaitForChild("Dailies"))
 
 local BATTLE_START_DELAY = 0.8
 local TURN_START_DELAY = 0.45
@@ -154,11 +157,12 @@ local function heroStars(data: PlayerData.Data): { [string]: number }
 	return stars
 end
 
--- mode is "campaign", "tower", "boss", "winter" (event tower floor) or "weekly" (index = week number);
+-- mode is "campaign", "tower", "boss", "winter" (event tower floor), "weekly" (index = week number)
+-- or "dailyChallenge" (index = day number; picked = the team the player picked from the day's pool, already checked);
 -- index is the stage or floor.
 -- Returns the result, or nil if the player left the game, and the campaign stage that auto replay or
 -- auto next stage goes on to, if any.
-local function runBattle(session: Session, mode: string, index: number, again: boolean?): (string?, number?)
+local function runBattle(session: Session, mode: string, index: number, again: boolean?, picked: Rules.Layout?): (string?, number?)
 	local data = PlayerData.get(session.player)
 	if not data then
 		return nil
@@ -168,12 +172,17 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 	local winter = mode == "winter"
 	local event = if session.winterRun then session.winterRun.event else Events.shown(os.time())
 	local weekly = mode == "weekly"
+	-- The Daily Challenge brings its own enemies and hero pool; the player's own heroes and saved teams are not used.
+	local challenge = mode == "dailyChallenge"
+	local _, daily = DailyChallenge.forDay(index)
 	-- Event floors and weekly fights have the same shape as Tower floors (enemies, scale, rules).
 	local floor: any = if tower then Tower.floor(index)
 		elseif winter then EventTower.floor(event, index)
 		elseif weekly then WeeklyChallenge.week(index)
 		else nil
-	local stage: any = if boss then { name = BossChallenge.NAME, enemies = BossChallenge.ENEMIES } else floor or Campaign[index]
+	local stage: any = if boss then { name = BossChallenge.NAME, enemies = BossChallenge.ENEMIES }
+		elseif challenge then { name = daily.name, enemies = daily.enemies }
+		else floor or Campaign[index]
 	local slots = Config.teamSlots(Rules.playerLevel(data.xp))
 	if not Rules.validTeam(data.team, data.heroes, slots, true) then
 		data.team = Rules.autoFill(data.heroes, slots)
@@ -182,8 +191,12 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		elseif tower then PlayerData.modeTeam(data, "towerTeam")
 		elseif winter then PlayerData.modeTeam(data, event.save.team)
 		elseif weekly then PlayerData.modeTeam(data, "weeklyTeam")
+		elseif challenge and picked then picked
 		else data.team
-	if not Rules.validTeam(team, data.heroes, slots) then
+	if challenge and not (picked and DailyChallenge.validPick(daily, picked)) then
+		return nil -- startChallenge checks the pick first; this only guards against a bad call
+	end
+	if not challenge and not Rules.validTeam(team, data.heroes, slots) then
 		team = data.team
 	end
 	if Rules.teamSize(team) == 0 then
@@ -197,7 +210,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		table.insert(ruleIds, rule.id)
 		table.insert(ruleNames, rule.name)
 	end
-	local battle = BattleEngine.new(team, stage.enemies, {
+	local battle = BattleEngine.new(team, stage.enemies, if challenge then DailyChallenge.battleOptions(daily, team) else {
 		heroMult = heroMults(data),
 		heroStars = heroStars(data),
 		heroEvo = Evolution.choices(data.heroes),
@@ -219,6 +232,9 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		if session.replayWins > 0 then
 			info ..= string.format("   Replay wins %d", session.replayWins)
 		end
+	elseif challenge then
+		local trait = if daily.trait then Traits.LIST[daily.trait] else nil
+		info = if trait then trait.name .. ": " .. trait.text else "Auto battle"
 	end
 	send(session, {
 		type = "start",
@@ -226,13 +242,14 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		fight = index,
 		name = if boss then stage.name
 			elseif tower then "Tower " .. stage.name
-			elseif winter or weekly then stage.name
+			elseif winter or weekly or challenge then stage.name
 			else "Stage " .. stage.name,
 		info = info,
 		replay = session.replay,
 		again = again, -- auto replay started this one
 		state = battle:snapshot(),
-		auto = session.auto,
+		auto = session.auto or challenge,
+		autoLocked = if challenge then true else nil, -- the Daily Challenge always plays on Smart Auto
 	})
 	task.wait(BATTLE_START_DELAY)
 
@@ -249,7 +266,8 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 
 		if canAct and not session.quit then
 			local choice: number? = nil
-			if battle:needsChoice(session.auto) then
+			-- The Daily Challenge never waits for a choice: Smart Auto plays every turn (resolveAction(nil)).
+			if battle:needsChoice(session.auto or challenge) then
 				local unit = battle.current :: BattleEngine.Unit
 				session.waitingFor = unit.id
 				send(session, { type = "await", unit = unit.id, ready = battle:readyAbilities(unit) })
@@ -280,6 +298,16 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 			local rewards: { [string]: any }? = nil
 			local firstClear = false
 			local current = PlayerData.get(session.player)
+			if result == "win" and current then
+				-- The "Win without losing a hero" daily task.
+				local fell = false
+				for _, u in battle.units do
+					fell = fell or (u.side == "P" and not u.alive)
+				end
+				if not fell then
+					DailyRewards.record(session.player, "flawless")
+				end
+			end
 			if result == "win" and current and boss then
 				firstClear = current.bossWins == 0
 				rewards = payBoss(current, GoldBoost.total(session.player, SocialServer.goldBonus(session.player)))
@@ -303,6 +331,17 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 					towerPay.milestone = { gems = pay.gems, gold = pay.gold, cores = pay.cores }
 				end
 				rewards = towerPay
+			elseif result == "win" and current and challenge then
+				-- Pays for the first win of the day the fight started on; the challenge then locks until the next day.
+				local save = DailyRewards.save(session.player, current)
+				firstClear = DailyChallenge.claim(save, index)
+				rewards = {}
+				if firstClear then
+					local pay = DailyChallenge.reward(PlayerData.highestCleared(current))
+					current.gems += pay.gems
+					current.gold += pay.gold
+					rewards = { gems = pay.gems, gold = pay.gold }
+				end
 			elseif result == "win" and current and weekly then
 				firstClear = false
 				rewards = {}
@@ -327,6 +366,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 					else
 						current.campaignDone = true
 					end
+					DailyRewards.record(session.player, "newStage") -- the "Clear a new campaign stage" daily task
 				end
 				if not tower then
 					Afk.record(current.afk, PlayerData.highestCleared(current), index, length)
@@ -347,7 +387,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 			end
 			Analytics:paid(session.player, current, rewards, "Gameplay", mode) -- campaign, Tower and boss gold and gems
 			final = result
-			DailyRewards.battleEnded(session.player, mode, result, stats:summary())
+			DailyRewards.battleEnded(session.player, mode, result, stats:summary()) -- Daily Challenge fights count too (Gabr: "Count them")
 			if winter and result ~= "win" then
 				session.winterRun = nil -- the run is over; bells already earned are kept
 			end
@@ -531,6 +571,17 @@ local function runTutorial(session: Session)
 					task.wait(0.5) -- let the big number be seen first
 					lesson("combo")
 					lesson("synergy")
+				end
+			end
+			-- The fight ends on Pyre's Detonate (Tutorial.luau): a short cheer before the results.
+			if choice == 2 and unit.def.id == Tutorial.GUEST.hero and not taught.boom then
+				local foesLeft = false
+				for _, u in battle.units do
+					foesLeft = foesLeft or (u.side == "E" and u.hp > 0)
+				end
+				if not foesLeft then
+					task.wait(0.6)
+					lesson("boom")
 				end
 			end
 		end
@@ -1023,6 +1074,20 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 			return
 		end
 		task.spawn(runBattle, session, "weekly", WeeklyChallenge.weekOf(os.time()))
+	elseif action == "startChallenge" then
+		-- value: the team picked from today's pool, { Front = { 2 ids }, Back = { 3 ids } }. Always today's challenge.
+		-- Locked once today's reward is claimed. The pick is copied, so the client's table is never kept.
+		local data = PlayerData.get(player)
+		local today = Dailies.dayNumber(os.time())
+		if session.running or not data or PlayerData.needsTutorial(data) or not DailyChallenge.canPlay(DailyRewards.save(player, data), today) then
+			return
+		end
+		local _, daily = DailyChallenge.forDay(today)
+		if not DailyChallenge.validPick(daily, value) then
+			return
+		end
+		local team: Rules.Layout = DailyChallenge.normalize(value) -- a copy, with each row in the order the list was checked in
+		task.spawn(runBattle, session, "dailyChallenge", today, nil, team)
 	elseif action == "weeklyBoard" then
 		local friends = {}
 		for _, other in Players:GetPlayers() do
