@@ -52,5 +52,5 @@ return {
 	{ all = 2.75, starters = nil }, -- 5-7
 	{ all = 3.24, starters = nil }, -- 5-8
 	{ all = 3.28, starters = nil }, -- 5-9
-	{ all = 3.48, starters = nil }, -- 5-10 Boss
+	{ all = 2.81, starters = nil }, -- 5-10 Boss
 }

@@ -6,5 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Gabr's Claude | `xcreativenamex/balanced-passives` | Balancer's winning passives and numbers for all 29 heroes | `src/shared/Combat/` (HeroData, Effects, BattleEngine, SmartAuto, AutoUse, Evolutions), `TestedTeams`, `StagePower`, `tools/balance/fast.c`, passive tests, nightly baseline | 2026-12-19 |
 | Claude (Earl) | earl/practice | Practice restart tools (Units page) | src/client/TeamBuilder/PracticeFight.luau, src/client/TeamBuilder/init.luau, new src/shared/Progression/Practice.luau, new tests/practice.luau | 2026-12-20 |

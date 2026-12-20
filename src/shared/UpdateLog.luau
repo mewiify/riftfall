@@ -14,6 +14,7 @@ local LOG: { Entry } = {
 			"Beekeeper heals allies with Poison. Ice Fisher Marks enemies when their Chill runs out.",
 			"Snowglobe Keeper calls a blizzard every 4th time your team Chills an enemy.",
 			"Duelist strikes back for your whole front row, once per turn.",
+			"Enemies in chapters 1 to 3 and the last campaign boss are weaker.",
 			"Two Mythic heroes in one team now weaken each other by 25% (it was 15%).",
 		},
 	},
