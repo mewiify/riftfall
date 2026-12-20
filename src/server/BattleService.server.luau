@@ -9,6 +9,8 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BattleEngine = require(Shared:WaitForChild("Combat"):WaitForChild("BattleEngine"))
 local BattleStats = require(Shared:WaitForChild("Combat"):WaitForChild("BattleStats"))
+local HeroData = require(Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
+local Evolutions = require(Shared:WaitForChild("Combat"):WaitForChild("Evolutions"))
 local Progression = Shared:WaitForChild("Progression")
 local Afk = require(Progression:WaitForChild("Afk"))
 local Campaign = require(Progression:WaitForChild("Campaign"))
@@ -112,6 +114,18 @@ local function payBoss(data: PlayerData.Data, goldBonus: number): { [string]: an
 		end
 	end
 	return rewards
+end
+
+-- The most abilities one unit can have: its own, plus the one an evolution path adds. A choice above it is refused.
+local MAX_ABILITIES = 0
+for _, def in HeroData do
+	MAX_ABILITIES = math.max(MAX_ABILITIES, #def.abilities)
+end
+for _, path in Evolutions.Paths do
+	local def = HeroData[path.hero]
+	if def and path.ability then
+		MAX_ABILITIES = math.max(MAX_ABILITIES, #def.abilities + 1)
+	end
 end
 
 -- A first-time tip pop-up holds a solo fight while the player reads it. It can never hold one for long.
@@ -1058,7 +1072,8 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 			return
 		end
 		local choice = math.floor(value)
-		if choice < 0 or choice > 3 then
+		-- Written as "not (in range)" so NaN is refused too. Evolved heroes can have a 4th ability.
+		if not (choice >= 0 and choice <= MAX_ABILITIES) then
 			return
 		end
 		session.choiceSignal:Fire(choice)
