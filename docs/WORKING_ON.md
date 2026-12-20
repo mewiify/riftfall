@@ -8,3 +8,4 @@ that person first.
 |---|---|---|---|---|
 | Claude | xcreativenamex/update1-tower-page-countdown | Update 1: Tower page season countdown | src/client/HubUI.client.luau | 2026-12-20 |
 | Claude | xcreativenamex/update1-duo-countdown | Update 1: Duo Tower page season countdown | src/client/HubUI.client.luau | 2026-12-20 |
+| Earl (Claude) | earl/guard-motion | Guard's full motion set (bone rig, clips, effects) | src/client/GuardArt/, art/HeroSheets/Guard/, src/client/BattleUI.client.luau, src/client/SummonResults/ArrivalPlan.luau | 2026-12-20 |
