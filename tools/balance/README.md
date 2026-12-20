@@ -1,6 +1,8 @@
 # Fast battle simulator
 
 `fast.c` is the fight rules (`BattleEngine.luau`) and Smart Auto (`SmartAuto.luau`) rewritten in C, for balance tests.
+It is Riftfall's only battle simulator: the Rust copy (`tools/battle-sim`) was removed on 2026-12-20. It does not play
+evolutions, Tower floor rules, Duo or the Echo Duels end rules yet; test those in the game code (Lune) until it does.
 It plays Auto battles only: heroes use Smart Auto, enemies use the old Auto. Two modes:
 
 - **Quick** (default): works out each option's result from the rules instead of playing it on a copy of the battle.
