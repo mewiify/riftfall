@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude) | earl/studio-fix-summon-up-next | Summon page | src/client/HubUI.client.luau (drawFeatured only) | 2026-12-19 |
