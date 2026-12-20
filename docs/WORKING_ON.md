@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Claude (Gabr) | xcreativenamex/ui-cleanup | UI cleanup (Gabr's layout answers) | src/client/HubView/init.luau, src/client/HubUI.client.luau, src/client/BattleUI.client.luau, src/client/UIKit.luau, src/client/Results.luau, src/client/SettingsUI.client.luau, src/client/Settings.luau, src/client/Shop/, src/client/RewardsUI.client.luau, src/client/NewsUI.client.luau, src/client/CodexUI.client.luau, src/client/SocialUI.client.luau, src/client/BattleLog.luau, src/client/WelcomeBackUI.client.luau, src/client/DuoRejoinUI.client.luau, src/client/Tips.luau, src/client/TeamBuilder/, src/client/CampaignAuto.client.luau, src/client/Tutorial.client.luau | 2026-12-20 |
