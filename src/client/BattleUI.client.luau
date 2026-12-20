@@ -414,10 +414,12 @@ gui:GetAttributeChangedSignal("Toast"):Connect(function()
 	end
 end)
 
--- Bottom bar: Units + Abilities
+-- Bottom bar: Units + Abilities. A little taller than the side buttons so each portrait fits a health
+-- bar and big ability buttons (Gabr). It ends where the side buttons end.
+local BAR_Y, BAR_H = 0.77, 0.215
 local bottomBar = make("Frame", {
-	Position = UDim2.fromScale(0.13, 0.795),
-	Size = UDim2.fromScale(0.62, 0.19),
+	Position = UDim2.fromScale(0.13, BAR_Y),
+	Size = UDim2.fromScale(0.62, BAR_H),
 	BackgroundColor3 = COLORS.panel,
 	BackgroundTransparency = 0.15,
 }, {
@@ -462,8 +464,8 @@ gui:GetAttributeChangedSignal("Tutorial"):Connect(function()
 	socialTop.Visible = not guided
 	logLabel.Visible = not guided
 	eventsButton.Visible = not guided
-	bottomBar.Position = UDim2.fromScale(if guided then 0.02 else 0.13, 0.795)
-	bottomBar.Size = UDim2.fromScale(if guided then 0.5 else 0.62, 0.19)
+	bottomBar.Position = UDim2.fromScale(if guided then 0.02 else 0.13, BAR_Y)
+	bottomBar.Size = UDim2.fromScale(if guided then 0.5 else 0.62, BAR_H)
 	attackButton.Position = UDim2.fromScale(if guided then 0.535 else 0.765, 0.795)
 end)
 -- While the tutorial shows a line to read, the team bar slides below the screen so the speech box has
@@ -471,7 +473,7 @@ end)
 gui:GetAttributeChangedSignal("TutorialTalk"):Connect(function()
 	local away = gui:GetAttribute("TutorialTalk") == true
 	local x = bottomBar.Position.X.Scale
-	TweenService:Create(bottomBar, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { Position = UDim2.fromScale(x, if away then 1.08 else 0.795) }):Play()
+	TweenService:Create(bottomBar, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { Position = UDim2.fromScale(x, if away then 1.08 else BAR_Y) }):Play()
 end)
 
 -- Hero card (D-065). It takes the battlefield's place while it is open.
@@ -910,7 +912,7 @@ root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 	end
 end)
 
--- Bottom bar portraits with ability dots ------------------------------------------------
+-- Bottom bar portraits: face, name, health bar and the ability buttons ------------------------------------------------
 
 local function choose(choice: number)
 	if awaitingUnit then
@@ -938,16 +940,16 @@ local function buildPortraits(state: { [string]: any })
 			Text = "",
 			AutoButtonColor = false,
 			LayoutOrder = order,
-			Size = UDim2.fromScale(0.17, 0.85),
-			BackgroundColor3 = (RARITY_COLORS[def.rarity] or COLORS.panelLight):Lerp(COLORS.panel, 0.45),
+			Size = UDim2.fromScale(0.185, 0.9),
+			BackgroundColor3 = (RARITY_COLORS[def.rarity] or COLORS.panelLight):Lerp(COLORS.panel, 0.7),
 		}, {
 			corner(0.12),
 			UIKit.outline(3),
 			UIKit.shade(0.68),
 		})
 		local face = make("Frame", {
-			Size = UDim2.fromScale(0.5, 0.42),
-			Position = UDim2.fromScale(0.25, 0.04),
+			Size = UDim2.fromScale(0.4, 0.3),
+			Position = UDim2.fromScale(0.3, 0.03),
 			BackgroundTransparency = 1,
 		})
 		face.Parent = frame
@@ -957,18 +959,33 @@ local function buildPortraits(state: { [string]: any })
 		else
 			UIKit.token({ name = u.name, color = def.color }).Parent = face
 		end
-		local nameLabel = label({ Size = UDim2.fromScale(1, 0.17), Position = UDim2.fromScale(0, 0.47), Text = u.name, MaxText = 18 })
+		local nameLabel = label({ Size = UDim2.fromScale(0.96, 0.13), Position = UDim2.fromScale(0.02, 0.33), Text = u.name, MaxText = 18 })
 		nameLabel.Parent = frame
+		-- Health bar, like the one under each unit on the battlefield.
+		local hpBack = make("Frame", {
+			Name = "Health",
+			Position = UDim2.fromScale(0.08, 0.48),
+			Size = UDim2.fromScale(0.84, 0.065),
+			BackgroundColor3 = COLORS.outline,
+		}, { corner(0.5) })
+		hpBack.Parent = frame
+		local hpFill = make("Frame", {
+			Name = "Fill",
+			Size = UDim2.fromScale(math.clamp(u.hp / math.max(1, u.maxHp), 0, 1), 1),
+			BackgroundColor3 = COLORS.hp,
+		}, { corner(0.5) })
+		hpFill.Parent = hpBack
 		local dotsRow = make("Frame", {
-			Size = UDim2.fromScale(0.95, 0.3),
-			Position = UDim2.fromScale(0.025, 0.66),
+			Size = UDim2.fromScale(0.98, 0.4),
+			Position = UDim2.fromScale(0.01, 0.57),
 			BackgroundTransparency = 1,
 		}, {
 			make("UIListLayout", {
 				FillDirection = Enum.FillDirection.Horizontal,
 				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
 				SortOrder = Enum.SortOrder.LayoutOrder,
-				Padding = UDim.new(0.04, 0),
+				Padding = UDim.new(0.02, 0),
 			}),
 		})
 		dotsRow.Parent = frame
@@ -977,7 +994,7 @@ local function buildPortraits(state: { [string]: any })
 			local dot = button({
 				Name = ability.name,
 				LayoutOrder = i,
-				Size = UDim2.fromScale(0.3, 1),
+				Size = UDim2.fromScale(0.32, 1),
 				Text = string.sub(ability.name, 1, 1),
 				BackgroundColor3 = COLORS.ready,
 				MaxText = 24,
@@ -1003,13 +1020,25 @@ local function buildPortraits(state: { [string]: any })
 					showCard(u.defId, unitById[u.id])
 				end
 			end)
+			-- After use: the icon stays, dimmed, with the turns left on top of it.
+			local cooldown = label({
+				Name = "Cooldown",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(0.8, 0.8),
+				Text = "",
+				MaxText = 30,
+				Visible = false,
+				ZIndex = 6,
+			})
+			cooldown.Parent = dot
 			dots[i] = dot
 		end
 		frame.Parent = bottomBar
 		frame.Activated:Connect(function()
 			showCard(u.defId, unitById[u.id])
 		end)
-		portraits[u.id] = { frame = frame, dots = dots }
+		portraits[u.id] = { frame = frame, dots = dots, hpFill = hpFill }
 	end
 end
 
@@ -1066,17 +1095,20 @@ local function render(state: { [string]: any })
 			local lit = awaitingUnit == u.id or state.current == u.id
 			stroke.Color = if lit then COLORS.active else COLORS.outline
 			stroke.Thickness = UIKit.px(if awaitingUnit == u.id then 5 else 3)
+			portrait.hpFill.Size = UDim2.fromScale(math.clamp(u.hp / math.max(1, u.maxHp), 0, 1), 1)
 			for i, dot in portrait.dots do
 				local cd = u.cooldowns[i] or 0
 				local ability = defFor(u.defId, u.evo).abilities[i]
 				local icon = dot:FindFirstChild("SpellIcon") :: ImageLabel?
-				if icon then icon.Visible = cd == 0 end
+				local turns = dot:FindFirstChild("Cooldown") :: TextLabel
+				turns.Visible = cd > 0
+				turns.Text = if cd > 0 then tostring(cd) else ""
 				local blocked = u.blocked ~= nil and u.blocked[i] == true
-				if icon then icon.ImageTransparency = if blocked then 0.65 else 0 end
+				if icon then icon.ImageTransparency = if cd > 0 then 0.7 elseif blocked then 0.65 else 0 end
 				if cd > 0 then
 					dot.BackgroundColor3 = COLORS.cooling
 					dot.TextColor3 = COLORS.muted
-					dot.Text = tostring(cd)
+					dot.Text = "" -- the Cooldown label shows the turns left
 				elseif blocked and not icon then
 					dot.BackgroundColor3 = COLORS.cooling
 					dot.TextColor3 = COLORS.muted
@@ -1568,45 +1600,7 @@ do
 	end
 end
 
--- Campaign fights: one button steps through Repeat off -> auto replay -> auto next stage. The switches are
--- the player attributes AutoReplay / AutoNext (CampaignAuto.client.luau tells the server).
--- It shares the Attack button's spot and steps aside whenever Attack shows (a turn chosen by hand), so the
--- two never overlap at any screen size. No other spot is free: the log line and, on phones, Codex sit above.
-do
-	local repeatButton = button({ Name = "RepeatButton", Position = attackButton.Position, Size = attackButton.Size, Text = "Repeat: OFF", Icon = "Replay", IconSide = "Left", Visible = false })
-	repeatButton.Parent = root
-	local campaignFight = false
-	local function place()
-		repeatButton.Visible = campaignFight and not attackButton.Visible
-	end
-	attackButton:GetPropertyChangedSignal("Visible"):Connect(place)
-	local function showRepeat()
-		local again, onward = player:GetAttribute("AutoReplay") == true, player:GetAttribute("AutoNext") == true
-		repeatButton.Text = if again then "Replay: ON" elseif onward then "Next: ON" else "Repeat: OFF"
-		repeatButton.BackgroundColor3 = if again or onward then Color3.fromRGB(60, 130, 80) else COLORS.panelLight
-	end
-	repeatButton.Activated:Connect(function()
-		if player:GetAttribute("AutoReplay") == true then
-			player:SetAttribute("AutoNext", true) -- turns replay off
-		elseif player:GetAttribute("AutoNext") == true then
-			player:SetAttribute("AutoNext", false)
-		else
-			player:SetAttribute("AutoReplay", true)
-		end
-	end)
-	player:GetAttributeChangedSignal("AutoReplay"):Connect(showRepeat)
-	player:GetAttributeChangedSignal("AutoNext"):Connect(showRepeat)
-	battleEvent.OnClientEvent:Connect(function(message)
-		if message.type == "start" then
-			campaignFight = message.mode == "campaign"
-			place()
-		elseif (message.type == "end" and not message.replay) or message.type == "replayStopped" then
-			campaignFight = false
-			place()
-		end
-	end)
-	showRepeat()
-end
+-- Campaign Auto retry and Auto next have no button in a fight: they live only in Settings (Gabr).
 
 -- Surrender asks for a second tap, so a stray tap never throws a fight away.
 local endConfirm = 0 -- 0 = not asking; otherwise the id of the current question
@@ -1670,7 +1664,8 @@ local function applyTopbar()
 	local edge = root.AbsolutePosition.X - gui.AbsolutePosition.X -- Roblox measures from the screen's edge
 	local left = math.max(width * 0.01, if free.Width > 0 then free.Min.X + 4 - edge else 0)
 	local gap = width * 0.006
-	local w = math.min(width * 0.07, (width * 0.265 - left - 2 * gap) / 3)
+	-- The row ends before the banner (starts at 0.255), so the two never overlap.
+	local w = math.min(width * 0.07, (width * 0.248 - left - 2 * gap) / 3)
 	if w >= width * 0.04 then
 		menuTop = nil
 		for i, b in { settingsButton, shopTop, socialTop } do
