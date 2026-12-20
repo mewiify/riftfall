@@ -169,7 +169,6 @@ function TeamPower.export()
 	row("const", "AutoUse.Taunt.below", AutoUse.Abilities.Taunt.below)
 	row("const", "AutoUse.EnGarde.below", AutoUse.Abilities.EnGarde.below)
 	row("const", "AutoUse.Keepsake.below", AutoUse.Abilities.Keepsake.below)
-	row("const", "AutoUse.Snowglobe.atLeast", AutoUse.Abilities.Snowglobe.atLeast)
 	for _, g in GROUPS do
 		for _, foe in g[2] :: any do
 			row("foe", g[1], g[3], g[4], #foe.Front, #foe.Back, table.concat(foe.Front, " "), table.concat(foe.Back, " "))

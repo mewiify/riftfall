@@ -87,8 +87,9 @@ local ROUND_LIMITS = {
 	9, 10, 9, 9, 12, 10, 10, 12, 12, 14, -- chapter 5
 }
 -- Chapters 4 and 5 are a little harder than their scale numbers above: chapter 4 enemies x1.03, chapter 5 x1.06
--- (Gabr, 2026-12-19, D-177). Applies to health too. Tune here rather than in each stage.
-local CHAPTER_HARDER = { [4] = 1.03, [5] = 1.06 }
+-- (Gabr, 2026-12-19, D-177). Chapters 1 to 3 are 15% easier, to fit the balanced passives (Gabr, 2026-12-19).
+-- Applies to health too. Tune here rather than in each stage.
+local CHAPTER_HARDER = { 0.85, 0.85, 0.85, 1.03, 1.06 }
 
 for i, stage in Campaign do
 	stage.roundLimit = ROUND_LIMITS[i]
