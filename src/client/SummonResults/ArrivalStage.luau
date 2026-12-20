@@ -172,11 +172,13 @@ local function hero(root,v)
 		local ok,rift=pcall(require,module)
 		if ok and rift and rift.motion and rift.summon then cutscene={art=rift} end
 	end
+	-- The cutscene's own clock runs until its stop() is called. The host stops it when it goes,
+	-- also when Skip, a tap past the last hero or closing the screen destroys the whole stage.
 	local function endCutscene()
-		if cutscene and cutscene.host then
-			if cutscene.stop then cutscene.stop() end
-			cutscene.host:Destroy()
-			cutscene.host,cutscene.stop=nil,nil
+		local host=cutscene and cutscene.host
+		if host then
+			cutscene.host=nil
+			host:Destroy()
 		end
 	end
 	local H={canClose=actor~=nil}
@@ -204,7 +206,11 @@ local function hero(root,v)
 				host.Position=uv(0,0)
 				host.ClipsDescendants=true
 				cutscene.host=host
-				cutscene.stop=cutscene.art.summon(host,1,function() return cutscene.u end)
+				local stop=cutscene.art.summon(host,1,function() return cutscene.u end)
+				host.Destroying:Once(function()
+					local ok,err=pcall(stop)
+					if not ok then warn(err) end
+				end)
 			end
 			cutscene.u=u
 			L.place(cutscene.host)
