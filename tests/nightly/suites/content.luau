@@ -221,7 +221,8 @@ return {
 		-- Tutorial: the guided moves, with Pyre joining after round 1, must always win.
 		for _, tie in { "P", "E" } do
 			local b = BattleEngine.new(Tutorial.TEAM, Tutorial.ENEMIES, { enemyScale = Tutorial.ENEMY_SCALE, enemyHpScale = Tutorial.ENEMY_HP_SCALE, tieFirst = tie })
-			local step, result = 1, nil
+			local step, result, finisher = 1, nil, nil
+			Tutorial.setScene(b)
 			while not result do
 				if b.round == 1 and #b.queue == 0 and not b.byId.P4 then
 					b:addHero(Tutorial.GUEST.hero, Tutorial.GUEST.row)
@@ -233,11 +234,20 @@ return {
 						choice = move.ability
 						step += 1
 					end
+					local who = b.current.def.id
 					b:resolveAction(choice)
+					local foesLeft = false
+					for _, u in b.units do
+						foesLeft = foesLeft or (u.side == "E" and u.hp > 0)
+					end
+					if not foesLeft and not finisher then
+						finisher = who .. ":" .. tostring(choice)
+					end
 				end
 				result = b:endTurn()
 			end
 			t.check(result == "win", "the tutorial battle is always won", "lost when side " .. tie .. " wins round-1 ties")
+			t.check(finisher == Tutorial.GUEST.hero .. ":2", "the tutorial ends on Pyre's Detonate", "last hit: " .. tostring(finisher) .. " (side " .. tie .. " first)")
 			t.check(step > #Tutorial.MOVES, "every guided tutorial move gets its turn", string.format("only %d of %d moves happened (side %s first)", step - 1, #Tutorial.MOVES, tie))
 		end
 	end,

@@ -2,12 +2,14 @@
 -- Server side of daily tasks and the login calendar (rules in Shared/Progression/Dailies).
 -- Other server scripts report progress here; DailyService.server.luau answers the client.
 -- Save entry: data.dailies (Earl OK'd the new save entries 2026-12-17 when picking the options).
--- Weekly goals live inside it too (data.dailies.week and .weekly, Gabr's OK 2026-12-19).
+-- Weekly goals live inside it too (data.dailies.week and .weekly, Gabr's OK 2026-12-19), and so does the day
+-- the all-done bonus was last paid (data.dailies.bonusDay, Gabr's OK 2026-12-19).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PlayerData = require(script.Parent.PlayerData)
 local GuildGoals = require(script.Parent.GuildGoals)
+local DailyChallenge = require(script.Parent.DailyChallenge)
 local Progression = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression")
 local Dailies = require(Progression:WaitForChild("Dailies"))
 local Tower = require(Progression:WaitForChild("Tower"))
@@ -35,6 +37,9 @@ local function openModes(data: any): { [string]: boolean }
 	return {
 		tower = Tower.unlocked(data.stage, data.campaignDone),
 		boss = BossChallenge.unlocked(data.stage, data.campaignDone),
+		-- The Daily Challenge task is offered only where the Daily Challenge is in the game (server/DailyChallenge).
+		challenge = script.Parent:FindFirstChild("DailyChallenge") ~= nil and not PlayerData.needsTutorial(data),
+		newStage = not data.campaignDone, -- nothing new to clear once the campaign is done
 	}
 end
 
@@ -48,7 +53,9 @@ function DailyRewards.save(player: Player, data: any): Dailies.Save
 end
 
 function DailyRewards.view(player: Player, data: any): { [string]: any }
-	local view = Dailies.view(DailyRewards.save(player, data), os.time())
+	local save = DailyRewards.save(player, data)
+	local view = Dailies.view(save, os.time())
+	view.challenge = DailyChallenge.view(save, os.time(), PlayerData.highestCleared(data)) -- the Daily Challenge card on the Rewards page
 	view.tutorialDone = not PlayerData.needsTutorial(data) -- saves older than the tutorial count as done
 	return view
 end
@@ -72,7 +79,7 @@ function DailyRewards.record(player: Player, stat: string, amount: number?)
 end
 
 -- Call once when a battle ends. `summary` is BattleStats:summary(); modes are
--- "campaign", "tower", "boss", "duo" and "tutorial" (the tutorial does not count).
+-- "campaign", "tower", "boss", "duo", "dailyChallenge" and "tutorial" (the tutorial does not count).
 function DailyRewards.battleEnded(player: Player, mode: string, result: string, summary: { any }?)
 	if mode == "tutorial" or result == "quit" then
 		return
@@ -89,6 +96,8 @@ function DailyRewards.battleEnded(player: Player, mode: string, result: string, 
 	end
 	if mode == "tower" or mode == "boss" then
 		moved = Dailies.record(save, mode, 1) or moved
+	elseif mode == "dailyChallenge" then
+		moved = Dailies.record(save, "challenge", 1) or moved
 	end
 	local combos = 0
 	for _, row in summary or {} do
@@ -107,6 +116,7 @@ end
 local function pay(data: any, reward: Dailies.Reward)
 	data.gems += reward.gems
 	data.cores += reward.cores
+	data.gold += reward.gold or 0
 end
 
 -- Client requests. Each returns ok and a result or a reason.
@@ -142,6 +152,14 @@ local handlers: { [string]: (Player, any, any) -> (boolean, any) } = {
 		end
 		return Dailies.swap(DailyRewards.save(player, data), index // 1, player.UserId, openModes(data))
 	end,
+	claimBonus = function(player: Player, data: any, _arg: any): (boolean, any)
+		local reward, reason = Dailies.claimBonus(DailyRewards.save(player, data))
+		if not reward then
+			return false, reason
+		end
+		pay(data, reward)
+		return true, reward
+	end,
 	claimCalendar = function(player: Player, data: any, _arg: any): (boolean, any)
 		local reward, reason = Dailies.claimCalendar(DailyRewards.save(player, data), Dailies.dayNumber(os.time()))
 		if not reward then
@@ -152,7 +170,7 @@ local handlers: { [string]: (Player, any, any) -> (boolean, any) } = {
 	end,
 	claimAll = function(player: Player, data: any, _arg: any): (boolean, any)
 		local total = Dailies.claimAll(DailyRewards.save(player, data), Dailies.dayNumber(os.time()))
-		if total.gems == 0 and total.cores == 0 then
+		if total.gems == 0 and total.cores == 0 and (total.gold or 0) == 0 then
 			return false, "Nothing to collect yet"
 		end
 		pay(data, total)
