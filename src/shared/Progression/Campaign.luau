@@ -85,7 +85,7 @@ local ROUND_LIMITS = {
 	9, 12, 9, 12, 10, 14, 10, 12, 14, 18, -- chapter 2
 	9, 10, 9, 10, 13, 9, 13, 13, 15, 14, -- chapter 3
 	13, 13, 12, 14, 14, 12, 18, 14, 15, 14, -- chapter 4
-	10, 14, 12, 10, 17, 14, 13, 13, 10, 13, -- chapter 5
+	10, 14, 12, 10, 17, 14, 13, 13, 10, 10, -- chapter 5
 }
 -- Chapters 4 and 5 are a little harder than their scale numbers above: chapter 4 enemies x1.03, chapter 5 x1.06
 -- (Gabr, 2026-12-19, D-177). Chapters 1 to 3 are 15% easier, to fit the balanced passives (Gabr, 2026-12-19).
