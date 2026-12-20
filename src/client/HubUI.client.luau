@@ -2654,11 +2654,11 @@ Exp.wireEvents()
 -- Battles ----------------------------------------------------------------------------
 
 -- Roblox disconnects after 20 minutes without input. Well before that, tell the server, which
--- moves a farming player to a fresh server between two fights.
+-- moves the player to a fresh server: a farming player between two fights, anyone else from the hub.
 local IDLE_REJOIN = 13 * 60
 local idleSent = false
 player.Idled:Connect(function(seconds)
-	if (replayOn or player:GetAttribute("AutoReplay") == true or player:GetAttribute("AutoNext") == true) and seconds >= IDLE_REJOIN then
+	if seconds >= IDLE_REJOIN then
 		idleSent = true
 		battleAction:FireServer("idle", true)
 	end

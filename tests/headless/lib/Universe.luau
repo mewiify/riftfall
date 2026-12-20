@@ -191,6 +191,7 @@ function Universe.teleport(self: any, from: any, placeId: number, players: any, 
 	local jobId = options and options.ServerInstanceId or ""
 	local code = options and options.ReservedServerAccessCode or ""
 	local reserve = options and options.ShouldReserveServer or false
+	local vip = options and options.VipServerId or ""
 	local target
 	local result = { PrivateServerId = "", ReservedServerAccessCode = "" }
 	if code ~= "" then
@@ -203,6 +204,13 @@ function Universe.teleport(self: any, from: any, placeId: number, players: any, 
 		end
 		target = r.world
 		result.PrivateServerId, result.ReservedServerAccessCode = r.privateServerId, code
+	elseif vip ~= "" then
+		for _, w in self.servers do
+			if w.privateServerId == vip and w.running then
+				target = w
+			end
+		end
+		target = target or self:server({ privateServerId = vip, privateServerOwnerId = from.privateServerOwnerId, placeId = placeId })
 	elseif jobId ~= "" then
 		for _, w in self.servers do
 			if w.jobId == jobId and w.running then

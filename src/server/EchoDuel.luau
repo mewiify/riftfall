@@ -290,6 +290,10 @@ function EchoDuel.new(deps: Deps)
 
 	local api = {}
 
+	function api.isQueued(player: Player): boolean
+		return EchoQueue.isQueued(player)
+	end
+
 	function api.action(session: Session, action: string)
 		echoAction(session, action)
 	end
