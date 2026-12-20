@@ -3,7 +3,6 @@
 local IDS={GateOuter=0,GateInner=0,GateLit=0,GateLines=0,GateSeal=0,GateGlow=0}
 local LINGER=20 -- seconds a sheet stays loaded, so a quick repeat pull doesn't unpack it again
 local encoding=game:GetService("EncodingService")
-local assets=game:GetService("AssetService")
 local index=require(script:WaitForChild("Index"))
 local Art={all={"GateGlow","GateOuter","GateInner","GateLit","GateLines","GateSeal","Sky"}}
 local pages={}
@@ -14,9 +13,10 @@ local function unpack(folder,name,spec)
 	assert(buffer.len(data)==spec[1]*spec[2]*4,"Wrong picture size: "..name)
 	return data
 end
-local function picture(w,h,data)
+local ImageMemory=require(script.Parent.Parent:WaitForChild("ImageMemory"))
+local function picture(w,h,data,name)
 	local size=Vector2.new(w,h)
-	local image=assert(assets:CreateEditableImage({Size=size}),"Picture memory unavailable")
+	local image=assert(ImageMemory.create(size,"Summon gate "..(name or "?")),"Picture memory unavailable")
 	image:WritePixelsBuffer(Vector2.zero,size,data)
 	return image
 end
@@ -30,10 +30,10 @@ local function load(name)
 		local w,h=rect[4],rect[5]
 		local data=buffer.create(w*h*4)
 		for row=0,h-1 do buffer.copy(data,row*w*4,from,((rect[3]+row)*spec[1]+rect[2])*4,w*4) end
-		return picture(w,h,data)
+		return picture(w,h,data,"Sky")
 	end
 	local spec=index.Sheets[name]
-	return picture(spec[1],spec[2],unpack(script,name,spec))
+	return picture(spec[1],spec[2],unpack(script,name,spec),name)
 end
 -- Loads one sheet and returns the function that lets it go again.
 function Art.retain(name)
@@ -61,7 +61,7 @@ function Art.retain(name)
 		task.delay(LINGER,function()
 			if page.count>0 or page.stamp~=stamp or pages[name]~=page then return end
 			pages[name]=nil
-			if page.image then page.image:Destroy() end
+			if page.image then ImageMemory.free(page.image) end
 		end)
 	end
 end
