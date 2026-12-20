@@ -866,8 +866,6 @@ local boardFrame = make("Frame", { Position = UDim2.fromScale(0.32, 0.175), Size
 boardFrame.Parent = duoPanel
 local boardTitle = label({ Position = UDim2.fromScale(0.03, 0.02), Size = UDim2.fromScale(0.7, 0.1), Text = "", TextXAlignment = Enum.TextXAlignment.Left, MaxText = 24, ZIndex = 10 })
 boardTitle.Parent = boardFrame
-local boardClose = button({ Position = UDim2.fromScale(0.78, 0.02), Size = UDim2.fromScale(0.2, 0.1), Text = "Close", Icon = "Back", IconSide = "Left", ZIndex = 10 })
-boardClose.Parent = boardFrame
 -- One row per player (Earl, 2026-12-17): their best floor and the partner they climbed it with.
 local boardList = scroller(boardFrame, UDim2.fromScale(0.03, 0.14), UDim2.fromScale(0.94, 0.72))
 boardList.ZIndex = 10
@@ -2116,7 +2114,7 @@ function redraw()
 	local isOpen = panelOpen()
 	battleGui:SetAttribute("Panel", if isOpen then current else nil) -- TipsWatcher: first-time tips per screen
 	if styled then
-		local ok, reason = pcall(styled.render, isOpen and battleGui:GetAttribute("Tutorial") ~= true, view, current, editing, selectedStage, lastResult, inBattle)
+		local ok, reason = pcall(styled.render, isOpen, view, current, editing, selectedStage, lastResult, inBattle)
 		if not ok then
 			-- Plain panels for now only: the next redraw tries the styled hub again, so one error can't
 			-- leave the player on the old-looking hub for the rest of the session.
@@ -2318,10 +2316,10 @@ boardButton.Activated:Connect(function()
 	drawDuo()
 	battleAction:FireServer("duoBoard")
 end)
-boardClose.Activated:Connect(function()
+UIKit.closeButton(boardFrame, function()
 	showBoard = false
 	drawDuo()
-end)
+end).Size = UDim2.fromScale(0.1, 0.1) -- the hub shrinks this page on phones, so the X starts bigger
 duoClimb.Activated:Connect(function()
 	if not view then
 		return
@@ -3029,7 +3027,6 @@ do
 		return (require(script.Parent:WaitForChild("HubView")) :: any).new(player, dispatch, battleGui, {tower = towerPanel, boss = bossPanel, duo = duoPanel, expeditions = Exp.panel, events = Exp.ev.panels.events, winter = Exp.ev.panels.winter, banner = Exp.ev.panels.banner, weekly = Exp.ev.panels.weekly})
 	end)
 	if ok then styled = screen else warn("Using standard hub panels", screen) end
-	battleGui:GetAttributeChangedSignal("Tutorial"):Connect(redraw)
 end
 -- The dev panel (DevUI.client.luau) asks for a normal summon or fresh data here.
 do

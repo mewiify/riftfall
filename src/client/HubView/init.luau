@@ -860,11 +860,17 @@ function View.new(player,dispatch,battleGui,legacy)
     modal("Not enough gems","You need "..num(cost-state.gems).." more gems for this summon.")
     return
    end
+   -- Guard just told a new player to tap this, so the guided first summon needs no second tap.
+   local guided=battleGui:GetAttribute("Tutorial")==true
    -- Confirm the same rotation that was drawn, even if the hour turns while the dialog is open.
    local summary="Spend "..num(cost).." gems? You have "..num(state.gems)..".\nFeatured: "..Featured.names(stars)
    local function confirm()
     local res=dispatch("summonPull",{count=count,featured=stars})
     if not res or not res.ok then modal("Summon",res and res.message or "Please try again in a moment.") end
+   end
+   if guided then
+    confirm()
+    return
    end
    modal("Summon "..count.."?", "", "Summon", confirm, nil, function(p)
     local body=label(p,summary,41,124,694,87,white)
