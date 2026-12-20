@@ -221,7 +221,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		local help = ui.hit(p, "Help", 757, 18, 84, 76, function()
 			c.modal(
 				"Your party",
-				"Your party practices on the dummies, so you can see how their effects work together. Drag a hero into your party, onto another hero to swap them, or back to the roster to remove them. Tap any hero to read about them. Save your party before leaving."
+				"Your party practices on the dummies, so you can see how their effects work together. Use the buttons over the fight to restart it, pick a stage you have cleared to practice against (no rewards), or swap to another saved team. Drag a hero into your party, onto another hero to swap them, or back to the roster to remove them. Tap any hero to read about them. Save your party before leaving."
 			)
 		end)
 		ui.picture(help, "Help", 12, 8, 58, 58, 1)
@@ -237,7 +237,6 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			health += math.floor(d.hp * mult[id] * (1 + (buff.hp or 0)))
 			attack += math.floor(d.atk * mult[id] * (1 + (buff.atk or 0)))
 		end
-		fight.show(slot, draft, mult)
 
 		local y = 98 + fieldHeight + 12
 		local hint = if count < c.state.slots
@@ -253,9 +252,28 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 				c.modal(target[2] .. " locked", "Open Modes to see how to unlock this team.")
 				return
 			end
-			c.heading(step) -- which way the page slides
+			c.heading(if step > 0 then 1 else -1) -- which way the page slides
 			c.nav("units", target[1])
 		end
+		-- Swap team (practice toolbar): the next saved team that is open, if there is one.
+		local swapTo: number? = nil
+		for step = 1, #TEAMS - 1 do
+			local open = OPEN[TEAMS[(page - 1 + step) % #TEAMS + 1][1]]
+			if not open or c.state[open] then
+				swapTo = step
+				break
+			end
+		end
+		fight.show(slot, draft, {
+			owned = c.owned,
+			slots = c.state.slots,
+			stage = c.state.stage,
+			campaignDone = c.state.campaignDone,
+			swap = if swapTo then function()
+				turn(swapTo :: number)
+			end else nil,
+			swapName = if swapTo then TEAMS[(page - 1 + swapTo) % #TEAMS + 1][2] .. " team" else nil,
+		})
 		ui.picture(p, "Coin_bar", 23, y + 3, 193, 69, 2)
 		ui.arrow(p, "PreviousTeam", 12, y - 4, false, function()
 			turn(-1)

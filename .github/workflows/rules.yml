@@ -22,6 +22,7 @@ jobs:
           sparse-checkout: |
             src/shared
             src/server
+            src/client/TeamBuilder
             docs
             tests
       - name: Get Lune

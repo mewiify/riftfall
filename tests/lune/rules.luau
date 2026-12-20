@@ -23,3 +23,4 @@ load("tests/summoning.luau")
 require("./roblox")("tests/wipe.luau") -- private-test wipe (src/server/BetaWipe.luau)
 require("./winter_floors")
 require("./live_events")
+require("./practice") -- practice fights on the Units page
