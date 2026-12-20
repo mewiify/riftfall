@@ -5,7 +5,7 @@ description: "Use when adding a new hero to Riftfall (or finishing a half-built 
 
 # Add a hero to Riftfall
 
-Riftfall (github.com/mewiify/riftfall) is a 2D Roblox autobattler built by Gabr, Earl and Spencer. A December 2026 audit found only 8 of 29 heroes complete, because each hero lives in many places. Follow every step below, in order. File and module names are from that audit: confirm each one in the repo (CLAUDE.md has the folder map) and adapt if it moved.
+Riftfall (github.com/mewiify/riftfall) is a 2D Roblox autobattler built by Gabr and Earl. A December 2026 audit found only 8 of 29 heroes complete, because each hero lives in many places. Follow every step below, in order. File and module names are from that audit: confirm each one in the repo (CLAUDE.md has the folder map) and adapt if it moved.
 
 ## 0. Before you touch code
 - Pull main and read CLAUDE.md and docs/WORKING_ON.md.
@@ -45,7 +45,7 @@ Riftfall (github.com/mewiify/riftfall) is a 2D Roblox autobattler built by Gabr,
 - A new hero needs no save migration. Never delete or rename an existing save key; changes to PlayerData need Gabr's explicit OK.
 
 ## 8. Ship
-- Open a PR, never merge it yourself. The description lists each step above as done, skipped (with why) or waiting on someone.
+- Open a PR, then audit and merge it as the riftfall-task skill says: merge only when every test passes and no PlayerData save key changed. The description lists each step above as done, skipped (with why) or waiting on someone.
 - Say plainly what was not tested in Studio.
 - Offer a handoff note for issue 6 in the team's format, and post it only when Gabr says to.
 
