@@ -255,6 +255,7 @@ local FLOATS: { [string]: { any } } = {
 	frozen = { "Frozen!", Effects.Info.Chill.color },
 	skipped = { "Skips turn", Effects.Info.Chill.color },
 	rallyGain = { "Rally!", Effects.Info.Rally.color },
+	hasteGain = { "Faster!", COLORS.ready },
 	cleanse = { "Cleansed!", COLORS.heal },
 	extraTurn = { "Extra turn!", COLORS.ready },
 	marked = { "Marked!", Effects.Info.Mark.color },

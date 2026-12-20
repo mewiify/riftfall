@@ -83,7 +83,7 @@ Effects.Hooks = {
 	lowHealth = "I drop below a share of my max health (below = 0.5). Target: me, or with who = \"team\" that ally.",
 	effectApplied = "I put an effect on someone (effect = \"Chill\": only that one). Target: that unit.",
 	combo = "I set off a bonus-damage combo, like hitting a Marked enemy. Target: that enemy.",
-	shieldBreak = "A Shield I gave breaks. Target: the unit that broke it.",
+	shieldBreak = "A Shield I gave breaks. Target: the enemy whose hit broke it, or nobody.",
 }
 
 -- Turns round down, so a step of 0.5 is one more turn at 3 stars and again at 5.

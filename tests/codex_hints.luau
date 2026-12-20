@@ -63,7 +63,7 @@ assert(string.find(alone.lines[2], "None of your heroes", 1, true), "tells you n
 
 -- Heroes who only use an effect someone else set up don't count as setup.
 local shield = ComboHints.hint("Safe Challenge", {}, own("Duelist", "Mason", "Guard"))
-assert(shield and not has(shield.setupHeroes, "Mason"), "Mason wants a Shield but doesn't give one")
+assert(shield and has(shield.setupHeroes, "Mason"), "Mason's attacks Shield the weakest ally")
 local solid = ComboHints.hint("Solid Ground", {}, own("Mason", "FrostKnight", "Guard"))
 assert(solid and not has(solid.setupHeroes, "FrostKnight") and has(solid.setupHeroes, "Guard"), "Frost Knight's Ice Armor only Shields the caster")
 local setOff = ComboHints.hint("Set It Off", {}, own("Pyre", "Stoker"))

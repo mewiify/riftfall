@@ -40,11 +40,11 @@ Lore.ENEMY_ORDER = { "Grunt", "Slinger", "Brute", "Mender", "Shieldbearer", "Spi
 Lore.COMBOS = {
 	{ name = "Kindling", hero = "Stoker", setup = "Another hero Burns the target", payoff = "Stoker's double damage" },
 	{ name = "Set It Off", hero = "Pyre", setup = "Another hero adds Burn", payoff = "Pyre's Detonate" },
-	{ name = "Cold Snap", hero = "IceFisher", setup = "Another hero Chills the target", payoff = "Ice Fisher makes it skip a turn" },
+	{ name = "Cold Snap", hero = "IceFisher", setup = "Another hero Chills an enemy", payoff = "The Chill runs out and Ice Fisher Marks it" },
 	{ name = "Shatter", hero = "FrostKnight", setup = "Another hero Chills the target", payoff = "Frost Knight's front-row damage" },
 	{ name = "On the Trail", hero = "Falconer", setup = "Another hero Marks the target", payoff = "Falconer's bonus damage" },
 	{ name = "One More", hero = "Sniper", setup = "Another hero Marks the target", payoff = "Sniper defeats it and acts again" },
-	{ name = "Outbreak", hero = "Beekeeper", setup = "Another hero Poisons an enemy", payoff = "It falls and Beekeeper spreads the Poison" },
+	{ name = "Outbreak", hero = "Beekeeper", setup = "Another hero Poisons an enemy", payoff = "The Poison hurts it and Beekeeper heals an ally" },
 	{ name = "Bad Medicine", hero = "Alchemist", setup = "Another hero adds Poison", payoff = "Alchemist's Catalyst" },
 	{ name = "Solid Ground", hero = "Mason", setup = "Another hero Shields Mason", payoff = "Mason's bonus damage" },
 	{ name = "Safe Challenge", hero = "Duelist", setup = "Another hero Shields Duelist", payoff = "Duelist strikes back through the Shield" },

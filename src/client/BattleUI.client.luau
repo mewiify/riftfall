@@ -1421,6 +1421,8 @@ local function playEvents(events: { any }, timed: { [any]: boolean })
 			floatText(e.target, "Skips turn", effectColor("Chill"))
 		elseif e.type == "rallyGain" then
 			floatText(e.target, "Rally!", effectColor("Rally"))
+		elseif e.type == "hasteGain" then
+			floatText(e.target, "Faster!", COLORS.ready)
 		elseif e.type == "rule" then
 			floatText(e.target, e.text, COLORS.ready)
 		elseif e.type == "cleanse" then

@@ -6,6 +6,19 @@ export type Entry = { date: string, title: string, lines: { string } }
 
 local LOG: { Entry } = {
 	{
+		date = "December 19, 2026",
+		title = "Hero balance",
+		lines = {
+			"Health, attack and abilities changed for almost every hero, so many more teams are worth playing.",
+			"17 heroes have a new or extra passive. Read it on their page in Units.",
+			"Beekeeper heals allies with Poison. Ice Fisher Marks enemies when their Chill runs out.",
+			"Snowglobe Keeper calls a blizzard every 4th time your team Chills an enemy.",
+			"Duelist strikes back for your whole front row, once per turn.",
+			"Enemies in chapters 1 to 3 and the last campaign boss are weaker.",
+			"Two Mythic heroes in one team now weaken each other by 25% (it was 15%).",
+		},
+	},
+	{
 		date = "December 17, 2026",
 		title = "A smoother start",
 		lines = {

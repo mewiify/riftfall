@@ -77,7 +77,7 @@ AutoUse.Abilities = {
 	FastForward = SCORED,
 	Rewind = SCORED,
 	SlowTime = SCORED,
-	Snowglobe = { when = "enemyActsNext", atLeast = 2 }, -- trap the strongest enemy before it hits; not the last one, or the fight stalls
+	Snowglobe = SCORED, -- forcing it made the Keeper weaker (Gabr, 2026-12-19)
 	FlurryShake = SCORED,
 	Keepsake = { when = "allyLow", below = 0.3 }, -- hide a badly hurt ally
 
