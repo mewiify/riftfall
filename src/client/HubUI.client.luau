@@ -812,6 +812,20 @@ duoResultLabel.Parent = duoPanel
 local partnerLabel = label({ Position = UDim2.fromScale(0.02, 0.12), Size = UDim2.fromScale(0.28, 0.07), Text = "", TextXAlignment = Enum.TextXAlignment.Left, MaxText = 20, ZIndex = 6 })
 partnerLabel.Parent = duoPanel
 local playerList = scroller(duoPanel, UDim2.fromScale(0.02, 0.2), UDim2.fromScale(0.28, 0.62))
+-- Update 1: when the season resets, as on the Tower page. In preseason it hides and the partner line and
+-- player list move back up.
+Exp.duoClock = label({ Position = UDim2.fromScale(0.02, 0.11), Size = UDim2.fromScale(0.28, 0.055), Text = "", TextColor3 = Color3.fromHex("92FFF1"), TextXAlignment = Enum.TextXAlignment.Left, MaxText = 17, Visible = false, ZIndex = 6 })
+Exp.duoClock.Name = "SeasonClock"
+Exp.duoClock.Parent = duoPanel
+function Exp.tickDuoClock()
+	local text = Exp.seasonText(workspace:GetServerTimeNow())
+	Exp.duoClock.Visible = text ~= nil
+	Exp.duoClock.Text = text or ""
+	partnerLabel.Position = UDim2.fromScale(0.02, if text then 0.165 else 0.12)
+	partnerLabel.Size = UDim2.fromScale(0.28, if text then 0.06 else 0.07)
+	playerList.Position = UDim2.fromScale(0.02, if text then 0.23 else 0.2)
+	playerList.Size = UDim2.fromScale(0.28, if text then 0.59 else 0.62)
+end
 make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }).Parent = playerList
 make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 6) }).Parent = playerList
 local leaveButton = button({ Position = UDim2.fromScale(0.02, 0.84), Size = UDim2.fromScale(0.13, 0.12), Text = "Leave Duo", Icon = "Back", BackgroundColor3 = COLORS.red, ZIndex = 6 })
@@ -897,6 +911,7 @@ function drawDuo()
 	end
 	local partner = duoState.partner
 	duoBest.Text = "Season: " .. (view.duoSeasonBest or 0)
+	Exp.tickDuoClock()
 	displayResult(duoResultLabel, duoResult)
 	local locked = duoState.locked -- confirmed partners stay together for the season
 	partnerLabel.Text = if partner then "Partner: " .. partner
@@ -2316,6 +2331,8 @@ task.spawn(function()
 			Exp.clocks()
 		elseif current == "tower" and panelOpen() then
 			Exp.tickTowerClock()
+		elseif current == "duo" and panelOpen() then
+			Exp.tickDuoClock()
 		elseif current == "summon" and panelOpen() and Exp.featuredUntil then
 			if workspace:GetServerTimeNow() >= Exp.featuredUntil then
 				redraw() -- the hour turned: show the new featured heroes
