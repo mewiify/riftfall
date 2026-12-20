@@ -10,6 +10,7 @@ a banner where players spend it for a chance at an event hero. The winter event 
    Prices, odds, rewards, names, heroes and dates need an OK from Earl or Gabr first.
 3. Add the name at the end of `LIST` in `src/shared/Events/init.luau`.
 4. Add its odds under `banners` in `src/shared/Progression/SummonTable.luau`, with the same name. They must add up to 100.
+   The banner screen's "Odds for each hero" list comes from `EventTower.heroOdds`, so it follows these odds by itself.
 5. Give it its own save entry (see below).
 6. Run `lune run tests/lune/rules` in the repo folder. It names the file and the field if something is wrong or
    missing. Pull requests run the same test.
