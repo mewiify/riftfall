@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude) | earl/studio-fix-summon-popups | Rewards, tips | src/client/RewardsUI.client.luau, src/client/Tips.luau | 2026-12-19 |
