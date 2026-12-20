@@ -48,13 +48,14 @@ def read_data():
 class Sim:
     """One fast.exe that plays every possible team against every opponent. Nothing is random, so two tries always meet the same fights."""
     def __init__(s, teams, exact):
-        env = dict(os.environ, EXACT='1') if exact else {k: v for k, v in os.environ.items() if k != 'EXACT'}
+        env = {k: v for k, v in os.environ.items() if k != 'EXACT'} | ({'EXACT': '1'} if exact else {}) | {'FOUGHT': '1'}
         s.p = subprocess.Popen([os.path.abspath(B + 'fast.exe'), B + 'search.txt', teams, os.environ.get('THREADS', '14')], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                               text=True, env=env, creationflags=0x4000 if os.name == 'nt' else 0)
-        s.spent = 0
+                               stderr=subprocess.PIPE, text=True, env=env, creationflags=0x4000 if os.name == 'nt' else 0)
+        s.spent = s.fought = 0
     def ask(s, cmd, nums=None):
         t = time.time(); s.p.stdin.write(cmd + ''.join(f' {k} {v:g}' for k, v in (nums or {}).items()) + '\n'); s.p.stdin.flush(); out = s.p.stdout.readline(); s.spent += time.time() - t
         if not out: raise RuntimeError('fast.exe stopped')
+        s.fought += int(s.p.stderr.readline().split()[1])  # FOUGHT=1: one 'fought N of M' line per command
         return out.split()
     def dump(s, path, nums=None):
         s.ask('dump ' + path, nums); return [[float(x) for x in l.split()[1:]] for l in open(path)]
@@ -109,7 +110,16 @@ def tag(m, changes):
 
 def say(*a):
     line = time.strftime('%H:%M ') + ' '.join(map(str, a)); print(line, flush=True); S['log'] = S['log'][-400:] + [line]
+def view(done):
+    """What the balance dashboard shows (search_dash.py in Gabr's riftfall-balance folder reads it)."""
+    m, m0 = S['now'], S['before']; out = {}
+    for h in H:
+        i = 1 + 4 * H.index(h); r = HEROES[h]; t = TARGET[r]; b = MYTHIC if r == 'Mythic' else BAND
+        out[h] = {'rarity': r, 'inside': inside(m, h), 'problem': problem(m, h), 'now': m[i:i + 4], 'before': m0[i:i + 4],
+                  'target': [t[0], t[1], t[2] if FAIR[h] else None, CARRY if r == 'Mythic' else None], 'band': [b['alone'], b['best'], b['share'], None]}
+    return {'heroes': out, 'began': BEGAN, 'ends': END, 'done': done, 'fights': S['fights'], 'camp': [CAMP, m[0]], 'score': [score(m0, dict(ORIG)), score(m, S['nums'])]}
 def write(done=''):
+    S['fights'] = S.get('fights0', 0) + QUICK.fought + EXACT.fought; S['view'] = view(done)
     with open(STATE + '.tmp', 'w') as f: json.dump(S, f)
     os.replace(STATE + '.tmp', STATE)
     m, m0 = S['now'], S['before']; good = [h for h in H if inside(m, h)]; secs = time.time() - BEGAN; sims = QUICK.spent + EXACT.spent
@@ -225,7 +235,7 @@ if __name__ == '__main__':
     TARGET = {r: [mean(before[1 + 4 * H.index(h) + j] for h in H if HEROES[h] == r and (j < 2 or FAIR[h])) for j in range(3)] for r in RARITIES}  # each rarity stays as strong as it is now
     S = json.load(open(STATE)) if os.path.exists(STATE) else {}
     if S.get('orig') != ORIG: S = {'orig': ORIG, 'nums': dict(ORIG), 'slopes': {}, 'bad': [], 'log': [], 'pass': 0, 'rounds': 0, 'tries': 0, 'kept': 0}
-    S.update(before=before, now=EXACT.read(S['nums']), quick=QUICK.read(S['nums']))
+    S.update(before=before, now=EXACT.read(S['nums']), quick=QUICK.read(S['nums'])); S['fights0'] = S.get('fights', 0)
     say(f"start: {len(every)} teams x {sum(l.startswith('foe') for l in lines)} opponents, {len(K)} numbers, score {score(S['now'], S['nums']):.1f}, {sum(inside(S['now'], h) for h in H)} of {len(H)} inside")
     write(); end = main(); say(end); write(end)
     QUICK.p.kill(); EXACT.p.kill()
