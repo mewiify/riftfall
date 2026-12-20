@@ -20,8 +20,8 @@ Rojo (`default.project.json`) maps the four `src/` folders into the game.
   generated art modules: rebuild them from `art/` (see `art/README.md`).
 - `src/first/Loading/` (ReplicatedFirst): the loading screen.
 - `art/`: source art and the scripts that pack it into `src/client`. Guide: `art/README.md`.
-- `tests/`: rule checks and simulations (see Testing below). `tools/balance/`: the C balancer
-  (`tools/balance/README.md`). `tools/sim/`: tuning sweeps.
+- `tests/`: rule checks and simulations (see Testing below). `tools/balance/`: the C balancer, the
+  only battle simulator (`tools/balance/README.md`). `tools/sim/`: tuning sweeps.
 - `docs/`: `WORKING_ON.md` (claims), `DISCORD.md` (the Discord bot). `.github/`: CI and the bot.
 - `vault/`: read-only copy of Earl's design vault. Never edit it; see `vault/README.md`.
   Design decisions are in `vault/08 Decisions/Decision Log.md`.

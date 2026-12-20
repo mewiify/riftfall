@@ -104,7 +104,7 @@ How it works:
 The number is the same for everyone. It never changes with the player's level, team slots or owned heroes, only when
 the balancer remakes it after a balance change.
 
-**Tool:** `tools/balance/fast.c`, not the Rust simulator (Gabr's rule). It can't do this yet: today it keeps heroes at
+**Tool:** `tools/balance/fast.c`, the only battle simulator. It can't do this yet: today it keeps heroes at
 one multiplier and scales the enemies. It needs the campaign groups in its data, separate enemy health and attack
 scales (some stages use both), and a search on the hero multiplier instead.
 
