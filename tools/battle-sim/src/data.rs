@@ -20,8 +20,8 @@ macro_rules! names {
 names!(Passive {
     None, RegenOnAttack, DamageReduction, BurnAndDouble, PoisonAndMark, FrontShieldAtStart, LongBurnOnAttack,
     RallyOnAttack, ChillOnAttack, RallyFrontAtStart, MarkAndHunt, StrongWhileShielded, StrongWhileHurt, JumpToBack,
-    PoisonHeals, MarkAfterChill, RegenTeamAtStart, CleanseOnTurn, Pierce, ChainLightning, StrikeBack, CopyEffects,
-    HuntWeakest, OverhealToShield, PoisonOnAttack, FrostStance, RallyTeamAtStart, RiftPower, UndoDefeat, Snowfall,
+    SpreadPoison, FreezeChilled, RegenTeamAtStart, CleanseOnTurn, Pierce, ChainLightning, StrikeBack, CopyEffects,
+    HuntWeakest, OverhealToShield, PoisonOnAttack, FrostStance, RallyTeamAtStart, RiftPower, UndoDefeat, GlobeShatter,
     ShieldEvery3, WindUp,
 });
 
@@ -69,17 +69,7 @@ impl Evo {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Ambush { None, Damage, Mark }
-
-/// The passive triggers heroes have (BattleEngine, "Passive triggers").
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Trigger { None, StartHasteTeam, StartShieldTeam, BreakBurnTarget }
-
-/// One AutoUse.luau condition.
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Cond { Scored, AllyLow { row: u8, below: f64 }, EnemyActsNext(usize), EnemyCount(usize), EnemiesWith(With, usize) }
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum With { Burn, Poison, Mark, Chill, Shield, Rally, Regen, Debuff, Buff }
+pub enum Ambush { None, Damage, Mark, Chill, Late }
 
 #[derive(Clone, Copy, Debug)]
 pub struct Ability { pub id: Ab, pub cooldown: i32, pub value: f64, pub has_value: bool }
@@ -107,7 +97,6 @@ pub struct Def {
     pub team: f64,
     pub turns: f64, pub has_turns: bool,
     pub ambush: Ambush, pub ambush_value: f64,
-    pub trigger: Trigger, pub trigger_value: f64, pub trigger_turns: i32,
     pub abilities: Vec<Ability>,
     pub overrides: Vec<String>, // evolved heroes: passive numbers their path sets itself
 }
@@ -159,8 +148,6 @@ pub struct Data {
     pub weights: Weights,
     pub raw_weights: HashMap<String, f64>,
     pub weight_order: Vec<String>,
-    pub auto_use: Vec<(Ab, Cond)>, // abilities with a condition
-    pub auto_bonus: f64,
     pub team_power: TeamPowerData,
 }
 
@@ -192,7 +179,6 @@ struct RawAbility { id: String, cooldown: f64, value: f64, #[serde(rename = "has
 struct RawPassive {
     id: String, value: f64, #[serde(rename = "hasValue")] has_value: bool, team: f64, turns: f64,
     #[serde(rename = "hasTurns")] has_turns: bool, ambush: String, #[serde(rename = "ambushValue")] ambush_value: f64,
-    trigger: String, #[serde(rename = "triggerValue")] trigger_value: f64, #[serde(rename = "triggerTurns")] trigger_turns: f64,
 }
 #[derive(Deserialize)]
 struct RawBuff { hp: Option<f64>, atk: Option<f64> }
@@ -212,24 +198,6 @@ fn abilities<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<RawAbility>, 
     })
 }
 #[derive(Deserialize)]
-struct RawCond { when: String, below: f64, row: String, #[serde(rename = "atLeast")] at_least: f64, effect: String }
-impl RawCond {
-    fn cond(&self) -> Cond {
-        let n = self.at_least as usize;
-        match self.when.as_str() {
-            "scored" => Cond::Scored,
-            "allyLow" => Cond::AllyLow { row: if self.row.is_empty() { 0 } else { row_rank(&self.row) as u8 }, below: self.below },
-            "enemyActsNext" => Cond::EnemyActsNext(n),
-            "enemyCount" => Cond::EnemyCount(n),
-            "enemiesWith" => Cond::EnemiesWith(match self.effect.as_str() {
-                "Burn" => With::Burn, "Poison" => With::Poison, "Mark" => With::Mark, "Chill" => With::Chill, "Shield" => With::Shield,
-                "Rally" => With::Rally, "Regen" => With::Regen, "debuff" => With::Debuff, "buff" => With::Buff, x => panic!("unknown effect {x}"),
-            }, n),
-            x => panic!("unknown AutoUse condition {x}"),
-        }
-    }
-}
-#[derive(Deserialize)]
 struct Raw {
     heroes: HashMap<String, RawUnit>,
     enemies: HashMap<String, RawUnit>,
@@ -239,8 +207,6 @@ struct Raw {
     #[serde(rename = "evoTuning")] evo_tuning: HashMap<String, f64>,
     weights: HashMap<String, f64>,
     #[serde(rename = "weightOrder")] weight_order: Vec<String>,
-    #[serde(rename = "autoUse")] auto_use: HashMap<String, RawCond>,
-    #[serde(rename = "autoUseBonus")] auto_bonus: f64,
     #[serde(rename = "teamPower")] team_power: TeamPowerData,
 }
 
@@ -330,15 +296,10 @@ impl Data {
                     passive: Passive::parse(&p.id),
                     value: p.value, has_value: p.has_value, team: p.team, turns: p.turns, has_turns: p.has_turns,
                     ambush: match p.ambush.as_str() {
-                        "" => Ambush::None, "damage" => Ambush::Damage, "mark" => Ambush::Mark,
+                        "" => Ambush::None, "damage" => Ambush::Damage, "mark" => Ambush::Mark, "chill" => Ambush::Chill, "late" => Ambush::Late,
                         x => panic!("unknown ambush {x}"),
                     },
                     ambush_value: p.ambush_value,
-                    trigger: match p.trigger.as_str() {
-                        "" => Trigger::None, "battleStart Haste team" => Trigger::StartHasteTeam, "battleStart Shield team" => Trigger::StartShieldTeam,
-                        "shieldBreak Burn target" => Trigger::BreakBurnTarget, x => panic!("unknown trigger {x}: the Rust engine needs this rule added"),
-                    },
-                    trigger_value: p.trigger_value, trigger_turns: p.trigger_turns as i32,
                     abilities: u.abilities.iter().map(|a| {
                         assert!(a.cooldown == a.cooldown.floor(), "cooldown of {} is not whole", a.id);
                         Ability { id: Ab::parse(&a.id), cooldown: a.cooldown as i32, value: a.value, has_value: a.has_value }
@@ -360,8 +321,7 @@ impl Data {
         }
         let c = Consts::new(&raw.effects, &raw.tuning, &raw.evo_tuning);
         let weights = weights_from(&raw.weights, &raw.weight_order);
-        let auto_use = raw.auto_use.iter().map(|(id, c)| (Ab::parse(id), c.cond())).filter(|(_, c)| *c != Cond::Scored).collect();
-        Data { auto_use, auto_bonus: raw.auto_bonus, defs, heroes, enemies, evolved, evo_index, rarities, c, weights, raw_weights: raw.weights, team_power: raw.team_power, effects: raw.effects, tuning: raw.tuning, evo_tuning: raw.evo_tuning, weight_order: raw.weight_order }
+        Data { defs, heroes, enemies, evolved, evo_index, rarities, c, weights, raw_weights: raw.weights, team_power: raw.team_power, effects: raw.effects, tuning: raw.tuning, evo_tuning: raw.evo_tuning, weight_order: raw.weight_order }
     }
 
     /// Evolutions.def(def, Evolutions.pathId(id, key)): the evolved hero, if that path exists.

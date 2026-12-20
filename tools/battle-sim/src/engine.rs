@@ -51,9 +51,6 @@ pub struct Unit<'a> {
     pub frozen: bool,
     pub skipped_last: bool,
     pub rally: i32,
-    pub haste: i32,
-    pub haste_share: f64,
-    pub counter_turn: i32,
     pub extra_round: i32,
     pub undo_used: bool,
     pub marked: bool,
@@ -148,8 +145,6 @@ pub struct Battle<'a> {
     pub combos: u32, // "combo" events since the counter was last cleared (all Smart Auto reads)
     pub any_bastion: bool, // shortcuts: skip checks that can't apply in this battle
     pub any_bodyguard: bool,
-    pub snow: [i32; 2], // Chills since the last blizzard, per side
-    pub broken: SmallVec<[(Id, Id); 4]>, // Shields an enemy's hit broke during this step: (unit, who broke it)
     pub live: [u64; 2], // bit i = unit i is alive, per side (kept in step with Unit::alive)
 }
 
@@ -170,7 +165,6 @@ impl<'a> Clone for Battle<'a> {
         self.all_rarities = s.all_rarities; self.pvp = s.pvp; self.using_ability = s.using_ability; self.no_rescue = s.no_rescue;
         self.tie_first = s.tie_first; self.smart_auto = s.smart_auto; self.weights = s.weights; self.combos = s.combos;
         self.any_bastion = s.any_bastion; self.any_bodyguard = s.any_bodyguard; self.live = s.live;
-        self.snow = s.snow; self.broken.clone_from(&s.broken);
     }
 }
 impl<'a> Battle<'a> {
@@ -179,7 +173,7 @@ impl<'a> Battle<'a> {
             d: self.d, c: self.c, units: Vec::with_capacity(24), dots: Vec::with_capacity(64), queue: SmallVec::new(), turn: 0, round: 0, current: None, result: None,
             started: false, last_ability: [None, None], heal_scale: 1.0, rules: 0, extra_turns: 0, round_limit: 0,
             last_stand_done: false, all_rarities: [false, false], pvp: None, using_ability: None, no_rescue: None, tie_first: 0,
-            smart_auto: true, weights: None, combos: 0, any_bastion: false, any_bodyguard: false, snow: [0, 0], broken: SmallVec::new(), live: [0, 0],
+            smart_auto: true, weights: None, combos: 0, any_bastion: false, any_bodyguard: false, live: [0, 0],
         }
     }
 }
@@ -285,7 +279,7 @@ impl<'a> Battle<'a> {
         Unit {
             def, side, owner, row, slot, max_hp, hp: max_hp, atk, spd: def.spd, shield: 0.0,
             n: [0, 0], gen: [0, 0], regen: None, chill: 0, frozen: false,
-            skipped_last: false, rally: 0, haste: 0, haste_share: 0.0, counter_turn: -1, extra_round: 0, undo_used: false, marked: false, mark_src: None,
+            skipped_last: false, rally: 0, extra_round: 0, undo_used: false, marked: false, mark_src: None,
             chill_src: None, shield_src: None, trapped: 0, trap_src: None, rescued: false, taunt: 0,
             cds: [0; 4], ncd: { assert!(def.abilities.len() <= 4, "more than 4 abilities"); def.abilities.len() as u8 }, alive: true, turns: 0, acted_round: 0,
             tumble_round: None, phoenix_used: false, second_wind: false, deep_freeze: None, bastion_end: None, riposte_end: None,
@@ -299,7 +293,7 @@ impl<'a> Battle<'a> {
             started: false, last_ability: [None, None], heal_scale: 1.0, rules: 0, extra_turns: 0,
             round_limit: c.safety_limit, last_stand_done: false, all_rarities: [false, false], pvp: opts.pvp,
             using_ability: None, no_rescue: None, tie_first: opts.tie_first, smart_auto: true, weights: None, combos: 0,
-            any_bastion: false, any_bodyguard: false, snow: [0, 0], broken: SmallVec::new(), live: [0, 0],
+            any_bastion: false, any_bodyguard: false, live: [0, 0],
         };
         let mut row_used = [[0i32; 4]; 2];
         // which table a unit id comes from: 0 heroes, 1 enemies, 2 enemies then heroes (Duo Tower groups)
@@ -438,11 +432,7 @@ impl<'a> Battle<'a> {
 
     // ---- helpers -------------------------------------------------------------------------------
 
-    #[inline] fn speed_of(&self, i: Id) -> f64 { 
-        let u = &self.units[i as usize];
-        let spd = if u.haste > 0 { u.spd * (1.0 + u.haste_share) } else { u.spd };
-        if u.chill > 0 { spd * (1.0 - self.c.chill_slow) } else { spd }
-    }
+    #[inline] fn speed_of(&self, i: Id) -> f64 { let u = &self.units[i as usize]; if u.chill > 0 { u.spd * (1.0 - self.c.chill_slow) } else { u.spd } }
 
     fn speed_order(&self, a: Id, b: Id, tie_first: u8) -> bool {
         let (sa, sb) = (self.speed_of(a), self.speed_of(b));
@@ -473,16 +463,7 @@ impl<'a> Battle<'a> {
         while m != 0 { let u = &self.units[m.trailing_zeros() as usize]; m &= m - 1; if u.def.passive == p { best = best.max(u.def.team); } }
         best
     }
-    /// The bigger of the Alchemist's and the Herbalist's bonus against Poisoned enemies.
-    fn poisoned_bonus(&self, side: u8) -> f64 {
-        let mut best = 0.0f64;
-        for i in self.alive_on(side) { let d = self.units[i as usize].def; if matches!(d.passive, Passive::PoisonOnAttack | Passive::RegenOnAttack) { best = best.max(d.value_or(0.0)); } }
-        best
-    }
-    fn first_with(&self, side: u8, p: Passive) -> Option<Id> {
-        self.alive_on(side).into_iter().find(|&i| self.units[i as usize].def.passive == p)
-    }
-    fn globe_up(&self, side: u8) -> bool { self.alive_on(other(side)).iter().any(|&f| self.units[f as usize].trapped > 0) }
+
 
     fn least_health(&self, l: &[Id]) -> Option<Id> {
         let mut best: Option<Id> = None;
@@ -566,10 +547,9 @@ impl<'a> Battle<'a> {
                 Ab::Bulwark | Ab::IceArmor => u.shield > 0.0,
                 Ab::Encore => match self.last_ability[u.side as usize] {
                     None => true,
-                    Some(last) => ((last.id == Ab::Bulwark || last.id == Ab::IceArmor) && u.shield > 0.0) || (last.id == Ab::Snowglobe && self.globe_up(u.side)),
+                    Some(last) => (last.id == Ab::Bulwark || last.id == Ab::IceArmor) && u.shield > 0.0,
                 },
-                Ab::PullStrings => self.hittable(other(u.side)).len() < 2,
-                Ab::Catalyst => self.hittable(other(u.side)).iter().all(|&f| !self.units[f as usize].poisoned()),
+                Ab::Catalyst => self.alive_on(other(u.side)).iter().all(|&f| !self.units[f as usize].poisoned()),
                 Ab::Tangle => { let foes = self.alive_on(other(u.side)); foes.len() < 2 || self.most_effects(&foes).is_none() }
                 Ab::Rewind => {
                     let mut blocked = true;
@@ -581,7 +561,14 @@ impl<'a> Battle<'a> {
                 Ab::TimeBreak => !(u.shield > 0.0 && u.turns > 1 && u.turns % 3 == 1),
                 Ab::Mend => self.alive_on(u.side).iter().all(|&a| self.units[a as usize].hp >= self.units[a as usize].max_hp),
                 Ab::FastForward => self.count_alive(u.side) < 2,
-                Ab::Snowglobe => self.hittable(other(u.side)).is_empty() || self.globe_up(u.side),
+                Ab::Snowglobe => {
+                    let mut blocked = self.hittable(other(u.side)).is_empty();
+                    for f in self.alive_on(other(u.side)) {
+                        let f = &self.units[f as usize];
+                        blocked = blocked || (f.trapped > 0 && f.trap_src == Some(ui));
+                    }
+                    blocked
+                }
                 Ab::Keepsake => self.hittable(u.side).iter().all(|&a| self.units[a as usize].hp >= self.units[a as usize].max_hp),
                 x if x.is_evo() => self.evo_blocked(ui, x),
                 _ => false,
@@ -622,32 +609,29 @@ impl<'a> Battle<'a> {
         }
     }
 
-    pub fn apply_damage(&mut self, target: Id, amount: f64, src: Id, kind: Kind) {
+    pub fn apply_damage(&mut self, target: Id, amount: f64, _src: Id, kind: Kind) {
         let mut amount = amount;
         let bonus = self.sudden_death_bonus();
         if bonus > 0.0 { amount = floor(amount * (1.0 + bonus)); }
         let (target, a2) = self.evo_redirect(target, amount, kind);
         amount = a2;
         let t = target as usize;
-        let guard = if self.units[t].def.passive == Passive::DamageReduction { self.units[t].def.value_or(self.c.guard_red) } else { 0.0 };
+        let guard = if self.units[t].def.passive == Passive::DamageReduction { self.c.guard_red } else { 0.0 };
         let reduction = self.evo_damage_reduction(target, guard, kind);
         if reduction > 0.0 {
             amount = floor(amount * (1.0 - reduction));
         }
         let sr = self.c.shield_reduction;
-        let mut broke = false;
         {
             let u = &mut self.units[t];
             if u.shield > 0.0 {
                 let absorbed = u.shield.min(floor(amount * sr));
                 u.shield -= absorbed;
                 amount -= absorbed;
-                broke = u.shield <= 0.0;
             }
             if kind == Kind::Thorns { amount = amount.min(u.hp - 1.0); }
             u.hp = (u.hp - amount).max(0.0);
         }
-        if broke && matches!(kind, Kind::Attack | Kind::Ability) && self.units[src as usize].side != self.units[t].side { self.broken.push((target, src)); }
         if self.units[t].hp <= 0.0 {
             let rescuable = self.no_rescue != Some(target);
             if rescuable && self.evo_on_lethal(target) { return; }
@@ -666,10 +650,22 @@ impl<'a> Battle<'a> {
             }
             self.units[t].alive = false;
             self.live[side as usize] &= !(1u64 << t);
+            if self.units[t].poisoned() {
+                for f in self.alive_on(other(side)) {
+                    if self.units[f as usize].def.passive == Passive::SpreadPoison {
+                        let ticks = self.c.poison_ticks + self.extra_turns;
+                        let poisons: SmallVec<[Dot; 16]> = self.dots.iter().filter(|d| d.owner == target && d.kind == POISON).copied().collect();
+                        for v in self.alive_on(side) {
+                            for p in &poisons { self.push_dot(Dot::new(v, POISON, p.dmg(), ticks, p.src)); }
+                        }
+                        break;
+                    }
+                }
+            }
             self.clear_dots(target, BURN);
             self.clear_dots(target, POISON);
             let u = &mut self.units[t];
-            u.chill = 0; u.frozen = false; u.rally = 0; u.haste = 0;
+            u.chill = 0; u.frozen = false; u.rally = 0;
             u.regen = None; u.marked = false; u.taunt = 0; u.shield = 0.0;
             return;
         }
@@ -721,26 +717,6 @@ impl<'a> Battle<'a> {
             }
             self.queue.insert(spot, t);
         }
-        let (side, foe_side) = (self.units[s as usize].side, self.units[t as usize].side);
-        if side != foe_side {
-            if let Some(k) = self.first_with(side, Passive::Snowfall) {
-                self.snow[side as usize] += 1;
-                let def = self.units[k as usize].def;
-                if self.snow[side as usize] >= if def.has_turns { def.turns as i32 } else { 1 } {
-                    self.snow[side as usize] = 0;
-                    let dmg = floor(self.units[k as usize].atk * def.value_or(0.0));
-                    for f in self.hittable(foe_side) { self.apply_damage(f, dmg, k, Kind::Ability); }
-                }
-            }
-        }
-    }
-
-    pub fn add_haste(&mut self, t: Id, share: f64, ticks: i32) {
-        let extra = self.extra_turns;
-        let u = &mut self.units[t as usize];
-        if !u.alive || (u.haste > 0 && u.haste_share > share) { return; }
-        u.haste = ticks + extra;
-        u.haste_share = share;
     }
 
     pub fn add_rally(&mut self, t: Id, src: Id, ticks: Option<i32>) {
@@ -770,11 +746,10 @@ impl<'a> Battle<'a> {
         self.units[u as usize].gen[k] += 1;
     }
     /// Copies (in order) every Burn or Poison `from` has onto the end of `to`'s list, as `kind`.
-    fn copy_dots(&mut self, from: Id, kind: u8, to: Id, as_kind: u8, newest: bool) {
+    fn copy_dots(&mut self, from: Id, kind: u8, to: Id, as_kind: u8) {
         if self.units[from as usize].n[kind as usize] == 0 { return; }
         let list: SmallVec<[Dot; 16]> = self.dots.iter().filter(|d| d.owner == from && d.kind == kind).copied().collect();
-        let skip = if newest { list.len() - 1 } else { 0 };
-        for d in list.into_iter().skip(skip) { self.push_dot(Dot { owner: to, kind: as_kind, ..d }); }
+        for d in list { self.push_dot(Dot { owner: to, kind: as_kind, ..d }); }
     }
     pub fn total(&self, u: Id, kind: u8) -> f64 {
         let mut t = 0.0;
@@ -792,11 +767,8 @@ impl<'a> Battle<'a> {
 
     fn copy_effects(&mut self, from: Id, to: Id, s: Id) {
         let (marked, chill) = (self.units[from as usize].marked, self.units[from as usize].chill);
-        let newest = self.units[s as usize].def.passive == Passive::CopyEffects;
-        let tu = &self.units[to as usize];
-        let shut = !tu.alive || (tu.trapped > 0 && tu.side != self.units[s as usize].side);
-        if !shut && !self.immune(to, Effect::Burn) { self.copy_dots(from, BURN, to, BURN, newest); }
-        if !shut && !self.immune(to, Effect::Poison) { self.copy_dots(from, POISON, to, POISON, newest); }
+        self.copy_dots(from, BURN, to, BURN);
+        self.copy_dots(from, POISON, to, POISON);
         if marked { self.add_mark(to, s); }
         if chill > 0 { self.add_chill(to, s); }
     }
@@ -806,6 +778,24 @@ impl<'a> Battle<'a> {
         if !u.alive { return; }
         u.trapped = u.trapped.max(turns);
         u.trap_src = Some(s);
+    }
+
+    fn break_out(&mut self, ui: Id) {
+        let keeper = self.units[ui as usize].trap_src;
+        self.units[ui as usize].trap_src = None;
+        if let Some(k) = keeper {
+            let ku = &self.units[k as usize];
+            if ku.alive && ku.side != self.units[ui as usize].side && ku.def.passive == Passive::GlobeShatter {
+                for f in self.hittable(self.units[ui as usize].side) {
+                    if self.units[f as usize].chill > 0 {
+                        let ku = &self.units[k as usize];
+                        let dmg = floor(ku.atk * ku.def.value_or(0.0));
+                        self.apply_damage(f, dmg, k, Kind::Ability);
+                    }
+                    self.add_chill(f, k);
+                }
+            }
+        }
     }
 
     pub fn add_shield(&mut self, t: Id, amount: f64, src: Id) {
@@ -825,18 +815,20 @@ impl<'a> Battle<'a> {
         let (aside, tside) = (self.units[a].side, self.units[t].side);
         if self.units[a].poisoned() { dmg *= 1.0 - c.poison_weaken; }
         if def.passive == Passive::BurnAndDouble && self.from_other(ti, BURN, ai) {
-            dmg *= 1.0 + def.value_or(1.0);
+            dmg *= 2.0;
             self.combos += 1;
         }
         if self.units[a].rally > 0 { dmg *= 1.0 + c.rally_bonus + self.team_bonus(aside, Passive::RallyTeamAtStart); }
         if aside != tside && self.units[t].chill > 0 { dmg *= 1.0 + self.team_bonus(aside, Passive::FrostStance); }
-        if aside != tside && self.units[t].poisoned() { dmg *= 1.0 + self.poisoned_bonus(aside); }
         if self.has(rule::ENRAGE) && aside == E && self.units[a].below_half() { dmg *= 1.0 + c.rule_enrage; }
         let value = def.value_or(0.0);
         let ambush = def.ambush;
         let first = tside != aside && self.units[t].acted_round != self.round;
         let counts_marked = self.units[t].marked || (ambush == Ambush::Mark && first);
         if ambush == Ambush::Damage && first {
+            dmg *= 1.0 + def.ambush_value;
+            self.combos += 1;
+        } else if ambush == Ambush::Late && tside != aside && self.units[t].acted_round == self.round {
             dmg *= 1.0 + def.ambush_value;
             self.combos += 1;
         }
@@ -850,7 +842,6 @@ impl<'a> Battle<'a> {
                 for f in self.alive_on(tside) { count += self.units[f as usize].bad(); }
                 dmg *= 1.0 + value * count as f64;
             }
-            Passive::Pierce if tside != aside && self.units[t].bad() > 0 => { dmg *= 1.0 + def.team; }
             _ => {}
         }
         dmg *= self.evo_hit_mult(ai, ti, counter);
@@ -866,7 +857,7 @@ impl<'a> Battle<'a> {
             let back = floor((hp_before - self.units[t].hp) * c.rule_thorns);
             if back > 0.0 { self.apply_damage(ai, back, ti, Kind::Thorns); }
         }
-        if is_ability && was_marked && self.units[t].alive && def.passive != Passive::HuntWeakest { self.units[t].marked = false; }
+        if is_ability && was_marked && self.units[t].alive { self.units[t].marked = false; }
         let passive = def.passive;
         if !self.units[t].alive {
             self.evo_on_kill(ai);
@@ -877,16 +868,10 @@ impl<'a> Battle<'a> {
             }
             return;
         }
-        if !counter && tside != aside && self.units[t].row == FRONT {
-            for d in self.hittable(tside) {
-                let turn = self.turn;
-                let du = &mut self.units[d as usize];
-                if du.def.passive == Passive::StrikeBack && du.counter_turn != turn {
-                    du.counter_turn = turn;
-                    let dmg = du.atk * du.def.value_or(0.0);
-                    self.hit(d, ai, dmg, false, true);
-                }
-            }
+        if self.units[t].def.passive == Passive::StrikeBack && !counter && tside != aside {
+            let tu = &self.units[t];
+            let dmg = tu.atk * tu.def.value_or(0.0);
+            self.hit(ti, ai, dmg, false, true);
         }
         match passive {
             Passive::BurnAndDouble => self.add_burn(ti, ai, None),
@@ -895,11 +880,8 @@ impl<'a> Battle<'a> {
             Passive::PoisonOnAttack if !is_ability => self.add_poison(ti, ai),
             Passive::ChillOnAttack => {
                 self.add_chill(ti, ai);
-                let mut slowest: Option<Id> = None;
-                for a in self.alive_on(aside) { if a != ai && slowest.map_or(true, |s| self.speed_of(a) < self.speed_of(s)) { slowest = Some(a); } }
-                if let Some(s) = slowest { self.add_haste(s, value, 2); }
+                if ambush == Ambush::Chill && first && self.units[t].chill > 0 { self.units[t].chill += 1; }
             }
-            Passive::MarkAfterChill => self.add_chill(ti, ai),
             Passive::LongBurnOnAttack if !is_ability => self.add_burn(ti, ai, Some(c.pyre_burn_ticks)),
             _ => {}
         }
@@ -912,11 +894,10 @@ impl<'a> Battle<'a> {
         let value = def.value_or(0.0);
         let side = u.side;
         let foes = self.hittable(other(side));
-        let turns = if def.has_turns { Some(def.turns as i32) } else { None };
         let passive = if matches!(def.evo, Evo::HerbalistA | Evo::BrewerA) { Passive::None } else { def.passive };
         match passive {
-            Passive::RegenOnAttack => { if let Some(a) = self.weakest(&self.alive_on(side)) { self.add_regen(a, ui, turns); } }
-            Passive::RallyOnAttack => { if let Some(a) = self.best_attacker(&self.alive_on(side), Some(ui)) { self.add_rally(a, ui, turns); } }
+            Passive::RegenOnAttack => { if let Some(a) = self.weakest(&self.alive_on(side)) { self.add_regen(a, ui, None); } }
+            Passive::RallyOnAttack => { if let Some(a) = self.best_attacker(&self.alive_on(side), Some(ui)) { self.add_rally(a, ui, None); } }
             Passive::Pierce => {
                 for &f in &foes {
                     if f != ti && self.units[f as usize].row == BACK {
@@ -926,17 +907,17 @@ impl<'a> Battle<'a> {
                     }
                 }
             }
-            Passive::StrongWhileShielded if self.units[ui as usize].shield > 0.0 => {
-                if let Some(a) = self.weakest(&self.alive_on(side)) {
-                    let amount = floor(self.units[a as usize].max_hp * def.team);
-                    if amount > self.units[a as usize].shield { self.add_shield(a, amount, ui); }
+            Passive::FreezeChilled => {
+                let t = &self.units[ti as usize];
+                if chilled_before && t.alive && !t.frozen && !t.skipped_last && t.def.passive != Passive::WindUp {
+                    self.units[ti as usize].frozen = true;
                 }
             }
             Passive::ChainLightning => {
                 for &f in &foes {
                     if f != ti && self.units[f as usize].bad() > 0 {
-                        let power = self.units[ui as usize].atk * (value + def.team * self.units[f as usize].bad() as f64);
-                        self.hit(ui, f, power, false, false);
+                        let atk = self.units[ui as usize].atk;
+                        self.hit(ui, f, atk * value, false, false);
                     }
                 }
             }
@@ -952,7 +933,7 @@ impl<'a> Battle<'a> {
             Passive::FrostStance if self.units[ui as usize].row == BACK => { for &f in &foes { self.add_chill(f, ui); } }
             _ => {}
         }
-        self.evo_after_attack(ui, ti, chilled_before);
+        self.evo_after_attack(ui, ti);
     }
 
     // ---- abilities -----------------------------------------------------------------------------
@@ -1019,7 +1000,7 @@ impl<'a> Battle<'a> {
             }
             Ab::Charge | Ab::Smash => {
                 let mut front: List = self.hittable(fs).into_iter().filter(|&f| self.units[f as usize].row == FRONT).collect();
-                if front.is_empty() { front = if ab.id == Ab::Charge { self.pick_target(fs, Some(ui)).into_iter().collect() } else { self.hittable(fs) }; }
+                if front.is_empty() { front = self.hittable(fs); }
                 for f in front { self.hit(ui, f, power, true, false); }
             }
             Ab::StaticField => hit_all!(|b: &mut Self, f| b.add_mark(f, ui)),
@@ -1036,8 +1017,10 @@ impl<'a> Battle<'a> {
             Ab::PullStrings => {
                 let l = self.hittable(fs);
                 if let Some(puppet) = self.highest_attack(&l, None) {
+                    let mut victim = puppet;
+                    for &f in &l { if f != puppet { victim = f; break; } }
                     let p = self.units[puppet as usize].atk * ab.value_or(1.0);
-                    if let Some(&victim) = l.iter().find(|&&f| f != puppet) { self.hit(puppet, victim, p, true, false); }
+                    self.hit(puppet, victim, p, true, false);
                 }
             }
             Ab::Tangle => {
@@ -1130,34 +1113,6 @@ impl<'a> Battle<'a> {
 
     /// Starts the next unit's turn. Returns whether it can act.
     pub fn start_turn(&mut self) -> bool {
-        let first = !self.started;
-        let can = self.begin_turn();
-        if first {
-            for o in 0..self.units.len() {
-                let u = &self.units[o];
-                let d = u.def;
-                if !u.alive || u.trapped > 0 || !matches!(d.trigger, Trigger::StartHasteTeam | Trigger::StartShieldTeam) { continue; }
-                for a in self.alive_on(u.side) {
-                    if d.trigger == Trigger::StartHasteTeam { self.add_haste(a, d.trigger_value, d.trigger_turns); }
-                    else { let s = floor(self.units[a as usize].max_hp * d.trigger_value); self.add_shield(a, s, o as Id); }
-                }
-            }
-        }
-        self.run_triggers();
-        can && self.units[self.current.unwrap() as usize].alive
-    }
-
-    /// Lamplighter: an enemy whose hit broke a Shield of hers is Burned.
-    fn run_triggers(&mut self) {
-        if self.broken.is_empty() { return; }
-        for (t, by) in std::mem::take(&mut self.broken) {
-            let Some(g) = self.units[t as usize].shield_src else { continue };
-            let gu = &self.units[g as usize];
-            if gu.def.trigger == Trigger::BreakBurnTarget && gu.alive && gu.trapped <= 0 { let n = gu.def.trigger_turns; self.add_burn(by, g, Some(n)); }
-        }
-    }
-
-    fn begin_turn(&mut self) -> bool {
         let id = loop {
             if self.queue.is_empty() { self.build_round(); }
             let id = self.queue.remove(0);
@@ -1181,7 +1136,7 @@ impl<'a> Battle<'a> {
                 }
                 if self.units[o].alive && p == Passive::FrontShieldAtStart {
                     for a in self.alive_on(oside) {
-                        if self.units[a as usize].row == FRONT { let s = floor(self.units[a as usize].max_hp * self.units[o].def.value_or(self.c.front_shield)); self.add_shield(a, s, o as Id); }
+                        if self.units[a as usize].row == FRONT { let s = floor(self.units[a as usize].max_hp * self.c.front_shield); self.add_shield(a, s, o as Id); }
                     }
                 }
                 if self.units[o].alive { self.evo_battle_start(o as Id); }
@@ -1189,9 +1144,8 @@ impl<'a> Battle<'a> {
         }
         self.check_rules();
         if self.units[i].trapped > 0 {
-            self.units[i].skipped_last = true;
             self.units[i].trapped -= 1;
-            if self.units[i].trapped == 0 { self.units[i].trap_src = None; }
+            if self.units[i].trapped == 0 { self.break_out(id); }
             self.check_rules();
             return false;
         }
@@ -1205,10 +1159,7 @@ impl<'a> Battle<'a> {
             self.heal(id, h, src);
             // `regen.ticks -= 1` changes the Regen that was there before the heal
             let left = ticks - 1;
-            if left <= 0 {
-                self.units[i].regen = None;
-                if let Some(b) = self.first_with(self.units[i].side, Passive::RegenTeamAtStart) { self.add_rally(id, b, Some(1)); }
-            } else { self.units[i].regen = Some((left, src)); }
+            if left <= 0 { self.units[i].regen = None; } else { self.units[i].regen = Some((left, src)); }
         }
         // Burns, then Poisons. Ticks go down in place and the list is trimmed at the end, as in the Lua
         // (which fills a separate `remaining` list): a unit that falls mid-way still holds its whole list.
@@ -1220,17 +1171,7 @@ impl<'a> Battle<'a> {
             let mut replaced = false;
             for &j in &at {
                 let dot = self.dots[j as usize];
-                let before = self.units[i].hp;
                 self.apply_damage(id, dot.dmg(), dot.src, if kind == BURN { Kind::Burn } else { Kind::Poison });
-                let lost = before - self.units[i].hp;
-                if kind == POISON && lost > 0.0 {
-                    let side = other(self.units[i].side);
-                    if let Some(k) = self.first_with(side, Passive::PoisonHeals) {
-                        let a = self.least_health(&self.alive_on(side)).unwrap();
-                        let h = floor(lost * self.units[k as usize].def.value_or(0.0));
-                        self.heal(a, h, k);
-                    }
-                }
                 if !self.units[i].alive { return false; }
                 if self.units[i].gen[k] != gen { replaced = true; break; } // rescued, which cleared its bad effects
                 self.dots[j as usize].ticks -= 1;
@@ -1246,14 +1187,9 @@ impl<'a> Battle<'a> {
                 self.units[i].gen[k] += 1;
             }
         }
-        if self.units[i].chill > 0 {
-            self.units[i].chill -= 1;
-            if self.units[i].chill == 0 {
-                if let Some(f) = self.first_with(other(self.units[i].side), Passive::MarkAfterChill) { self.add_mark(id, f); }
-            }
-        }
         {
             let u = &mut self.units[i];
+            if u.chill > 0 { u.chill -= 1; }
             if u.frozen { u.frozen = false; u.skipped_last = true; return false; }
             u.skipped_last = false;
         }
@@ -1264,7 +1200,6 @@ impl<'a> Battle<'a> {
                 let count = self.units[a as usize].bad();
                 self.cleanse(a);
                 self.evo_on_cleanse(id, a, count);
-                self.add_rally(a, id, Some(1));
             }
         }
         if def.passive == Passive::ShieldEvery3 && self.units[i].turns % 3 == 0 {
@@ -1300,51 +1235,7 @@ impl<'a> Battle<'a> {
             self.hit(ui, t, self.units[ui as usize].atk, false, false);
             if self.units[ui as usize].alive { self.after_attack(ui, t, chilled_before); }
         }
-        self.run_triggers();
         self.check_rules();
-    }
-
-    /// SmartAuto.conditionMet
-    pub fn condition_met(&self, ui: Id, id: Ab) -> bool {
-        let Some(&(_, cond)) = self.d.auto_use.iter().find(|(a, _)| *a == id) else { return false };
-        let side = self.units[ui as usize].side;
-        let foes = other(side);
-        match cond {
-            Cond::Scored => false,
-            Cond::AllyLow { row, below } => self.alive_on(side).iter().any(|&a| { let u = &self.units[a as usize]; a != ui && (row == 0 || u.row == row) && u.hp / u.max_hp < below }),
-            Cond::EnemyCount(n) => self.count_alive(foes) >= n,
-            Cond::EnemiesWith(with, n) => self.alive_on(foes).iter().filter(|&&f| {
-                let u = &self.units[f as usize];
-                match with {
-                    With::Burn => u.burning(), With::Poison => u.poisoned(), With::Mark => u.marked, With::Chill => u.chill > 0,
-                    With::Shield => u.shield > 0.0, With::Rally => u.rally > 0, With::Regen => u.regen.is_some(),
-                    With::Debuff => u.burning() || u.poisoned() || u.marked || u.chill > 0, With::Buff => u.buffs() > 0,
-                }
-            }).count() >= n,
-            Cond::EnemyActsNext(n) => {
-                if self.count_alive(foes) < n { return false; }
-                let free: List = self.hittable(foes).into_iter().filter(|&f| !self.units[f as usize].frozen).collect();
-                let Some(strongest) = self.highest_attack(&free, None) else { return false };
-                let mut left = self.units.len() * 2 + 2; // BattleEngine.upcoming
-                for &q in &self.queue {
-                    if left == 0 { return false; }
-                    if !self.units[q as usize].alive { continue; }
-                    if q == ui { return false; }
-                    if q == strongest { return true; }
-                    left -= 1;
-                }
-                let tie = if self.round > 0 { other(self.tie_first) } else { self.tie_first };
-                let mut next = self.alive_on(P);
-                next.extend(self.alive_on(E));
-                luau_sort(&mut next, &mut |a, b| self.speed_order(a, b, tie));
-                for q in next { // both are in it, so one round is enough to tell
-                    if left == 0 || q == ui { return false; }
-                    if q == strongest { return true; }
-                    left -= 1;
-                }
-                false
-            }
-        }
     }
 
     pub fn health_share(&self, side: u8) -> f64 {
@@ -1354,7 +1245,7 @@ impl<'a> Battle<'a> {
     }
 
     pub fn end_turn(&mut self) -> Option<Outcome> {
-        if let Some(c) = self.current { let u = &mut self.units[c as usize]; if u.rally > 0 { u.rally -= 1; } if u.haste > 0 { u.haste -= 1; } }
+        if let Some(c) = self.current { let u = &mut self.units[c as usize]; if u.rally > 0 { u.rally -= 1; } }
         if let Some(pvp) = self.pvp {
             let (pa, ea) = (self.count_alive(P) > 0, self.count_alive(E) > 0);
             self.result = if !pa && !ea { Some(Outcome::Draw) } else if !ea { Some(Outcome::Win) } else if !pa { Some(Outcome::Lose) }
@@ -1516,7 +1407,7 @@ impl<'a> Battle<'a> {
         }
     }
 
-    fn evo_after_attack(&mut self, ui: Id, ti: Id, chilled_before: bool) {
+    fn evo_after_attack(&mut self, ui: Id, ti: Id) {
         let u = &self.units[ui as usize];
         let side = u.side;
         match u.evo() {
@@ -1539,7 +1430,6 @@ impl<'a> Battle<'a> {
             Evo::LancerB => { if self.units[ti as usize].alive && self.units[ti as usize].row == FRONT { self.add_mark(ti, ui); } }
             Evo::IceFisherB => {
                 let t = &mut self.units[ti as usize];
-                if chilled_before && t.alive && !t.frozen && !t.skipped_last && t.def.passive != Passive::WindUp { t.frozen = true; }
                 if t.alive && t.frozen { t.deep_freeze = Some(t.turns); }
             }
             _ => {}
@@ -1696,14 +1586,14 @@ impl<'a> Battle<'a> {
                 for f in self.hittable(fs) { let t = self.total_burn(f); if t > most { from = Some(f); most = t; } }
                 if let Some(from) = from {
                     for f in self.hittable(fs) {
-                        if f != from && !self.immune(f, Effect::Burn) { self.copy_dots(from, BURN, f, BURN, false); }
+                        if f != from && !self.immune(f, Effect::Burn) { self.copy_dots(from, BURN, f, BURN); }
                     }
                 }
             }
             Ab::EvoTransmute => {
                 for f in self.hittable(fs) {
                     if self.units[f as usize].burning() && !self.immune(f, Effect::Poison) {
-                        self.copy_dots(f, BURN, f, POISON, false);
+                        self.copy_dots(f, BURN, f, POISON);
                         self.clear_dots(f, BURN);
                     }
                 }
