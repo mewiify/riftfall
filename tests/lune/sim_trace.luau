@@ -162,7 +162,7 @@ local function state(u: any): string
 		if u.frozen then "1" else "0", if u.skippedLast then "1" else "0", num(u.rally),
 		if u.regen then num(u.regen.ticks) else "-", if u.marked then "1" else "0", num(u.trapped), num(u.taunt),
 		table.concat(cds, "/"), #u.burns .. ":" .. num(total(u.burns)), #u.poisons .. ":" .. num(total(u.poisons)),
-		num(u.turnsTaken), if u.undoUsed then "1" else "0",
+		num(u.haste), num(u.turnsTaken), if u.undoUsed then "1" else "0",
 	}, ",")
 end
 

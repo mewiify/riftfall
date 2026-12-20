@@ -12,6 +12,13 @@ local Effects = load("src/shared/Combat/Effects.luau") -- already loaded by Game
 local Evolutions = load("src/shared/Combat/Evolutions.luau")
 local BattleEngine, HeroData, EnemyData, SmartAuto = Game.BattleEngine, Game.HeroData, Game.EnemyData, Game.SmartAuto
 
+-- The Rust engine knows a few triggers by this name, and stops on any other.
+local function trigger(p: any): string
+	local t = p.triggers[1]
+	assert(#p.triggers == 1 and not t.who and not t.effect and not t.every and not t.limit, p.id .. ": the Rust engine needs this trigger added")
+	return t.on .. " " .. t.give .. " " .. t.to
+end
+
 local function unit(d: any, kind: string): any
 	local p = d.passive
 	local abilities = {}
@@ -43,6 +50,9 @@ local function unit(d: any, kind: string): any
 			hasTurns = p.turns ~= nil,
 			ambush = if p.ambush then p.ambush.kind else "",
 			ambushValue = if p.ambush then p.ambush.value or 0 else 0,
+			trigger = if p.triggers then trigger(p) else "",
+			triggerValue = if p.triggers then p.triggers[1].value or p.value or 0 else 0,
+			triggerTurns = if p.triggers then p.triggers[1].turns or p.turns or 0 else 0,
 		},
 		abilities = abilities,
 	}
@@ -100,6 +110,12 @@ for line in string.gmatch(TeamPower.export(), "[^\n]+") do
 	end
 end
 
+local AutoUse = load("src/shared/Combat/AutoUse.luau")
+local autoUse = {}
+for id, c in AutoUse.Abilities do
+	autoUse[id] = { when = c.when, below = c.below or 0, row = c.row or "", atLeast = c.atLeast or 1, effect = c.effect or "" }
+end
+
 local data = {
 	heroes = heroes,
 	enemies = enemies,
@@ -109,6 +125,8 @@ local data = {
 	evoTuning = numbers(Evolutions.Tuning),
 	weights = numbers(SmartAuto.WEIGHTS),
 	weightOrder = order,
+	autoUse = autoUse,
+	autoUseBonus = AutoUse.BONUS,
 	teamPower = { level = 3, steps = 7, foes = foes },
 }
 local out = process.args[1] or "tools/battle-sim/data.json"

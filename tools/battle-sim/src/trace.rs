@@ -22,7 +22,7 @@ pub fn state(b: &Battle, i: usize) -> String {
         match u.regen { Some((t, _)) => num(t as f64), None => "-".into() },
         (u.marked as u8).to_string(), num(u.trapped as f64), num(u.taunt as f64), cds.join("/"),
         format!("{}:{}", u.n[0], num(b.total_burn(i as u8))), format!("{}:{}", u.n[1], num(b.total_poison(i as u8))),
-        num(u.turns as f64), (u.undo_used as u8).to_string(),
+        num(u.haste as f64), num(u.turns as f64), (u.undo_used as u8).to_string(),
     ].join(",")
 }
 

@@ -104,6 +104,7 @@ pub fn play<'a>(b: &mut Battle<'a>, sc: &mut Scratch<'a>) -> Option<usize> {
     options.extend_from_slice(&ready);
     assert!(b.units.len() <= 64, "more than 64 units");
     before(b, side, &mut sc.before);
+    let bonus: smallvec::SmallVec<[f64; 5]> = options.iter().map(|&o| if o > 0 && b.condition_met(ui, b.units[ui as usize].def.abilities[o - 1].id) { data.auto_bonus } else { 0.0 }).collect();
     let mut t = 0usize; // bufs[t] is the scratch copy for the next option; bufs[1 - t] holds the best so far
     let last = options.len() - 1;
     for (k, &option) in options.iter().enumerate() {
@@ -115,7 +116,7 @@ pub fn play<'a>(b: &mut Battle<'a>, sc: &mut Scratch<'a>) -> Option<usize> {
             b.smart_auto = false;
             b.combos = 0;
             b.resolve_pick(ui, option);
-            let s = score(&sc.before, b, side, cooldown, w, &mut sc.dots_after);
+            let s = score(&sc.before, b, side, cooldown, w, &mut sc.dots_after) + bonus[k];
             if s > best_score + 1e-9 {
                 best = option;
             } else {
@@ -130,7 +131,7 @@ pub fn play<'a>(b: &mut Battle<'a>, sc: &mut Scratch<'a>) -> Option<usize> {
         tr.smart_auto = false;
         tr.combos = 0;
         tr.resolve_pick(ui, option);
-        let s = score(&sc.before, &sc.bufs[t], side, cooldown, w, &mut sc.dots_after);
+        let s = score(&sc.before, &sc.bufs[t], side, cooldown, w, &mut sc.dots_after) + bonus[k];
         if s > best_score + 1e-9 {
             best = option;
             best_score = s;
