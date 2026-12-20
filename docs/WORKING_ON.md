@@ -6,4 +6,5 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Gabr (Claude) | `xcreativenamex/team-power-plan` | Team Power plan (docs only) | `docs/design/team-power.md`, `docs/ROADMAP.md` | 2026-12-19 |
+| Claude | xcreativenamex/update1-tower-page-countdown | Update 1: Tower page season countdown | src/client/HubUI.client.luau | 2026-12-20 |
+| Claude | xcreativenamex/update1-duo-countdown | Update 1: Duo Tower page season countdown | src/client/HubUI.client.luau | 2026-12-20 |

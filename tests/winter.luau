@@ -77,4 +77,30 @@ print("Weekly challenge checks passed")
 -- The winter Mythic is on the banner and never in normal summons (it has event = true).
 local HeroData = require(Shared.Combat.HeroData)
 assert(table.find(W.pool(Winter), "SnowglobeKeeper") and (HeroData.SnowglobeKeeper :: any).event == true)
+-- The odds list players see before they spend adds up to exactly 100%, and matches what a pull does.
+local Summoning = require(Shared.Progression.Summoning)
+local function oddsCheck(event: any)
+	local odds = W.heroOdds(event)
+	local total, eventTotal, seen = 0, 0, {}
+	for _, hero in odds do
+		assert(hero.chance > 0 and not seen[hero.id], `{hero.id}: listed once, with a chance above 0`)
+		seen[hero.id] = true
+		total += hero.chance
+		if hero.event then
+			eventTotal += hero.chance
+			assert(table.find(W.pool(event), hero.id), `{hero.id} is listed as an event hero but is not on the banner`)
+		else
+			assert(not (HeroData :: any)[hero.id].event, `{hero.id} has event = true, so normal pulls never give it`)
+		end
+	end
+	assert(math.abs(total - 100) < 1e-9, `the Christmas Banner odds add up to {total}%, not 100%`)
+	local want = if #W.pool(event) > 0 then Summoning.chance(event.id, "Event") else 0
+	assert(math.abs(eventTotal - want) < 1e-9, "event heroes share the banner's Event chance")
+	return odds
+end
+oddsCheck(Winter)
+local empty = table.clone(Winter)
+empty.banner = table.clone(Winter.banner)
+empty.banner.heroes = {}
+assert(#oddsCheck(empty) > 0, "with no event hero built yet, every pull is a normal summon")
 print("Winter banner checks passed")
