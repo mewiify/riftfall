@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
+local RateLimit = require(script.Parent:WaitForChild("RateLimit"))
 
 -- What each setting may hold. Anything else the client sends is ignored.
 local CHECKS: { [string]: (any) -> any } = {
@@ -38,12 +39,19 @@ local CHECKS: { [string]: (any) -> any } = {
 local request = Instance.new("RemoteFunction")
 request.Name = "SettingsRequest"
 
+local allow = RateLimit.new(10, 5)
+
 local lastSet: { [Player]: number } = {}
 Players.PlayerRemoving:Connect(function(player)
 	lastSet[player] = nil
 end)
 
 request.OnServerInvoke = function(player: Player, action: any, values: any)
+	if not allow(player) then
+		-- The client asks once on join and sends at most one batch a second, so this only stops spam.
+		-- false makes a real client try its change again shortly, as for the 0.5 second check below.
+		return if action == "set" then false else nil
+	end
 	local data = PlayerData.wait(player, 15)
 	if not data then
 		return nil
