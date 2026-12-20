@@ -340,12 +340,12 @@ local HeroData: { [string]: UnitDef } = {
 	}),
 
 	-- Mythic ------------------------------------------------------------------
-	Riftwalker = hero("Riftwalker", "Mythic", "Either", 1340, 124, 105, { 180, 70, 235 }, {
-		id = "RiftPower", value = 0.4, cap = 4, text = "I deal {v}% more damage for every debuff across the whole enemy team, up to {cap} debuffs.",
+	Riftwalker = hero("Riftwalker", "Mythic", "Either", 900, 190, 100, { 180, 70, 235 }, {
+		id = "RiftPower", value = 0.2, cap = 12, text = "I deal {v}% more damage for every debuff across the whole enemy team, up to {cap} debuffs.",
 	}, {
-		{ id = "Unravel", name = "Unravel", cooldown = 4, value = 0.51, text = "Hit an enemy for {v}% of my attack, then Burn, Poison and Chill it." },
-		{ id = "RiftTear", name = "Rift Tear", cooldown = 3, value = 0.6, text = "Hit every enemy for {v}% of my attack. Every enemy with no debuff gets a copy of one debuff from the enemy with the most debuffs." },
-		{ id = "VoidStep", name = "Void Step", cooldown = 3, value = 1, bonus = 0.25, text = "Hit the enemy with the most debuffs for {v}% of my attack, plus {w}% more for each debuff on it (up to 3), then remove those debuffs." },
+		{ id = "Unravel", name = "Unravel", cooldown = 4, value = 0.26, text = "Hit an enemy for {v}% of my attack, then Burn, Poison and Chill it." },
+		{ id = "RiftTear", name = "Rift Tear", cooldown = 3, value = 0.64, text = "Hit every enemy for {v}% of my attack. Every enemy with no debuff gets a copy of one debuff from the enemy with the most debuffs." },
+		{ id = "VoidStep", name = "Void Step", cooldown = 3, value = 0.85, bonus = 0.48, text = "Hit the enemy with the most debuffs for {v}% of my attack, plus {w}% more for each debuff on it (up to 3), then remove those debuffs." },
 	}),
 	Timekeeper = hero("Timekeeper", "Mythic", "Back", 780, 132, 114, { 225, 215, 185 }, {
 		id = "UndoDefeat", value = 0.59, turns = 2,
@@ -359,12 +359,12 @@ local HeroData: { [string]: UnitDef } = {
 
 	-- Event --------------------------------------------------------------------
 	-- Limited winter Mythic, only from the Winter Tower banner (event = true, set below).
-	SnowglobeKeeper = hero("SnowglobeKeeper", "Mythic", "Back", 960, 120, 114, { 200, 235, 255 }, {
-		id = "WinterHush", value = 0.2, text = "Chilled enemies deal {v}% less damage.",
+	SnowglobeKeeper = hero("SnowglobeKeeper", "Mythic", "Back", 970, 150, 123, { 200, 235, 255 }, {
+		id = "WinterHush", value = 0.47, text = "Chilled enemies deal {v}% less damage.",
 	}, {
-		{ id = "Snowglobe", name = "Snowglobe", cooldown = 4, value = 0.3, text = "Globe the ally with the least health for 1 turn. They can't be hit and heal {v}% of their max health." },
-		{ id = "FlurryShake", name = "Flurry Shake", cooldown = 3, value = 0.6, text = "Hit every enemy for {v}% of my attack and Chill them." },
-		{ id = "SnowDome", name = "Snow Dome", cooldown = 5, value = 0.15, text = "Give every ally a {v}% Shield." },
+		{ id = "Snowglobe", name = "Snowglobe", cooldown = 5, value = 0.28, text = "Globe the ally with the least health for 1 turn. They can't be hit and heal {v}% of their max health." },
+		{ id = "FlurryShake", name = "Flurry Shake", cooldown = 3, value = 0.73, text = "Hit every enemy for {v}% of my attack and Chill them." },
+		{ id = "SnowDome", name = "Snow Dome", cooldown = 4, value = 0.23, text = "Give every ally a {v}% Shield." },
 	}, "Snowglobe Keeper"),
 }
 HeroData.SnowglobeKeeper.event = true

@@ -77,7 +77,7 @@ AutoUse.Abilities = {
 	FastForward = SCORED,
 	Rewind = SCORED,
 	SlowTime = SCORED,
-	Snowglobe = { when = "allyLow", below = 0.3 }, -- hide a badly hurt ally
+	Snowglobe = { when = "allyLow", below = 0.33 }, -- hide a badly hurt ally
 	FlurryShake = SCORED,
 	SnowDome = SCORED,
 
