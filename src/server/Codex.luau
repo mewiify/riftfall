@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lore = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Codex"):WaitForChild("Lore"))
 local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
+local CodexCredit = require(script.Parent:WaitForChild("CodexCredit"))
 local Analytics = require(script.Parent:WaitForChild("Analytics"))
 
 local Codex = {}
@@ -12,7 +13,8 @@ local Codex = {}
 export type Found = { name: string, gems: number }
 
 -- Looks through a batch of battle events. Returns the combos this player found for the first time.
-function Codex.record(player: Player, events: { any }?): { Found }?
+-- units: this player's own unit ids in a shared fight (Duo, Echo); nil in a solo fight.
+function Codex.record(player: Player, events: { any }?, units: { [string]: boolean }?): { Found }?
 	if not events then
 		return nil
 	end
@@ -23,8 +25,8 @@ function Codex.record(player: Player, events: { any }?): { Found }?
 	local found: { Found }? = nil
 	for _, event in events do
 		local name = if type(event) == "table" and event.type == "codex" then event.combo else nil
-		-- Only the player's own side ("P1", "P2"...) can discover a combo.
-		local mine = type(event.source) == "string" and string.sub(event.source, 1, 1) == "P"
+		-- Only the player's own heroes can discover a combo for them.
+		local mine = CodexCredit.mine(event, units)
 		if type(name) == "string" and mine and Lore.combo(name) and not data.combos[name] then
 			data.combos[name] = true
 			data.gems += Lore.COMBO_GEMS
