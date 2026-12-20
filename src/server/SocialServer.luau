@@ -450,7 +450,11 @@ local function friendList(player: Player): { any }
 		end
 		return string.lower(a.name) < string.lower(b.name)
 	end)
-	lastList[player] = { at = now(), list = list }
+	-- Only while they're still here: the presence reads above yield, and an entry written after they left
+	-- would keep their Player object in memory for the life of the server.
+	if records[player] then
+		lastList[player] = { at = now(), list = list }
+	end
 	return list
 end
 
@@ -605,14 +609,18 @@ local lastState: { [Player]: any } = {}
 
 actions.state = function(player)
 	local s = state(player)
-	lastState[player] = s
+	if records[player] then -- not after they left (state() yields)
+		lastState[player] = s
+	end
 	return true, s
 end
 
 actions.refresh = function(player)
 	lastList[player] = nil
 	local ok, fresh = pcall(Stores.getSocial, player.UserId)
-	if ok then
+	-- records[player] again after the read: if they left meanwhile, putting it back would make the
+	-- presence loop below report them online in this server for as long as it runs.
+	if ok and records[player] then
 		records[player] = fill(fresh)
 	end
 	checkMembership(player)
@@ -828,10 +836,22 @@ local function sendGift(player: Player, target: number): boolean
 	if not okToSend then
 		return false
 	end
-	updateRecord(target, function(r)
+	local delivered, err = pcall(updateRecord, target, function(r: any): any
 		r.giftsIn[key(player.UserId)] = today
 		return r
 	end)
+	if not delivered then
+		-- Before, a failed write here left the gift marked as sent but never received, and the sender
+		-- couldn't send it again until tomorrow. Take the mark back so they can retry.
+		pcall(updateRecord, player.UserId, function(r: any): any
+			if r.sent[key(target)] ~= today then
+				return nil
+			end
+			r.sent[key(target)] = nil
+			return r
+		end)
+		error(err, 0)
+	end
 	ping(target)
 	return true
 end
@@ -849,13 +869,29 @@ actions.gift = function(player, arg)
 end
 
 actions.giftAll = function(player)
-	local sent = 0
+	local sent, stopped = 0, false
 	for _, friend in friendList(player) do
-		if not friend.giftSent and sendGift(player, friend.userId) then
-			sent += 1
+		if not friend.giftSent then
+			-- Two writes per gift, and up to 200 friends: stop while the server still has write budget
+			-- left for saves, instead of using it all up (the rest can be sent with another tap).
+			if not Stores.canWrite() then
+				stopped = true
+				break
+			end
+			local ok, gave = pcall(sendGift, player, friend.userId)
+			if not ok then
+				stopped = true
+				break
+			end
+			if gave then
+				sent += 1
+			end
 		end
 	end
 	lastList[player] = nil
+	if stopped then
+		return sent > 0, `Sent {sent} gift{if sent == 1 then "" else "s"}, try again in a minute for the rest`
+	end
 	return true, if sent > 0 then `Sent {sent} gift{if sent == 1 then "" else "s"}` else "No one left to send to today"
 end
 
@@ -1410,8 +1446,10 @@ actions.checkIn = function(player)
 	if not fresh then
 		return false, "Already checked in today"
 	end
+	local guildId = (myGuild(player) :: Guild).id
 	addPoints(player, Social.CheckInXp, true)
-	pingGuild((myGuild(player) :: Guild).id)
+	-- Not myGuild(player) again: addPoints yields, and a kick on another server meanwhile made it nil.
+	pingGuild(guildId)
 	return true, `+{Social.CheckInCoins} guild coins, +{Social.CheckInXp} guild XP`
 end
 
@@ -1970,7 +2008,7 @@ request.OnServerInvoke = function(player: Player, action: any, arg: any): any
 	end
 	busy[player] = true
 	local ok, success, result = pcall(actions[action], player, arg)
-	busy[player] = false
+	busy[player] = nil -- nil, not false: the player may have left meanwhile
 	if not ok then
 		warn("Social action failed", action, success)
 		return { ok = false, message = "Something went wrong, try again" }
@@ -2008,7 +2046,7 @@ Stores.onMessage(function(data: any)
 		local player = Players:GetPlayerByUserId(data.u)
 		if player and records[player] then
 			local ok, fresh = pcall(Stores.getSocial, player.UserId)
-			if ok then
+			if ok and records[player] then -- still here after the read
 				records[player] = fill(fresh)
 			end
 			checkMembership(player)
@@ -2061,7 +2099,7 @@ local function loadRobloxFriends(player: Player)
 			pages:AdvanceToNextPageAsync()
 		end
 	end)
-	if ok or next(list) then
+	if (ok or next(list)) and records[player] then -- not after they left (the friend pages yield)
 		robloxFriends[player] = list
 	end
 end
@@ -2084,8 +2122,9 @@ local function onPlayerAdded(player: Player)
 	pending[player] = 0
 	setPresence(player)
 	task.spawn(loadRobloxFriends, player)
-	checkMembership(player)
-	touchMember(player)
+	-- Store errors here must not stop the rest of the join (party arrival, profile card, first view).
+	pcall(checkMembership, player)
+	pcall(touchMember, player)
 	task.spawn(pcall, partyArrived, player)
 	local c = card(player)
 	if c then

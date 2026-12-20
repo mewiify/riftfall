@@ -236,7 +236,8 @@ local function call(action: string, arg: any?, quiet: boolean?): any
 	end
 	if reply.state then
 		state = reply.state
-	elseif action == "state" or action == "refresh" then
+	elseif (action == "state" or action == "refresh") and reply.ok then
+		-- A refused request ("Still loading", one already running) has no state: keep the last one.
 		state = reply.result
 	end
 	if not quiet or not reply.ok then
@@ -1117,7 +1118,7 @@ socialEvent.OnClientEvent:Connect(function(kind: string, data: any)
 			task.spawn(function()
 				call("state", nil, true)
 				-- Keep the chat box (and what is typed in it) unless the guild changed.
-				if tab ~= "Chat" or not state.guild or chatGuild ~= state.guild.id then
+				if not state or tab ~= "Chat" or not state.guild or chatGuild ~= state.guild.id then
 					draw()
 				end
 			end)
