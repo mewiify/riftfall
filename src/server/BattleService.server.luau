@@ -533,6 +533,17 @@ local function runTutorial(session: Session)
 					lesson("synergy")
 				end
 			end
+			-- The fight ends on Pyre's Detonate (Tutorial.luau): a short cheer before the results.
+			if choice == 2 and unit.def.id == Tutorial.GUEST.hero and not taught.boom then
+				local foesLeft = false
+				for _, u in battle.units do
+					foesLeft = foesLeft or (u.side == "E" and u.hp > 0)
+				end
+				if not foesLeft then
+					task.wait(0.6)
+					lesson("boom")
+				end
+			end
 		end
 		if battle:endTurn() then
 			break
