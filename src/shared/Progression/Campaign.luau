@@ -73,7 +73,8 @@ local Campaign: { Stage } = {
 	{ name = "5-7", enemies = { Front = { "Shieldbearer", "Shieldbearer" }, Back = { "Slinger", "Slinger", "Slinger" } }, scale = 5.95, rewards = { gold = 1600, gems = 330, xp = 510, cores = 6 } },
 	{ name = "5-8", enemies = { Front = { "Lurker", "Shieldbearer" }, Back = { "Spitter", "Spitter", "Mender" } }, scale = 6.6, rewards = { gold = 1640, gems = 330, xp = 520, cores = 6 } },
 	{ name = "5-9", enemies = { Front = { "Lurker", "Lurker" }, Back = { "Spitter", "Slinger", "Mender" } }, scale = 6.5, rewards = { gold = 1680, gems = 330, xp = 530, cores = 6 } },
-	{ name = "5-10 Boss", enemies = { Front = { "Boss", "Brute" }, Back = { "Spitter", "Slinger", "Slinger" } }, scale = 3.2, rewards = { gold = 2500, gems = 330, xp = 800, cores = 8 } },
+	-- 20% weaker so a maxed Auto-fill team can finish the campaign (Gabr, 2026-12-19): 3.2 -> 2.56.
+	{ name = "5-10 Boss", enemies = { Front = { "Boss", "Brute" }, Back = { "Spitter", "Slinger", "Slinger" } }, scale = 2.56, rewards = { gold = 2500, gems = 330, xp = 800, cores = 8 } },
 }
 
 -- Round limit for the third star, stage by stage (Earl, 2026-12-18: set per stage from the simulator).
