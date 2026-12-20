@@ -13,7 +13,7 @@ a banner where players spend it for a chance at an event hero. The winter event 
 5. Give it its own save entry (see below).
 6. Run `lune run tests/lune/rules` in the repo folder. It names the file and the field if something is wrong or
    missing. Pull requests run the same test.
-7. Play it in Studio, then set `start` and `finish`.
+7. Play it in Studio, then set `start` and `finish`, in the file or in live config (below).
 
 The event hero itself is built like any hero. Set `event = true` on it in `HeroData.luau` (see `SnowglobeKeeper`), so
 normal summons never give it.
@@ -37,6 +37,38 @@ normal summons never give it.
 - The running event is on the Events screen. When none runs, the last one in `LIST` is shown as "Not running now", and
   Studio plays that one. So a name in `LIST` is visible to players as soon as it ships.
 - A run that is still going when the date changes pays its own event.
+
+## Live config (no update needed)
+
+**Before launch:** the winter event's `start` and `finish` are empty on purpose. Set them here or in `Winter.luau`,
+or players never see it run.
+
+The team can change an event's dates, banner heroes, pull costs and floor rewards on the Creator Hub, without a game
+update: open the experience's **Configs** page and add an entry named `events`, type JSON. Leave a field out to keep
+what shipped in the event file.
+
+```json
+{
+  "Winter": {
+    "start": "2026-12-21",
+    "finish": "2027-01-11 18:00",
+    "heroes": ["SnowglobeKeeper"],
+    "pullCost": 100,
+    "tenPullCost": 1000,
+    "milestones": [{ "floor": 5, "gems": 300 }, { "floor": 10, "gems": 500, "cores": 2 }],
+    "everyFloorAfter": { "floor": 50, "gems": 200, "gold": 1500 }
+  }
+}
+```
+
+- Dates are UTC: `"YYYY-MM-DD"` (midnight) or `"YYYY-MM-DD HH:MM"`. `start` and `finish` go together.
+- `heroes` can only name heroes already in `HeroData.luau` with `event = true`. New event heroes still need an update
+  (and the team's OK).
+- The same checks as the event files run on it. A wrong entry is refused for that event, which keeps what shipped,
+  and the server output says why (search the Developer Console for `live config events`).
+- Servers pick up a change within a few minutes. Players' screens follow.
+- Code: `Events.setLive` in `src/shared/Events/init.luau`, `src/server/LiveEvents.server.luau`,
+  `src/client/LiveEvents.client.luau`. Tests: `tests/lune/live_events.luau`.
 
 ## Save entry
 

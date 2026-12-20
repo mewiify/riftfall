@@ -21,3 +21,4 @@ require("./roblox")("tests/weekly_board.luau") -- weekly board reads (src/server
 load("tests/summoning.luau")
 require("./roblox")("tests/wipe.luau") -- private-test wipe (src/server/BetaWipe.luau)
 require("./winter_floors")
+require("./live_events")
