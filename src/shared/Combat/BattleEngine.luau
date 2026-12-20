@@ -83,9 +83,9 @@ BattleEngine.__index = BattleEngine
 -- Placeholder numbers, tuned in playtests.
 local Tuning = {
 	SAFETY_ROUND_LIMIT = 60, -- D-015: hidden limit far beyond normal fights, counted in rounds
-	GUARD_DAMAGE_REDUCTION = 0.1, -- Guard passive: share of all incoming damage he ignores
+	GUARD_DAMAGE_REDUCTION = 0.09, -- Guard passive: share of all incoming damage he ignores
 	PROTECT_SHIELD_RATIO = 0.17, -- Guard Protect: share of the receiver's max health
-	BULWARK_SHIELD_RATIO = 0.35, -- Warden Bulwark: share of his own max health
+	BULWARK_SHIELD_RATIO = 0.38, -- Warden Bulwark: share of his own max health
 	FRONT_SHIELD_RATIO = 0.2, -- Warden passive: share of each front-row ally's max health
 	TAUNT_TURNS = 2,
 	MYTHIC_CLASH = 0.25, -- health and attack a Mythic loses for each other Mythic in its team

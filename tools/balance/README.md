@@ -55,6 +55,25 @@ restart or when several simulators run at once. The answers stay the same. Rebui
 
 For exact mode in PowerShell: `$env:EXACT = '1'` before running, `Remove-Item Env:EXACT` after.
 
+## Balance every hero overnight
+
+`search.py` changes hero numbers (health, attack, speed, ability and passive values, turns, cooldowns) until every hero
+is inside its rarity's target band. It never changes how anything works.
+
+```powershell
+lune run tests/lune/export
+python tools/balance/search.py 9      # at most 9 hours; stops by itself when every hero is inside, or nothing helps anymore
+python tools/balance/apply.py         # writes the result into src/ and checks that every number reads back
+```
+
+- **Score:** campaign and bosses 70%, PvP 30%, over every possible team, so nothing is random. Targets are each rarity's average today.
+  Bands, limits per role and the Mythic "no solo carry" line are at the top of the file.
+- **Learning:** it measures once what every number does, then corrects that after every try. A change that made things
+  worse is never tried again in that direction for the same problem.
+- **Each change** is found in Quick mode and kept only if Exact mode agrees.
+- **Files:** `RESULTS.txt` (report) and `search.json` (state) are written after every round. Stop it any time, or make a file
+  `tools/balance/STOP`; the next run carries on. Delete `search.json` to start over.
+
 ## Auto fill's team list
 
 Auto fill (`Rules.autoFill`) picks the best team in `src/shared/Progression/TestedTeams.luau` whose 5 heroes the

@@ -1391,7 +1391,7 @@ do
 
 	-- Every few Chills from the team, a blizzard.
 	local need = HeroData.SnowglobeKeeper.passive.turns
-	says("SnowglobeKeeper", "passive", need, "th time")
+	says("SnowglobeKeeper", "passive", need, ({ "st", "nd", "rd" })[need] or "th")
 	local blast = math.floor(ATK * value("SnowglobeKeeper"))
 	b = fight({ Front = { "Guard" }, Back = { "SnowglobeKeeper", "Stoker" } }, { Front = { "Grunt" }, Back = { "Slinger" } })
 	keeper, stoker = get(b, "SnowglobeKeeper"), get(b, "Stoker")
