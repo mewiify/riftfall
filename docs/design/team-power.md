@@ -30,8 +30,8 @@ pointless, which clashes with D-001 (collecting, plus some team composition).
 | `Rules.power` | One hero: `500 x STRENGTH x level and star multiplier`. Shown on Units and in the team builder | Keep the shape, refresh `STRENGTH` |
 | `Rules.teamPower` | Adds up the heroes' power. No row bonus, Rift Clash or synergy. Shown on the defeat screen | Extend it |
 | `SocialServer.luau` | Adds up the same hero powers itself, for player profiles | Must move to the shared function, or profiles and battles will disagree |
-| `StagePower.luau` | Per campaign stage, the weakest level and star multiplier that wins. Made by `tests/lune/stage_power.luau` from the nightly baseline | Reuse the pipeline, maybe not the number (see Enemy power) |
-| `Rules.recommendedPower` | `StagePower x 500 x team slots`, to the nearest 100. Campaign only | Same |
+| `StagePower.luau` | Per campaign stage, the weakest level and star multiplier that wins. Made by `tests/lune/stage_power.luau` from the nightly baseline | Stays as it is for the defeat screen. Not used as enemy power |
+| `Rules.recommendedPower` | `StagePower x 500 x team slots`, to the nearest 100. Campaign only | Same as `StagePower.luau` |
 | `Results.luau` | Defeat screen: "Your power / Recommended", red if short, green if not | Overlaps, see Defeat tip |
 | `LossReason.luau` | Gives the main reason for a loss. Adds "Under-powered." below 80% of recommended | Already most of the defeat tip |
 | `Tips.luau` | First-time pop-ups, each shown once ever | Not a fit: the defeat tip can repeat |
@@ -87,24 +87,39 @@ The sum is a sense of scale, not a prediction: two teams with the same power can
 
 ## Enemy power
 
-The plan: the balancer works it out once per campaign stage and the result is stored with the stage data.
-`StagePower.luau` already works this way, as a generated file beside `Campaign.luau`. Keep it there, so nobody
-hand-edits generated numbers inside `Campaign.luau`.
+**Proposal from Gabr's side (2026-12-19), still waiting for Earl's OK:** measure the enemy group like a team.
 
-**Where this disagrees with the plan.** Today's number means "the power you need to win", not "how strong the enemy
-is". If it is shown as enemy power, "mine is higher" reads as "I will win", even with no label. Other limits:
+Why: enemy abilities count, both sides use the same scale, and it is not "the power you need to win".
 
-- It is measured with the best tested team from every hero, on Auto, so most players need more than it says.
-- It is multiplied by team slots, so the same stage's number would jump when a slot unlocks.
-- The measuring fights pass the level and star multiplier but not star-boosted passives.
-- It stops at the campaign. Tower, Duo Tower, Boss Challenge, Weekly Challenge and Winter Tower have nothing.
+How it works:
 
-Options for what enemy power means:
+1. Pick one fixed set of five-hero teams. Every stage uses the same set.
+2. For each stage, play its enemy group, at the stage's own health and attack, against every team in the set. Find
+   the hero stat multiplier where each team goes from losing to winning.
+3. Average those multipliers as logs, then convert to hero power units:
+   `enemy power = 5 x base x e ^ (average log multiplier)`.
+   Example: base 500 and an average multiplier of 2.0 give 5 x 500 x 2.0 = 5,000.
+4. Show it rounded, for example to the nearest 100.
 
-1. **Reuse the recommended power.** Least work, but closest to a win prediction.
-2. **Measure the enemy group like a team.** Scale it against a fixed set of hero teams, then convert to the same
-   units. Fairer as a "size", needs a new balancer export.
-3. **Use raw enemy health and attack.** Simple and works in every mode, but ignores enemy abilities.
+The number is the same for everyone. It never changes with the player's level, team slots or owned heroes, only when
+the balancer remakes it after a balance change.
+
+**Tool:** `tools/balance/fast.c`, not the Rust simulator (Gabr's rule). It can't do this yet: today it keeps heroes at
+one multiplier and scales the enemies. It needs the campaign groups in its data, separate enemy health and attack
+scales (some stages use both), and a search on the hero multiplier instead.
+
+**Storage:** a new generated file beside `StagePower.luau`, one number per campaign stage. `StagePower.luau` keeps its
+"power needed to win" number only for what uses it today: the defeat screen.
+
+**It still hints a little.** Any honest strength number says something about who wins. This one is where an average team
+about breaks even. So the UI rules stay: no label, no color, no comparison text.
+
+**Modes:** campaign first, since the stored data is per campaign stage. The same method works for other modes later.
+
+Considered:
+
+- **Reuse the recommended power:** reads as a win prediction, and its number moves with team slots.
+- **Raw enemy health and attack:** ignores enemy abilities.
 
 ## Defeat tip
 
@@ -113,27 +128,29 @@ the general text already suggests leveling up or a different team. Two parts don
 
 - The wording is blunter. "Under-powered. ..." first was Earl's pick on 2026-12-19, so changing it needs Earl's OK.
 - The red or green power line and the word "Recommended" judge your power against the stage. That is after the
-  fight, but showing "Recommended" there and "enemy power" elsewhere would give two numbers for one stage.
+  fight, but showing "Recommended" there and "enemy power" elsewhere gives two numbers for one stage.
 
-Simplest path: change the text and the numbers in `LossReason.luau` and `Results.luau`. Don't add a second tip.
+Whether the defeat screen switches to enemy power is an open question, because that wording was Earl's pick. Either way,
+change the existing text in `LossReason.luau` and `Results.luau`. Don't add a second tip.
 
 ## Open questions for the team
 
 1. **Synergy:** how do synergy passives count toward team power? Not at all, only through average strength, or as a
    bonus when the right heroes are together? Same for passives that need a certain team.
-2. **Tip gap:** how big a gap triggers the tip? Today it is below 80% of recommended, marked as an example.
+2. **Tip gap:** how big a gap triggers the tip? Today it is below 80% of recommended, marked as an example. A gap
+   against enemy power would need its own value.
 3. **Position:** where exactly do the numbers sit? In battle, settings, shop and social are already top left and the
    turn order bar is top middle. Top right looks free in the code; not checked on a phone.
 4. **Balance updates:** how does power update when balance changes? `StagePower.luau` follows the nightly baseline
-   after a manual script run; `STRENGTH` is changed by hand. Should one script remake both? Is it fine if a
-   player's power drops after a balance patch?
-5. **Enemy power:** which of the three options above?
-6. **Hero strength:** average teams or best teams, which mix of campaign, PvP and bosses, and small or big gaps
+   after a manual script run; `STRENGTH` is changed by hand. Should one script remake both, plus
+   enemy power? Is it fine if a player's power drops after a balance patch?
+5. **Hero strength:** average teams or best teams, which mix of campaign, PvP and bosses, and small or big gaps
    between heroes?
-7. **Defeat screen:** do "Under-powered.", "Recommended" and the red or green color stay, change or go?
-8. **Row bonus:** it raises only health or only attack. How much hero power is that worth?
-9. **Modes:** campaign only at first, or every mode? Duo Tower has two teams on one side.
-10. **Stars and evolutions:** should stronger passives from stars, and evolutions, count?
+6. **Defeat screen:** does it switch from "Recommended" to enemy power? Do "Under-powered." and the red or green color
+   stay, change or go?
+7. **Row bonus:** it raises only health or only attack. How much hero power is that worth?
+8. **Modes:** campaign only at first, or every mode? Duo Tower has two teams on one side.
+9. **Stars and evolutions:** should stronger passives from stars, and evolutions, count?
 
 ## Work split (after an OK)
 
@@ -141,18 +158,21 @@ Simplest path: change the text and the numbers in `LossReason.luau` and `Results
 - Battle: both numbers (`BattleUI.client.luau`, hotspot file).
 - Team builder: team total that updates on every swap (`TeamBuilder/init.luau`).
 - Stage select: both numbers (`HubView/init.luau`, plus the plain fallback in `HubUI.client.luau`, hotspot file).
-- Defeat screen: wording and color (`Results.luau`, `LossReason.luau`).
+- Defeat screen, if question 6 changes it: wording and color (`Results.luau`, `LossReason.luau`).
 - Check phone, tablet and PC.
 
 **Backend (formula, balancer export, stage data)**
 - Balancer export: convert log strength and write the hero strength table as a generated file.
 - `Rules.teamPower`: row and Rift Clash adjustments. Use it in `SocialServer.luau` too.
-- Enemy power per stage: extend `stage_power.luau` and `StagePower.luau`.
+- Enemy power: add the campaign groups to the export (`tests/lune/TeamPower.luau`), add the hero multiplier search to
+  `tools/balance/fast.c`, and write the new generated file. Leave `stage_power.luau` and `StagePower.luau` alone.
 - No save data change: power is worked out from levels, stars and the team.
 
 **Tests**
 - `tests/rules.luau` asserts that team power is the plain sum of hero powers. Update it with the new rules.
-- New rules: wrong row lowers power, a second Mythic lowers it, a missing slot adds nothing, every stage has enemy power.
+- New rules: wrong row lowers power, a second Mythic lowers it, a missing slot adds nothing.
+- Enemy power: every campaign stage has one, and it takes no player input (level, slots, heroes).
+- `tools/balance/check.py` covers the stage fights too, so `fast.c` still matches the game.
 - `tests/autofill.luau`, if `Rules.power` changes, since the fallback auto fill uses it.
 - The under-powered cases for `LossReason` in `tests/rules.luau`.
 - A check that the generated files match the current balance, so they can't go stale unnoticed.
