@@ -28,7 +28,7 @@ local panel = UIKit.make("Frame", {
 	Name = "Panel",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromScale(0.39, 0.37),
+	Size = UIKit.WINDOW_SMALL,
 	BackgroundColor3 = UIKit.COLORS.panel,
 	BorderSizePixel = 0,
 	Visible = false,
@@ -43,16 +43,6 @@ UIKit.label({
 	Text = "Echo Duels",
 	MaxText = 30,
 }).Parent = panel
-
-local closeButton = UIKit.button({
-	Name = "Close",
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.fromScale(0.97, 0.04),
-	Size = UDim2.fromScale(0.12, 0.18),
-	Text = "X",
-	BackgroundColor3 = Color3.fromRGB(170, 70, 70),
-})
-closeButton.Parent = panel
 
 local info = UIKit.label({
 	Name = "Info",
@@ -98,7 +88,7 @@ openEvent.Event:Connect(function()
 	refresh()
 end)
 
-closeButton.Activated:Connect(function()
+UIKit.closeButton(panel, function()
 	lastResult = nil
 	panel.Visible = false
 	refresh()

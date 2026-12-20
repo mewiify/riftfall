@@ -92,10 +92,8 @@ for _, entry in UpdateLog do
 end
 -- Text grows with the screen, but stays readable on phones.
 local function fit()
-	local portrait = stage.AbsoluteSize.X < stage.AbsoluteSize.Y
-	window.Size = if portrait then UDim2.fromScale(0.94, 0.5) else UDim2.fromScale(0.6, 0.8)
 	for t, size in texts do
-		t.TextSize = math.max(13, math.round(stage.AbsoluteSize.Y * size * (if portrait then 0.72 else 1)))
+		t.TextSize = math.max(13, math.round(stage.AbsoluteSize.Y * size))
 	end
 end
 stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)

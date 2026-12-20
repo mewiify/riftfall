@@ -232,6 +232,9 @@ local function placeBox(): boolean
 	gameGui:SetAttribute("TutorialTalk", not guided and now.low ~= true)
 	if tall then
 		dialogue.place({ x = BOX_TALL.x, y = BOX_TALL.y, top = if up then 0.31 else BOX_TALL.top })
+	elseif now.low and guided then
+		-- The first summon: above the hub's Summon 10 button, which sits at the bottom.
+		dialogue.place({ left = 0.655, x = 0.335, y = 0.19, top = 0.57 })
 	elseif guided then
 		-- Bottom right, where Auto and Speed sit outside the tutorial: clear of the units and the team bar.
 		dialogue.place({ left = 0.655, x = 0.335, y = 0.19, top = 0.79 })
@@ -340,18 +343,19 @@ end
 local lookCache: GuiObject? = nil
 local function findLook(name: string): GuiObject?
 	if not lookCache or lookCache.Name ~= name or not lookCache:IsDescendantOf(playerGui) then
-		lookCache = (playerGui:FindFirstChild(name, true)
-			or (if name == "Pull10" then playerGui:FindFirstChild("SummonTen", true) else nil)) :: GuiObject? -- the backup panel's Summon 10
+		lookCache = playerGui:FindFirstChild(name, true) :: GuiObject?
 	end
 	local target = lookCache
-	if not target then return nil end
 	local node: Instance? = target
 	while node and node ~= playerGui do
-		if node:IsA("GuiObject") and not node.Visible then return nil end
-		if node:IsA("ScreenGui") and not node.Enabled then return nil end
+		if (node:IsA("GuiObject") and not node.Visible) or (node:IsA("ScreenGui") and not node.Enabled) then
+			target = nil
+			break
+		end
 		node = node.Parent
 	end
-	return target
+	-- Pull10 is the styled hub's Summon 10 button, SummonTen the backup panel's.
+	return target or (if name == "Pull10" then findLook("SummonTen") else nil)
 end
 
 local function place(object: GuiObject, x0: number, y0: number, x1: number, y1: number)
@@ -359,6 +363,7 @@ local function place(object: GuiObject, x0: number, y0: number, x1: number, y1: 
 	object.Size = UDim2.fromOffset(math.max(0, x1 - x0), math.max(0, y1 - y0))
 end
 
+local lastSummon: GuiObject? = nil -- the Summon 10 button that ends the tutorial; the hub makes a new one on each redraw
 RunService.PreRender:Connect(function()
 	local now = step
 	if not now then
@@ -369,6 +374,13 @@ RunService.PreRender:Connect(function()
 	local w, h = root.AbsoluteSize.X, root.AbsoluteSize.Y
 	local x0, y0, x1, y1 = 0, 0, 0, 0
 	local target = if now.look then findLook(now.look) else nil
+	if stepName == "summon" and target and target ~= lastSummon then
+		lastSummon = target
+		local button = target :: TextButton
+		button.Activated:Once(function()
+			task.defer(close) -- after the hub has read that this is the guided summon
+		end)
+	end
 	if target then
 		local at = target.AbsolutePosition - root.AbsolutePosition
 		local pad = h * 0.008
@@ -465,17 +477,11 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		end
 		step = nil
 		gui.Enabled = false
-		-- Pull10 is the styled hub's Summon 10 button, SummonTen the backup panel's.
-		local button = playerGui:FindFirstChild("Pull10", true) or playerGui:FindFirstChild("SummonTen", true)
 		local started = os.clock()
 		while gameGui:GetAttribute("Center") ~= "panel" and os.clock() - started < 8 do
 			task.wait(0.1)
 		end
-		if not button then
-			close()
-			return
-		end
-		(button :: TextButton).Activated:Once(close)
+		gui.DisplayOrder = 14 -- above the hub (12) and its veil (13)
 		show("legend")
 	end
 end)

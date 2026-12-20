@@ -506,9 +506,7 @@ local cardText = make("TextLabel", {
 }, { UIKit.textCap(24) })
 cardText.Parent = cardPopup
 Keywords.attach(cardText)
-local closeCard = button({ Position = UDim2.fromScale(0.35, 0.88), Size = UDim2.fromScale(0.3, 0.09), Text = "Close", Icon = "Close", IconSide = "Left", BackgroundColor3 = COLORS.blue, ZIndex = 31 })
-closeCard.Parent = cardPopup
-closeCard.Activated:Connect(function()
+UIKit.closeButton(cardPopup, function()
 	gui:SetAttribute("Center", "battle")
 end)
 
@@ -617,7 +615,7 @@ local function showCard(defId: string, unit: { [string]: any }?)
 	end
 	cardArt.Visible = withArt
 	cardText.Position = UDim2.fromScale(if withArt then 0.36 else 0.05, 0.04)
-	cardText.Size = UDim2.fromScale(if withArt then 0.6 else 0.9, 0.82)
+	cardText.Size = UDim2.fromScale(if withArt then 0.56 else 0.87, 0.82) -- clear of the X
 	cardText.Text = table.concat(lines, "\n")
 	UIKit.skillStrip(cardPopup, if HeroData[defId] then def else nil, UDim2.fromScale(0.02, 0.87), UDim2.fromScale(0.30, 0.10), 32)
 	local strip=cardPopup:FindFirstChild("SkillStrip")

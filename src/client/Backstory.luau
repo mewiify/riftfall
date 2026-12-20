@@ -66,12 +66,11 @@ function Backstory.open(heroId: string, stars: number)
 		BackgroundTransparency = 0.45,
 	})
 	shade.Parent = gui
-	shade.Activated:Connect(Backstory.close)
 	local stage = UIKit.stage(gui)
 	local panel = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.62, 0.84),
+		Size = UIKit.WINDOW_BIG,
 		BackgroundColor3 = COLORS.panel,
 		Active = true,
 		ZIndex = 2,
@@ -86,19 +85,11 @@ function Backstory.open(heroId: string, stars: number)
 		MaxText = 30,
 		ZIndex = 3,
 	}).Parent = panel
-	local closeButton = UIKit.button({
-		Position = UDim2.fromScale(0.82, 0.025),
-		Size = UDim2.fromScale(0.15, 0.08),
-		Text = "Close",
-		BackgroundColor3 = COLORS.red,
-		ZIndex = 3,
-	})
-	closeButton.Parent = panel
-	closeButton.Activated:Connect(Backstory.close)
+	UIKit.closeButton(panel, Backstory.close)
 
 	local list = make("ScrollingFrame", {
-		Position = UDim2.fromScale(0.04, 0.13),
-		Size = UDim2.fromScale(0.92, 0.84),
+		Position = UDim2.fromScale(0.04, 0.16),
+		Size = UDim2.fromScale(0.92, 0.81),
 		BackgroundColor3 = COLORS.inset,
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.new(),

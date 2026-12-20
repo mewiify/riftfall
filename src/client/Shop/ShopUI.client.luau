@@ -437,7 +437,7 @@ end
 
 local function fit()
 	local small = area.AbsoluteSize.Y < 600
-	window.Size = if small then UDim2.fromScale(0.86,0.87) else UDim2.fromScale(0.72,0.82)
+	window.Size = if small then UDim2.fromScale(0.86,0.87) else UIKit.WINDOW_BIG
 	if window.Visible then draw() end
 end
 area:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
