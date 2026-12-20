@@ -344,7 +344,13 @@ end
 -- It also sets the Duo Tower floor (duoFloor, or the same floor).
 if RunService:IsStudio() then
 	handlers.debugTower = function(_player, data, arg)
-		if typeof(arg) ~= "table" or typeof(arg.floor) ~= "number" or typeof(arg.level) ~= "number" then
+		local function bad(value: any, optional: boolean): boolean
+			if value == nil then
+				return not optional
+			end
+			return typeof(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge
+		end
+		if typeof(arg) ~= "table" or bad(arg.floor, false) or bad(arg.level, false) or bad(arg.stars, true) or bad(arg.duoFloor, true) then
 			return false, "Needs a floor and a level"
 		end
 		for id in HeroData do
