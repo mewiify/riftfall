@@ -10,6 +10,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Rules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("Rules"))
+local HeroData = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Combat"):WaitForChild("HeroData"))
+local EnemyData = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Combat"):WaitForChild("EnemyData"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local COLORS = UIKit.COLORS
 local make = UIKit.make
@@ -21,6 +23,7 @@ local dailyRequest = remotes:WaitForChild("DailyRequest") :: RemoteFunction
 local dailyUpdate = remotes:WaitForChild("DailyUpdate") :: RemoteEvent
 local hubRequest = remotes:WaitForChild("HubRequest") :: RemoteFunction
 local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
+local battleAction = remotes:WaitForChild("BattleAction") :: RemoteEvent -- the Daily Challenge's Fight button
 
 local state: any = nil -- the server's Dailies.view
 local offline: any = nil -- the hub view's offline rewards
@@ -422,7 +425,7 @@ local function heroCard(parent: Instance, id: string, props: { [string]: any }):
 	props.ZIndex = props.ZIndex or 4
 	local card = button(props)
 	card.Parent = parent
-	make("Frame", { Name = "Rarity", Position = UDim2.fromScale(0.025, 0.14), Size = UDim2.fromScale(0.04, 0.66), BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = card.ZIndex + 1 }, { UIKit.corner(0.4) }).Parent = card
+	make("Frame", { Name = "Rarity", Position = UDim2.fromScale(0.025, 0.14), Size = UDim2.fromScale(0.04, 0.66), BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = card.ZIndex + 1 }, { UIKit.corner(0.4) :: Instance }).Parent = card
 	label({ Position = UDim2.fromScale(0.1, 0.06), Size = UDim2.fromScale(0.86, 0.5), ZIndex = card.ZIndex + 2, MaxText = 18,
 		Text = if def then def.name else id }).Parent = card
 	label({ Position = UDim2.fromScale(0.1, 0.56), Size = UDim2.fromScale(0.86, 0.36), ZIndex = card.ZIndex + 2, MaxText = 13, Outline = false,
@@ -625,7 +628,7 @@ local function open(which: string?)
 	redraw()
 end
 
-local function close()
+function close() -- declared above, for the Daily Challenge's Fight button
 	gui.Enabled = false
 end
 

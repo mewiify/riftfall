@@ -18,12 +18,13 @@ Traits.LIST = {
 
 -- How much a trait changes damage taken in BattleEngine.applyDamage (1 = no change).
 function Traits.damageMult(trait: string?, kind: string, chilled: boolean): number
-	if trait == "Frostbitten" and chilled and kind ~= "thorns" then
-		return 1 + Traits.LIST.Frostbitten.value
-	elseif trait == "DryBark" and kind == "burn" then
-		return 1 + Traits.LIST.DryBark.value
-	elseif trait == "Ironhide" and (kind == "attack" or kind == "ability") then
-		return 1 - Traits.LIST.Ironhide.value
+	-- One branch per trait, each testing kind once, so the type checker never narrows kind between tests.
+	if trait == "Frostbitten" then
+		return if chilled and kind ~= "thorns" then 1 + Traits.LIST.Frostbitten.value else 1
+	elseif trait == "DryBark" then
+		return if kind == "burn" then 1 + Traits.LIST.DryBark.value else 1
+	elseif trait == "Ironhide" then
+		return if kind == "attack" or kind == "ability" then 1 - Traits.LIST.Ironhide.value else 1
 	end
 	return 1
 end
