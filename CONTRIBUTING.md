@@ -35,7 +35,8 @@ Three people, three Claude Codes, three clones, one repo. Claude Code reads
   GitHub notifies you about every push, PR and handoff comment.
 - **Claim hotspot files first** (`HubUI`, `BattleUI`, `UIKit`, `BattleEngine`,
   `Effects`, `HeroData`, `Config`, `PlayerData`, `default.project.json`, `rokit.toml`).
-- **One Rojo sync per Studio place.** Each person has their own place. No Team Create.
+- **One Rojo sync per Studio place.** Test in your own place. Any of the three can sync the shared
+  Riftfall place, with merged `main` only. If Rojo says someone else is syncing, don't force it.
 - **Studio edits go back into `src/`** and get committed, or they are lost.
 - **No publishing to Roblox without an OK from Earl, Gabr or Spencer**, and only from merged `main`.
 - **Conflicts: keep both sides.** Ask if unsure. No force-pushes.

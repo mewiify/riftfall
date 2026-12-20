@@ -93,9 +93,10 @@ Most features touch these, so only one person edits each at a time:
 
 ## Studio, Rojo and publishing
 - The git repo is the source of truth, not Studio.
-- Each person syncs **their own local place** with their own `rojo serve`.
-  Never Team Create into the same place, and never connect two Rojo servers to
-  one place. Two syncs into one place overwrite each other silently.
+- Test in **your own local place** with your own `rojo serve`.
+- The shared Riftfall place may be synced from any dev's PC, with merged, up-to-date
+  `main` only, never a feature branch. One sync at a time: if Rojo says someone else is
+  syncing, stop and never force it. Two syncs into one place overwrite each other silently.
 - Rojo only syncs files to Studio. Anything built or edited inside Studio
   (GUIs, parts, script edits) must be copied back into `src/` and committed,
   or it is lost on the next sync.
