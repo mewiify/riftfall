@@ -18,7 +18,7 @@ local function mittPixels()
 		chunks[i] = require(script:WaitForChild("Mitts" .. i, 8))
 	end
 	local packed = enc:Base64Decode(buffer.fromstring(table.concat(chunks)))
-	local rgba = enc:DecompressBuffer(packed, Enum.CompressionAlgorithm.Zstd)
+	local rgba = enc:DecompressBuffer(packed, (Enum :: any).CompressionAlgorithm.Zstd)
 	assert(buffer.len(rgba) == 768*768*4, "Stoker atlas has the wrong size")
 	return rgba, 768
 end
@@ -36,7 +36,10 @@ end
 local function acquire(view)
 	if not atlas then
 		local loaded, err = pcall(build)
-		if not loaded then warn(err) return false end
+		if not loaded then
+			warn(err)
+			return false
+		end
 	end
 	users += 1
 	view.Destroying:Once(function()
@@ -79,7 +82,11 @@ local function portrait(parent, scale)
 	Instance.new("UIAspectRatioConstraint", frame).AspectRatio = 1
 	local rect = motion.regions.Portrait
 	local loaded, content, release = pcall(cropRegion, "Mitts", "StokerPortrait", {"Mitts", rect[1], rect[2], rect[3], rect[4] or rect[3]})
-	if not loaded then warn(content) frame:Destroy() return nil end
+	if not loaded then
+		warn(content)
+		frame:Destroy()
+		return nil
+	end
 	local v = image(frame, content, rect[3], UDim2.fromScale(.5,.5), UDim2.fromScale(1,1))
 	v.ImageRectSize = Vector2.zero -- the crop is the whole image
 	frame.Destroying:Once(release)
@@ -116,7 +123,10 @@ function Art.actor(parent, scale, manual)
 	stage.Size = UDim2.fromScale(scale or 1, scale or 1)
 	stage.BackgroundTransparency = 1
 	Instance.new("UIAspectRatioConstraint", stage).AspectRatio = 1
-	if not acquire(stage) then stage:Destroy() return nil end
+	if not acquire(stage) then
+		stage:Destroy()
+		return nil
+	end
 	stage.Parent = parent
 
 	local views = {}
