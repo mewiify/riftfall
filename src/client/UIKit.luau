@@ -102,6 +102,22 @@ end
 -- monitor they would stretch. The stage stays centered and never gets wider than 16:9 (a little
 -- wider on phones), while the picture behind it still fills the whole screen.
 local WIDEST, WIDEST_PHONE, PHONE_HEIGHT = 16 / 9, 2.2, 600
+-- The dark cover behind a window. It reaches past the safe area, so notches and bars are dark too.
+function UIKit.dim(gui: ScreenGui, color: Color3, transparency: number): TextButton
+	gui.ClipToDeviceSafeArea = false
+	local cover = Instance.new("TextButton")
+	cover.Name = "Shade"
+	cover.Text = ""
+	cover.AutoButtonColor = false
+	cover.BorderSizePixel = 0
+	cover.BackgroundColor3 = color
+	cover.BackgroundTransparency = transparency
+	cover.Position = UDim2.fromOffset(-200, -200)
+	cover.Size = UDim2.new(1, 400, 1, 400)
+	cover.Parent = gui
+	return cover
+end
+
 function UIKit.stage(parent: any): Frame
 	local stage = UIKit.make("Frame", {
 		Name = "Stage",

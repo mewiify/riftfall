@@ -373,9 +373,9 @@ do
 	assert(Shop.markPaid(s, "r60") == false, "the newest receipt is still remembered")
 end
 
--- Buying one hero copy with Rift Cores (Earl's "Steep" prices).
+-- Buying one hero copy with Rift Cores (Gabr's 10x cheaper prices).
 do
-	local expect = { Common = 100, Rare = 300, Epic = 1000, Legendary = 3000, Mythic = 6000 }
+	local expect = { Common = 10, Rare = 30, Epic = 100, Legendary = 300, Mythic = 600 }
 	local checked = 0
 	for id, def in HeroData do
 		if typeof(def) == "table" and def.rarity then
@@ -389,12 +389,15 @@ do
 		end
 	end
 	assert(checked > 10, "copy prices checked for every hero")
+	for rarity, cost in Config.CoreCopyCost do
+		assert(Config.CoreSpareCopy[rarity] <= cost, rarity .. " copies must not pay back more than they cost")
+	end
 	assert(Rules.copyCost("Timekeeper") == nil, "the shard hero can't be bought")
 	assert(Rules.copyCost("SnowglobeKeeper") == nil, "event heroes can't be bought")
 	local mine = { Guard = Rules.newHero() }
 	assert(Rules.copyProblem(mine, "Pyre", 99999) == "Not owned", "only owned heroes")
-	assert(Rules.copyProblem(mine, "Guard", 99) ~= nil, "not enough cores")
-	assert(Rules.copyProblem(mine, "Guard", 100) == nil, "exactly enough cores works")
+	assert(Rules.copyProblem(mine, "Guard", 9) ~= nil, "not enough cores")
+	assert(Rules.copyProblem(mine, "Guard", 10) == nil, "exactly enough cores works")
 end
 
 -- Star-ups cost copies, and gold from 4 stars on (2,500 x the new star)
@@ -440,7 +443,7 @@ do
 	assert(#(Rules.starUpAll(mine, 1e9)) == 1 and mine[legend].stars == 5, "one more star for the one with copies")
 end
 
--- Spare copies of a max-star hero turn into Rift Cores (10% of the copy price), after the Evolution copies
+-- Spare copies of a max-star hero turn into Rift Cores, after the Evolution copies
 do
 	local plain
 	for id, def in HeroData do

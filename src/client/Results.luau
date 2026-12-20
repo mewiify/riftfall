@@ -44,7 +44,7 @@ local GUARD_LINE = "That stage has beaten us three times in a row. Let's get str
 
 local function guardTip(over: ScreenGui)
 	local gui = make("ScreenGui", { Name = "GuardTip", DisplayOrder = over.DisplayOrder + 1, ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
-	make("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = COLORS.bg, BackgroundTransparency = 0.45 }).Parent = gui
+	UIKit.dim(gui, COLORS.bg, 0.45)
 	local panel = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -86,7 +86,7 @@ function Results.show(message: { [string]: any }, text: string, delay: number, a
 	local done = Instance.new("BindableEvent")
 	finish = done
 	local gui = make("ScreenGui", { Name = "RiftfallResults", DisplayOrder = 14, ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Enabled = false })
-	make("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = COLORS.bg, BackgroundTransparency = 0.25 }).Parent = gui
+	UIKit.dim(gui, COLORS.bg, 0.25)
 	local panel = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),

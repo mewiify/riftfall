@@ -225,7 +225,6 @@ local function icon(p,key,x,y,s)
  o.Parent=p
  return o
 end
-local SPILL=300 -- how far a pop-up's shade reaches past the page
 local function hit(p,name,x,y,w,h,cb,z)
  local b=make("TextButton",p,name,z or 7,{Position=pos(x,y),Size=pos(w,h),Text="",AutoButtonColor=false})
  if cb then b.Activated:Connect(function() Motion.pressed=b cb() end) else b.Selectable=false end
@@ -418,6 +417,7 @@ function View.new(player,dispatch,battleGui,legacy)
  gui.Enabled=false
  gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
  gui.ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets
+ gui.ClipToDeviceSafeArea=false
  gui.Parent=player.PlayerGui
  local screen=frame(gui,"Content",0,0,1,1)
  screen.AnchorPoint=Vector2.new(.5,.5)
@@ -444,6 +444,8 @@ function View.new(player,dispatch,battleGui,legacy)
   return "units"
  end
  local draw
+ local overlay              -- the menu button whose window is open over the hub (shop, track, news, codex, claim)
+ local shopKey="shop"       -- the shop opened from Shop or from Free Track
  local failed=false
  local still=false          -- set if motion ever errors: the hub then switches screens instantly
  local shown,trip,seen      -- page on screen, running transition, popup already shown
@@ -719,7 +721,7 @@ function View.new(player,dispatch,battleGui,legacy)
   local sx=if portrait then 4 else offset
   local toolWidth=if portrait then 76 else 124
   local step=toolWidth+(if portrait then 8 else 22)
-  local left=if portrait then sx+step*5 else math.max(506,sx+step*5)
+  local left=if portrait then sx+step*2 else math.max(506,sx+step*2)
   local right=if portrait then 873 else 1515
   local titleH=if portrait then 72 else 120
   local brand=surface(screen,"Banner",left,if portrait then 4 else 8,right-left,titleH,"34315D","171936",hex("F8D692"),16,3)
@@ -733,19 +735,7 @@ function View.new(player,dispatch,battleGui,legacy)
    end,true}
    draw()
   end)
-  deckButton(screen,"GoShop","","Shop",sx+step,toolY,toolWidth,toolH,function()
-   local shop=player.PlayerGui:FindFirstChild("RiftfallShop")
-   local open=shop and shop:FindFirstChild("OpenFromHub")
-   if open and open:IsA("BindableEvent") then open:Fire() end
-  end)
-  deckButton(screen,"GoSocial","","Social",sx+2*step,toolY,toolWidth,toolH,function() launch("social") end)
-  -- News (NewsUI.client.luau) and Codex (CodexUI.client.luau) listen on these events in PlayerGui.
-  local function openWindow(name)
-   local open=player.PlayerGui:FindFirstChild(name)
-   if open and open:IsA("BindableEvent") then open:Fire() end
-  end
-  deckButton(screen,"GoNews","",if UIKit.hasIcon("News") then "News" else "Info",sx+3*step,toolY,toolWidth,toolH,function() openWindow("OpenNews") end)
-  deckButton(screen,"GoCodex","",if UIKit.hasIcon("Codex") then "Codex" else "Index",sx+4*step,toolY,toolWidth,toolH,function() openWindow("OpenCodex") end)
+  deckButton(screen,"GoSocial","","Social",sx+step,toolY,toolWidth,toolH,function() launch("social") end)
   local cw=if portrait then 170 else 171
   local walletX=if portrait then 4 else width-3*cw-23
   for i,key in {"Gold","Gems","Cores"} do
@@ -758,28 +748,43 @@ function View.new(player,dispatch,battleGui,legacy)
   curve(progress,11)
   icon(xp,"XP",4,0,44)
   chunky(xp,"Level "..state.level.."    "..num(state.xpInLevel).." / "..num(state.xpPerLevel).." XP",48,6,xpW-62,30)
+  -- Shop and News (NewsUI) and Codex (CodexUI) are windows: they listen on these events.
+  local function openShop(key,page)
+   shopKey=key
+   local open=player.PlayerGui:FindFirstChild("OpenFromHub",true)
+   if open and open:IsA("BindableEvent") then open:Fire(page) end
+  end
+  local function openWindow(event)
+   local open=player.PlayerGui:FindFirstChild(event)
+   if open and open:IsA("BindableEvent") then open:Fire() end
+  end
+  -- key, button, caption, icon, window. Five on each side (Gabr).
   local navs={
    {"modes","Modes"},{"units","Units"},
-   {"events","Events"},{"campaign","Campaign"},{"summon","Summon"},{"claim","Rewards"}
+   {"shop","Shop",nil,nil,function() openShop("shop") end},
+   {"track","Track","Free Track","SeasonPass",function() openShop("track","Track") end},
+   {"news","News",nil,if UIKit.hasIcon("News") then "News" else "Info",function() openWindow("OpenNews") end},
+   {"events","Events"},{"campaign","Campaign"},{"summon","Summon"},{"claim","Rewards"},
+   {"codex","Codex",nil,if UIKit.hasIcon("Codex") then "Codex" else "Index",function() openWindow("OpenCodex") end}
   }
   if portrait then
    UIKit.ribbon(screen,"MobileRibbon",pos(2,1799),pos(876,136),#navs,true,2)
   else
-   UIKit.ribbon(screen,"LeftRibbon",pos(31,183),pos(170,448),2,false,2)
-   UIKit.ribbon(screen,"RightRibbon",pos(1879,183),pos(170,744),4,false,2)
+   UIKit.ribbon(screen,"LeftRibbon",pos(31,183),pos(170,800),5,false,2)
+   UIKit.ribbon(screen,"RightRibbon",pos(1879,183),pos(170,800),5,false,2)
   end
   if mode=="units" and state.stage>=4 then unitsSeen=true end
   local goal=nextStop()
   local dots=NavAlerts.compute(state,workspace:GetServerTimeNow()) -- Update 1: something waiting on that page
   for i,pair in navs do
    local key,id=pair[1],pair[2]
-   local active=key==mode or (key=="modes" and (mode=="tower" or mode=="boss" or mode=="duo" or mode=="expeditions")) or (key=="events" and (mode=="winter" or mode=="banner" or mode=="weekly"))
-   local west=i<=2
+   local active=if overlay then key==overlay else key==mode or (key=="modes" and (mode=="tower" or mode=="boss" or mode=="duo" or mode=="expeditions")) or (key=="events" and (mode=="winter" or mode=="banner" or mode=="weekly"))
+   local west=i<=5
    local w=if portrait then 876/#navs else 170
-   local h=if portrait then 136 elseif west then 224 else 186
+   local h=if portrait then 136 else 160
    local nx=if portrait then 2+(i-1)*w elseif west then 31 else 1879
-   local ny=if portrait then 1799 else 183+(if west then i-1 else i-3)*h
-   local b=hit(screen,"Go"..id,nx,ny,w,h,function() launch(key) end)
+   local ny=if portrait then 1799 else 183+(if west then i-1 else i-6)*h
+   local b=hit(screen,"Go"..id,nx,ny,w,h,pair[5] or function() launch(key) end)
    local padX,padY=if portrait then 6 else 5,if portrait then 6 else 11
    local face=fill(frame(b,"Selection",padX,padY,w-2*padX,h-2*padY,1),Color3.new(1,1,1))
    curve(face,12)
@@ -798,11 +803,11 @@ function View.new(player,dispatch,battleGui,legacy)
     b.SelectionGained:Connect(highlight)
     b.SelectionLost:Connect(unhighlight)
    end
-   local size=if portrait then 74 elseif west then 113 else 94
-   local cy=if portrait then 49 else h/2-21
-   icon(b,id,(w-size)/2,cy-size/2,size)
-   local ty=if portrait then 102 elseif west then h/2+56 else h/2+46
-   local caption=label(b,id,9,ty-14,w-18,28,if active then hex("F9D893") else hex("FFF3D8"))
+   local size=if portrait then 74 else 84
+   local cy=if portrait then 49 else 63
+   icon(b,pair[4] or id,(w-size)/2,cy-size/2,size)
+   local ty=if portrait then 102 else 124
+   local caption=label(b,pair[3] or id,9,ty-14,w-18,28,if active then hex("F9D893") else hex("FFF3D8"))
    caption.Font=Enum.Font.BuilderSansMedium
    local rewardsGui=player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("RewardsGui")
    if (key=="claim" and ((state.offline and state.offline.minutes>=1) or (rewardsGui and rewardsGui:GetAttribute("HasClaim")==true))) or (dots[key] and not active) then
@@ -1234,12 +1239,16 @@ function View.new(player,dispatch,battleGui,legacy)
  local function popup(art)
   local item=dialog
   local function dismiss() dialog=nil draw() end
-  -- The shade only blocks the page behind: windows close with their X (Gabr: no tap-outside close).
-  -- It reaches past the safe area to the screen's edges; the padding keeps its contents in place.
-  local mask=fill(hit(screen,"Dismiss",-SPILL,-SPILL,width+SPILL*2,height+SPILL*2,nil,30),ink,.18)
-  local edge=UDim.new(0,SPILL)
+  -- The mask only blocks the page behind: windows close with their X (Gabr: no tap-outside close). Question
+  -- boxes don't darken the screen (Gabr). Chapters does, past the safe area to every edge, at any screen shape;
+  -- the padding keeps the contents in place.
+  local k=scale.Scale
+  local sideways=math.max(0,(gui.AbsoluteSize.X/k-width)/2)+200
+  local upright=math.max(0,(gui.AbsoluteSize.Y/k-height)/2)+200
+  local mask=fill(hit(screen,"Dismiss",-sideways,-upright,width+sideways*2,height+upright*2,nil,30),ink,if item.chapter then .18 else 1)
   local pad=Instance.new("UIPadding")
-  pad.PaddingTop,pad.PaddingBottom,pad.PaddingLeft,pad.PaddingRight=edge,edge,edge,edge
+  pad.PaddingTop,pad.PaddingBottom=UDim.new(0,upright),UDim.new(0,upright)
+  pad.PaddingLeft,pad.PaddingRight=UDim.new(0,sideways),UDim.new(0,sideways)
   pad.Parent=mask
   mask.Active=true
   if item.chapter then chapters(mask,item,dismiss,art) return end
@@ -1377,7 +1386,7 @@ function View.new(player,dispatch,battleGui,legacy)
    if face then
     local now=rect(face.Parent)
     local gx,gy=trip.tab.x-now.x,trip.tab.y-now.y
-    local near=not calm and (math.abs(gx)<12 or math.abs(gy)<12)
+    local near=not calm and math.abs(if portrait then gy else gx)<12 -- same rail
     local rest={}
     for _,o in face.Parent:GetChildren() do
      if o==face or o.Name=="Diamond" then rest[o]=o.Position end
@@ -1476,6 +1485,8 @@ function View.new(player,dispatch,battleGui,legacy)
  end
  local function paint()
   local here={mode=mode,detail=detail,folio=folio,which=which,stage=if mode=="campaign" then stage else nil}
+  -- The practice fight is drawn beside the page, so it can't fade out with it: take it down first.
+  if shown and shown.mode=="units" and (mode~="units" or folio) then builder.stop() end
   if not still then
    local kind,dir
    if shown then kind,dir=Motion.route(shown,here,heading) else kind,dir="open",1 end
@@ -1493,7 +1504,7 @@ function View.new(player,dispatch,battleGui,legacy)
      local nextTab=screen:FindFirstChild(Motion.tab(mode))
      local n=nextTab and rect(nextTab)
      -- Same rail: the marker travels. Other rail: it fades here and appears there.
-     if not n or trip.calm or (math.abs(n.x-trip.tab.x)>=12 and math.abs(n.y-trip.tab.y)>=12) then
+     if not n or trip.calm or math.abs(if portrait then n.y-trip.tab.y else n.x-trip.tab.x)>=12 then
       leave(wrap(screen,f,r.x,r.y,6),0,0)
      end
      trip.tabFace=nil
@@ -1619,6 +1630,59 @@ function View.new(player,dispatch,battleGui,legacy)
    task.defer(dispatch,"fallback")
   end
  end
+ -- A menu window opened or closed: the gold marker slides to its button and back, as it does between pages.
+ local function marked() -- the lit menu button
+  for _,o in screen:GetChildren() do
+   if o:FindFirstChild("Selection") and o:FindFirstChild("Diamond") then return o end
+  end
+  return nil
+ end
+ local function cover(key,open)
+  local target=if open then key elseif overlay==key then nil else overlay
+  if target==overlay then return end
+  overlay=target
+  if not gui.Enabled or not mode then return end
+  settle(true)
+  local old=marked()
+  local from=old and rect(old)
+  draw()
+  local tab=marked()
+  if still or not from or not tab or Settings.reducedMotion() then return end
+  local to=rect(tab)
+  local info=TweenInfo.new(Motion.Glide,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)
+  local near=math.abs(from.x-to.x)<12
+  for _,o in tab:GetChildren() do
+   if o.Name=="Selection" or o.Name=="Diamond" then
+    local goal={}
+    if near then
+     goal.Position=o.Position
+     o.Position+=pos(0,from.y-to.y)
+    else -- the other side of the screen: it fades in there
+     goal.BackgroundTransparency=o.BackgroundTransparency
+     o.BackgroundTransparency=1
+    end
+    TweenService:Create(o,info,goal):Play()
+   end
+  end
+ end
+ local function watch(guiName,windowName,key)
+  task.spawn(function()
+   local window=player.PlayerGui:WaitForChild(guiName)
+   local prop="Enabled"
+   if windowName then
+    prop="Visible"
+    while not window:FindFirstChild(windowName,true) do window.DescendantAdded:Wait() end
+    window=window:FindFirstChild(windowName,true)
+   end
+   window:GetPropertyChangedSignal(prop):Connect(function()
+    cover(if key=="shop" then shopKey else key,window[prop])
+   end)
+  end)
+ end
+ watch("RiftfallShop","ShopWindow","shop")
+ watch("NewsGui","News","news")
+ watch("CodexGui","Codex","codex")
+ watch("RewardsGui",nil,"claim")
  local function render(active,data,page,team,selected,last,playing)
   if not active or not data then
    tickFeatured=nil

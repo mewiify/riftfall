@@ -58,14 +58,7 @@ function Backstory.open(heroId: string, stars: number)
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	})
 	openGui = gui
-	local shade = make("TextButton", {
-		Text = "",
-		AutoButtonColor = false,
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 0.45,
-	})
-	shade.Parent = gui
+	UIKit.dim(gui, Color3.new(0, 0, 0), 0.45)
 	local stage = UIKit.stage(gui)
 	local panel = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),

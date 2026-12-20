@@ -50,16 +50,7 @@ local gui = make("ScreenGui", {
 local stage = UIKit.stage(gui)
 
 local WIDTH, HEIGHT = 780, 560
-local shade = make("TextButton", {
-	Name = "Shade",
-	Size = UDim2.fromScale(1, 1),
-	BackgroundColor3 = Color3.new(0, 0, 0),
-	BackgroundTransparency = 0.45,
-	AutoButtonColor = false,
-	Text = "",
-})
-shade.Parent = gui
-shade.ZIndex = 0
+UIKit.dim(gui, Color3.new(0, 0, 0), 0.45).ZIndex = 0
 local window = make("Frame", {
 	Name = "Window",
 	AnchorPoint = Vector2.new(0.5, 0.5),

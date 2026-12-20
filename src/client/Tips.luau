@@ -88,8 +88,7 @@ local function present(id: string, tip: TipData.Tip)
 		IgnoreGuiInset = true,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	})
-	local veil = make("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = COLORS.bg, BackgroundTransparency = 1 })
-	veil.Parent = gui
+	local veil = UIKit.dim(gui, COLORS.bg, 1)
 	local stage = UIKit.stage(gui)
 	local panel = make("Frame", {
 		Name = "Tip",

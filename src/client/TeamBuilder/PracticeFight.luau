@@ -358,7 +358,7 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 	end
 	local restartButton = tool("Restart", "Restart", 1, 0.22, COLORS.green)
 	local enemyButton = tool("Enemy", "Enemy: Training dummies", 2, 0.44, COLORS.blue)
-	local picker: Frame? = nil -- the enemy list while it is open
+	local picker: GuiObject? = nil -- the enemy list while it is open
 
 	local function enemyName(choice: number): string
 		for _, c in Practice.choices(if setup then setup.stage else 1, if setup then setup.campaignDone else false) do
@@ -832,16 +832,15 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 			return
 		end
 		local choices = Practice.choices(setup.stage, setup.campaignDone)
-		local box = make("TextButton", { -- tapping beside the list closes it
-			Name = "EnemyPicker",
-			Text = "",
-			AutoButtonColor = false,
-			BackgroundColor3 = COLORS.bg,
-			BackgroundTransparency = 0.35,
-			Size = UDim2.fromScale(1, 1),
-			ZIndex = 25,
+		local shade = UIKit.dim(gui, COLORS.bg, 0.35) -- tapping beside the list closes it
+		shade.Name = "EnemyPicker"
+		shade.ZIndex = 25
+		shade.Activated:Connect(closePicker)
+		local box = make("Frame", { -- the list itself stays over the fight
+			BackgroundTransparency = 1,
+			Position = stage.Position - shade.Position,
+			Size = stage.Size,
 		})
-		box.Activated:Connect(closePicker)
 		label({
 			Position = UDim2.fromScale(0.25, 0.03),
 			Size = UDim2.fromScale(0.5, 0.08),
@@ -883,8 +882,8 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 			end)
 			b.Parent = list
 		end
-		box.Parent = stage
-		picker = box
+		box.Parent = shade
+		picker = shade
 	end
 
 	restartButton.Activated:Connect(restart)

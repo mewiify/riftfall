@@ -43,11 +43,11 @@ Config.MaxLevel = 30
 Config.LevelStatBonus = 0.08 -- +8% health and attack per level above 1
 Config.MaxStars = 5
 Config.StarStatBonus = 0.15 -- +15% health and attack per star above 1
--- Rift Cores for one copy (duplicate) of an owned hero, by rarity. Approved by Earl ("Steep", 2026-12-18); numbers are placeholders like the rest.
+-- Rift Cores for one copy (duplicate) of an owned hero, by rarity. 10x cheaper than the first prices (Gabr, 2026-12-20).
 -- Shard heroes and event heroes can't be bought this way.
-Config.CoreCopyCost = { Common = 100, Rare = 300, Epic = 1000, Legendary = 3000, Mythic = 6000 } :: { [string]: number }
+Config.CoreCopyCost = { Common = 10, Rare = 30, Epic = 100, Legendary = 300, Mythic = 600 } :: { [string]: number }
 -- A spare copy of a hero that is already max stars (and has the copies it needs to evolve) turns into these
--- Rift Cores: 10% of the copy price (Earl, 2026-12-18).
+-- Rift Cores (Earl, 2026-12-18). Never more than CoreCopyCost, or buying copies would make cores.
 Config.CoreSpareCopy = { Common = 10, Rare = 30, Epic = 100, Legendary = 300, Mythic = 600 } :: { [string]: number }
 Config.LevelRefundRatio = 0.8 -- D-035 suggested ~80%
 Config.CoreLevels = { [15] = 1, [20] = 2 } -- going past these levels also costs Rift Cores

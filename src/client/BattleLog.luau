@@ -47,8 +47,7 @@ function BattleLog.show(message: { [string]: any })
 		return
 	end
 	local gui = make("ScreenGui", { Name = "RiftfallBattleLog", DisplayOrder = 16, ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
-	local dim = make("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = COLORS.bg, BackgroundTransparency = 0.3 })
-	dim.Parent = gui
+	UIKit.dim(gui, COLORS.bg, 0.3)
 	local panel = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
