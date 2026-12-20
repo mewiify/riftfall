@@ -235,6 +235,13 @@ do
 	local sim = Dailies.new()
 	Dailies.refresh(sim, day, 9, open)
 	check("record works with no week rolled", Dailies.record(sim, "win", 1) ~= nil)
+
+	-- A task id removed in an update: view() hides it, so claims by row number must still hit the right task
+	local gone = Dailies.fix({ day = day, tasks = { { id = "removedTask", progress = 0, claimed = false },
+		{ id = "win3", progress = 3, claimed = false } }, swaps = 0, calCount = 0, calDay = 0, week = 0, weekly = {} })
+	local goneView = Dailies.view(gone, now)
+	check("fix drops unknown task ids", #gone.tasks == 1 and goneView.tasks[1].id == gone.tasks[1].id)
+	check("claim by view row after a removed task", Dailies.claimTask(gone, 1) == Dailies.TASK_GEMS)
 end
 assert(fails == 0, fails .. " failed")
 print("weekly goal checks passed")
