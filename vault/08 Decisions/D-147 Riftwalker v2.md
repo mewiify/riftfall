@@ -10,3 +10,5 @@ tags: [decision, heroes, art]
 Earl approved the second Riftwalker design after asking for a smoother finish. Use v2 for the hero, portraits and animation source. Keep the high ponytail, silver circlet, amethyst, wine sash and violet blade. The first concept remains available for comparison.
 
 [[Models and Textures#Riftwalker|Riftwalker art, animation and code]] contains the approved illustration, editable rig and motion files. The three card views follow [[D-125 Hero Card Standard]]. The existing Mythic kit and both row options stay unchanged.
+
+> Kit reworked on 2026-12-20 (same art and clips): see [[D-178 Snowglobe Keeper and Riftwalker Reworks]].
