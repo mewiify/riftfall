@@ -13,6 +13,7 @@ local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local HeroData = require(Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
 local Config = require(Shared:WaitForChild("Progression"):WaitForChild("Config"))
+local Featured = require(Shared:WaitForChild("Progression"):WaitForChild("Featured"))
 local DialogueUI = require(script.Parent:WaitForChild("DialogueUI"))
 local PlayerAvatarView = require(script.Parent:WaitForChild("PlayerAvatarView"))
 local COLORS = UIKit.COLORS
@@ -34,6 +35,16 @@ for _, odds in Config.RarityOdds do
 	if odds.rarity == HeroData.Pyre.rarity then
 		pyreOdds = odds.chance
 	end
+end
+-- Guard's line after Pyre leaves. The odds are for her whole rarity, so it says so, and it adds when
+-- the rotating banner features her right now (Featured.luau).
+local function oddsLine(): string
+	local rarity = HeroData.Pyre.rarity
+	local line = string.format("Pyre is a %s hero. %s heroes come in %s%% of summons, so keep summoning to find her!", rarity, rarity, tostring(pyreOdds))
+	if Featured.current(workspace:GetServerTimeNow())[rarity] == "Pyre" then
+		line ..= " She's featured right now, so she's the most likely " .. rarity .. "."
+	end
+	return line
 end
 local STEPS: { [string]: Step } = {
 	-- The player has just fallen into this fight (Earl, 2026-12-18). The "outsider" line is Earl's,
@@ -60,8 +71,10 @@ local STEPS: { [string]: Step } = {
 	protect = { text = "I'm getting hurt. Tap my ability, Protect, to Shield whoever is weakest.", look = "Protect" },
 	finish = { text = "The Shield takes part of each hit. Let's finish this!", open = true },
 	pick = { text = "Your pick! Tap Attack or a ready ability.", open = true },
-	-- Pyre is not given back for free; players are told they can summon her (D-149).
-	legend = { text = string.format("Nice work! Pyre has to go now. She's a %s hero, and you can summon her! %s odds: %s%% per summon.", HeroData.Pyre.rarity, HeroData.Pyre.rarity, tostring(pyreOdds)), tap = true, low = true, face = "Smile", move = "Protect", next = "summon" },
+	-- Pyre is not given back for free; players are told she is a Legendary they can summon (D-149).
+	-- She says goodbye herself, then Guard gives the odds (oddsLine) and points at Summon 10.
+	legend = { text = string.format("Nice work! I have to go now. I'm a %s hero, so summon me to get me back!", HeroData.Pyre.rarity), tap = true, low = true, who = "Pyre", face = "Smile", next = "odds" },
+	odds = { text = "", tap = true, low = true, face = "Smile", move = "Protect", next = "summon" },
 	summon = { text = "You have enough gems for your first 10 heroes. Tap Summon 10.", look = "SummonTen", low = true, face = "Smile" },
 }
 
@@ -302,7 +315,7 @@ local function show(name: string)
 	if name == "turns" then lesson = "Turn order" end
 	dialogue.show({
 		name = if talking == you then Players.LocalPlayer.DisplayName else talking.hero,
-		who = talking.hero, text = new.text, left = talking ~= guard,
+		who = talking.hero, text = if name == "odds" then oddsLine() else new.text, left = talking ~= guard,
 		tap = new.tap, look = new.look, kind = kind, low = new.low,
 		chapter = "TUTORIAL", heading = lesson,
 	})
@@ -408,7 +421,7 @@ end
 lens.Activated:Connect(goOn)
 -- Only the original covers and lens advance dialogue. The display card is passive.
 dialogue = DialogueUI.new(stage, function()
-	if stepName ~= "summon" and stepName ~= "legend" then
+	if stepName ~= "summon" and stepName ~= "legend" and stepName ~= "odds" then
 		battleAction:FireServer("endBattle")
 	end
 	close()
