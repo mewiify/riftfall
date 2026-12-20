@@ -63,7 +63,11 @@ local ivory = load("ChibiMain", 512, 640)
 local icons = ivory or load("Icons", 512, 640)
 local extra = load("ChibiExtra", 832, 1024)
 
-function InterfaceArt.hasIcon(name: string): boolean
+-- Reworked passives keep the hero's old passive icon until they get their own.
+local SAME: { [string]: string } = { PoisonHeals = "SpreadPoison", MarkAfterChill = "FreezeChilled" }
+
+function InterfaceArt.hasIcon(key: string): boolean
+	local name = SAME[key] or key
 	return (icons ~= nil and table.find(ORDER, name) ~= nil) or (extra ~= nil and (cells[name] ~= nil or modes[name] ~= nil))
 end
 
@@ -81,7 +85,8 @@ function InterfaceArt.battlefield(parent: Instance): ImageLabel
 	return view
 end
 
-function InterfaceArt.icon(name: string, props: { [string]: any }?): ImageLabel
+function InterfaceArt.icon(key: string, props: { [string]: any }?): ImageLabel
+	local name = SAME[key] or key
 	local base = if name == "Back" and not ivory then nil else table.find(ORDER, name)
 	local mode = modes[name]
 	local index = if base then base - 1 else mode or cells[name]
@@ -99,8 +104,8 @@ function InterfaceArt.icon(name: string, props: { [string]: any }?): ImageLabel
 		view.ImageRectSize = Vector2.new(cell, cell)
 		view.ImageRectOffset = Vector2.new(index % columns * cell, top + math.floor(index / columns) * cell)
 	end
-	for key, value in props or {} do
-		(view :: any)[key] = value
+	for prop, value in props or {} do
+		(view :: any)[prop] = value
 	end
 	return view
 end

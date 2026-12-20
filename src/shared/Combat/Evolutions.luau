@@ -108,9 +108,9 @@ local LIST: { Path } = {
 	passive("Beekeeper", "A", "Queen Bee", "Swarm's Poison lasts 1 turn longer."),
 	passive("Beekeeper", "B", "Stinger", "My attacks also Poison the target."),
 	passive("IceFisher", "A", "Big Catch", "Ice Hook deals 40% more damage to a Chilled enemy."),
-	passive("IceFisher", "B", "Deep Freeze", "An enemy I freeze also takes 15% more damage until its next turn."),
+	passive("IceFisher", "B", "Deep Freeze", "When I attack a Chilled enemy, it skips its next turn and takes 15% more damage until then. An enemy never skips two turns in a row."),
 	passive("Baker", "A", "Second Batch", "Fresh Bread also gives a 10% Shield to anyone already at full health."),
-	passive("Baker", "B", "Warm Oven", "My starting Regen lasts 5 turns instead of 3.", { turns = 5 }),
+	passive("Baker", "B", "Warm Oven", "My starting Regen lasts 5 turns instead of 2.", { turns = 5 }),
 	passive("Bellringer", "A", "Toll", "Each debuff I clear deals 30% of my attack to the enemy with the least health."),
 	passive("Bellringer", "B", "Sanctuary", "An ally I cleanse also gets a 10% Shield."),
 	passive("Lancer", "A", "Long Reach", "My back-row hit rises to 80% of my attack.", { value = 0.8 }),
@@ -449,7 +449,7 @@ function Evolutions.replacesAttackPassive(u: any): boolean
 end
 
 -- After a whole basic attack.
-function Evolutions.afterAttack(b: any, u: any, target: any, events: { any })
+function Evolutions.afterAttack(b: any, u: any, target: any, chilledBefore: boolean, events: { any })
 	local evo = u.evo
 	if not evo then
 		return
@@ -488,6 +488,11 @@ function Evolutions.afterAttack(b: any, u: any, target: any, events: { any })
 			b:addMark(target, u, events)
 		end
 	elseif evo == "IceFisher.B" then
+		-- The Clock Boss cannot be frozen, or skipping turns would cancel its whole trick.
+		if chilledBefore and target.alive and not target.frozen and not target.skippedLast and target.def.passive.id ~= "WindUp" then
+			target.frozen = true
+			table.insert(events, { type = "frozen", target = target.id, source = u.id })
+		end
 		if target.alive and target.frozen then
 			-- Only this freeze counts: it ends on the enemy's next turn, when turnsTaken goes up.
 			target.evoState.deepFreeze = target.turnsTaken

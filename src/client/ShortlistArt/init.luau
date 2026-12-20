@@ -240,4 +240,5 @@ function book.support(event,actor,target,field,move,speed)
 	return 0
 end
 book.skills.TauntSkill=book.skills.Taunt
+book.skills.MarkAfterChill = book.skills.FreezeChilled -- Ice Fisher's old passive icon
 return book

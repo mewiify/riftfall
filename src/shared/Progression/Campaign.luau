@@ -73,22 +73,24 @@ local Campaign: { Stage } = {
 	{ name = "5-7", enemies = { Front = { "Shieldbearer", "Shieldbearer" }, Back = { "Slinger", "Slinger", "Slinger" } }, scale = 5.95, rewards = { gold = 1600, gems = 330, xp = 510, cores = 6 } },
 	{ name = "5-8", enemies = { Front = { "Lurker", "Shieldbearer" }, Back = { "Spitter", "Spitter", "Mender" } }, scale = 6.6, rewards = { gold = 1640, gems = 330, xp = 520, cores = 6 } },
 	{ name = "5-9", enemies = { Front = { "Lurker", "Lurker" }, Back = { "Spitter", "Slinger", "Mender" } }, scale = 6.5, rewards = { gold = 1680, gems = 330, xp = 530, cores = 6 } },
-	{ name = "5-10 Boss", enemies = { Front = { "Boss", "Brute" }, Back = { "Spitter", "Slinger", "Slinger" } }, scale = 3.2, rewards = { gold = 2500, gems = 330, xp = 800, cores = 8 } },
+	-- 20% weaker so a maxed Auto-fill team can finish the campaign (Gabr, 2026-12-19): 3.2 -> 2.56.
+	{ name = "5-10 Boss", enemies = { Front = { "Boss", "Brute" }, Back = { "Spitter", "Slinger", "Slinger" } }, scale = 2.56, rewards = { gold = 2500, gems = 330, xp = 800, cores = 8 } },
 }
 
 -- Round limit for the third star, stage by stage (Earl, 2026-12-18: set per stage from the simulator).
 -- Each is 25% above the median rounds a sim player on Auto needs when they first win the stage, at the
 -- level they normally have by then. Rerun with `lune run tools/sim/round_limits` after balance changes.
 local ROUND_LIMITS = {
-	5, 7, 8, 7, 7, 8, 8, 8, 8, 13, -- chapter 1
-	10, 12, 9, 14, 10, 15, 12, 13, 14, 17, -- chapter 2
-	9, 10, 9, 10, 12, 10, 13, 12, 14, 13, -- chapter 3
-	10, 12, 9, 12, 10, 13, 15, 13, 14, 13, -- chapter 4 (4-10: 14 -> 13 after the boss was eased, Earl 2026-12-18)
-	9, 10, 9, 9, 12, 10, 10, 12, 12, 14, -- chapter 5
+	5, 7, 7, 7, 7, 9, 8, 8, 8, 12, -- chapter 1
+	9, 12, 9, 12, 10, 14, 10, 12, 14, 18, -- chapter 2
+	9, 10, 9, 10, 13, 9, 13, 13, 15, 14, -- chapter 3
+	13, 13, 12, 14, 14, 12, 18, 14, 15, 14, -- chapter 4
+	10, 14, 12, 10, 17, 14, 13, 13, 10, 10, -- chapter 5
 }
 -- Chapters 4 and 5 are a little harder than their scale numbers above: chapter 4 enemies x1.03, chapter 5 x1.06
--- (Gabr, 2026-12-19, D-177). Applies to health too. Tune here rather than in each stage.
-local CHAPTER_HARDER = { [4] = 1.03, [5] = 1.06 }
+-- (Gabr, 2026-12-19, D-177). Chapters 1 to 3 are 15% easier, to fit the balanced passives (Gabr, 2026-12-19).
+-- Applies to health too. Tune here rather than in each stage.
+local CHAPTER_HARDER = { 0.85, 0.85, 0.85, 1.03, 1.06 }
 
 for i, stage in Campaign do
 	stage.roundLimit = ROUND_LIMITS[i]
