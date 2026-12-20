@@ -52,9 +52,20 @@ Config.CoreSpareCopy = { Common = 10, Rare = 30, Epic = 100, Legendary = 300, My
 Config.LevelRefundRatio = 0.8 -- D-035 suggested ~80%
 Config.CoreLevels = { [15] = 1, [20] = 2 } -- going past these levels also costs Rift Cores
 
+-- Every 10 levels costs a lot more gold, so the campaign takes a few days instead of one sitting (Gabr, 2026-12-19,
+-- D-177). Levels 10-19 cost 2x, levels 20-29 cost 3x. Highest level first; a level below every entry costs 1x.
+Config.LevelGoldTiers = { { from = 20, mult = 3 }, { from = 10, mult = 2 } } :: { { from: number, mult: number } }
+
 function Config.levelGoldCost(level: number): number
 	-- gold to go from `level` to `level + 1`
-	return 40 * level + 20
+	local mult = 1
+	for _, tier in Config.LevelGoldTiers do
+		if level >= tier.from then
+			mult = tier.mult
+			break
+		end
+	end
+	return (40 * level + 20) * mult
 end
 
 function Config.statMultiplier(level: number, stars: number): number

@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 
 local PlayerData = require(script.Parent.Parent:WaitForChild("PlayerData"))
 local RateLimit = require(script.Parent.Parent:WaitForChild("RateLimit"))
+local Analytics = require(script.Parent.Parent:WaitForChild("Analytics"))
 local Shop = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("Shop"))
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
@@ -191,6 +192,7 @@ MarketplaceService.ProcessReceipt = function(receipt: any)
 	if Shop.markPaid(s, receipt.PurchaseId) then
 		for _, pack in packs do
 			grantPack(data, pack)
+			Analytics:earned(player, data, "gems", pack.gems, "IAP", pack.id)
 		end
 		for _, id in looks do
 			s.owned[id] = true
@@ -243,7 +245,7 @@ function handlers.testBuy(player, data, arg)
 		grantTimedBoost(player, s)
 		return true, "2x gold for 24 hours (Studio test)"
 	end
-	local pack = typeof(arg) == "string" and Shop.pack(arg)
+	local pack = if typeof(arg) == "string" then Shop.pack(arg) else nil
 	if pack then
 		if gemsRestricted(player) then
 			return false, "Gem packs aren't sold in your region"
@@ -251,7 +253,7 @@ function handlers.testBuy(player, data, arg)
 		grantPack(data, pack)
 		return true, string.format("+%d gems (Studio test)", pack.gems)
 	end
-	local c = typeof(arg) == "string" and Shop.cosmetic(arg)
+	local c = if typeof(arg) == "string" then Shop.cosmetic(arg) else nil
 	if c and c.robux then
 		s.owned[c.id] = true
 		return true, c.name .. " unlocked (Studio test)"
@@ -276,6 +278,7 @@ function handlers.buyCosmetic(player, data, arg)
 		return false, "Not enough gems"
 	end
 	data.gems -= c.gems
+	Analytics:spent(player, data, "gems", c.gems, "Shop", c.id)
 	s.owned[c.id] = true
 	return true, c.name .. " unlocked"
 end
@@ -292,7 +295,7 @@ function handlers.equip(player, data, arg)
 	return true, nil
 end
 
-function handlers.claimTrack(_player, data, _arg)
+function handlers.claimTrack(player, data, _arg)
 	local s = save(data)
 	local tier = Shop.tierFor(math.max(0, data.xp - s.trackStartXp))
 	if s.trackClaimed >= tier then
@@ -312,6 +315,7 @@ function handlers.claimTrack(_player, data, _arg)
 	data.gems += got.gems
 	data.gold += got.gold
 	data.cores += got.cores
+	Analytics:paid(player, data, got, "Gameplay", "riftPassTrack")
 	s.trackClaimed = tier
 	return true, got
 end

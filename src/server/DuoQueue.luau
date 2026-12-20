@@ -93,6 +93,8 @@ function DuoQueue.arrived(player: Player)
 	expected[player.UserId] = nil
 	if e.host.Parent == Players and onMatch then
 		onMatch(e.host, player)
+	else
+		status(player, "Your partner left before you arrived. Tap Find a partner to look again.")
 	end
 end
 
@@ -161,6 +163,11 @@ local function pollOnce()
 		if found then
 			removeShared(player)
 			travel(player, found.joinJob, found.host)
+		elseif not DuoQueue.isQueued(player) then
+			-- They stopped looking or left while the write was on its way, and leave()'s remove may have
+			-- landed first: take the fresh entry out again, so no server claims a player who isn't coming.
+			shared[player] = true
+			removeShared(player)
 		end
 	end
 	if #waiting == 0 then

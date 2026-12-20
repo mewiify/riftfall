@@ -31,7 +31,7 @@ local function pixels(name)
 	return data, spec[1], size
 end
 
-local region = require(script.Parent:WaitForChild("CardRegions"))(pixels)
+local region = require(script.Parent:WaitForChild("CardRegions"))(pixels,"Hub card")
 
 local function make(class, parent, name, z, props)
 	local o = Instance.new(class)
@@ -53,17 +53,21 @@ local function picture(p,id,x,y,w,h,z)
 end
 
 local Rules=require(Shared.Progression.Rules)
+local UnitFilter=require(Shared.Progression.UnitFilter)
 local Featured=require(Shared.Progression.Featured)
 local Evolution=require(Shared.Progression.Evolution)
 local Evolutions=require(Shared.Combat.Evolutions)
+local NewHeroes=require(Shared.Progression.NewHeroes)
 local Campaign=require(Shared.Progression.Campaign)
 local BossChallenge=require(Shared.Progression.BossChallenge)
 local Story=require(Shared.Progression.Story)
 local StageStars=require(Shared.Progression.StageStars)
+local NavAlerts=require(Shared.Progression.NavAlerts)
 local Fields=require(script.Parent:WaitForChild("Battlefields"))
 local Enemies=require(Shared.Combat.EnemyData)
 local TeamBuilder=require(script.Parent:WaitForChild("TeamBuilder"))
 local rewards=require(script.Parent.SummonResults)
+local Observatory=require(script:WaitForChild("Observatory"))
 local preview=require(script.Parent.PyreShowcase)
 local Keywords=require(script.Parent.Keywords)
 local Results=require(script.Parent.Results)
@@ -79,7 +83,7 @@ end
 local RunService=game:GetService("RunService")
 local TweenService=game:GetService("TweenService")
 local UserInput=game:GetService("UserInputService")
-local GuiService=game:GetService("GuiService")
+local Settings=require(script.Parent:WaitForChild("Settings")) -- reducedMotion(): the player's choice, or the device's
 local Motion={
  Exit=.10,      -- the old screen gets out of the way
  Delay=.045,    -- the new one starts before the old one has finished
@@ -321,6 +325,7 @@ end
 
 -- The hub uses the same icons and battle state as the field.
 local Tower=require(Shared.Progression.Tower)
+local SeasonClock=require(Shared.Progression.SeasonClock)
 local Expeditions=require(Shared.Progression.Expeditions)
 local Boss=require(Shared.Progression.BossChallenge)
 local hex=Color3.fromHex
@@ -372,7 +377,7 @@ local function logo(p,x,y,s)
  local d=640*s
  local star=make("ImageLabel",p,"LogoStar",5,{Position=pos(x+548*s-d/2,y-174*s-d/2),Size=pos(d,d),Image=image,ImageRectOffset=at,ImageRectSize=size})
  local me=game:GetService("Players").LocalPlayer
- local function land() star.ImageTransparency=if me:GetAttribute("Loading") and not GuiService.ReducedMotionEnabled then 1 else 0 end
+ local function land() star.ImageTransparency=if me:GetAttribute("Loading") and not Settings.reducedMotion() then 1 else 0 end
  land()
  local link=me:GetAttributeChangedSignal("Loading"):Connect(land)
  star.Destroying:Once(function() link:Disconnect() end)
@@ -390,7 +395,7 @@ local function point(b,w,h,side) -- side = where the arrow stands: "left", "righ
  stroke(a,hex("F8D692"),3)
  local tip=picture(a,if side=="right" then "Arrow" else "Next",9,9,46,46,9)
  if side=="top" then tip.Rotation=90 end
- if GuiService.ReducedMotionEnabled then return end
+ if Settings.reducedMotion() then return end
  local to=a.Position+(if side=="left" then pos(-16,0) elseif side=="right" then pos(16,0) else pos(0,-16))
  TweenService:Create(a,TweenInfo.new(.55,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Position=to}):Play()
 end
@@ -436,7 +441,7 @@ function View.new(player,dispatch,battleGui,legacy)
  local bg=fill(hit(gui,"Backdrop",-500,-500,0,0,nil,1),ink)
  bg.Size=UDim2.new(1,1000,1,1000)
  local state,mode,which,stage,result,battle
- local draft,dirty,owned,detail,fromList,folio,filter,all,scroll,dialog
+ local draft,dirty,owned,detail,fromList,folio,filters,all,scroll,dialog
  local width,height,portrait,offset
  local unitsSeen=false
  -- Where a new player should go next, worked out from their progress (Earl, 2026-12-17): Campaign after the
@@ -751,6 +756,7 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   if mode=="units" and state.stage>=4 then unitsSeen=true end
   local goal=nextStop()
+  local dots=NavAlerts.compute(state,workspace:GetServerTimeNow()) -- Update 1: something waiting on that page
   for i,pair in navs do
    local key,id=pair[1],pair[2]
    local active=key==mode or (key=="modes" and (mode=="tower" or mode=="boss" or mode=="duo" or mode=="expeditions")) or (key=="events" and (mode=="winter" or mode=="banner" or mode=="weekly"))
@@ -785,7 +791,7 @@ function View.new(player,dispatch,battleGui,legacy)
    local caption=label(b,id,9,ty-14,w-18,28,if active then hex("F9D893") else hex("FFF3D8"))
    caption.Font=Enum.Font.GothamMedium
    local rewardsGui=player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("RewardsGui")
-   if key=="claim" and ((state.offline and state.offline.minutes>=1) or (rewardsGui and rewardsGui:GetAttribute("HasClaim")==true)) then
+   if (key=="claim" and ((state.offline and state.offline.minutes>=1) or (rewardsGui and rewardsGui:GetAttribute("HasClaim")==true))) or (dots[key] and not active) then
     local dot=fill(frame(b,"Ready",w-37,21,18,18,8),mint)
     curve(dot,12) stroke(dot,ink,2)
    end
@@ -826,86 +832,60 @@ function View.new(player,dispatch,battleGui,legacy)
    label(p,"Chance per summon, rounded. Together exactly 100%. Guarantees come on top.",40,421,696,22,mist)
   end)
  end
- local function summon(l,r)
+ local showLast=false
+ local function summon()
   local now=workspace:GetServerTimeNow()
-  local stars=Featured.current(now) -- what this page shows is what the summon asks for
-  surface(l,"Odds",12,13,828,748,"31295B","11152F",hex("9686C6"),27)
-  icon(l,"Summon",45,38,126)
-  label(l,"Rift Summon",199,34,565,54,white,true,true)
-  local note=if state.firstTenDone then "Extra copies help your heroes star up." else  "Your first Summon 10 guarantees an "..Config.FirstTenGuarantee.." hero or better."
-  local function introText() return note.."\nFeatured: "..Featured.names(stars).."\nChanges in "..Featured.clock(workspace:GetServerTimeNow()) end
-  local intro=label(l,introText(),199,97,570,84,gold,true)
-  tickFeatured=function() if intro.Parent then intro.Text=introText() end end
-  intro.TextWrapped=true
-  local cap=Instance.new("UITextSizeConstraint")
-  cap.MaxTextSize=28 cap.Parent=intro
-  section(l,"Base odds",56,190,450)
-  action(l,"HeroOdds","Odds for each hero",nil,520,182,276,56,oddsForEach)
-  for i,odds in Config.RarityOdds do
-   local x=46+(i-1)*152
-   local tier=odds.rarity
-   surface(l,tier,x,245,143,157,"383459","191735",colors[tier],18)
-   icon(l,tier,x+40,255,64)
-   label(l,tier,x+7,327,129,27,white)
-   chunky(l,odds.chance.."%",x+8,358,127,32,colors[tier])
+  local stars=Featured.current(now)
+  local ids,chances={},{}
+  for _,tier in Config.Featured.rarities do
+   if stars[tier] then table.insert(ids,stars[tier]) end
   end
-  for i,tier in {"Epic","Legendary","Mythic"} do
-   local y=421+(i-1)*61
-   local total,amount=Config.Pity[tier],state.pity[tier] or 0
-   local track=fill(frame(l,"Guarantee"..tier,50,y,751,51),hex("10132F"))
-   curve(track,16)
-   local bar=fill(frame(track,"Progress",0,0,math.floor(751*math.clamp(amount/total,0,1)),51),colors[tier],.6)
-   curve(bar,16)
-   icon(track,tier,9,5,42)
-   label(track,if stars[tier] then "Featured "..tier..(if tier=="Mythic" then "" else " or better").." guaranteed" else tier.." or better guaranteed",67,11,469,29,colors[tier],true)
-   label(track,amount.." / "..total,565,10,169,31)
-  end
-  for i,count in {1,10} do
-   local cost=if count==10 then Config.SummonTenCost else Config.SummonCost
-   local x=46+(i-1)*389
-   local b=action(l,"Pull"..count,"Summon "..count,if i==1 then "Summon" else "SummonTen",x,615,369,83,function()
-    if state.gems<cost then modal("Not enough gems","You need "..num(cost-state.gems).." more gems for this summon.") return end
-    modal("Summon "..count.."?", "Spend "..num(cost).." gems? You have "..num(state.gems)..".\nFeatured: "..Featured.names(stars), "Summon",function()
-     local res=dispatch("summonPull",{count=count,featured=stars})
-     if not res or not res.ok then modal("Summon",res and res.message or "Please try again in a moment.") end
-    end)
-   end,if i==2 then "Gold" else "Quiet")
-   icon(l,"Gems",x+85,704,39)
-   label(l,num(cost).." gems",x+129,709,161,28)
+  for _,entry in Featured.heroOdds(now) do
+   if entry.featured then chances[entry.id]=entry.chance end
   end
   local pulls=dispatch("lastPull")
-  if #pulls==0 then
-   label(r,"Featured heroes",16,46,705,54,white,false,true)
-   local ids={}
-   for _,tier in Config.Featured.rarities do if stars[tier] then table.insert(ids,stars[tier]) end end
-   local coming=Featured.upNext(now)
-   for i,id in ids do
-    local x=368-#ids*130+(i-1)*260+14
-    local y=130
-    local b=hit(r,"Inspect"..id,x,y,232,474,function() selectHero(id,ids) end)
-    art(b,id,232,474)
-    label(b,Heroes[id].name,14,342,204,47,white,false,true)
-    label(b,Heroes[id].rarity,18,397,196,26,colors[Heroes[id].rarity])
-    badge(b,Heroes[id],80,438,72)
-    label(r,"Up next: "..Heroes[coming[Heroes[id].rarity]].name,x-10,650,252,29,gold)
+  if #pulls==0 then showLast=false end
+  local function purchase(count,cost)
+   if state.gems<cost then
+    modal("Not enough gems","You need "..num(cost-state.gems).." more gems for this summon.")
+    return
    end
-   label(r,"Select a hero to see their skills.",14,711,710,29,mist)
-  else
-   label(r,"Last summon",13,50,710,51,white,false,true)
-   local ids={}
-   for i,pull in pulls do ids[i]=pull.id end
-   for i,pull in pulls do
-    local d=Heroes[pull.id]
-    local single=#pulls==1
-    local w,h=if single then 244 else 138,if single then 498 else 277
-    local x=if single then 245 else 9+(i-1)%5*145
-    local y=if single then 155 else 137+math.floor((i-1)/5)*305
-    local b=hit(r,"Result"..i,x,y,w,h,function() selectHero(pull.id,ids) end)
-    art(b,pull.id,w,h)
-    label(b,d.name,6,h*.71,w-12,h*.09)
-    label(b,d.rarity,7,h*.82,w-14,h*.065,colors[d.rarity])
-    if pull.new then picture(b,"New_tag",(w-91)/2,-6,91,34,6) end
+   -- Confirm the same rotation that was drawn, even if the hour turns while the dialog is open.
+   local summary="Spend "..num(cost).." gems? You have "..num(state.gems)..".\nFeatured: "..Featured.names(stars)
+   local function confirm()
+    local res=dispatch("summonPull",{count=count,featured=stars})
+    if not res or not res.ok then modal("Summon",res and res.message or "Please try again in a moment.") end
    end
+   modal("Summon "..count.."?", "", "Summon", confirm, nil, function(p)
+    local body=label(p,summary,41,124,694,87,white)
+    body.TextWrapped=true
+    label(p,"Base odds per summon",32,236,712,31,gold)
+    local step=700/#Config.RarityOdds
+    for i,entry in Config.RarityOdds do
+     local x=38+(i-1)*step
+     icon(p,entry.rarity,x+(step-48)/2,285,48)
+     label(p,entry.rarity,x,340,step,25,white)
+     label(p,entry.chance.."%",x,377,step,30,colors[entry.rarity])
+    end
+   end)
+  end
+  local countdown=Observatory({
+   frame=frame,fill=fill,label=label,icon=icon,hit=hit,curve=curve,stroke=stroke,chip=chip,
+   action=action,picture=picture,art=art,sketch=SketchCard.draw,num=num,colors=colors,
+   heroes=Heroes,config=Config,hasPicture=function(id) return index.Rects[id]~=nil end,
+   isNew=NewHeroes.isNew,newTag=TeamBuilder.newTag,
+  },{
+   screen=screen,width=width,height=height,portrait=portrait,still=still,battle=battle,
+   now=now,state=state,ids=ids,chances=chances,pulls=pulls,history=showLast,
+   odds=oddsForEach,purchase=purchase,inspect=selectHero,
+   last=function() showLast=true draw() end,
+   back=function() if showLast then showLast=false draw() else back() end end,
+  })
+  if countdown then
+   tickFeatured=function()
+    if countdown.Parent then countdown.Text="Changes in  "..Featured.clock(workspace:GetServerTimeNow()) end
+   end
+   tickFeatured()
   end
  end
  local function modes()
@@ -960,6 +940,8 @@ function View.new(player,dispatch,battleGui,legacy)
    local limit=Instance.new("UITextSizeConstraint")
    limit.MaxTextSize=29 limit.Parent=desc
    local status=if e[4] then (if e[6]=="tower" then "Best floor  "..state.towerBest elseif e[6]=="duo" then "Season floor  "..(state.duoSeasonBest or 0) elseif e[6]=="expeditions" then "Away  "..#state.expeditions.away else "Shards  "..state.shards.." / "..Boss.SHARDS_NEEDED) else e[5]
+   local reset=e[4] and (e[6]=="tower" or e[6]=="duo") and SeasonClock.text(workspace:GetServerTimeNow()) -- Update 1
+   if reset then label(b,reset,24,h-158,w-48,26,mint).Name="SeasonClock" end
    local bar=frame(b,"Status",19,h-126,w-38,91,4)
    picture(bar,if e[4] then "Gold_Rest" else "Quiet_Rest",0,0,w-38,91,1)
    icon(bar,if e[4] then "Attack" else "Lock",21,19,50)
@@ -1034,9 +1016,9 @@ function View.new(player,dispatch,battleGui,legacy)
   function() return battleGui:GetAttribute("BattleSpeed") or 1 end,
   function(id) selectHero(id,rowList(draft)) end)
  local function team(l,r)
-  builder.paint(l,r,portrait,{state=state,owned=owned,which=which,draft=draft,dirty=dirty,detail=detail,list=fromList,all=all,filter=filter,scroll=scroll,
+  builder.paint(l,r,portrait,{state=state,owned=owned,which=which,draft=draft,dirty=dirty,detail=detail,list=fromList,all=all,filters=filters,scroll=scroll,
    select=selectHero,heading=function(n) heading=n end,place=place,change=change,levelButton=levelButton,modal=modal,nav=nav,back=back,
-   filterBy=function(key) filter=key scroll=0 draw() end,
+   filterBy=function(kind,value) if kind then filters[kind]=value end scroll=0 draw() end,
    toggleAll=function() all=not all scroll=0 draw() end,
    scrolled=function(y) scroll=y end,
    fill=function(t) draft=t dirty=true draw() end,
@@ -1295,7 +1277,7 @@ function View.new(player,dispatch,battleGui,legacy)
  end
  -- Called while the old page is still up: lift it off the canvas and send it away.
  local function depart(kind,dir,before,here)
-  local calm=GuiService.ReducedMotionEnabled
+  local calm=Settings.reducedMotion()
   settle(false)
   trip={kind=kind,dir=dir,calm=calm,t=0,ghosts={},exits={},enters={},release={},
    length=Motion.Delay+Motion.Stagger*2+math.max(Motion.Enter,Motion.Flight)}
@@ -1305,7 +1287,7 @@ function View.new(player,dispatch,battleGui,legacy)
   local dx=if kind=="tab" and not calm then -dir*Motion.Slide*.45 else 0
   local dy=if (kind=="depth" or kind=="hero") and not calm then -dir*Motion.Rise*.5 else 0
   local bar=screen:FindFirstChild("PageBar",true)
-  local function barred(at) return legacy[at.mode]==nil and (at.folio~=nil or at.mode~="units") end
+  local function barred(at) return not (at.mode=="summon" and not at.detail) and legacy[at.mode]==nil and (at.folio~=nil or at.mode~="units") end
   trip.swapBar=barred(before)~=barred(here)
   if bar and not trip.swapBar and bar.Parent==screen then
    trip.title=bar.Caption.Text
@@ -1474,7 +1456,7 @@ function View.new(player,dispatch,battleGui,legacy)
   local shade=mask.BackgroundTransparency
   mask.BackgroundTransparency=1
   TweenService:Create(mask,info,{BackgroundTransparency=shade}):Play()
-  if GuiService.ReducedMotionEnabled then return end
+  if Settings.reducedMotion() then return end
   local grow=Instance.new("UIScale")
   grow.Scale=.94
   grow.Parent=p
@@ -1554,7 +1536,8 @@ function View.new(player,dispatch,battleGui,legacy)
     task.delay(Motion.Backdrop+.03,function() for _,o in old do o:Destroy() end end)
    end
   end
-  menu()
+  tickFeatured=nil
+  if mode~="summon" or detail or legacy[mode] then menu() end
   local chrome={}
   for _,o in screen:GetChildren() do chrome[o]=true end
   local start_=if portrait then 10 else 240
@@ -1574,13 +1557,13 @@ function View.new(player,dispatch,battleGui,legacy)
    picture(screen,"Folio",(width-h*.6)/2,249,h*.6,h,3)
   elseif mode=="units" then team(l,r)
   elseif detail then hero(l,r)
-  elseif mode=="summon" then summon(l,r)
+  elseif mode=="summon" then summon()
   elseif mode=="campaign" then campaign(l,r)
   else event(l,r) end
   -- Your team in the chapter scene, under the left panel of the campaign page only.
   if mode=="campaign" and not detail and not folio and not legacy[mode] then
    scene.show(screen,{team=state.team,owned=owned,heroes=Heroes,ground=content,card=art,x=start_,y=253+95,z=1,
-    tap=function(b,id,list) Motion.pressed=b selectHero(id,list) end,
+    tap=function(b,id,list) Motion.pressed=b; selectHero(id,list) end,
     free=state.slots-#rowList(state.team),add=function() nav("units") end})
    local root=scene.root()
    if root then keep[root]=true end
@@ -1604,7 +1587,9 @@ function View.new(player,dispatch,battleGui,legacy)
   heading=1
  end
  function draw()
-  if failed then return end
+  -- No page while the hub is closed (render(false) cleared mode). A popup or card asked for after a server reply
+  -- can arrive then; painting it would draw a page that doesn't exist and turn hub motion off for the session.
+  if failed or not mode then return end
   local ok,err=pcall(paint)
   if not ok and not still then
    -- Motion is a finish, never a dependency: drop it and draw the same page without it.
@@ -1620,12 +1605,13 @@ function View.new(player,dispatch,battleGui,legacy)
    failed=true
    gui.Enabled=false
    Fields.preview()
-   warn("Using standard hub panels",err)
+   warn("Using standard hub panels on this page",mode,err)
    task.defer(dispatch,"fallback")
   end
  end
  local function render(active,data,page,team,selected,last,playing)
   if not active or not data then
+   tickFeatured=nil
    if mode=="campaign" or fieldUp==false then Fields.preview() end
    fieldUp=false
    settle(true)
@@ -1646,9 +1632,22 @@ function View.new(player,dispatch,battleGui,legacy)
   owned={}
   for _,h in data.heroes do owned[h.id]=h end
   if reset then
-   detail=nil folio=nil dirty=false dialog=nil filter="All" all=page=="index" scroll=0
+   showLast=false
+   detail=nil folio=nil dirty=false dialog=nil filters=UnitFilter.fresh(filters and filters.sort) all=page=="index" scroll=0
+   failed=false -- a page that broke falls back only until the player opens another page
   end
-  if not dirty then draft=clone(data[team] or data.team) end
+  if not dirty then draft=clone(data[team] or data.team)
+  else
+   -- An unsaved party can still hold a hero the fresh data no longer has (the dev panel removed it or reset the
+   -- save): the Units page reads each party hero's stats and would break.
+   for _,row in {"Front","Back"} do
+    for i=#draft[row],1,-1 do
+     if not owned[draft[row][i]] then table.remove(draft[row],i) end
+    end
+   end
+  end
+  -- Same for an open unit card: the Units page's card needs the hero's own levels and stars.
+  if detail and pageKey=="units" and not owned[detail] then detail=nil end
   if not gui.Enabled and not failed then dip() end
   draw()
   gui.Enabled=not failed
@@ -1658,7 +1657,7 @@ function View.new(player,dispatch,battleGui,legacy)
   if still or dialog or not gui.Enabled then return end
   local ok,err=pcall(function()
    settle(true)
-   trip={kind="open",dir=1,calm=GuiService.ReducedMotionEnabled,t=0,ghosts={},exits={},enters={},release={},length=.95}
+   trip={kind="open",dir=1,calm=Settings.reducedMotion(),t=0,ghosts={},exits={},enters={},release={},length=.95}
    if trip.calm then trip=nil return end
    local pages=contents()
    for i,o in pages do

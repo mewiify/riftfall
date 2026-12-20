@@ -36,7 +36,7 @@ local function ask()
 		Size = UDim2.fromScale(0.45, 0.3),
 		BackgroundColor3 = COLORS.panel,
 		ZIndex = 2,
-	}, { UIKit.corner(0.06), UIKit.outline(4), UIKit.shade(0.75), make("UISizeConstraint", { MinSize = Vector2.new(300, 160) }) })
+	}, { UIKit.corner(0.06) :: Instance, UIKit.outline(4), UIKit.shade(0.75), make("UISizeConstraint", { MinSize = Vector2.new(300, 160) }) })
 	UIKit.panel(panel)
 	label({
 		Position = UDim2.fromScale(0.06, 0.12),

@@ -9,6 +9,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local PlayerData = require(script.Parent.PlayerData)
+local BetaTesters = require(script.Parent.BetaTesters)
+local BetaWipe = require(script.Parent.BetaWipe)
+local DataErasureLive = require(script.Parent.DataErasureLive)
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BattleEngine = require(Shared:WaitForChild("Combat"):WaitForChild("BattleEngine")) :: any
 local HeroData = require(Shared.Combat:WaitForChild("HeroData"))
@@ -20,6 +23,7 @@ local Config = require(Progression:WaitForChild("Config"))
 local Rules = require(Progression:WaitForChild("Rules"))
 local Tower = require(Progression:WaitForChild("Tower"))
 local Tweaks = require(Shared:WaitForChild("Dev"):WaitForChild("Tweaks"))
+local Events = require(Shared:WaitForChild("Events"))
 
 local MAX_MONEY = 1e9
 local MAX_PLAYER_LEVEL = 1000
@@ -45,13 +49,33 @@ local function cheatsOf(player: Player): Cheats
 	return cheats[player]
 end
 
+-- Every saved team besides the campaign team: Tower, boss, Duo, weekly and each event's own.
+local function modeTeamKeys(): { string }
+	local keys = { "towerTeam", "bossTeam", "duoTeam", "weeklyTeam" }
+	for _, event in Events.list do
+		if not table.find(keys, event.save.team) then
+			table.insert(keys, event.save.team)
+		end
+	end
+	return keys
+end
+local MODE_TEAMS = modeTeamKeys()
+
 -- BattleService hands the saved team itself to the engine, which tells us whose battle it is.
 -- The guided first battle uses its own team, so it is never changed.
 local function ownerOf(team: any): Player?
 	for _, player in Players:GetPlayers() do
-		local data = PlayerData.get(player)
-		if data and (team == data.team or team == data.towerTeam or team == data.bossTeam or team == data.duoTeam) then
+		local data = PlayerData.get(player) :: any
+		if not data then
+			continue
+		end
+		if team == data.team then
 			return player
+		end
+		for _, key in MODE_TEAMS do
+			if team == data[key] then
+				return player
+			end
 		end
 	end
 	return nil
@@ -119,7 +143,7 @@ local function fixTeams(data: PlayerData.Data)
 	if not Rules.validTeam(data.team, data.heroes, slots) then
 		data.team = Rules.autoFill(data.heroes, slots)
 	end
-	for _, key in { "towerTeam", "bossTeam", "duoTeam" } do
+	for _, key in MODE_TEAMS do
 		if not Rules.validTeam((data :: any)[key], data.heroes, slots) then
 			(data :: any)[key] = { Front = {}, Back = {} } -- empty means "same as the campaign team"
 		end
@@ -351,9 +375,9 @@ actions.resetSave = function(player, data)
 		data.heroes[id] = Rules.newHero()
 	end
 	data.team = { Front = { "Guard" }, Back = { "Herbalist", "Stoker" } }
-	data.towerTeam = { Front = {}, Back = {} }
-	data.bossTeam = { Front = {}, Back = {} }
-	data.duoTeam = { Front = {}, Back = {} }
+	for _, key in MODE_TEAMS do
+		(data :: any)[key] = { Front = {}, Back = {} }
+	end
 	data.duoBest = 0
 	data.duoSeason = { season = 0, best = 0, partnerId = 0, partnerName = "" }
 	data.duoCapsules = { checked = 0, seasons = {} }
@@ -404,6 +428,39 @@ actions.resetTweaks = function()
 	end
 	Tweaks.reset()
 	return true, nil
+end
+
+-- The private-test wipe (D-165, BetaWipe.luau). A dry run unless arg.dryRun is false; the real run also needs
+-- arg.confirm = BetaWipe.CONFIRM, and outside Studio BetaWipe.ALLOW_LIVE. Only with Earl or Gabr's OK.
+-- From the client command bar: game.ReplicatedStorage.RiftfallRemotes.DevRequest:InvokeServer("betaWipe", { dryRun = true })
+actions.betaWipe = function(player, _data, arg)
+	local args = if typeof(arg) == "table" then arg else {}
+	local report, why = BetaWipe.run({
+		testers = BetaTesters,
+		dryRun = args.dryRun ~= false,
+		confirm = if typeof(args.confirm) == "string" then args.confirm else nil,
+		studio = RunService:IsStudio(),
+		owner = allowed(player),
+		read = PlayerData.readOffline,
+		fresh = PlayerData.freshSave,
+		online = function(userId: number): boolean
+			return Players:GetPlayerByUserId(userId) ~= nil
+		end,
+	})
+	if not report then
+		return false, why
+	end
+	print("Beta wipe" .. (if report.dryRun then " (dry run)" else "") .. ":", #report.wiped, "saves, skipped", #report.skipped)
+	for _, skip in report.skipped do
+		print("  skipped", skip.id, skip.reason)
+	end
+	return true, report
+end
+
+-- Right to erasure: deletes another player's data from every store (DataErasureLive.luau). The player
+-- must be offline, so it can't be used on yourself while you play.
+actions.eraseUser = function(_player, _data, userId)
+	return DataErasureLive.run(userId)
 end
 
 -- Requests --------------------------------------------------------------------------

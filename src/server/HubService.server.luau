@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local PlayerData = require(script.Parent.PlayerData)
 local RateLimit = require(script.Parent.RateLimit)
 local DailyRewards = require(script.Parent.DailyRewards)
+local Analytics = require(script.Parent.Analytics)
 local SocialServer = require(script.Parent.SocialServer) -- guild gold bonus
 local GoldBoost = require(script.Parent:WaitForChild("Shop"):WaitForChild("GoldBoost")) -- paid gold boosts
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -60,7 +61,7 @@ handlers.get = function()
 end
 
 -- arg = { count = 1 or 10, featured = { [rarity] = heroId } }: the featured heroes the player was shown.
-handlers.summon = function(_player, data, arg)
+handlers.summon = function(player, data, arg)
 	if typeof(arg) ~= "table" or typeof(arg.featured) ~= "table" then
 		return false, "Bad summon"
 	end
@@ -81,6 +82,7 @@ handlers.summon = function(_player, data, arg)
 		return false, "Not enough " .. Config.CurrencyNames.gems
 	end
 	data.gems -= cost
+	Analytics:spent(player, data, "gems", cost, "Shop", "summon" .. count)
 	local results = {}
 	local bestRank = 0
 	for i = 1, count do
@@ -113,7 +115,7 @@ handlers.winterSummon = function(_player, data, count)
 		return false, "Not enough " .. event.currency.name
 	end
 	save.bells -= cost
-	local results = {}
+	local results: { any } = {}
 	for _ = 1, count do
 		local eventId = EventTower.roll(event, rng)
 		if eventId then
@@ -144,6 +146,7 @@ handlers.levelUp = function(player, data, heroId)
 		return false, string.format("Needs %d %s (from harder stages)", cores, Config.CurrencyNames.cores)
 	end
 	data.gold -= gold
+	Analytics:spent(player, data, "gold", gold, "Gameplay", "levelUp")
 	data.cores -= cores
 	hero.goldSpent += gold
 	hero.coresSpent += cores
@@ -152,7 +155,7 @@ handlers.levelUp = function(player, data, heroId)
 	return true, nil
 end
 
-handlers.starUp = function(_player, data, heroId)
+handlers.starUp = function(player, data, heroId)
 	-- "Star up all" on the Units screen: arg = { all = true }. The server redoes every check itself.
 	if typeof(heroId) == "table" and heroId.all == true then
 		local steps, copies, gold = Rules.starUpAll(data.heroes, data.gold)
@@ -160,6 +163,7 @@ handlers.starUp = function(_player, data, heroId)
 			return false, "No hero can star up right now"
 		end
 		data.gold -= gold -- D-037: duplicates and star gold are never refunded
+		Analytics:spent(player, data, "gold", gold, "Gameplay", "starUpAll")
 		return true, { steps = steps, copies = copies, gold = gold }
 	end
 	local hero = typeof(heroId) == "string" and data.heroes[heroId]
@@ -172,6 +176,7 @@ handlers.starUp = function(_player, data, heroId)
 	end
 	hero.dupes -= Rules.starCost(hero) :: number -- D-037: duplicates are never refunded
 	data.gold -= Rules.starGoldCost(hero) :: number -- star gold is never refunded either (resets give back level costs only)
+	Analytics:spent(player, data, "gold", Rules.starGoldCost(hero), "Gameplay", "starUp") -- before stars go up, so the same cost
 	hero.stars += 1
 	return true, nil
 end
@@ -213,13 +218,14 @@ handlers.evolve = function(_player, data, arg)
 end
 
 -- D-035: reset levels and get part of the cost back.
-handlers.reset = function(_player, data, heroId)
+handlers.reset = function(player, data, heroId)
 	local hero = typeof(heroId) == "string" and data.heroes[heroId]
 	if not hero or hero.level <= 1 then
 		return false, "Nothing to reset"
 	end
 	local gold, cores = Rules.refund(hero)
 	data.gold += gold
+	Analytics:earned(player, data, "gold", gold, "Gameplay", "levelReset")
 	data.cores += cores
 	hero.level = 1
 	hero.goldSpent = 0
@@ -259,6 +265,7 @@ handlers.claimOffline = function(player, data)
 	end
 	local gold = math.floor(pay.gold * (1 + GoldBoost.total(player, SocialServer.goldBonus(player))))
 	data.gold += gold
+	Analytics:earned(player, data, "gold", gold, "TimedReward", "offline")
 	local joined = Rules.addXp(data, pay.xp)
 	data.afk.bonus -= pay.bonusUsed
 	data.lastOfflineClaim = os.time()
@@ -267,7 +274,7 @@ handlers.claimOffline = function(player, data)
 end
 
 -- Chapter chests: arg = { chapter = 2, chest = 1 }. Each opens once, after enough stage stars in that chapter.
-handlers.claimChest = function(_player, data, arg)
+handlers.claimChest = function(player, data, arg)
 	if typeof(arg) ~= "table" or typeof(arg.chapter) ~= "number" or typeof(arg.chest) ~= "number" then
 		return false, "Bad chest"
 	end
@@ -289,6 +296,7 @@ handlers.claimChest = function(_player, data, arg)
 	data.gems += pay.gems
 	data.gold += pay.gold
 	data.cores += pay.cores
+	Analytics:paid(player, data, pay, "Gameplay", "chapterChest")
 	return true, { gems = pay.gems, gold = pay.gold, cores = pay.cores }
 end
 
@@ -316,7 +324,7 @@ handlers.expeditionSend = function(player, data, arg)
 	return true, nil
 end
 
-handlers.expeditionCollect = function(_player, data, slot)
+handlers.expeditionCollect = function(player, data, slot)
 	local away = typeof(slot) == "number" and data.expeditions.away[slot]
 	if not away then
 		return false, "Nothing to collect"
@@ -327,6 +335,7 @@ handlers.expeditionCollect = function(_player, data, slot)
 	data.gold += away.pay.gold
 	data.gems += away.pay.gems
 	data.cores += away.pay.cores
+	Analytics:paid(player, data, away.pay, "TimedReward", "expedition")
 	return true, away.pay
 end
 
@@ -335,7 +344,13 @@ end
 -- It also sets the Duo Tower floor (duoFloor, or the same floor).
 if RunService:IsStudio() then
 	handlers.debugTower = function(_player, data, arg)
-		if typeof(arg) ~= "table" or typeof(arg.floor) ~= "number" or typeof(arg.level) ~= "number" then
+		local function bad(value: any, optional: boolean): boolean
+			if value == nil then
+				return not optional
+			end
+			return typeof(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge
+		end
+		if typeof(arg) ~= "table" or bad(arg.floor, false) or bad(arg.level, false) or bad(arg.stars, true) or bad(arg.duoFloor, true) then
 			return false, "Needs a floor and a level"
 		end
 		for id in HeroData do

@@ -1783,6 +1783,15 @@ Exp.buildEvents = function()
 		end
 		return 1, false
 	end
+	-- The next floor reward this event still has to pay (event.tower.milestones), for the Winter Tower panel.
+	local function nextRewardText(best: number): string
+		local m = EventTower.nextMilestone(Ev.event, best)
+		if m then
+			return string.format("<b>Next reward:</b> %s %d pays %s", Ev.event.tower.floorName, m.floor, EventTower.milestoneText(m))
+		end
+		return if Ev.event.tower.milestones then "<b>Floor rewards:</b> all earned" else ""
+	end
+
 	local function drawWinter()
 		if not view then
 			return
@@ -1793,10 +1802,11 @@ Exp.buildEvents = function()
 		local f = EventTower.floor(Ev.event, floorN)
 		local money = Ev.event.currency
 		winterInfo.Text = string.format(
-			"<b>%s:</b> %d\n<b>Best floor:</b> %d\n%s\n\nEvery floor gets harder. Heroes heal fully between floors. If you lose, the run ends but you keep every %s.\n\nStart at half your best floor to skip ahead (skipped floors pay no %s).%s",
+			"<b>%s:</b> %d\n<b>Best floor:</b> %d\n%s\n%s\n\nEvery floor gets harder. Heroes heal fully between floors. If you lose, the run ends but you keep every %s.\n\nStart at half your best floor to skip ahead (skipped floors pay no %s).%s",
 			money.label,
 			w.bells,
 			w.best,
+			nextRewardText(w.best),
 			if running then string.format("<b>Run:</b> floor %d next", floorN) else "No run going",
 			money.one,
 			money.many,
@@ -1804,8 +1814,8 @@ Exp.buildEvents = function()
 		)
 		winterResult.Text = Ev.result
 		winterTitle.Text = string.format("%s%s   +%d %s", f.name, if f.boss then "  Boss" else "", f.bells, money.many)
-		if #f.rules > 0 then
-			winterTitle.Text ..= "   " .. f.rules[1].name
+		for _, rule in f.rules do
+			winterTitle.Text ..= "   " .. rule.name
 		end
 		drawEnemies(winterEnemies, f)
 		drawTeam(winterTeamRow, winterTeamTitle, "winterTeam")
@@ -2027,6 +2037,7 @@ for name, p in Exp.ev.panels do
 end
 
 local styled: any = nil
+local lastHubError: any = nil
 local summonFromHub: any = nil
 function redraw()
 	if view then
@@ -2044,10 +2055,16 @@ function redraw()
 	if styled then
 		local ok, reason = pcall(styled.render, isOpen and battleGui:GetAttribute("Tutorial") ~= true, view, current, editing, selectedStage, lastResult, inBattle)
 		if not ok then
+			-- Plain panels for now only: the next redraw tries the styled hub again, so one error can't
+			-- leave the player on the old-looking hub for the rest of the session.
 			styled.hide()
-			styled = nil
-			warn("Using standard hub panels", reason)
+			if reason ~= lastHubError then
+				lastHubError = reason
+				warn("Using standard hub panels", reason)
+			end
 			if current == "events" then current = "campaign" end
+		else
+			lastHubError = nil
 		end
 	end
 	for name, p in panels do
@@ -2566,6 +2583,9 @@ Exp.wireEvents = function()
 		if message.result == "win" and winter then
 			ev.run = message.nextFloor
 			text = string.format("Cleared %s %d!  +%d %s", floorName, message.fight, message.rewards.bells, money)
+			if message.rewards.milestone then
+				text ..= "\nFloor reward: " .. EventTower.milestoneText(message.rewards.milestone)
+			end
 		elseif message.result == "win" then
 			text = string.format("Won in %d rounds! Check the leaderboard.", message.turns)
 		elseif message.result == "quit" then
@@ -2840,10 +2860,11 @@ end)
 do
 	local saves = 0
 	local function dispatch(key: string, arg: any?): any
-		if key == "fallback" then
-			styled = nil
-			if current == "events" then current = "campaign" end
-			redraw()
+		if key == "fallback" then -- this page broke in the styled hub: it shows on the plain panels until the player moves on
+			if current == "events" then
+				current = "campaign"
+				redraw()
+			end
 		elseif key == "back" then
 			goBack()
 		elseif key == "units" then
