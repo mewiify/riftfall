@@ -1857,7 +1857,7 @@ Exp.buildEvents = function()
 	-- The chance of every hero on one pull, shown before players spend (like "Odds for each hero" on Summon).
 	Ev.oddsButton = button({ Position = UDim2.fromScale(0.62, 0.02), Size = UDim2.fromScale(0.2, 0.08), Text = "Odds for each hero", MaxText = 18, ZIndex = 6 })
 	Ev.oddsButton.Parent = bannerPanel
-	Ev.oddsList = make("Frame", { Position = UDim2.fromScale(0.45, 0.13), Size = UDim2.fromScale(0.53, 0.64), BackgroundColor3 = COLORS.inset, Visible = false, ZIndex = 20 }, { corner(0.03), UIKit.outline(3) })
+	Ev.oddsList = make("Frame", { Position = UDim2.fromScale(0.45, 0.13), Size = UDim2.fromScale(0.53, 0.64), BackgroundColor3 = COLORS.inset, Visible = false, ZIndex = 20 }, { corner(0.03) :: Instance, UIKit.outline(3) :: Instance })
 	Ev.oddsList.Parent = bannerPanel
 	Ev.oddsButton.Activated:Connect(function()
 		Ev.oddsList.Visible = not Ev.oddsList.Visible
