@@ -1,6 +1,7 @@
 --!strict
 -- The Codex (Earl, 2026-12-17): one button, four tabs.
---   Combos   the launch combos. Found ones show the rule; the rest show only their setup.
+--   Combos   the launch combos. Tap a found one for its page (ComboHints.page); missing ones show a
+--            hint that grows with the roster (ComboHints.hint, Earl 2026-12-20).
 --   Enemies  the Herbalist's Leftover notes, opened by meeting each enemy.
 --   Laws     the Laws of Moments: six laws and an empty seventh slot.
 --   Archive  replays the story scenes of every cleared campaign stage.
@@ -13,6 +14,7 @@ local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local StoryScene = require(script.Parent:WaitForChild("StoryScene"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Lore = require(Shared:WaitForChild("Codex"):WaitForChild("Lore"))
+local ComboHints = require(Shared:WaitForChild("Codex"):WaitForChild("ComboHints"))
 local HeroData = require(Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
 local EnemyData = require(Shared:WaitForChild("Combat"):WaitForChild("EnemyData"))
 local Campaign = require(Shared:WaitForChild("Progression"):WaitForChild("Campaign"))
@@ -238,25 +240,98 @@ end
 local view: any = nil
 local current = "Combos"
 
+local openCombo: string? = nil -- the found combo whose page is open
+local redraw: () -> ()
+
+-- The payoff hero's portrait, if the hero has art yet.
+local function portrait(parent: Instance, id: string)
+	local holder = make("Frame", {
+		Size = UDim2.new(0, UIKit.px(110), 0, UIKit.px(110)),
+		BackgroundColor3 = COLORS.panel,
+		LayoutOrder = nextOrder(),
+		ZIndex = 12,
+	}, { UIKit.corner(0.5) :: Instance })
+	holder.Parent = parent
+	local ok, shown = pcall(function()
+		local art = require(script.Parent:WaitForChild("HeroArt"))[id]
+		return art and art.ready and art.icon(holder, 0, 0.84)
+	end)
+	if not ok or not shown then
+		text(holder, heroName(id), 15, COLORS.muted)
+	end
+end
+
+local function drawComboPage(page: any)
+	local back = UIKit.button({
+		Size = UDim2.new(0.2, 0, 0, UIKit.px(40)),
+		Text = "Back",
+		BackgroundColor3 = COLORS.panelLight,
+		MaxText = 18,
+		ZIndex = 12,
+	})
+	back.LayoutOrder = nextOrder()
+	back.Parent = list
+	back.Activated:Connect(function()
+		openCombo = nil
+		redraw()
+	end)
+	local c = card(false)
+	text(c, page.name, 26, COLORS.active, Enum.Font.FredokaOne)
+	portrait(c, page.hero)
+	text(c, page.rule, 18)
+	text(c, "Payoff hero: " .. page.heroName, 16, COLORS.muted)
+	if #page.setupHeroes > 0 then
+		text(c, "Your heroes who can set it up: " .. ComboHints.names(page.setupHeroes), 16)
+	else
+		text(c, "None of your heroes can set it up yet.", 16, COLORS.muted)
+	end
+end
+
 local function drawCombos()
 	local found = (view and view.combos) or {}
+	local heroes = (view and view.heroes) or {}
 	local count = 0
 	for _, combo in Lore.COMBOS do
-		local known = found[combo.name] == true
-		if known then
+		if found[combo.name] == true then
 			count += 1
-		end
-		local c = card(not known)
-		if known then
-			text(c, combo.name, 22, COLORS.active, Enum.Font.FredokaOne)
-			text(c, string.format("%s, then %s.", combo.setup, combo.payoff), 17)
-			text(c, "Payoff hero: " .. heroName(combo.hero), 15, COLORS.muted)
-		else
-			text(c, "???", 22, COLORS.muted, Enum.Font.FredokaOne)
-			text(c, combo.setup .. ", then...?", 17, COLORS.muted)
 		end
 	end
 	counter.Text = string.format("%d / %d found", count, #Lore.COMBOS)
+	local open = if openCombo then ComboHints.page(openCombo, found, heroes) else nil
+	if open then
+		drawComboPage(open)
+		return
+	end
+	openCombo = nil
+	for _, combo in Lore.COMBOS do
+		local page = ComboHints.page(combo.name, found, heroes)
+		local c = card(page == nil)
+		if page then
+			text(c, combo.name, 22, COLORS.active, Enum.Font.FredokaOne)
+			text(c, page.rule, 17)
+			text(c, "Payoff hero: " .. page.heroName, 15, COLORS.muted)
+			local tap = UIKit.button({
+				Size = UDim2.new(0.22, 0, 0, UIKit.px(34)),
+				Text = "Open page",
+				BackgroundColor3 = COLORS.purple,
+				MaxText = 16,
+				ZIndex = 12,
+			})
+			tap.LayoutOrder = nextOrder()
+			tap.Parent = c
+			tap.Activated:Connect(function()
+				openCombo = combo.name
+				redraw()
+			end)
+		else
+			local hint = ComboHints.hint(combo.name, found, heroes)
+			text(c, if hint then hint.title else "???", 22, COLORS.muted, Enum.Font.FredokaOne)
+			local lines: { string } = if hint then hint.lines else {}
+			for i, line in lines do
+				text(c, line, if i == 1 then 17 else 15, COLORS.muted)
+			end
+		end
+	end
 	text(list, string.format("Each new combo you land in battle pays %d gems.", Lore.COMBO_GEMS), 15, COLORS.muted)
 end
 
@@ -377,7 +452,7 @@ end
 
 local DRAW = { Combos = drawCombos, Enemies = drawEnemies, Laws = drawLaws, Archive = drawArchive }
 
-local function redraw()
+function redraw()
 	for _, child in list:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
@@ -403,6 +478,7 @@ end
 for name, b in tabButtons do
 	b.Activated:Connect(function()
 		current = name
+		openCombo = nil
 		redraw()
 	end)
 end

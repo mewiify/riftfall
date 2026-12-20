@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BattleEngine = require(Shared:WaitForChild("Combat"):WaitForChild("BattleEngine"))
 local BattleStats = require(Shared:WaitForChild("Combat"):WaitForChild("BattleStats"))
 local DuoTower = require(Shared:WaitForChild("Progression"):WaitForChild("DuoTower"))
+local CodexCredit = require(script.Parent:WaitForChild("CodexCredit"))
 
 local DuoFight = {}
 
@@ -28,6 +29,7 @@ export type Session = {
 	duoPartner: Player?,
 	duoHost: boolean,
 	inDuo: boolean,
+	codexUnits: { [string]: boolean }?, -- this player's own heroes, so only their combos pay them
 }
 
 export type Deps = {
@@ -64,6 +66,7 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 		s.running = true
 		s.inDuo = true
 		s.quit = false
+		s.codexUnits = CodexCredit.unitsOf(battle, "P", i)
 		deps.setFighting(s.player, true)
 		send(s, {
 			type = "start",
@@ -155,6 +158,7 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 		})
 		s.running = false
 		s.inDuo = false
+		s.codexUnits = nil
 		deps.setFighting(s.player, false)
 	end
 	-- If one of them is gone at the end, the pair splits up now.
