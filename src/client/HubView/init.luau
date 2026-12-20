@@ -225,6 +225,7 @@ local function icon(p,key,x,y,s)
  o.Parent=p
  return o
 end
+local SPILL=300 -- how far a pop-up's shade reaches past the page
 local function hit(p,name,x,y,w,h,cb,z)
  local b=make("TextButton",p,name,z or 7,{Position=pos(x,y),Size=pos(w,h),Text="",AutoButtonColor=false})
  if cb then b.Activated:Connect(function() Motion.pressed=b cb() end) else b.Selectable=false end
@@ -1234,7 +1235,12 @@ function View.new(player,dispatch,battleGui,legacy)
   local item=dialog
   local function dismiss() dialog=nil draw() end
   -- The shade only blocks the page behind: windows close with their X (Gabr: no tap-outside close).
-  local mask=fill(hit(screen,"Dismiss",0,0,width,height,nil,30),ink,.18)
+  -- It reaches past the safe area to the screen's edges; the padding keeps its contents in place.
+  local mask=fill(hit(screen,"Dismiss",-SPILL,-SPILL,width+SPILL*2,height+SPILL*2,nil,30),ink,.18)
+  local edge=UDim.new(0,SPILL)
+  local pad=Instance.new("UIPadding")
+  pad.PaddingTop,pad.PaddingBottom,pad.PaddingLeft,pad.PaddingRight=edge,edge,edge,edge
+  pad.Parent=mask
   mask.Active=true
   if item.chapter then chapters(mask,item,dismiss,art) return end
   local h=if item[5] or item[6] or item[7] then 570 else 458
@@ -1444,7 +1450,8 @@ function View.new(player,dispatch,battleGui,legacy)
  local function popOut()
   local mask=screen:FindFirstChild("Dismiss")
   if not mask then return end
-  local g=make("CanvasGroup",screen,"Leaving",30,{Size=pos(width,height),Interactable=false})
+  local g=make("CanvasGroup",screen,"Leaving",30,{Position=mask.Position,Size=mask.Size,Interactable=false})
+  mask.Position=UDim2.new()
   mask.Parent=g
   keep[g]=true
   local tween=TweenService:Create(g,TweenInfo.new(Motion.Exit,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{GroupTransparency=1})

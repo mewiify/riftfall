@@ -134,7 +134,6 @@ if hasTrim then
 	crest.Size = UDim2.fromScale(0.24, 0.47)
 	crest.ScaleType = Enum.ScaleType.Fit
 else
-	crown.BackgroundTransparency = 0
 	corner(0.15).Parent = crown
 	UIKit.panel(crown)
 end

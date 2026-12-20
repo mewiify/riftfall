@@ -409,6 +409,20 @@ do
 	assert(w.boards.handle(1, "guild").partial)
 	w.stores[GUILDS].fail = false
 
+	-- Made or joined after the score was saved: counted on the next check, without a new climb.
+	w.saves[6] = 11
+	w.boards.refresh(6, true)
+	w.guildList.g4 = { name = "Late", members = { "6" } }
+	w.social[6] = { guild = "g4" }
+	w.boards.refresh(6)
+	w.boards.flushGuilds()
+	assert(w.stores[GUILDS].data.g4 == 11, "a new guild gets its members' saved floors")
+	w.guildList.g4 = nil
+	w.social[6] = nil
+	w.boards.refresh(6)
+	w.boards.flushGuilds()
+	assert(w.stores[GUILDS].data.g4 == nil, "a guild its member left is summed again")
+
 	-- A guild that no longer exists leaves the board.
 	w.guildList.g1 = nil
 	w.boards.refresh(1, true)
