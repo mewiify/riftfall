@@ -1,6 +1,6 @@
 --!strict
--- Roblox disconnects a player after 20 minutes without input. While auto replay is farming, the
--- player is sent to a fresh server of the same place first, and the farming carries on there.
+-- Roblox disconnects a player after 20 minutes without input. Before that, a farming
+-- player or one waiting in the hub is sent to a fresh server of the same place, and carries on there.
 -- Roblox may pick a server that still runs an older published version, which would put the player
 -- back on an old game (old UI and all). So the teleport carries the version it came from, and a
 -- server that is older sends the player on again (see Rejoin.outdated).
@@ -10,7 +10,7 @@ local TeleportService = game:GetService("TeleportService")
 
 local Rejoin = {}
 
--- wins counts boss replay wins. stage and chain are set for campaign auto replay ("replay") or auto next stage ("next").
+-- wins counts boss replay wins; 0 wins and no stage means the player was only waiting in the hub. stage and chain are set for campaign auto replay ("replay") or auto next stage ("next").
 -- version is the newest place version the player has been on; hops counts moves made to escape older servers.
 export type Farm = { speed: number, wins: number, stage: number?, chain: string?, version: number?, hops: number? }
 
