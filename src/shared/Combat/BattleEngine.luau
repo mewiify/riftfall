@@ -49,6 +49,9 @@ export type Unit = {
 	frozen: boolean, -- skips the next turn
 	skippedLast: boolean, -- skipped the last turn, so it cannot be frozen again yet
 	rally: number, -- own turns left of dealing more damage
+	haste: number, -- own turns left of being faster
+	hasteShare: number, -- how much faster (0.4 = +40% speed)
+	counterTurn: number, -- last battle turn this unit struck back in (Duelist)
 	extraRound: number, -- last round this unit earned an extra turn
 	undoUsed: boolean, -- Timekeeper's once-per-battle rescue
 	enraged: boolean, -- below half health on an Enrage floor (only used to announce it)
@@ -83,7 +86,7 @@ local Tuning = {
 	BULWARK_SHIELD_RATIO = 0.35, -- Warden Bulwark: share of his own max health
 	FRONT_SHIELD_RATIO = 0.2, -- Warden passive: share of each front-row ally's max health
 	TAUNT_TURNS = 2,
-	MYTHIC_CLASH = 0.15, -- health and attack a Mythic loses for each other Mythic in its team
+	MYTHIC_CLASH = 0.25, -- health and attack a Mythic loses for each other Mythic in its team
 	BOSS_SHIELD = 600,
 	RULE_SHIELD_RATIO = 0.25, -- Tower floor rules
 	RULE_SWIFT = 0.2,
@@ -121,19 +124,29 @@ export type Battle = typeof(setmetatable(
 		usingAbility: string?, -- id of the ability being used right now (Evolution hooks)
 		noRescue: string?, -- id of the unit the current hit may not be rescued (Evolution: Execution)
 		tieFirst: string, -- the side that wins speed ties this round
+		snow: { [string]: number }, -- per side: Chills since the last blizzard (Snowglobe Keeper)
 	},
 	BattleEngine
 ))
 
--- The team bonus a hero's passive gives while that hero stands (Pyre, Alchemist, Frost Knight, Conductor, Timekeeper).
-local function teamBonus(self: any, side: string, passiveId: string): number
+-- The team bonus a hero's passive gives while that hero stands (Pyre, Alchemist, Frost Knight, Conductor, Herbalist).
+local function teamBonus(self: any, side: string, passiveId: string, key: string?): number
 	local best = 0
 	for _, u in self.units do
 		if u.alive and u.side == side and u.def.passive.id == passiveId then
-			best = math.max(best, u.def.passive.team or 0)
+			best = math.max(best, u.def.passive[key or "team"] or 0)
 		end
 	end
 	return best
+end
+
+local function firstWith(self: any, side: string, passiveId: string): Unit?
+	for _, u in self.units do
+		if u.alive and u.side == side and u.def.passive.id == passiveId then
+			return u
+		end
+	end
+	return nil
 end
 
 -- Rows in targeting order: single-target attacks hit the nearest row first (D-012).
@@ -177,6 +190,9 @@ local function makeUnit(def: UnitDef, side: string, row: string, slot: number, i
 		frozen = false,
 		skippedLast = false,
 		rally = 0,
+		haste = 0,
+		hasteShare = 0,
+		counterTurn = -1,
 		extraRound = 0,
 		undoUsed = false,
 		enraged = false,
@@ -278,6 +294,7 @@ function BattleEngine.new(
 		suddenDeathShown = 0,
 		usingAbility = nil,
 		noRescue = nil,
+		snow = { P = 0, E = 0 },
 		tieFirst = if opts and opts.tieFirst then opts.tieFirst elseif math.random(2) == 1 then "P" else "E",
 	}, BattleEngine)
 
@@ -441,7 +458,8 @@ end
 -- Helpers -------------------------------------------------------------------
 
 local function speedOf(u: Unit): number
-	return if u.chill > 0 then u.spd * (1 - Effects.CHILL_SLOW) else u.spd
+	local spd = if u.haste > 0 then u.spd * (1 + u.hasteShare) else u.spd
+	return if u.chill > 0 then spd * (1 - Effects.CHILL_SLOW) else spd
 end
 
 -- tieFirst: the side that goes first when a hero and an enemy have the same speed.
@@ -808,28 +826,10 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 			end
 		end
 		target.alive = false
-		if #target.poisons > 0 then
-			for _, foe in self:aliveOn(other(target.side)) do
-				if foe.def.passive.id == "SpreadPoison" then
-					if fromOther(target.poisons, foe.id) then
-						codex(events, "Outbreak", foe, target)
-					end
-					for _, victim in self:aliveOn(target.side) do
-						-- Like any other Poison: not into a snow globe, not on a Poison-proof floor.
-						if victim.trapped == 0 and not self:immune(victim, "Poison", events) then
-							for _, p in target.poisons do
-								table.insert(victim.poisons, { dmg = p.dmg, ticks = Effects.POISON_TICKS + self.extraTurns, source = p.source })
-							end
-							table.insert(events, { type = "poisonApplied", target = victim.id, source = foe.id })
-						end
-					end
-					break
-				end
-			end
-		end
 		target.chill = 0
 		target.frozen = false
 		target.rally = 0
+		target.haste = 0
 		target.burns = {}
 		target.poisons = {}
 		target.regen = nil
@@ -909,6 +909,18 @@ function BattleEngine.addChill(self: Battle, target: Unit, source: Unit, events:
 		table.insert(self.queue, spot, target.id)
 	end
 	table.insert(events, { type = "chillApplied", target = target.id, source = source.id })
+	local keeper = if target.side ~= source.side then firstWith(self, source.side, "Snowfall") else nil
+	if keeper then
+		self.snow[source.side] += 1
+		if self.snow[source.side] >= (keeper.def.passive.turns or 1) then
+			self.snow[source.side] = 0
+			table.insert(events, { type = "passive", source = keeper.id, text = "Blizzard! " .. keeper.name .. " hits every enemy." })
+			local dmg = math.floor(keeper.atk * (keeper.def.passive.value or 0))
+			for _, foe in self:hittable(target.side) do
+				self:applyDamage(foe, dmg, keeper.id, "ability", events)
+			end
+		end
+	end
 end
 
 function BattleEngine.addRally(self: Battle, target: Unit, sourceId: string, events: { Event }, ticks: number?)
@@ -917,6 +929,16 @@ function BattleEngine.addRally(self: Battle, target: Unit, sourceId: string, eve
 	end
 	target.rally = math.max(target.rally, (ticks or Effects.RALLY_TICKS) + self.extraTurns + Evolutions.extraTicks(self, sourceId, "Rally"))
 	table.insert(events, { type = "rallyGain", target = target.id, source = sourceId })
+end
+
+-- More speed for some turns. Does not stack: the faster one stays.
+function BattleEngine.addHaste(self: Battle, target: Unit, sourceId: string, events: { Event }, share: number, ticks: number)
+	if not target.alive or (target.haste > 0 and target.hasteShare > share) then
+		return
+	end
+	target.haste = ticks + self.extraTurns
+	target.hasteShare = share
+	table.insert(events, { type = "hasteGain", target = target.id, source = sourceId })
 end
 
 function BattleEngine.cleanse(_self: Battle, target: Unit)
@@ -930,16 +952,17 @@ end
 -- Copies bad effects without removing them. A copied Burn or Poison keeps its damage and turns.
 function BattleEngine.copyEffects(self: Battle, from: Unit, to: Unit, source: Unit, events: { Event })
 	-- Copies follow the same rules as new effects: none into a snow globe, none past a Burn- or Poison-proof floor.
+	local newest = source.def.passive.id == "CopyEffects" -- Puppeteer: only the newest Burn and the newest Poison
 	local shut = not to.alive or (to.trapped > 0 and to.side ~= source.side)
 	if #from.burns > 0 and not shut and not self:immune(to, "Burn", events) then
-		for _, b in from.burns do
-			table.insert(to.burns, table.clone(b))
+		for i = if newest then #from.burns else 1, #from.burns do
+			table.insert(to.burns, table.clone(from.burns[i]))
 		end
 		table.insert(events, { type = "burnApplied", target = to.id, source = source.id })
 	end
 	if #from.poisons > 0 and not shut and not self:immune(to, "Poison", events) then
-		for _, p in from.poisons do
-			table.insert(to.poisons, table.clone(p))
+		for i = if newest then #from.poisons else 1, #from.poisons do
+			table.insert(to.poisons, table.clone(from.poisons[i]))
 		end
 		table.insert(events, { type = "poisonApplied", target = to.id, source = source.id })
 	end
@@ -962,20 +985,10 @@ function BattleEngine.trap(self: Battle, target: Unit, source: Unit, turns: numb
 	table.insert(events, { type = "trapped", target = target.id, source = source.id, turns = target.trapped })
 end
 
--- The globe breaks. If the Keeper trapped an enemy, the globe shatters: every enemy is Chilled and
--- the freed enemy takes plain damage from the Keeper.
 function BattleEngine.breakOut(self: Battle, u: Unit, events: { Event })
 	local keeper = if u.trapSource then self.byId[u.trapSource] else nil
 	u.trapSource = nil
 	table.insert(events, { type = "globeBreak", target = u.id, source = if keeper then keeper.id else nil })
-	if keeper and keeper.alive and keeper.side ~= u.side and keeper.def.passive.id == "GlobeShatter" then
-		for _, foe in self:hittable(u.side) do
-			if foe.chill > 0 then
-				self:applyDamage(foe, math.floor(keeper.atk * (keeper.def.passive.value or 0)), keeper.id, "ability", events)
-			end
-			self:addChill(foe, keeper, events)
-		end
-	end
 end
 
 function BattleEngine.addShield(self: Battle, target: Unit, amount: number, sourceId: string, events: { Event })
@@ -1020,6 +1033,9 @@ function BattleEngine.hit(
 		if target.chill > 0 then
 			dmg *= 1 + teamBonus(self, attacker.side, "FrostStance")
 		end
+		if #target.poisons > 0 then -- Alchemist and Herbalist: the bigger bonus counts
+			dmg *= 1 + math.max(teamBonus(self, attacker.side, "PoisonOnAttack", "value"), teamBonus(self, attacker.side, "RegenOnAttack", "value"))
+		end
 	end
 	if self.rules.Enrage and attacker.side == "E" and belowHalf(attacker) then
 		dmg *= 1 + Tuning.RULE_ENRAGE
@@ -1033,9 +1049,6 @@ function BattleEngine.hit(
 	if ambush and ambush.kind == "damage" and first then
 		dmg *= 1 + (ambush.value or 0)
 		table.insert(events, { type = "combo", source = attacker.id, target = target.id, text = "Acted first: extra damage" })
-	elseif ambush and ambush.kind == "late" and target.side ~= attacker.side and target.actedRound == self.round then
-		dmg *= 1 + (ambush.value or 0)
-		table.insert(events, { type = "combo", source = attacker.id, target = target.id, text = "Target already acted: extra damage" })
 	end
 	if own.id == "MarkAndHunt" and countsMarked then
 		if target.marked and target.markSource ~= attacker.id then
@@ -1068,6 +1081,8 @@ function BattleEngine.hit(
 			codex(events, "Piled High", attacker, target)
 		end
 		dmg *= 1 + value * count
+	elseif own.id == "Pierce" and target.side ~= attacker.side and badEffects(target) > 0 then
+		dmg *= 1 + (own.team or 0)
 	end
 	dmg *= Evolutions.hitMult(self, attacker, target, isAbility, counter, events) -- Evolution
 	local wasMarked = target.marked
@@ -1086,7 +1101,7 @@ function BattleEngine.hit(
 		end
 	end
 
-	if isAbility and wasMarked and target.alive then
+	if isAbility and wasMarked and target.alive and own.id ~= "HuntWeakest" then
 		target.marked = false
 		table.insert(events, { type = "markConsumed", target = target.id })
 	end
@@ -1104,11 +1119,17 @@ function BattleEngine.hit(
 		end
 		return
 	end
-	if target.def.passive.id == "StrikeBack" and not counter and target.side ~= attacker.side then
-		if target.shield > 0 and target.shieldSource and target.shieldSource ~= target.id then
-			codex(events, "Safe Challenge", target, attacker)
+	if not counter and target.side ~= attacker.side and target.row == "Front" then
+		-- Duelist strikes back for anyone in the front row, once per turn.
+		for _, duelist in self:hittable(target.side) do
+			if duelist.def.passive.id == "StrikeBack" and duelist.counterTurn ~= self.turn then
+				duelist.counterTurn = self.turn
+				if duelist == target and target.shield > 0 and target.shieldSource and target.shieldSource ~= target.id then
+					codex(events, "Safe Challenge", target, attacker)
+				end
+				self:hit(duelist, attacker, duelist.atk * (duelist.def.passive.value or 0), false, events, true)
+			end
 		end
-		self:hit(target, attacker, target.atk * (target.def.passive.value or 0), false, events, true)
 	end
 	if passive == "BurnAndDouble" then
 		-- Stoker: the double damage check above runs first, so only later hits benefit from this Burn.
@@ -1122,10 +1143,18 @@ function BattleEngine.hit(
 		self:addMark(target, attacker, events)
 	elseif passive == "PoisonOnAttack" and not isAbility then
 		self:addPoison(target, attacker, events)
+	elseif passive == "MarkAfterChill" then
+		self:addChill(target, attacker, events)
 	elseif passive == "ChillOnAttack" then
 		self:addChill(target, attacker, events)
-		if ambush and ambush.kind == "chill" and first and target.chill > 0 then
-			target.chill += 1
+		local slowest: Unit? = nil
+		for _, ally in self:aliveOn(attacker.side) do
+			if ally ~= attacker and (not slowest or speedOf(ally) < speedOf(slowest)) then
+				slowest = ally
+			end
+		end
+		if slowest then
+			self:addHaste(slowest, attacker.id, events, value, 2)
 		end
 	elseif passive == "LongBurnOnAttack" and not isAbility then
 		-- Pyre: normal attacks Burn. Abilities do not, so Detonate does not re-Burn its target.
@@ -1159,14 +1188,11 @@ function BattleEngine.afterAttack(self: Battle, u: Unit, target: Unit, chilledBe
 				break
 			end
 		end
-	elseif passive.id == "FreezeChilled" then
-		-- The Clock Boss cannot be frozen, or skipping turns would cancel its whole trick.
-		if chilledBefore and target.alive and not target.frozen and not target.skippedLast and target.def.passive.id ~= "WindUp" then
-			target.frozen = true
-			table.insert(events, { type = "frozen", target = target.id, source = u.id })
-			if target.chillSource ~= u.id then
-				codex(events, "Cold Snap", u, target)
-			end
+	elseif passive.id == "StrongWhileShielded" then
+		local ally = if u.shield > 0 then weakest(self:aliveOn(u.side)) else nil
+		local amount = if ally then math.floor(ally.maxHp * (passive.team or 0)) else 0
+		if ally and amount > ally.shield then
+			self:addShield(ally, amount, u.id, events)
 		end
 	elseif passive.id == "ChainLightning" then
 		local carriers = 0
@@ -1180,7 +1206,7 @@ function BattleEngine.afterAttack(self: Battle, u: Unit, target: Unit, chilledBe
 		end
 		for _, foe in foes do
 			if foe ~= target and badEffects(foe) > 0 then
-				self:hit(u, foe, u.atk * value, false, events)
+				self:hit(u, foe, u.atk * (value + (passive.team or 0) * badEffects(foe)), false, events)
 			end
 		end
 	elseif passive.id == "CopyEffects" then
@@ -1204,7 +1230,7 @@ function BattleEngine.afterAttack(self: Battle, u: Unit, target: Unit, chilledBe
 			self:addChill(foe, u, events)
 		end
 	end
-	Evolutions.afterAttack(self, u, target, events)
+	Evolutions.afterAttack(self, u, target, chilledBefore, events)
 end
 
 -- Passive triggers ------------------------------------------------------------
@@ -1222,6 +1248,9 @@ BattleEngine.PassiveGives = {
 	end,
 	Rally = function(b: any, owner: Unit, to: Unit, _value: number, turns: number?, events: { Event })
 		b:addRally(to, owner.id, events, turns)
+	end,
+	Haste = function(b: any, owner: Unit, to: Unit, value: number, turns: number?, events: { Event })
+		b:addHaste(to, owner.id, events, value, turns or 1)
 	end,
 	Burn = function(b: any, owner: Unit, to: Unit, _value: number, turns: number?, events: { Event })
 		b:addBurn(to, owner, events, turns)
@@ -1269,7 +1298,7 @@ BattleEngine.PassiveTargets = {
 
 local APPLIED = {
 	burnApplied = "Burn", poisonApplied = "Poison", chillApplied = "Chill", marked = "Mark", frozen = "Frozen",
-	trapped = "Trapped", regenGain = "Regen", rallyGain = "Rally", shieldGain = "Shield",
+	trapped = "Trapped", regenGain = "Regen", rallyGain = "Rally", shieldGain = "Shield", hasteGain = "Haste",
 } :: { [string]: string }
 
 type Moment = { on: string, who: Unit, target: Unit?, effect: string? }
@@ -1297,9 +1326,10 @@ local function addMoments(self: Battle, list: { Moment }, events: { Event })
 			local giver = self.byId[target.shieldSource or ""]
 			local before = (events :: { any })[i - 1]
 			if giver then
-				-- A Shield an ability takes away has no damage just before it, so nobody "broke" it.
-				local broke = before and before.type == "damage" and before.target == e.target
-				table.insert(list, { on = "shieldBreak", who = giver, target = if broke then self.byId[before.source] else nil })
+				-- Only an enemy's hit "breaks" it: not Burn or Poison, an ally made to hit it, or an ability that takes it away.
+				local hit = before and before.type == "damage" and before.target == e.target and (before.kind == "attack" or before.kind == "ability")
+				local breaker = if hit then self.byId[before.source] else nil
+				table.insert(list, { on = "shieldBreak", who = giver, target = if breaker and breaker.side ~= target.side then breaker else nil })
 			end
 		elseif APPLIED[e.type] and source and target then
 			table.insert(list, { on = "effectApplied", who = source, target = target, effect = APPLIED[e.type] })
@@ -1800,6 +1830,10 @@ local function beginTurn(self: Battle): ({ Event }, boolean)
 		regen.ticks -= 1
 		if regen.ticks <= 0 then
 			u.regen = nil
+			local baker = firstWith(self, u.side, "RegenTeamAtStart")
+			if baker then
+				self:addRally(u, baker.id, events, 1)
+			end
 		end
 	end
 
@@ -1807,7 +1841,16 @@ local function beginTurn(self: Battle): ({ Event }, boolean)
 		local remaining = {}
 		local list = (u :: any)[dot.list]
 		for _, b in list do
+			local before = u.hp
 			self:applyDamage(u, b.dmg, b.source, dot.kind, events)
+			local keeper = if dot.kind == "poison" and u.hp < before then firstWith(self, other(u.side), "PoisonHeals") else nil
+			if keeper then
+				if b.source ~= keeper.id then
+					codex(events, "Outbreak", keeper, u)
+				end
+				local ally = leastHealth(self:aliveOn(keeper.side)) :: Unit
+				self:heal(ally, math.floor((before - u.hp) * (keeper.def.passive.value or 0)), keeper.id, events)
+			end
 			if not u.alive then
 				return events, false
 			end
@@ -1826,6 +1869,13 @@ local function beginTurn(self: Battle): ({ Event }, boolean)
 
 	if u.chill > 0 then
 		u.chill -= 1
+		local fisher = if u.chill == 0 then firstWith(self, other(u.side), "MarkAfterChill") else nil
+		if fisher then
+			if u.chillSource ~= fisher.id then
+				codex(events, "Cold Snap", fisher, u)
+			end
+			self:addMark(u, fisher, events)
+		end
 	end
 	if u.frozen then
 		u.frozen = false
@@ -1844,6 +1894,7 @@ local function beginTurn(self: Battle): ({ Event }, boolean)
 			self:cleanse(ally)
 			table.insert(events, { type = "cleanse", target = ally.id, source = u.id })
 			Evolutions.onCleanse(self, u, ally, count, events)
+			self:addRally(ally, u.id, events, 1)
 		end
 	end
 	if passive == "ShieldEvery3" and u.turnsTaken % 3 == 0 then
@@ -1950,6 +2001,9 @@ function BattleEngine.endTurn(self: Battle): string?
 	if u and u.rally > 0 then
 		u.rally -= 1
 	end
+	if u and u.haste > 0 then
+		u.haste -= 1
+	end
 	if self.pvp then
 		self.result = pvpResult(self)
 	elseif #self:aliveOn("E") == 0 then
@@ -1993,6 +2047,7 @@ function BattleEngine.snapshot(self: Battle): { [string]: any }
 			chill = u.chill > 0,
 			frozen = u.frozen,
 			rally = u.rally > 0,
+			haste = u.haste > 0,
 			marked = u.marked,
 			trapped = u.trapped,
 			taunt = u.taunt,
