@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Claude (for Gabr) | xcreativenamex/audit-duo-echo-main | Duo and Echo combo credit (PR 198 to main) | src/server/Codex.luau, CodexCredit.luau, DuoFight.luau, EchoDuel.luau, BattleService.server.luau | 2026-12-19 |
