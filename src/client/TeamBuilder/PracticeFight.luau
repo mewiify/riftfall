@@ -1,7 +1,7 @@
 --!strict
 -- The practice fight on the Units page: the party stands as it would in battle and hits two
 -- training dummies (front and back row), so players can see which effects and combos their heroes set up for each other.
--- The toolbar under the fight restarts it, swaps to another saved team, or picks an enemy: the dummies
+-- The toolbar under the fight restarts it or picks an enemy: the dummies
 -- or any campaign stage already cleared (Progression/Practice). A stage is a real fight that can be lost.
 -- It runs the real battle rules on this player's screen only. Nothing is sent to the server, so it
 -- cannot earn rewards or change a save (tests/lune/practice_files.luau checks this).
@@ -28,8 +28,8 @@ local label = UIKit.label
 
 type Layout = { Front: { string }, Back: { string } }
 -- What a practice fight needs from the page. owned: the hub's hero list by id (level, stars, mult, evo).
--- stage, campaignDone: campaign progress, for the stages that can be picked. swap: steps to the next
--- saved team (nil hides the button); swapName: that team's name.
+-- stage, campaignDone: campaign progress, for the stages that can be picked. swap and swapName are no
+-- longer shown: the Swap team button was taken out of the practice toolbar (Gabr, UI cleanup).
 export type Setup = {
 	owned: { [string]: any },
 	slots: number,
@@ -358,7 +358,6 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 	end
 	local restartButton = tool("Restart", "Restart", 1, 0.22, COLORS.green)
 	local enemyButton = tool("Enemy", "Enemy: Training dummies", 2, 0.44, COLORS.blue)
-	local swapButton = tool("SwapTeam", "Swap team", 3, 0.28, COLORS.purple)
 	local picker: Frame? = nil -- the enemy list while it is open
 
 	local function enemyName(choice: number): string
@@ -890,12 +889,6 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 
 	restartButton.Activated:Connect(restart)
 	enemyButton.Activated:Connect(openPicker)
-	swapButton.Activated:Connect(function()
-		closePicker()
-		if setup and setup.swap then
-			setup.swap() -- the page redraws with the next team, and show() starts its fight
-		end
-	end)
 
 	-- Shows the fight over a frame of the page. Called on every redraw: the same party carries on.
 	local function show(target: GuiObject, team: Layout, given: Setup)
@@ -912,10 +905,6 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		setup = given
 		enemy = Practice.enemy(enemy, given.stage, given.campaignDone) -- progress can only go up, but check anyway
 		caption(enemyButton, "Enemy: " .. enemyName(enemy))
-		swapButton.Visible = given.swap ~= nil
-		if given.swapName then
-			caption(swapButton, "Swap to " .. given.swapName)
-		end
 		local function follow()
 			local corner = target.AbsolutePosition - gui.AbsolutePosition
 			stage.Position = UDim2.fromOffset(corner.X, corner.Y)

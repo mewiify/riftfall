@@ -33,13 +33,19 @@ UIKit.COLORS = {
 	pink = Color3.fromHex("874872"),
 }
 
+-- The hub's rarity colours (HubView: mist, mint, lilac, gold, rose), used on every screen.
 UIKit.RARITY_COLORS = {
-	Common = Color3.fromRGB(180, 180, 180),
-	Rare = Color3.fromRGB(80, 150, 255),
-	Epic = Color3.fromRGB(180, 90, 255),
-	Legendary = Color3.fromRGB(255, 170, 40),
-	Mythic = Color3.fromRGB(255, 80, 120),
+	Common = Color3.fromHex("CEDDF4"),
+	Rare = Color3.fromHex("92FFF1"),
+	Epic = Color3.fromHex("E4B5FF"),
+	Legendary = Color3.fromHex("FFDE93"),
+	Mythic = Color3.fromHex("FFB1C1"),
 }
+
+-- The two window sizes (share of the 16:9 stage). Big: Shop, Codex, Rewards, News, Social.
+-- Small: Settings, Welcome back, tips and other short notes.
+UIKit.WINDOW_BIG = UDim2.fromScale(0.66, 0.76)
+UIKit.WINDOW_SMALL = UDim2.fromScale(0.5, 0.6)
 
 UIKit.CLASS_COLORS = {
 	DPS = Color3.fromRGB(226, 78, 66),
@@ -53,10 +59,20 @@ UIKit.CLASS_COLORS = {
 UIKit.CENTER_POSITION = UDim2.fromScale(0.13, 0.165)
 UIKit.CENTER_SIZE = UDim2.fromScale(0.74, 0.56)
 
+-- The two fonts of the launch plan page (Gabr: "use the same fonts that the roadmap uses"): its titles are
+-- Cinzel bold, which Roblox doesn't have, so titles use Garamond bold, the closest serif; its body text is a
+-- plain system sans, so body text uses Builder Sans (BuilderSans, BuilderSansMedium, BuilderSansBold).
+UIKit.TITLE_FONT = Font.new(Font.fromEnum(Enum.Font.Garamond).Family, Enum.FontWeight.Bold)
+
 function UIKit.make(className: string, props: { [string]: any }, children: { Instance }?): any
 	local inst = Instance.new(className)
 	for k, v in props do
-		(inst :: any)[k] = v
+		if k ~= "FontFace" then
+			(inst :: any)[k] = v
+		end
+	end
+	if props.FontFace then -- after Font, which would replace it
+		(inst :: any).FontFace = props.FontFace
 	end
 	if children then
 		for _, child in children do
@@ -196,7 +212,7 @@ function UIKit.label(props: { [string]: any }): TextLabel
 	local base = {
 		BackgroundTransparency = 1,
 		TextColor3 = UIKit.COLORS.text,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.BuilderSansBold,
 		TextScaled = true,
 	}
 	for k, v in props do
@@ -355,7 +371,7 @@ function UIKit.heading(o: GuiObject, key: string, title: string, height: number)
 	}).Parent = o
 	UIKit.label({
 		Name = "Title", Position = UDim2.fromScale(0.116,height*0.12), Size = UDim2.fromScale(0.36,height*0.76),
-		Font = Enum.Font.Merriweather, Text = title, TextColor3 = UIKit.COLORS.active, TextXAlignment = Enum.TextXAlignment.Left,
+		FontFace = UIKit.TITLE_FONT, Text = title, TextColor3 = UIKit.COLORS.active, TextXAlignment = Enum.TextXAlignment.Left,
 		MaxText = 34, Outline = false, ZIndex = o.ZIndex+2,
 	}).Parent = o
 	UIKit.rule(o,height)
@@ -365,7 +381,7 @@ function UIKit.button(props: { [string]: any }): TextButton
 	local base = {
 		BackgroundColor3 = UIKit.COLORS.panelLight,
 		TextColor3 = UIKit.COLORS.text,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.BuilderSansBold,
 		AutoButtonColor = true,
 		BorderSizePixel = 0,
 	}
@@ -430,7 +446,7 @@ function UIKit.button(props: { [string]: any }): TextButton
 		face.Visible = false
 		b.Outline.Enabled = false
 		b.TextColor3 = Color3.fromHex("FFF3D8")
-		caption.Font = Enum.Font.GothamMedium
+		caption.Font = Enum.Font.BuilderSansMedium
 		caption.Position = UDim2.fromScale(0.5, 0.81)
 		caption.Size = UDim2.fromScale(0.93, 0.21)
 		for _,child in caption:GetChildren() do
@@ -439,6 +455,26 @@ function UIKit.button(props: { [string]: any }): TextButton
 		b.MouseEnter:Connect(function() b.TextColor3 = Color3.fromHex("FFD488") end)
 		b.MouseLeave:Connect(function() b.TextColor3 = Color3.fromHex("FFF3D8") end)
 	end
+	return b
+end
+
+-- The one close button every window uses: the Close icon, in the window's top-right corner.
+-- Windows close only with it (or their own Cancel), never by a tap outside.
+function UIKit.closeButton(parent: GuiObject, onClose: () -> ()): TextButton
+	local b = UIKit.make("TextButton", {
+		Name = "Close",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -UIKit.px(6), 0, UIKit.px(6)),
+		Size = UDim2.fromScale(0.07, 0.07),
+		BackgroundTransparency = 1,
+		Text = "",
+		ZIndex = parent.ZIndex + 5,
+	}, { UIKit.make("UIAspectRatioConstraint", { AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height }) :: Instance })
+	-- Keep it a comfortable tap target on small screens.
+	UIKit.make("UISizeConstraint", { MinSize = Vector2.new(36, 36) }).Parent = b
+	UIKit.icon("Close", { Size = UDim2.fromScale(1, 1), ZIndex = b.ZIndex + 1 }).Parent = b
+	b.Activated:Connect(onClose)
+	b.Parent = parent
 	return b
 end
 

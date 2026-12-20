@@ -120,7 +120,7 @@ return function(root,hero)
 		local desc = label(row,.18,.45,.79,.5,Keywords.mark(ability.text),16,ivory)
 		desc.RichText = true
 		Keywords.attach(desc)
-		desc.Font = Enum.Font.Gotham
+		desc.Font = Enum.Font.BuilderSans
 		row.Activated:Connect(function() play(if Art.shortlist or duelist or rift or storm or keeper or acrobat or frost or alchemist or sniper or guardian or guard or Art == Pyre then ability.id else "Ability") end)
 	end
 	if drummer then

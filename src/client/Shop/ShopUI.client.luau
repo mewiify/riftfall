@@ -56,34 +56,8 @@ end
 
 -- Window --------------------------------------------------------------------------------
 
--- In battle, keep Shop next to Units (only when the battle screen has no top-row Shop button).
--- It lives in the same screen layer as that button, so it scales and hides with it.
-local openButton = button({
-	Size = UDim2.fromOffset(100, 50),
-	Text = "Shop",
-	Icon = if UIKit.hasIcon("Shop") then "Shop" else nil,
-	IconSide = "Left",
-	BackgroundColor3 = COLORS.panel,
-	Visible = false,
-})
-openButton.Name = "OpenShop"
-UIKit.trim(openButton, COLORS.active, 0.24)
-
-local function unitsButton(): (GuiObject?, LayerCollector?)
-	local styled = playerGui:FindFirstChild("RiftfallHubView")
-	if styled and styled:IsA("ScreenGui") and styled.Enabled then
-		return nil, nil
-	end
-	local battle = playerGui:FindFirstChild("RiftfallGui")
-	if battle and battle:FindFirstChild("TopShop", true) then
-		return nil, nil -- the battle screen has its own Shop button in the top row now, as the hub does
-	end
-	local nav = battle and battle:FindFirstChild("NavUnits", true)
-	if battle and nav and nav:IsA("GuiObject") and nav.Visible and (nav.Parent :: GuiObject).Visible then
-		return nav, battle :: LayerCollector
-	end
-	return nil, nil
-end
+-- The hub's and the battle screen's top-row Shop buttons open the window through OpenFromHub (below).
+-- (The old floating Shop button beside Units is gone: both screens have their own Shop button now.)
 
 local shade = make("TextButton", {
 	Name = "Shade", BackgroundColor3 = COLORS.bg, BackgroundTransparency = 0.25,
@@ -93,7 +67,7 @@ shade.Parent = gui
 area.ZIndex = 5
 local window = make("Frame", {
 	Name = "ShopWindow", AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.52),
-	Size = UDim2.fromScale(0.74,0.82), Active = true, Visible = false, ZIndex = 5,
+	Size = UIKit.WINDOW_BIG, Active = true, Visible = false, ZIndex = 5,
 }, { corner(0.025) })
 window.Parent = area
 UIKit.panel(window)
@@ -107,10 +81,8 @@ local function blocked(): boolean
 end
 
 window:GetPropertyChangedSignal("Visible"):Connect(function()
-	shade.Visible = window.Visible
-	if window.Visible then openButton.Visible = false end
+	shade.Visible = window.Visible -- it only blocks the screen behind: the X closes the window
 end)
-shade.Activated:Connect(function() window.Visible = false end)
 
 local balance = make("Frame", {Position=UDim2.fromScale(0.54,0.026), Size=UDim2.fromScale(0.26,0.077), BackgroundColor3=COLORS.bg, ZIndex=7}, {corner(0.5)})
 balance.Parent = window
@@ -118,8 +90,9 @@ UIKit.trim(balance)
 icon("Gems",{Parent=balance,Position=UDim2.fromScale(0.045,0.1),Size=UDim2.fromScale(0.2,0.8),ZIndex=8})
 local gemsLabel = label({Position=UDim2.fromScale(0.25,0.1),Size=UDim2.fromScale(0.69,0.8),Text="",MaxText=22,Outline=false,ZIndex=8})
 gemsLabel.Parent = balance
-local closeButton = button({Name="Close",Position=UDim2.fromScale(0.824,0.023),Size=UDim2.fromScale(0.15,0.082),Text="Close",Icon="Back",IconSide="Left",MaxText=20,ZIndex=7})
-closeButton.Parent = window
+UIKit.closeButton(window, function()
+	window.Visible = false
+end)
 
 local PAGES = { "Pass", "Looks", "Track", "Gems" } -- looks first, gems last (blueprint: honest browsing)
 local page = "Pass"
@@ -253,7 +226,7 @@ local function title(parent: Instance, text: string, sub: string?)
 		TextColor3 = if sub then COLORS.active else COLORS.text }).Parent = parent
 	if sub then
 		label({ Position = UDim2.fromScale(x, 0.51), Size = UDim2.fromScale(span, 0.405), Text = sub, TextWrapped = true,
-			TextColor3 = COLORS.muted, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 17, ZIndex = 8, Outline = false }).Parent = parent
+			TextColor3 = COLORS.muted, Font = Enum.Font.BuilderSansMedium, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 17, ZIndex = 8, Outline = false }).Parent = parent
 	end
 end
 
@@ -481,62 +454,17 @@ local function openShop()
 	window.Visible = true
 	request("get")
 end
-openButton.Activated:Connect(openShop)
 local shortcut = Instance.new("BindableEvent")
 shortcut.Name = "OpenFromHub"
 shortcut.Event:Connect(openShop)
 shortcut.Parent = gui
-closeButton.Activated:Connect(function()
-	window.Visible = false
-end)
 
--- Keep the button next to Units. Hidden during the guided first battle and while a fight's results show.
-local function follow()
-	local target, layer = unitsButton()
-	if not target or not layer or window.Visible or blocked() then
-		openButton.Visible = false
-		if blocked() then
-			window.Visible = false
-		end
-		return
-	end
-	if openButton.Parent ~= layer then
-		openButton.Parent = layer
-	end
-	local at = target.AbsolutePosition - layer.AbsolutePosition
-	local size = target.AbsoluteSize
-	local h = math.max(28, math.floor(size.Y * 0.42))
-	local w = math.floor(size.X) -- never wider than the Units column, so it covers nothing beside it
-	local gap = 6
-	local below = at.Y + size.Y + gap + h <= layer.AbsoluteSize.Y
-	local x, y = at.X, if below then at.Y + size.Y + gap else at.Y - gap - h
-	-- Step right of the dev panel's tab (Studio and the owner only) when the two would touch.
-	local devGui = playerGui:FindFirstChild("DevGui")
-	local devTab = devGui and devGui:FindFirstChild("Open", true)
-	if devTab and devTab:IsA("GuiObject") and devTab.Visible then
-		local d0 = devTab.AbsolutePosition - layer.AbsolutePosition
-		local d1 = d0 + devTab.AbsoluteSize
-		if x < d1.X + gap and x + w > d0.X and y < d1.Y + gap and y + h > d0.Y - gap then
-			-- Stay inside the Units column so nothing to the right (like Edit party) gets covered:
-			-- narrow the button, or drop it below the tab when it would get too narrow.
-			local right = at.X + size.X
-			local left = d1.X + gap
-			if right - left >= math.max(60, size.X * 0.6) then
-				w = right - left
-				x = left
-			elseif below then
-				y = d1.Y + gap
-			end
-		end
-	end
-	openButton.Size = UDim2.fromOffset(w, h)
-	openButton.Position = UDim2.fromOffset(x, y)
-	openButton.ZIndex = 20
-	openButton.Visible = true
-end
+-- Close the window when a fight's results or the guided first battle need the screen.
 task.spawn(function()
 	while true do
-		pcall(follow)
+		if window.Visible and blocked() then
+			window.Visible = false
+		end
 		task.wait(0.2)
 	end
 end)

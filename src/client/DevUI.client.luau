@@ -95,7 +95,7 @@ stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 local function text(props: { [string]: any }): TextLabel
 	local base = {
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamMedium,
+		Font = Enum.Font.BuilderSansMedium,
 		TextColor3 = COLORS.text,
 		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -109,7 +109,7 @@ end
 local function plainButton(caption: string, color: Color3?): TextButton
 	local b = make("TextButton", {
 		BackgroundColor3 = if color == COLORS.yellow then COLORS.active else color or COLORS.panelLight,
-		BorderSizePixel = 0, Font = Enum.Font.GothamBold, TextColor3 = if color == COLORS.yellow then COLORS.bg else COLORS.text,
+		BorderSizePixel = 0, Font = Enum.Font.BuilderSansBold, TextColor3 = if color == COLORS.yellow then COLORS.bg else COLORS.text,
 		TextScaled = true, Text = caption, Name = caption,
 	}, { rounded(7), UIKit.shade(0.81), make("UITextSizeConstraint", { MaxTextSize = 18 }),
 		make("UIPadding",{PaddingLeft=UDim.new(0,4),PaddingRight=UDim.new(0,4)}) })
@@ -118,7 +118,7 @@ local function plainButton(caption: string, color: Color3?): TextButton
 end
 
 UIKit.icon("Settings", {Position=UDim2.fromOffset(16,9), Size=UDim2.fromOffset(42,42)}).Parent = window
-text({ Position = UDim2.fromOffset(68, 8), Size = UDim2.fromOffset(290, 42), Text = "Developer tools", TextColor3=COLORS.active, Font = Enum.Font.Merriweather, TextSize = 24 }).Parent = window
+text({ Position = UDim2.fromOffset(68, 8), Size = UDim2.fromOffset(290, 42), Text = "Developer tools", TextColor3=COLORS.active, FontFace = UIKit.TITLE_FONT, TextSize = 24 }).Parent = window
 text({ Position = UDim2.fromOffset(364, 11), Size = UDim2.fromOffset(116, 36), Text = "F2 to toggle", TextColor3=COLORS.muted, TextXAlignment=Enum.TextXAlignment.Right, TextSize=14 }).Parent = window
 local close = plainButton("Close")
 close.Position = UDim2.new(1, -76, 0, 12)
@@ -208,7 +208,7 @@ end
 local function section(title: string)
 	local line = row(32)
 	make("Frame",{Position=UDim2.fromOffset(5,16), Size=UDim2.fromOffset(8,8),Rotation=45,BorderSizePixel=0,BackgroundColor3=COLORS.active}).Parent=line
-	local heading=text({Position=UDim2.fromOffset(24,3), Size=UDim2.new(1,-28,1,-3), Text=title, Font=Enum.Font.GothamBold, TextColor3=COLORS.active, TextScaled=true})
+	local heading=text({Position=UDim2.fromOffset(24,3), Size=UDim2.new(1,-28,1,-3), Text=title, Font=Enum.Font.BuilderSansBold, TextColor3=COLORS.active, TextScaled=true})
 	make("UITextSizeConstraint",{MaxTextSize=19}).Parent=heading
 	heading.Parent=line
 end
@@ -254,7 +254,7 @@ local function field(name: string, value: any, list: { Choice })
 		Size = UDim2.new(0.26, -4, 1, 0),
 		BackgroundColor3 = COLORS.inset,
 		BorderSizePixel = 0,
-		Font = Enum.Font.GothamMedium,
+		Font = Enum.Font.BuilderSansMedium,
 		TextColor3 = COLORS.text,
 		TextSize = 14,
 		ClearTextOnFocus = false,
@@ -608,7 +608,7 @@ function pages.Tweaks()
 			Size = UDim2.fromScale(1, 1),
 			BackgroundColor3 = COLORS.inset,
 			BorderSizePixel = 0,
-			Font = Enum.Font.GothamMedium,
+			Font = Enum.Font.BuilderSansMedium,
 			TextColor3 = COLORS.text,
 			TextSize = 12,
 			TextXAlignment = Enum.TextXAlignment.Left,

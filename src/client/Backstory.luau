@@ -132,16 +132,16 @@ function Backstory.open(heroId: string, stars: number)
 			TextYAlignment = Enum.TextYAlignment.Top,
 			TextSize = UIKit.px(size),
 			TextColor3 = color or COLORS.text,
-			Font = font or Enum.Font.Gotham,
+			Font = font or Enum.Font.BuilderSans,
 			LayoutOrder = order,
 			ZIndex = 4,
 		}).Parent = list
 	end
 
-	text("<i>\"" .. bio.card .. "\"</i>", 20, COLORS.active, Enum.Font.GothamBold)
+	text("<i>\"" .. bio.card .. "\"</i>", 20, COLORS.active, Enum.Font.BuilderSansBold)
 	local open = Backstory.unlocked(stars)
 	for i, entry in bio.entries do
-		text(string.format("%d. %s", i, entry.title), 21, COLORS.text, Enum.Font.FredokaOne)
+		text(string.format("%d. %s", i, entry.title), 21, COLORS.text, Enum.Font.BuilderSansExtraBold)
 		if i <= open then
 			text(entry.text, 17)
 		else

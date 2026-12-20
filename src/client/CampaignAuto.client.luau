@@ -1,11 +1,11 @@
 --!strict
--- Campaign auto replay and auto next stage (Earl, 2026-12-18: both free for everyone).
--- The two switches are the player attributes AutoReplay and AutoNext. Only one can be on. Anything on
--- this client may flip them (the Replay and Next buttons in HubView, or an older shop switch for AutoNext),
--- and this script tells the server. The server runs the fights: after a campaign win it starts the
--- same stage again (replay) or the next unlocked stage (next), with Auto on and no story scenes. It
--- stops on a loss, End Battle, the last stage, or when the switch goes off, and then this script
--- turns the switches off here too, so every button shows the truth.
+-- Campaign Auto retry and Auto next (Earl, 2026-12-18: both free for everyone; Gabr, 2026-12-20: both
+-- can be on at once, and the switches live only in the hub's Settings popup and the Settings window).
+-- The two switches are the player attributes AutoReplay (Auto retry) and AutoNext, and this script
+-- tells the server. The server runs the fights, with Auto on and no story scenes: Auto next goes on to
+-- the next unlocked stage after a win; Auto retry fights the same stage again after a loss, and after a
+-- win when Auto next has nowhere to go. When the server stops the chain (End Battle, nothing to go on
+-- to), this script turns the switches off here too, so every switch shows the truth.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,9 +18,13 @@ local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
 local sent: string | false = false -- what the server was last told
 
 local function current(): string | false
-	if player:GetAttribute("AutoReplay") == true then
+	local retry = player:GetAttribute("AutoReplay") == true
+	local onward = player:GetAttribute("AutoNext") == true
+	if retry and onward then
+		return "both"
+	elseif retry then
 		return "replay"
-	elseif player:GetAttribute("AutoNext") == true then
+	elseif onward then
 		return "next"
 	end
 	return false
@@ -37,23 +41,12 @@ end
 -- Set the switches to a value without telling the server back (it already knows).
 local function show(value: string | false)
 	sent = value
-	player:SetAttribute("AutoReplay", value == "replay")
-	player:SetAttribute("AutoNext", value == "next")
+	player:SetAttribute("AutoReplay", value == "replay" or value == "both")
+	player:SetAttribute("AutoNext", value == "next" or value == "both")
 end
 
--- Turning one on turns the other off.
-player:GetAttributeChangedSignal("AutoReplay"):Connect(function()
-	if player:GetAttribute("AutoReplay") == true and player:GetAttribute("AutoNext") == true then
-		player:SetAttribute("AutoNext", false)
-	end
-	tell()
-end)
-player:GetAttributeChangedSignal("AutoNext"):Connect(function()
-	if player:GetAttribute("AutoNext") == true and player:GetAttribute("AutoReplay") == true then
-		player:SetAttribute("AutoReplay", false)
-	end
-	tell()
-end)
+player:GetAttributeChangedSignal("AutoReplay"):Connect(tell)
+player:GetAttributeChangedSignal("AutoNext"):Connect(tell)
 
 battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	if message.type == "end" and message.mode == "campaign" and message.campaignAuto ~= nil then
@@ -61,7 +54,8 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	elseif message.type == "replayStopped" and message.mode == "campaign" then
 		show(false)
 	elseif message.type == "campaignAuto" then -- carried over after an idle rejoin
-		show(if message.value == "replay" or message.value == "next" then message.value else false)
+		local v = message.value
+		show(if v == "replay" or v == "next" or v == "both" then v else false)
 	end
 end)
 

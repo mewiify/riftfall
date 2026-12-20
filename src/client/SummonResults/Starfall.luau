@@ -252,7 +252,7 @@ local function play(gui,rarities,complete)
 	skip.Size=offset(93,40)
 	skip.BackgroundColor3=rgb(13,26,55)
 	skip.BackgroundTransparency=.26
-	skip.Font=Enum.Font.GothamMedium
+	skip.Font=Enum.Font.BuilderSansMedium
 	skip.TextColor3=rgb(255,237,193)
 	skip.TextSize=16
 	skip.Text="Skip  >>"

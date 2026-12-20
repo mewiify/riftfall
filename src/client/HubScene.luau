@@ -144,7 +144,7 @@ function HubScene.new()
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.36),
 			Size = UDim2.fromScale(0.5, 0.5),
-			Font = Enum.Font.GothamBold,
+			Font = Enum.Font.BuilderSansBold,
 			Text = "+",
 			TextScaled = true,
 			TextColor3 = Color3.fromHex("FFDE93"),
@@ -268,7 +268,7 @@ function HubScene.new()
 			BackgroundTransparency = 1,
 			AnchorPoint = Vector2.new(0.5, 0),
 			Size = UDim2.fromOffset(200, 60),
-			Font = Enum.Font.GothamBold,
+			Font = Enum.Font.BuilderSansBold,
 			RichText = true,
 			TextScaled = false,
 			TextWrapped = true, -- long names (Snowglobe Keeper) take two lines instead of running into a neighbour

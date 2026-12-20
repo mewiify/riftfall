@@ -73,7 +73,7 @@ return function(panel,w,h)
   local fallback = Instance.new("TextLabel")
   fallback.Name = "Riftfall"
   fallback.Text = "Riftfall"
-  fallback.Font = Enum.Font.Merriweather
+  fallback.FontFace = Font.new(Font.fromEnum(Enum.Font.Garamond).Family, Enum.FontWeight.Bold) -- UIKit.TITLE_FONT
   fallback.TextColor3 = hex("FFE6B3")
   fallback.TextScaled = true
   fallback.BackgroundTransparency = 1

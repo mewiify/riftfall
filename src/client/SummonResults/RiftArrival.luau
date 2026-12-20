@@ -52,7 +52,7 @@ return function(gui,results,present,options)
 		local skip=Instance.new("TextButton",root)
 		skip.Name="Skip"
 		skip.Text=if #plan.shots>1 then "Skip all  ››" else "Skip  ››" -- tapping anywhere else goes to the next hero
-		skip.Font=Enum.Font.GothamMedium
+		skip.Font=Enum.Font.BuilderSansMedium
 		skip.TextSize=16
 		skip.Size=UDim2.fromOffset(if #plan.shots>1 then 124 else 102,42)
 		skip.AnchorPoint=Vector2.new(1,0)

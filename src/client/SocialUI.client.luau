@@ -74,7 +74,8 @@ window.Parent = stage
 local scale = make("UIScale", {})
 scale.Parent = window
 
--- The same window everywhere: it shrinks to fit phones and grows on big monitors.
+-- The same window everywhere: it takes the big window size (UIKit.WINDOW_BIG), so it shrinks to fit
+-- phones and grows on big monitors.
 -- It stays below Roblox's top bar, so the menu and chat buttons don't cover the title on phones.
 local GuiService = game:GetService("GuiService")
 local function fit()
@@ -83,7 +84,10 @@ local function fit()
 		return
 	end
 	local top = GuiService.TopbarInset.Height
-	scale.Scale = math.clamp(math.min((size.X - 16) / WIDTH, (size.Y - 16 - top) / HEIGHT), 0.4, 2.2)
+	local big = UIKit.WINDOW_BIG
+	local fitX = math.min(size.X * big.X.Scale, size.X - 16) / WIDTH
+	local fitY = math.min(size.Y * big.Y.Scale, size.Y - 16 - top) / HEIGHT
+	scale.Scale = math.clamp(math.min(fitX, fitY), 0.4, 2.2)
 	window.Position = UDim2.new(0.5, 0, 0.5, top / 2)
 end
 stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
@@ -97,7 +101,7 @@ end
 local function text(props: { [string]: any }): TextLabel
 	local base: { [string]: any } = {
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamMedium,
+		Font = Enum.Font.BuilderSansMedium,
 		TextColor3 = COLORS.text,
 		TextSize = 18,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -114,7 +118,7 @@ local function button(caption: string, color: Color3?, width: number?): TextButt
 		Size = UDim2.fromOffset(width or 90, 34),
 		BackgroundColor3 = color or COLORS.panelLight,
 		BorderSizePixel = 0,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.BuilderSansBold,
 		TextColor3 = COLORS.text,
 		TextScaled = true,
 		Text = caption,
@@ -130,7 +134,7 @@ local function box(placeholder: string, width: number, maxLength: number): TextB
 		Size = UDim2.fromOffset(width, 34),
 		BackgroundColor3 = COLORS.inset,
 		BorderSizePixel = 0,
-		Font = Enum.Font.GothamMedium,
+		Font = Enum.Font.BuilderSansMedium,
 		TextColor3 = COLORS.text,
 		PlaceholderColor3 = COLORS.muted,
 		PlaceholderText = placeholder,
@@ -149,10 +153,7 @@ local function box(placeholder: string, width: number, maxLength: number): TextB
 end
 
 UIKit.icon("Social",{Position=UDim2.fromOffset(12,9),Size=UDim2.fromOffset(40,38)}).Parent=window
-text({Position=UDim2.fromOffset(57,8),Size=UDim2.fromOffset(95,36),Text="Social",Font=Enum.Font.Merriweather,TextColor3=COLORS.active,TextSize=23}).Parent=window
-local close = button("Close", COLORS.panelLight, 70)
-close.Position = UDim2.new(1, -85, 0, 10)
-close.Parent = window
+text({Position=UDim2.fromOffset(57,8),Size=UDim2.fromOffset(95,36),Text="Social",FontFace=UIKit.TITLE_FONT,TextColor3=COLORS.active,TextSize=23}).Parent=window
 
 local tabBar = make("Frame", { Position = UDim2.fromOffset(165, 10), Size = UDim2.fromOffset(520, 36), BackgroundTransparency = 1 }, {
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
@@ -307,7 +308,7 @@ local function note(parent: Instance, caption: string): TextLabel
 		TextSize = 16,
 		TextWrapped = true,
 		TextTruncate = Enum.TextTruncate.None,
-		Font = Enum.Font.GothamMedium,
+		Font = Enum.Font.BuilderSansMedium,
 		LayoutOrder = order,
 	})
 	n.Parent = parent
@@ -625,7 +626,7 @@ local function drawFriends()
 			Text = `{PLACE_TEXT[friend.place]}   •   {kind}`,
 			TextColor3 = COLORS.muted,
 			TextSize = 14,
-			Font = Enum.Font.GothamMedium,
+			Font = Enum.Font.BuilderSansMedium,
 		}).Parent = r
 		local list = {}
 		local look = button("Profile", COLORS.panelLight, 80)
@@ -717,7 +718,7 @@ local function drawGuildList(s: ScrollingFrame)
 			Text = if g.about and g.about ~= "" then g.about else (if g.open then "Anyone can join" else "Asks to join"),
 			TextColor3 = COLORS.muted,
 			TextSize = 14,
-			Font = Enum.Font.GothamMedium,
+			Font = Enum.Font.BuilderSansMedium,
 		}).Parent = r
 		local label, kind = GuildBrowse.joinButton(g, state.appliedTo)
 		local join = button(label, if kind == "asked" then COLORS.cooling elseif kind == "join" then COLORS.green else COLORS.blue, 130)
@@ -815,7 +816,7 @@ local function drawGuild()
 			Text = `From play today: {state.pointsToday}/{Social.DailyPointCap}`,
 			TextColor3 = COLORS.muted,
 			TextSize = 15,
-			Font = Enum.Font.GothamMedium,
+			Font = Enum.Font.BuilderSansMedium,
 		}).Parent = r
 		local leave = confirmButton("leave", "Leave guild", 120, function()
 			guildFetchedAt = nil
@@ -871,7 +872,7 @@ local function drawGuild()
 			Text = `{m.role}   •   {m.xp} guild XP   •   {PLACE_TEXT[m.place]}`,
 			TextColor3 = if m.role == "Leader" then COLORS.ready elseif m.role == "Officer" then COLORS.active else COLORS.muted,
 			TextSize = 14,
-			Font = Enum.Font.GothamMedium,
+			Font = Enum.Font.BuilderSansMedium,
 		}).Parent = r
 		local list = {}
 		if not me then
@@ -940,7 +941,7 @@ local function addChatLine(s: ScrollingFrame, m: any)
 		TextSize = 16,
 		TextWrapped = true,
 		TextTruncate = Enum.TextTruncate.None,
-		Font = Enum.Font.GothamMedium,
+		Font = Enum.Font.BuilderSansMedium,
 		TextColor3 = if mine then COLORS.active else COLORS.text,
 		LayoutOrder = order,
 	})
@@ -1034,7 +1035,7 @@ local function drawShop()
 			Text = `{item.left}/{item.perWeek} this week`,
 			TextColor3 = COLORS.muted,
 			TextSize = 14,
-			Font = Enum.Font.GothamMedium,
+			Font = Enum.Font.BuilderSansMedium,
 		}).Parent = r
 		local can = state.guild and item.left > 0 and state.coins >= item.cost
 		local buy = button(`{item.cost} coins`, if can then COLORS.yellow else COLORS.cooling, 120)
@@ -1100,8 +1101,7 @@ local function hide()
 	armed = nil
 end
 
-close.Activated:Connect(hide)
-shade.Activated:Connect(hide)
+UIKit.closeButton(window, hide) -- the dark background no longer closes the window
 
 socialEvent.OnClientEvent:Connect(function(kind: string, data: any)
 	if kind == "chat" then

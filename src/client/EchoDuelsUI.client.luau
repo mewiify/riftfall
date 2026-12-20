@@ -37,7 +37,7 @@ UIKit.panel(panel)
 panel.Parent = gui
 
 UIKit.label({
-	Name = "Title", Font = Enum.Font.Merriweather, TextColor3=UIKit.COLORS.active, Outline=false,
+	Name = "Title", FontFace = UIKit.TITLE_FONT, TextColor3=UIKit.COLORS.active, Outline=false,
 	Position = UDim2.fromScale(0.05, 0.04),
 	Size = UDim2.fromScale(0.9, 0.18),
 	Text = "Echo Duels",

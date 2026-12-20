@@ -75,7 +75,7 @@ local STEPS: { [string]: Step } = {
 	-- She says goodbye herself, then Guard gives the odds (oddsLine) and points at Summon 10.
 	legend = { text = string.format("Nice work! I have to go now. I'm a %s hero, so summon me to get me back!", HeroData.Pyre.rarity), tap = true, low = true, who = "Pyre", face = "Smile", next = "odds" },
 	odds = { text = "", tap = true, low = true, face = "Smile", move = "Protect", next = "summon" },
-	summon = { text = "You have enough gems for your first 10 heroes. Tap Summon 10.", look = "SummonTen", low = true, face = "Smile" },
+	summon = { text = "You have enough gems for your first 10 heroes. Tap Summon 10.", look = "Pull10", low = true, face = "Smile" },
 }
 
 local gui = make("ScreenGui", { Name = "TutorialGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 10, ClipToDeviceSafeArea = false, Enabled = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
@@ -340,7 +340,8 @@ end
 local lookCache: GuiObject? = nil
 local function findLook(name: string): GuiObject?
 	if not lookCache or lookCache.Name ~= name or not lookCache:IsDescendantOf(playerGui) then
-		lookCache = playerGui:FindFirstChild(name, true) :: GuiObject?
+		lookCache = (playerGui:FindFirstChild(name, true)
+			or (if name == "Pull10" then playerGui:FindFirstChild("SummonTen", true) else nil)) :: GuiObject? -- the backup panel's Summon 10
 	end
 	local target = lookCache
 	if not target then return nil end
@@ -464,7 +465,8 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		end
 		step = nil
 		gui.Enabled = false
-		local button = playerGui:FindFirstChild("SummonTen", true)
+		-- Pull10 is the styled hub's Summon 10 button, SummonTen the backup panel's.
+		local button = playerGui:FindFirstChild("Pull10", true) or playerGui:FindFirstChild("SummonTen", true)
 		local started = os.clock()
 		while gameGui:GetAttribute("Center") ~= "panel" and os.clock() - started < 8 do
 			task.wait(0.1)

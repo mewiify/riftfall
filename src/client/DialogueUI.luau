@@ -90,7 +90,7 @@ local function moonfall(card, name, who, isLeft, low)
 		icon(tag,emblem,.126,.5,.75)
 		mark(tag,.94,.5,.10,gold)
 		local t = label(tag,"Speaker",name,.24,.12,.63,.76,31,gold,true)
-		t.Font = Enum.Font.Merriweather
+		t.FontFace = Kit.TITLE_FONT
 	else
 		mark(panel,.5,0,.079,gold)
 	end
@@ -127,7 +127,7 @@ local function fieldGuide(card, name, who, low)
 	mark(ring,.15,.15,.075,ivory)
 	mark(ring,.86,.85,.068,gold)
 	local t = label(panel,"Speaker",name,.216,.07,.3,.28,28,mint,true)
-	t.Font = Enum.Font.Merriweather
+	t.FontFace = Kit.TITLE_FONT
 	rule(panel,.53,.216,.417,mint)
 	return panel
 end
@@ -155,7 +155,7 @@ local function riftbreak(card, name, left, warm)
 	Kit.outline(4,primary).Parent = tag
 	frame(tag,"Flash",0,.954,.89,.045,2,accent)
 	local t=label(tag,"Speaker",string.upper(name),.08,.065,.84,.84,39,ivory,true)
-	t.Font = Enum.Font.GothamBlack
+	t.Font = Enum.Font.BuilderSansExtraBold
 	for i=1,3 do
 		frame(panel,"Slash",.89+i*.022,.06,.012,.105,4,accent).Rotation = 23
 	end
@@ -164,7 +164,7 @@ end
 
 local function highlighted(text, key)
 	if not key then return text end
-	local keyword = ({AttackButton="Attack", SummonTen="Summon 10",TurnOrder="bar"})[key] or key
+	local keyword = ({AttackButton="Attack", SummonTen="Summon 10",Pull10="Summon 10",TurnOrder="bar"})[key] or key
 	return (text:gsub(keyword,'<font color="#9EF0D9"><b>%0</b></font>',1))
 end
 
@@ -192,7 +192,7 @@ function Dialogue.new(stage, onSkip, tutorial)
 	icon(title,tutorial and "Modes" or "Campaign",.137,.5,.69)
 	local chapter = label(title,"Chapter","",.276,.08,.684,.32,15,gold,true)
 	local heading = label(title,"Heading","",.276,.41,.684,.49,23,ivory,true)
-	heading.Font = Enum.Font.Merriweather
+	heading.FontFace = Kit.TITLE_FONT
 
 	local function dismiss()
 		if self.modal then self.modal:Destroy() end
@@ -214,7 +214,7 @@ function Dialogue.new(stage, onSkip, tutorial)
 		box.AnchorPoint=Vector2.new(.5,.5)
 		surface(box,navy,dark,gold,.055)
 		local cap=label(box,"Title",log and "Dialogue log" or (tutorial and "Skip tutorial?" or "Skip this scene?"),.06,.058,.88,log and .087 or .18,32,gold)
-		cap.Font=Enum.Font.Merriweather
+		cap.FontFace = Kit.TITLE_FONT
 		if log then
 			local scroller=make("ScrollingFrame",{Name="Lines",Position=pos(.055,.19),Size=pos(.89,.59),
 				BackgroundTransparency=1,BorderSizePixel=0,CanvasSize=pos(0,0),AutomaticCanvasSize=Enum.AutomaticSize.Y,
@@ -290,7 +290,7 @@ function Dialogue.new(stage, onSkip, tutorial)
 			compact and (options.tap and .405 or .53) or .49,compact and 29 or 33,ivory,true)
 		line.RichText=true
 		line.Text=highlighted(options.text,options.look)
-		if name=="" then line.Font=Enum.Font.Merriweather end
+		if name=="" then line.FontFace = Kit.TITLE_FONT end
 		if options.tap then
 			label(panel,"Hint","Tap to continue  ▼",.632,.766,.331,.175,20,compact and mint or gold)
 		end
