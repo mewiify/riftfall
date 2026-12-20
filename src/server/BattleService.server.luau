@@ -1329,12 +1329,16 @@ Players.PlayerRemoving:Connect(function(player)
 				send(partner, { type = "duoNote", text = player.DisplayName .. " left. Auto plays their heroes until they come back." })
 			end
 		end
-		for _, other in sessions do
-			other.duoInvites[player] = nil
-		end
 		session.choiceSignal:Fire(nil)
 		session.choiceSignal:Destroy()
 		sessions[player] = nil
+		for _, other in sessions do
+			if other.duoInvites[player] then
+				other.duoInvites[player] = nil
+				send(other, { type = "duoNote", text = player.DisplayName .. " left the game, so you can't join them." })
+				task.spawn(sendDuoState, other) -- takes the Join button away
+			end
+		end
 	end
 end)
 

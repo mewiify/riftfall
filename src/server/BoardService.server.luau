@@ -27,6 +27,7 @@ local BoardRules = require(script.Parent:WaitForChild("BoardRules"))
 local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
 local RateLimit = require(script.Parent:WaitForChild("RateLimit"))
 local SocialBoards = require(script.Parent:WaitForChild("SocialBoards"))
+local SocialServer = require(script.Parent:WaitForChild("SocialServer"))
 local Stores = require(script.Parent:WaitForChild("SocialStores"))
 
 local CHECK_SECONDS = 60
@@ -58,8 +59,8 @@ local boards = SocialBoards.new({
 		return if data then PlayerData.towerSeasonBest(data) else nil
 	end,
 	guildIdOf = function(userId: number): string?
-		local id = socialRecord(userId).guild
-		return if type(id) == "string" then id else nil
+		local player = assert(Players:GetPlayerByUserId(userId), "Player left")
+		return SocialServer.guildId(player) -- from memory: this runs every minute
 	end,
 	guild = function(id: string): { name: string, members: { string } }?
 		local guild = Stores.getGuild(id) -- errors when the store fails

@@ -319,6 +319,7 @@ end
 
 function UIKit.panel(o: GuiObject)
 	o.BorderSizePixel = 0
+	o.BackgroundTransparency = 0
 	o.BackgroundColor3 = Color3.new(1,1,1)
 	local wash = o:FindFirstChildOfClass("UIGradient") or Instance.new("UIGradient")
 	wash.Rotation = 90

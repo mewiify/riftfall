@@ -7,7 +7,7 @@
 --     only while the data store budget has room).
 --   Guild board: the top 50 guilds of the season by the sum of their members' best floors. One
 --     OrderedDataStore per season holds the totals. A guild is summed again (by flushGuilds, once a
---     minute) after one of its members in this server climbs, or joins the game.
+--     minute) after one of its members in this server climbs, joins the game, or joins or leaves the guild.
 -- Scores only ever come from deps.scoreOf, which BoardService.server.luau reads from the server-held
 -- save. No function here takes a score from a caller, and handle() takes only a board name.
 -- Without data store access (Studio with API access off) it keeps scores in memory for this server.
@@ -187,18 +187,17 @@ function SocialBoards.new(deps: Deps): Boards
 		if climbed and save(season, key, score) then
 			written[season][key] = score
 		end
-		if climbed or joined then
-			local old = guildIds[userId]
-			local ok, id = pcall(deps.guildIdOf, userId)
-			if ok then
-				guildIds[userId] = if type(id) == "string" and id ~= "" then id else nil :: any
-			end
-			if guildIds[userId] then
-				dirty[guildIds[userId]] = true
-			end
-			if old and old ~= guildIds[userId] then
-				dirty[old] = true -- they left that guild
-			end
+		local old = guildIds[userId]
+		local ok, id = pcall(deps.guildIdOf, userId)
+		if ok then
+			guildIds[userId] = if type(id) == "string" and id ~= "" then id else nil :: any
+		end
+		local moved = old ~= guildIds[userId]
+		if guildIds[userId] and (climbed or joined or moved) then
+			dirty[guildIds[userId]] = true
+		end
+		if old and moved then
+			dirty[old] = true -- they left that guild
 		end
 	end
 

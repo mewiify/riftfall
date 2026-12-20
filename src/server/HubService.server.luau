@@ -111,6 +111,9 @@ handlers.winterSummon = function(player, data, count)
 	if not cost then
 		return false, "Bad summon"
 	end
+	if not PlayerData.winterOpen(data) then
+		return false, "This event isn't running now"
+	end
 	local save = PlayerData.eventSave(data, event)
 	if save.bells < cost then
 		return false, "Not enough " .. event.currency.name

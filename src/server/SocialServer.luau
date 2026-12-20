@@ -2209,6 +2209,11 @@ function SocialServer.goldBonus(player: Player): number
 	return if guild then Social.goldBonus(Social.guildLevel(guild.xp)) else 0
 end
 
+-- The player's guild id, or nil for no guild. Errors while their record isn't loaded.
+function SocialServer.guildId(player: Player): string?
+	return assert(records[player], "Social record not loaded").guild
+end
+
 -- "Friend" or "Guild" for someone the player knows, else nil. Friend wins when both.
 function SocialServer.tag(player: Player, otherUserId: number): string?
 	if isFriend(player, otherUserId) then
