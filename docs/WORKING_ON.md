@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Codex (Earl) | earl/snowglobe-keeper-rig | Snowglobe Keeper battle rig and portraits | ShortlistArt, HubView and SummonResults indexes, art/UnitPortraits, Keeper assets, docs/ROADMAP.md | 2026-12-20 |
