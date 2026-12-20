@@ -23,6 +23,7 @@ local HeroData = require(script.Parent.HeroData)
 local EnemyData = require(script.Parent.EnemyData)
 local Evolutions = require(script.Parent.Evolutions) -- hero evolution paths (hooks marked "Evolution")
 local SmartAuto = require(script.Parent.SmartAuto)
+local Traits = require(script.Parent.Traits) -- Daily Challenge enemy traits (opts.trait)
 
 type UnitDef = HeroData.UnitDef
 
@@ -68,6 +69,7 @@ export type Unit = {
 	evo: string?, -- evolution path id ("Guard.A"), nil if not evolved
 	evoState: { [string]: any }, -- per-battle state of the evolution path
 	triggerState: { [string]: any }?,
+	trait: string?, -- Daily Challenge enemy trait (Combat/Traits); nil everywhere else
 }
 
 export type Event = { [string]: any }
@@ -196,6 +198,7 @@ local function makeUnit(def: UnitDef, side: string, row: string, slot: number, i
 		evo = (def :: any).evo,
 		evoState = {},
 		triggerState = if def.passive.triggers then {} else nil,
+		trait = nil,
 	}
 end
 
@@ -219,6 +222,7 @@ end
 -- opts.enemyHpScale replaces it for enemy health only;
 -- opts.rules holds the ids of the Tower floor rules (Progression/Tower).
 -- opts.tieFirst sets which side wins speed ties in the first round (default: random).
+-- opts.trait gives every enemy one Daily Challenge trait (Combat/Traits).
 -- opts.partnerTeam adds a second player's heroes to side P (Duo Tower), scaled by opts.partnerMult.
 -- Their slots carry on after the first team's, so every hero has its own place and turn order.
 -- opts.enemyHeroMult lets the enemy group hold heroes as well as creatures (Duo Tower); heroes
@@ -241,6 +245,7 @@ export type Options = {
 	partnerMult: { [string]: number }?,
 	partnerStars: { [string]: number }?,
 	enemyScale: number?,
+	trait: string?, -- Daily Challenge: a trait every enemy has (Combat/Traits)
 	enemyHpScale: number?,
 	enemyHeroMult: number?, -- Duo Tower: heroes in the enemy group, scaled by this (creatures use enemyScale)
 	rules: { string }?,
@@ -369,6 +374,16 @@ function BattleEngine.new(
 	end
 	if opts and opts.rules then
 		self:applyRules(opts.rules)
+	end
+	if opts and opts.trait and Traits.LIST[opts.trait] then
+		for _, u in self.units do
+			if u.side == "E" then
+				u.trait = opts.trait
+				if opts.trait == "Cursed" then
+					u.marked = true
+				end
+			end
+		end
 	end
 	return self
 end
@@ -758,6 +773,9 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 		amount = math.floor(amount * (1 + bonus))
 	end
 	target, amount = Evolutions.redirect(self, target, amount, kind) -- Evolution: Last Bastion
+	if target.trait then
+		amount = math.floor(amount * Traits.damageMult(target.trait, kind, target.chill > 0))
+	end
 	local ignored = 0 -- what Guard's passive (or an evolution) took off this hit
 	local guard = if target.def.passive.id == "DamageReduction" then target.def.passive.value or Tuning.GUARD_DAMAGE_REDUCTION else 0
 	local reduction = Evolutions.damageReduction(self, target, guard, kind)
@@ -1072,7 +1090,7 @@ function BattleEngine.hit(
 	dmg *= Evolutions.hitMult(self, attacker, target, isAbility, counter, events) -- Evolution
 	local wasMarked = target.marked
 	if countsMarked then
-		dmg *= 1 + Evolutions.markBonus(self, target)
+		dmg *= 1 + Traits.markBonus(target.trait, Evolutions.markBonus(self, target))
 		table.insert(events, { type = "combo", source = attacker.id, target = target.id, text = "Marked: extra damage" })
 	end
 	local markedByOther = target.marked and target.markSource ~= attacker.id

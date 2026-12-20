@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PlayerData = require(script.Parent.PlayerData)
 local GuildGoals = require(script.Parent.GuildGoals)
+local DailyChallenge = require(script.Parent.DailyChallenge)
 local Progression = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression")
 local Dailies = require(Progression:WaitForChild("Dailies"))
 local Tower = require(Progression:WaitForChild("Tower"))
@@ -52,7 +53,9 @@ function DailyRewards.save(player: Player, data: any): Dailies.Save
 end
 
 function DailyRewards.view(player: Player, data: any): { [string]: any }
-	local view = Dailies.view(DailyRewards.save(player, data), os.time())
+	local save = DailyRewards.save(player, data)
+	local view = Dailies.view(save, os.time())
+	view.challenge = DailyChallenge.view(save, os.time(), PlayerData.highestCleared(data)) -- the Daily Challenge card on the Rewards page
 	view.tutorialDone = not PlayerData.needsTutorial(data) -- saves older than the tutorial count as done
 	return view
 end

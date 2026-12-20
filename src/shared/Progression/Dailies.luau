@@ -94,10 +94,11 @@ export type Save = {
 	week: number, -- the week number the weekly goals belong to (0 = never rolled)
 	weekly: { Task }, -- this week's goals, in the order of Dailies.WEEKLY
 	bonusDay: number, -- the day number the all-done bonus was last paid (0 = never; Gabr's OK 2026-12-19)
+	challengeDay: number, -- the day number of the last Daily Challenge win that paid (-1 = never; server/DailyChallenge)
 }
 
 function Dailies.new(): Save
-	return { day = 0, tasks = {}, swaps = 0, calCount = 0, calDay = 0, week = 0, weekly = {}, bonusDay = 0 }
+	return { day = 0, tasks = {}, swaps = 0, calCount = 0, calDay = 0, week = 0, weekly = {}, bonusDay = 0, challengeDay = -1 }
 end
 
 -- Fills in anything an older or missing save lacks.

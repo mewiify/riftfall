@@ -424,6 +424,7 @@ local function arrange(ids: { string }): Layout
 	end
 	return team
 end
+Rules.arrange = arrange -- the Daily Challenge pick screen starts from this layout
 
 local function teamScore(ids: { string }, power: { [string]: number }): number
 	local team = arrange(ids)
