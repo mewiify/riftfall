@@ -2,6 +2,7 @@
 -- Reads the practice files and fails if one of them talks to a remote. Run by `lune run tests/lune/rules`.
 local fs = require("@lune/fs")
 
+-- CI (rules.yml) checks out src/client/TeamBuilder for this.
 local FILES = { "src/shared/Progression/Practice.luau", "src/client/TeamBuilder/PracticeFight.luau" }
 local BANNED = { "FireServer", "InvokeServer", "RemoteEvent", "RemoteFunction", "Remotes", "c%.change", "DataStore" }
 
