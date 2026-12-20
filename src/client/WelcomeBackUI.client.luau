@@ -30,8 +30,7 @@ local gui = make("ScreenGui", {
 	Enabled = false,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 })
-local dim = make("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = COLORS.bg, BackgroundTransparency = 0.35, BorderSizePixel = 0 })
-dim.Parent = gui
+UIKit.dim(gui, COLORS.bg, 0.35)
 local stage = UIKit.stage(gui)
 stage.ZIndex = 2 -- above the dim, so taps on the window never reach it
 

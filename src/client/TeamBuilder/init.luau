@@ -304,7 +304,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		for _, s in steps do
 			count += s.to - s.from
 		end
-		local b = ui.action(p, "StarUpAll", "Star up all", "StarUp", 380, 0, 330, 86, if count > 0
+		local b = ui.action(p, "StarUpAll", "Star up all", "StarUp", 24, 0, 330, 86, if count > 0
 			then function()
 				local names = {}
 				for _, s in steps do
@@ -325,7 +325,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			badge.BackgroundTransparency = 0
 			badge.ZIndex = 8
 			UIKit.make("UICorner", { CornerRadius = UDim.new(1, 0) }).Parent = badge
-			local n = ui.label(badge, tostring(count), 0, 7, 44, 30, WHITE, true)
+			local n = ui.label(badge, tostring(count), 0, 7, 44, 30, WHITE)
 			n.ZIndex = 9
 		end
 	end
@@ -818,7 +818,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			roster = nil
 			card(right, c)
 		else
-			ui.action(right, "Back", "Back", "Back", 24, 0, 330, 86, c.back, "Gold")
+			ui.action(right, "Back", "Back", "Back", 380, 0, 330, 86, c.back, "Gold")
 			starUpAll(right, c)
 			local body = ui.frame(right, "Body", 5, 98, 729, 768)
 			roster = body

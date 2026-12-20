@@ -41,7 +41,7 @@ local gui = make("ScreenGui", {
 })
 local stage = UIKit.stage(gui)
 
--- In the hub the Codex icon sits top left beside Settings (HubView menu()) and fires OpenCodex.
+-- In the hub the Codex icon sits in the side menu (HubView menu()) and fires OpenCodex.
 -- This button is only for a fight, where the hub is hidden: it sits under the right ribbon.
 -- Hidden during the guided first battle and while a fight's results show.
 local openButton = UIKit.button({

@@ -40,8 +40,7 @@ local gui = make("ScreenGui", {
 	Enabled = false,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 })
-local dim = make("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = COLORS.bg, BackgroundTransparency = 0.35, BorderSizePixel = 0 })
-dim.Parent = gui
+UIKit.dim(gui, COLORS.bg, 0.35)
 local stage = UIKit.stage(gui)
 
 local page = make("Frame", {
@@ -69,9 +68,9 @@ resetLabel.Parent = page
 
 local dailyTab = button({ Position = UDim2.fromScale(0.03, 0.13), Size = UDim2.fromScale(0.16, 0.09), Text = "Daily", MaxText = 22 })
 dailyTab.Parent = page
-local calendarTab = button({ Position = UDim2.fromScale(0.205, 0.13), Size = UDim2.fromScale(0.16, 0.09), Text = "Calendar", MaxText = 22 })
+local calendarTab = button({ Position = UDim2.fromScale(0.38, 0.13), Size = UDim2.fromScale(0.16, 0.09), Text = "Calendar", MaxText = 22 })
 calendarTab.Parent = page
-local weeklyTab = button({ Position = UDim2.fromScale(0.38, 0.13), Size = UDim2.fromScale(0.16, 0.09), Text = "Weekly", MaxText = 22 })
+local weeklyTab = button({ Position = UDim2.fromScale(0.205, 0.13), Size = UDim2.fromScale(0.16, 0.09), Text = "Weekly", MaxText = 22 })
 weeklyTab.Parent = page
 local challengeTab = button({ Position = UDim2.fromScale(0.555, 0.13), Size = UDim2.fromScale(0.16, 0.09), Text = "Challenge", MaxText = 22 })
 challengeTab.Parent = page

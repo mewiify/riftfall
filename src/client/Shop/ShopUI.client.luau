@@ -56,14 +56,12 @@ end
 
 -- Window --------------------------------------------------------------------------------
 
--- The hub's and the battle screen's top-row Shop buttons open the window through OpenFromHub (below).
+-- The hub's side menu and the battle screen's Shop button open the window through OpenFromHub (below).
 -- (The old floating Shop button beside Units is gone: both screens have their own Shop button now.)
 
-local shade = make("TextButton", {
-	Name = "Shade", BackgroundColor3 = COLORS.bg, BackgroundTransparency = 0.25,
-	Size = UDim2.fromScale(1,1), Text = "", BorderSizePixel = 0, AutoButtonColor = false, Visible = false, ZIndex = 4,
-})
-shade.Parent = gui
+local shade = UIKit.dim(gui, COLORS.bg, 0.25)
+shade.Visible = false
+shade.ZIndex = 4
 area.ZIndex = 5
 local window = make("Frame", {
 	Name = "ShopWindow", AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.52),
@@ -442,16 +440,21 @@ local function fit()
 end
 area:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 fit()
+local function turnTo(name: string)
+	page = name
+	body.CanvasPosition = Vector2.zero
+	draw()
+end
 for name, tab in tabs do
 	tab.Activated:Connect(function()
-		page = name
-		body.CanvasPosition = Vector2.zero
-		draw()
+		turnTo(name)
 	end)
 end
-local function openShop()
+-- start: the tab to open on ("Track" from the menu's Free Track button); nil keeps the last one.
+local function openShop(start: string?)
 	if blocked() or window.Visible then return end
 	window.Visible = true
+	if start and tabs[start] then turnTo(start) end
 	request("get")
 end
 local shortcut = Instance.new("BindableEvent")

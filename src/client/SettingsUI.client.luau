@@ -29,14 +29,7 @@ local gui = make("ScreenGui", {
 })
 
 -- Dark cover behind the window. It only blocks the screen behind: the X closes the window.
-local cover = make("TextButton", {
-	Size = UDim2.fromScale(1, 1),
-	BackgroundColor3 = Color3.new(0, 0, 0),
-	BackgroundTransparency = 0.45,
-	Text = "",
-	AutoButtonColor = false,
-})
-cover.Parent = gui
+UIKit.dim(gui, Color3.new(0, 0, 0), 0.45)
 
 local stage = UIKit.stage(gui)
 local window = make("Frame", {

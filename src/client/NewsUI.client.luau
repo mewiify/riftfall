@@ -1,6 +1,6 @@
 --!strict
 -- The News window: what changed in recent updates (src/shared/UpdateLog.luau), and a box to enter codes.
--- The hub's News icon (top left, beside Settings) opens it through the OpenNews event in PlayerGui.
+-- The hub's News icon (side menu) opens it through the OpenNews event in PlayerGui.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,16 +25,8 @@ local stage = UIKit.stage(gui)
 
 -- Window --------------------------------------------------------------------------------
 
-local shade = make("TextButton", {
-	Name = "Shade",
-	Size = UDim2.fromScale(1, 1),
-	BackgroundColor3 = COLORS.bg,
-	BackgroundTransparency = 0.35,
-	Text = "",
-	AutoButtonColor = false,
-	Visible = false,
-})
-shade.Parent = gui
+local shade = UIKit.dim(gui, COLORS.bg, 0.35)
+shade.Visible = false
 stage.ZIndex = 2
 local window = make("Frame", {
 	Name = "News",
