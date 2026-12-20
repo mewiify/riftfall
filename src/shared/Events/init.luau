@@ -235,10 +235,11 @@ function Events.parseTime(value: any): number?
 		return nil
 	end
 	local hour, minute = 0, 0
-	if rest ~= "" then
-		local h, mi = string.match(rest, "^[T ](%d%d):(%d%d)Z?$")
+	local tail = rest :: string
+	if tail ~= "" then
+		local h, mi = string.match(tail, "^[T ](%d%d):(%d%d)Z?$")
 		if not h then
-			h, mi = string.match(rest, "^[T ](%d%d):(%d%d):00Z?$")
+			h, mi = string.match(tail, "^[T ](%d%d):(%d%d):00Z?$")
 		end
 		if not h then
 			return nil
@@ -359,7 +360,9 @@ function Events.setLive(live: any): { string }
 		putLive(test, candidates[event.id])
 		table.insert(together, test)
 	end
-	local ok, problem = pcall(Events.checkTogether, together)
+	local ok, problem = pcall(function()
+		Events.checkTogether(together)
+	end)
 	if not ok then
 		table.insert(problems, `live config events: {tostring(problem)}; using the shipped dates`)
 		for _, event in Events.list do
