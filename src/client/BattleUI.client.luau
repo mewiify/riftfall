@@ -967,13 +967,13 @@ local function buildPortraits(state: { [string]: any })
 			Position = UDim2.fromScale(0.08, 0.48),
 			Size = UDim2.fromScale(0.84, 0.065),
 			BackgroundColor3 = COLORS.outline,
-		}, { corner(0.5) })
+		}, { corner(0.5) :: Instance })
 		hpBack.Parent = frame
 		local hpFill = make("Frame", {
 			Name = "Fill",
 			Size = UDim2.fromScale(math.clamp(u.hp / math.max(1, u.maxHp), 0, 1), 1),
 			BackgroundColor3 = COLORS.hp,
-		}, { corner(0.5) })
+		}, { corner(0.5) :: Instance })
 		hpFill.Parent = hpBack
 		local dotsRow = make("Frame", {
 			Size = UDim2.fromScale(0.98, 0.4),

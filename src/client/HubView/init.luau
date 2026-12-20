@@ -157,7 +157,7 @@ end
 local function label(p,s,x,y,w,h,c,left,title)
  local l=make("TextLabel",p,"Caption",5,{Position=pos(x,y),Size=pos(w,h),Text=tostring(s),TextColor3=c or white,
  TextScaled=true,Font=Enum.Font.BuilderSansBold,TextXAlignment=if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center})
- if title then l.FontFace=UIKit.TITLE_FONT l.TextStrokeTransparency=.6 l.TextStrokeColor3=Color3.fromHex("050C1D") end
+ if title then l.FontFace=UIKit.TITLE_FONT; l.TextStrokeTransparency=.6 l.TextStrokeColor3=Color3.fromHex("050C1D") end
  return l
 end
 local duelIcons={StrikeBack=3,EnGarde=1,Flurry=2}
@@ -292,35 +292,12 @@ local function rowList(t)
  for _,id in t.Back do table.insert(list,id) end
  return list
 end
-local function badge(p,d,x,y,sz)
- rewards.picture(p,"Seal"..d.rarity,x,y,sz,sz,3)
- icon(p,if d.abilities[1] then UIKit.abilityKey(d.abilities[1].id) else d.passive.id,x+sz*.14,y+sz*.14,sz*.72)
-end
 local function art(p,id,w,h)
  local k="Card"..id
  if index.Rects[k] then picture(p,k,0,0,w,h,1) else
   picture(p,"Blank"..Heroes[id].rarity,0,0,w,h,1)
   SketchCard.draw(p,Heroes[id].rarity,{x=w*.08,y=h*.1,w=w*.84,h=h*.62,z=1})
  end
-end
-local function banner(p,id,h,row,x,y,w,height,cb,cost)
- local d=Heroes[id]
- local b=hit(p,"Banner"..id,x,y,w,height,cb)
- art(b,id,w,height)
- if cost then
-  picture(b,"Cost_tag",9,-9,59,71,3)
-  label(b,cost,11,3,54,30,ink)
- else
-  picture(b,"Tag",w*.06,height*.04,w*.39,height*.073,2)
-  label(b,"Lv. "..h.level,w*.08,height*.052,w*.35,height*.047)
- end
- local count=h and h.stars or 1
- local s=math.min(w*.12,w*.45/count)
- for j=1,count do picture(b,"Star",w*.94-j*s,height*.045,s,s,3) end
- label(b,d.name,w*.055,height*.738,w*.89,height*.077,white,false,true)
- label(b,string.upper(d.class.."  •  "..row),w*.08,height*.827,w*.84,height*.047,colors[d.rarity])
- local sz=math.min(68,w*.29)
- badge(b,d,(w-sz)/2,height-sz*.65,sz)
 end
 
 -- The hub uses the same icons and battle state as the field.

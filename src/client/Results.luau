@@ -51,7 +51,7 @@ local function guardTip(over: ScreenGui)
 		Size = UIKit.WINDOW_SMALL,
 		BackgroundColor3 = COLORS.panel,
 		ZIndex = 2,
-	}, { UIKit.corner(0.05), UIKit.outline(4), UIKit.shade(0.72) })
+	}, { UIKit.corner(0.05) :: Instance, UIKit.outline(4) :: Instance, UIKit.shade(0.72) :: Instance })
 	UIKit.panel(panel)
 	-- Guard's nameplate uses the Units icon, as the story cards do.
 	local face = make("Frame", { Position = UDim2.fromScale(0.08, 0.06), Size = UDim2.fromScale(0.2, 0.26), BackgroundTransparency = 1, ZIndex = 3 }, { make("UIAspectRatioConstraint", { AspectRatio = 1 }) })
