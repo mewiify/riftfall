@@ -257,6 +257,59 @@ do
 	assert(odd and odd.gold == 0 and odd.gems == 0, "strange amounts pay nothing")
 end
 
+-- Group-only codes: pay only members of the group, and fail closed when the group can't be checked
+do
+	local codes = {
+		JOIN = { gems = 50, group = true },
+		THEIRS = { gems = 5, group = 777 },
+		BADGROUP = { gems = 5, group = "yes" },
+		HALF = { gems = 5, group = 1.5 },
+		OLDJOIN = { gems = 5, group = true, expires = "2020-01-01" },
+		OPEN = { gems = 1, group = false },
+	} :: any
+	local now = os.time({ year = 2026, month = 12, day = 20, hour = 12 })
+	local OWNER = 4242
+	local asked: { number } = {}
+	local function member(answer: boolean?, fails: boolean?)
+		return function(groupId: number): boolean?
+			table.insert(asked, groupId)
+			if fails then
+				error("Roblox is down")
+			end
+			return answer
+		end
+	end
+	local function check(code: string, m: any, used: { string }?, owner: number?)
+		return CodeRules.check(codes, used or {}, code, now, m, owner)
+	end
+	local pay = check("JOIN", member(true), nil, OWNER)
+	assert(pay and pay.gems == 50, "a group member gets a group code")
+	assert(asked[#asked] == OWNER, "group = true asks about the group that owns the game")
+	local none, why = check("JOIN", member(false), nil, OWNER)
+	assert(not none and why == CodeRules.JOIN_GROUP, "a player outside the group is told to join")
+	none, why = check("JOIN", member(nil), nil, OWNER)
+	assert(not none and why == CodeRules.GROUP_CHECK_FAILED, "a failed check asks to try again and pays nothing")
+	none, why = check("JOIN", member(true, true), nil, OWNER)
+	assert(not none and why == CodeRules.GROUP_CHECK_FAILED, "an error in the check pays nothing")
+	none = check("JOIN", member("yes" :: any), nil, OWNER)
+	assert(not none, "only a real true counts as a member")
+	assert(not check("JOIN", member(true), nil, nil), "group = true in a person-owned game never pays")
+	assert(not check("JOIN", nil, nil, OWNER), "no group check given: group codes never pay")
+	pay = check("THEIRS", member(true), nil, OWNER)
+	assert(pay and asked[#asked] == 777, "a group id asks about that group")
+	assert(not check("BADGROUP", member(true), nil, OWNER), "a group typo keeps the code closed")
+	assert(not check("HALF", member(true), nil, OWNER), "a group id must be a whole number")
+	local count = #asked
+	none, why = check("JOIN", member(true), { "JOIN" }, OWNER)
+	assert(not none and why == "You already used that code" and #asked == count, "a used code doesn't ask Roblox again")
+	none, why = check("OLDJOIN", member(true), nil, OWNER)
+	assert(not none and why == "That code has expired" and #asked == count, "an expired code doesn't ask Roblox")
+	pay = check("OPEN", nil, nil, nil)
+	assert(pay and pay.gems == 1 and #asked == count, "group = false is a normal code")
+	assert(CodeRules.check({ GIFT = { gems = 5 } } :: any, {}, "GIFT", now), "codes without a group work as before")
+	print("Group code checks passed")
+end
+
 -- Robux receipts: Roblox may send the same receipt again, and it must never pay twice
 do
 	local s = Shop.newSave()

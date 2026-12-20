@@ -50,7 +50,22 @@ function EventTower.bells(event: Event, n: number): number
 	return bells
 end
 
--- Same enemy groups and floor rules as the normal Tower, but exponential strength and bells instead
+-- The rules of floor n: the same floors as the normal Tower have rules (every 5th, two on late boss floors), but
+-- an event with its own `tower.rules` list takes them from that list, in order.
+local function rulesFor(event: Event, n: number, base: { Tower.Rule }): { Tower.Rule }
+	local cycle = event.tower.rules
+	if not cycle or #base == 0 then
+		return base
+	end
+	local k = n // Tower.RULE_EVERY
+	local rules = { Tower.ruleById(cycle[(k - 1) % #cycle + 1]) :: Tower.Rule }
+	if #base >= 2 and #cycle >= 2 then
+		table.insert(rules, Tower.ruleById(cycle[k % #cycle + 1]) :: Tower.Rule)
+	end
+	return rules
+end
+
+-- Same enemy groups as the normal Tower, its rules or the event's own, exponential strength, and bells instead
 -- of gold, gems and cores.
 function EventTower.floor(event: Event, n: number): Floor
 	local base = Tower.floor(n)
@@ -63,7 +78,7 @@ function EventTower.floor(event: Event, n: number): Floor
 		enemies = base.enemies,
 		scale = scale,
 		hpScale = scale,
-		rules = base.rules,
+		rules = rulesFor(event, n, base.rules),
 		boss = base.boss,
 		bells = EventTower.bells(event, n),
 	}
@@ -98,6 +113,64 @@ end
 -- New best floor after winning `cleared`.
 function EventTower.newBest(best: number, cleared: number): number
 	return math.max(best, cleared)
+end
+
+-- Floor rewards (event.tower.milestones) that a win on floor `cleared` pays, when the best floor before the win was
+-- `oldBest`. Each is paid once per event: the saved best floor only goes up.
+function EventTower.milestonesFor(event: Event, oldBest: number, cleared: number): { Events.Milestone }
+	local paid = {}
+	for _, m in (event.tower.milestones or {}) :: { Events.Milestone } do
+		if oldBest < m.floor and cleared >= m.floor then
+			table.insert(paid, m)
+		end
+	end
+	local after = event.tower.everyFloorAfter
+	if after then
+		for n = math.max(oldBest, after.floor) + 1, cleared do
+			table.insert(paid, { floor = n, gems = after.gems, gold = after.gold, cores = after.cores })
+		end
+	end
+	return paid
+end
+
+-- The next floor reward a player with this best floor can still get, or nil.
+function EventTower.nextMilestone(event: Event, best: number): Events.Milestone?
+	for _, m in (event.tower.milestones or {}) :: { Events.Milestone } do
+		if m.floor > best then
+			return m
+		end
+	end
+	local after = event.tower.everyFloorAfter
+	if after then
+		return { floor = math.max(best, after.floor) + 1, gems = after.gems, gold = after.gold, cores = after.cores }
+	end
+	return nil
+end
+
+-- Gems, gold and cores of some floor rewards, added up.
+function EventTower.milestoneTotal(list: { Events.Milestone }): { gems: number, gold: number, cores: number }
+	local total = { gems = 0, gold = 0, cores = 0 }
+	for _, m in list do
+		total.gems += m.gems or 0
+		total.gold += m.gold or 0
+		total.cores += m.cores or 0
+	end
+	return total
+end
+
+-- "300 Gems, 1 Rift Core": what a floor reward pays, for screens.
+function EventTower.milestoneText(m: { gems: number?, gold: number?, cores: number? }): string
+	local parts = {}
+	if (m.gems or 0) > 0 then
+		table.insert(parts, `{m.gems} Gems`)
+	end
+	if (m.gold or 0) > 0 then
+		table.insert(parts, `{m.gold} Gold`)
+	end
+	if (m.cores or 0) > 0 then
+		table.insert(parts, if m.cores == 1 then "1 Rift Core" else `{m.cores} Rift Cores`)
+	end
+	return table.concat(parts, ", ")
 end
 
 -- Event heroes the banner can give right now (listed and present in HeroData).

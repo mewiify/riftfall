@@ -11,6 +11,8 @@ return {
 
 	-- When the event runs, for example os.time({ year = 2026, month = 12, day = 20, hour = 0 }) (UTC).
 	-- nil = not scheduled: only Studio can play it.
+	-- MUST BE SET BEFORE LAUNCH (Gabr, 2026-12-19): left empty on purpose. Set both here or in live config
+	-- (docs/EVENTS.md), or players never see the event run.
 	start = nil :: number?,
 	finish = nil :: number?,
 
@@ -28,16 +30,38 @@ return {
 		icon = "Tower",
 
 		unlockStage = Tower.UNLOCK_STAGE, -- placeholder: opens with the normal Tower
-		-- Tuned 2026-12-17 (Earl: almost-maxed heroes should be a soft requirement) with tools/sim/winter_sweep.luau,
-		-- 6,000 random teams: level 10 teams clear 0-1 floors, level 20 3-star about 6, level 28 4-star about 17,
-		-- maxed about 19-24.
+		-- Gabr 2026-12-19: the best team should reach about floor 60-65. Retuned with tests/lune/winter_floors.luau
+		-- and tools/sim/winter_sweep.luau (the best possible maxed team reaches floor 60, also when 10% weaker or
+		-- stronger). 1,600 random teams (median best floor): level 20 3-star 9, level 25 3-star 17, level 28 4-star 28,
+		-- maxed 35. Before: growth 1.025, maxed about 19-24 (D-153).
 		firstScale = 4.0, -- enemy strength on floor 1 (the normal Tower starts at 1.1)
-		growth = 1.025, -- each floor is 2.5% stronger than the one before (exponential)
+		growth = 1.0165, -- each floor is 1.65% stronger than the one before (exponential)
 		bossScale = 0.55, -- the boss enemy is already much tougher, same as the Tower
 
 		payFirst = 5, -- bells for floor 1
 		payPerFloor = 1, -- extra bells for each floor above 1
 		bossPayMult = 2, -- boss floors pay double
+
+		-- Rule floors (every 5th) take these in order, then start over: floor 5 Cold start, floor 10 Shielded, and so
+		-- on. Winter-themed picks from the normal Tower's rules. Claude's default, waiting for the team's OK.
+		rules = { "Chilled", "Shielded", "ChillProof", "Swift", "HalfHealing" },
+
+		-- Paid once per event, the first time a player clears the floor. Gabr 2026-12-19: 10,000 Gems and 25 Rift
+		-- Cores in all up to floor 50. The split between floors is Claude's example for the balancer.
+		milestones = {
+			{ floor = 5, gems = 300 },
+			{ floor = 10, gems = 500, cores = 2 },
+			{ floor = 15, gems = 600 },
+			{ floor = 20, gems = 700, cores = 4 },
+			{ floor = 25, gems = 800 },
+			{ floor = 30, gems = 1000, cores = 5 },
+			{ floor = 35, gems = 1200 },
+			{ floor = 40, gems = 1400, cores = 6 },
+			{ floor = 45, gems = 1500 },
+			{ floor = 50, gems = 2000, cores = 8 },
+		},
+		-- Gabr 2026-12-19: every floor past 50 pays Gems and Gold, also once per event. Amounts are Claude's example.
+		everyFloorAfter = { floor = 50, gems = 200, gold = 1500 },
 	},
 
 	banner = {

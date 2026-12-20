@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lore = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Codex"):WaitForChild("Lore"))
 local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
 local CodexCredit = require(script.Parent:WaitForChild("CodexCredit"))
+local Analytics = require(script.Parent:WaitForChild("Analytics"))
 
 local Codex = {}
 
@@ -29,6 +30,7 @@ function Codex.record(player: Player, events: { any }?, units: { [string]: boole
 		if type(name) == "string" and mine and Lore.combo(name) and not data.combos[name] then
 			data.combos[name] = true
 			data.gems += Lore.COMBO_GEMS
+			Analytics:earned(player, data, "gems", Lore.COMBO_GEMS, "Gameplay", "codexCombo")
 			found = found or {}
 			table.insert(found :: { Found }, { name = name, gems = Lore.COMBO_GEMS })
 		end

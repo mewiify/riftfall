@@ -7,6 +7,8 @@
 -- Login calendar: one claim per day you log in, 28 days, then it starts over. Missed days are
 -- not lost: the calendar only moves when you claim. Every 7th day pays more.
 -- Reset: one time for everyone (pick C1), RESET_HOUR_UTC.
+-- Weekly goals: the same 5 goals every week, gems each, reset on Monday at RESET_HOUR_UTC.
+-- Kept in the daily save (Gabr 2026-12-19: "Inside the daily save"), so no new save key.
 
 local Dailies = {}
 
@@ -14,6 +16,7 @@ Dailies.RESET_HOUR_UTC = 5 -- 05:00 UTC = midnight US Eastern (1 AM in summer)
 Dailies.TASKS_PER_DAY = 3
 Dailies.TASK_GEMS = 1335 -- Earl 2026-12-18: daily tasks worth about 40 summons a day (3 x 1,335)
 Dailies.SWAPS_PER_DAY = 1
+Dailies.WEEKLY_GEMS = 2000 -- example number: 5 goals a week, about 25 summons each week in all
 
 export type TaskDef = {
 	id: string,
@@ -35,6 +38,21 @@ Dailies.POOL = {
 	{ id = "tower", text = "Fight a Tower floor", stat = "tower", goal = 1, needs = "tower" },
 	{ id = "boss", text = "Fight the Boss Challenge", stat = "boss", goal = 1, needs = "boss" },
 } :: { TaskDef }
+
+-- The same 5 goals every week. "dailyTask" counts each daily task the player collects.
+Dailies.WEEKLY = {
+	{ id = "weekWin", text = "Win 40 battles", stat = "win", goal = 40 },
+	{ id = "weekCombo", text = "Land 100 combos", stat = "combo", goal = 100 },
+	{ id = "weekLevel", text = "Level up heroes 20 times", stat = "levelUp", goal = 20 },
+	{ id = "weekTasks", text = "Collect 15 daily tasks", stat = "dailyTask", goal = 15 },
+	{ id = "weekCollect", text = "Collect offline rewards 7 times", stat = "collect", goal = 7 },
+} :: { TaskDef }
+
+local weeklyById: { [string]: TaskDef } = {}
+for _, def in Dailies.WEEKLY do
+	weeklyById[def.id] = def
+end
+Dailies.weeklyById = weeklyById
 
 local byId: { [string]: TaskDef } = {}
 for _, def in Dailies.POOL do
@@ -65,10 +83,12 @@ export type Save = {
 	swaps: number, -- swaps used today
 	calCount: number, -- calendar days claimed, all time
 	calDay: number, -- the day number of the last calendar claim
+	week: number, -- the week number the weekly goals belong to (0 = never rolled)
+	weekly: { Task }, -- this week's goals, in the order of Dailies.WEEKLY
 }
 
 function Dailies.new(): Save
-	return { day = 0, tasks = {}, swaps = 0, calCount = 0, calDay = 0 }
+	return { day = 0, tasks = {}, swaps = 0, calCount = 0, calDay = 0, week = 0, weekly = {} }
 end
 
 -- Fills in anything an older or missing save lacks.
@@ -82,6 +102,17 @@ function Dailies.fix(save: any): Save
 			save[k] = v
 		end
 	end
+	-- Drop tasks whose id left the pool in an update. view() leaves them out, so the rows the client
+	-- numbers its claims and swaps by would no longer match save.tasks.
+	local tasks = {}
+	for _, task in save.tasks do
+		if typeof(task) == "table" and byId[task.id] then
+			table.insert(tasks, task)
+		end
+	end
+	if #tasks ~= #save.tasks then
+		save.tasks = tasks
+	end
 	return save
 end
 
@@ -92,6 +123,44 @@ end
 
 function Dailies.secondsToReset(now: number): number
 	return (Dailies.dayNumber(now) + 1) * 86400 + Dailies.RESET_HOUR_UTC * 3600 - now
+end
+
+-- Weeks since 1970, each starting on Monday at the reset time. Day 0 (Jan 1, 1970) was a Thursday.
+function Dailies.weekNumber(now: number): number
+	return (Dailies.dayNumber(now) + 3) // 7
+end
+
+function Dailies.secondsToWeekReset(now: number): number
+	return ((Dailies.weekNumber(now) + 1) * 7 - 3) * 86400 + Dailies.RESET_HOUR_UTC * 3600 - now
+end
+
+-- Starts this week's goals when the week has changed. Returns true if it did.
+-- Within a week it keeps progress, even if the goal list was changed in an update.
+function Dailies.refreshWeek(save: Save, week: number): boolean
+	local old: { [string]: Task } = {}
+	if save.week == week then
+		for _, goal in save.weekly do
+			if typeof(goal) == "table" and typeof(goal.id) == "string" then
+				old[goal.id] = goal
+			end
+		end
+	end
+	local same = save.week == week and #save.weekly == #Dailies.WEEKLY
+	local list: { Task } = {}
+	for i, def in Dailies.WEEKLY do
+		local was = old[def.id]
+		if not (was and save.weekly[i] == was) then
+			same = false
+		end
+		local progress = if was and typeof(was.progress) == "number" then math.clamp(was.progress, 0, def.goal) else 0
+		table.insert(list, { id = def.id, progress = progress, claimed = was ~= nil and was.claimed == true })
+	end
+	if same then
+		return false
+	end
+	save.week = week
+	save.weekly = list
+	return true
 end
 
 -- A small seeded generator so a player's tasks for a day are the same on every server.
@@ -158,13 +227,20 @@ function Dailies.refresh(save: Save, day: number, seed: number, open: { [string]
 	return true
 end
 
--- Adds progress. Returns true if any task moved.
+-- Adds progress to daily tasks and weekly goals. Returns true if any of them moved.
 function Dailies.record(save: Save, stat: string, amount: number?): boolean
 	local moved = false
 	for _, task in save.tasks do
 		local def = byId[task.id]
 		if def and def.stat == stat and not task.claimed and task.progress < def.goal then
 			task.progress = math.min(def.goal, task.progress + (amount or 1))
+			moved = true
+		end
+	end
+	for _, goal in save.weekly or ({} :: { Task }) do
+		local def = weeklyById[goal.id]
+		if def and def.stat == stat and not goal.claimed and goal.progress < def.goal then
+			goal.progress = math.min(def.goal, goal.progress + (amount or 1))
 			moved = true
 		end
 	end
@@ -187,7 +263,27 @@ function Dailies.claimTask(save: Save, index: number): (number?, string?)
 		return nil, "Not finished yet"
 	end
 	task.claimed = true
+	Dailies.record(save, "dailyTask", 1)
 	return Dailies.TASK_GEMS, nil
+end
+
+function Dailies.isWeeklyDone(goal: Task): boolean
+	local def = weeklyById[goal.id]
+	return def ~= nil and goal.progress >= def.goal
+end
+
+-- Pays one finished weekly goal. Returns the gems, or nil and a reason.
+function Dailies.claimWeekly(save: Save, index: number): (number?, string?)
+	local goal = (save.weekly or {})[index]
+	if not goal then
+		return nil, "No such goal"
+	elseif goal.claimed then
+		return nil, "Already collected"
+	elseif not Dailies.isWeeklyDone(goal) then
+		return nil, "Not finished yet"
+	end
+	goal.claimed = true
+	return Dailies.WEEKLY_GEMS, nil
 end
 
 -- Swaps one unfinished task for a different one.
@@ -244,11 +340,18 @@ function Dailies.claimCalendar(save: Save, day: number): (Reward?, string?)
 	return table.clone(reward), nil
 end
 
--- Collects every finished task and today's calendar day.
+-- Collects every finished task, every finished weekly goal and today's calendar day.
 function Dailies.claimAll(save: Save, day: number): Reward
 	local total = { gems = 0, cores = 0 }
 	for i in save.tasks do
 		local gems = Dailies.claimTask(save, i)
+		if gems then
+			total.gems += gems
+		end
+	end
+	-- After the daily tasks, so a task collected now can finish "Collect 15 daily tasks".
+	for i in save.weekly or ({} :: { Task }) do
+		local gems = Dailies.claimWeekly(save, i)
 		if gems then
 			total.gems += gems
 		end
@@ -268,6 +371,11 @@ function Dailies.hasClaim(save: Save, day: number): boolean
 	end
 	for _, task in save.tasks do
 		if not task.claimed and Dailies.isDone(task) then
+			return true
+		end
+	end
+	for _, goal in save.weekly or ({} :: { Task }) do
+		if not goal.claimed and Dailies.isWeeklyDone(goal) then
 			return true
 		end
 	end
@@ -292,8 +400,25 @@ function Dailies.view(save: Save, now: number): { [string]: any }
 			})
 		end
 	end
+	local weekly = {}
+	for _, goal in save.weekly or ({} :: { Task }) do
+		local def = weeklyById[goal.id]
+		if def then
+			table.insert(weekly, {
+				id = goal.id,
+				text = def.text,
+				goal = def.goal,
+				progress = goal.progress,
+				claimed = goal.claimed,
+				done = goal.progress >= def.goal,
+				gems = Dailies.WEEKLY_GEMS,
+			})
+		end
+	end
 	return {
 		tasks = tasks,
+		weekly = weekly,
+		weekResetIn = Dailies.secondsToWeekReset(now),
 		swapsLeft = math.max(0, Dailies.SWAPS_PER_DAY - save.swaps),
 		calendar = CALENDAR,
 		calSlot = Dailies.calendarSlot(save),

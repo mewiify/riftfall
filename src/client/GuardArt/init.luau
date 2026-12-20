@@ -23,12 +23,12 @@ local function towerPixels()
 	return rgba, 896
 end
 -- The small portrait is cropped into its own image, so lists and summons don't hold the whole atlas.
-local cropRegion = require(script.Parent:WaitForChild("CardRegions"))(towerPixels)
+local cropRegion = require(script.Parent:WaitForChild("CardRegions"))(towerPixels,"Guard portrait")
 
 local function build()
 	local rgba = towerPixels()
 	local size = Vector2.new(896, 896)
-	local img = assert(game:GetService("AssetService"):CreateEditableImage({Size=size}), "Guard image memory unavailable")
+	local img = assert(require(script.Parent:WaitForChild("ImageMemory")).create(size, "Unit sheet Guard"), "Guard image memory unavailable")
 	img:WritePixelsBuffer(Vector2.zero, size, rgba)
 	atlas, parts = img, Content.fromObject(img)
 end
@@ -44,7 +44,7 @@ local function acquire(view)
 		if users == 0 then
 			task.delay(1.5, function()
 				if users == 0 and atlas then
-					atlas:Destroy()
+					require(script.Parent:WaitForChild("ImageMemory")).free(atlas)
 					atlas, parts = nil, nil
 				end
 			end)

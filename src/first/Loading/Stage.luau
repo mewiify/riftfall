@@ -176,10 +176,13 @@ function Stage.new(gui)
 	local function text(name, z, x, y, w, h, size, color, font, weight, align)
 		return make("TextLabel", root, name, z, {
 			Position = offset(x, y), Size = offset(w, h), TextSize = size, TextColor3 = color, Text = "", Visible = false, TextWrapped = true,
-			FontFace = Font.fromEnum(font, weight), TextXAlignment = align or Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
+			FontFace = if typeof(font) == "string" then Font.new(font, weight) else Font.fromEnum(font, weight), TextXAlignment = align or Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
 		})
 	end
-	local W, F, X = Enum.FontWeight, Enum.Font, Enum.TextXAlignment
+	-- Montserrat is not an Enum.Font item (indexing it errors and stopped the whole loading screen), so it is
+	-- named by its built-in font family instead. text() takes either.
+	local W, X = Enum.FontWeight, Enum.TextXAlignment
+	local F = { Merriweather = Enum.Font.Merriweather, Montserrat = "rbxasset://fonts/families/Montserrat.json" }
 	self.joinName = text("JoinName", 34, 340, 420, 600, 34, 28, Color3.new(1, 1, 1), F.Montserrat, W.Bold, X.Center)
 	self.joinName.Text = "Riftfall"
 	self.joinNote = text("JoinNote", 34, 340, 458, 600, 26, 18, Color3.fromHex("C3C7D1"), F.Montserrat, W.Medium, X.Center)

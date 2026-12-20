@@ -1,6 +1,5 @@
 -- Ivory and gold Moonfall title card. Source and packer in art/Hub. One client texture shared across redraws.
 local Encoding = game:GetService("EncodingService")
-local Assets = game:GetService("AssetService")
 local pos, hex = UDim2.fromOffset, Color3.fromHex
 local atlas
 
@@ -12,7 +11,7 @@ local function loadAtlas()
  local pixels = Encoding:DecompressBuffer(Encoding:Base64Decode(buffer.fromstring(table.concat(parts))), Enum.CompressionAlgorithm.Zstd)
  local size = Vector2.new(816,408)
  assert(buffer.len(pixels)==size.X*size.Y*4, "Incorrect Moonfall sheet size")
- local image = assert(Assets:CreateEditableImage({Size=size}), "Title memory unavailable")
+ local image = assert(require(script.Parent.Parent:WaitForChild("ImageMemory")).create(size, "Moonfall title"), "Title memory unavailable")
  image:WritePixelsBuffer(Vector2.zero,size,pixels)
  return Content.fromObject(image)
 end

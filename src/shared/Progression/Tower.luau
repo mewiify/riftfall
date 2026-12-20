@@ -78,6 +78,20 @@ local function conflict(a: string, b: string): boolean
 	end
 	return false
 end
+Tower.conflict = conflict -- do these two rules never share a floor? (event towers use it too)
+
+-- A floor rule by id, from RULES or the Proof rules (BurnProof, PoisonProof, ChillProof), or nil.
+-- "Proof" itself is not a rule a floor can use directly.
+function Tower.ruleById(id: string): Rule?
+	for _, list in { Tower.RULES, PROOFS } do
+		for _, rule in list do
+			if rule.id == id and id ~= "Proof" then
+				return rule
+			end
+		end
+	end
+	return nil
+end
 
 -- Which entries of Tower.RULES the k-th rule floor uses.
 local function rulePicks(k: number): (number, number?)

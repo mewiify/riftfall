@@ -83,24 +83,32 @@ function EchoDuel.new(deps: Deps)
 		send(session, { type = "echoState", on = echoOn, queued = EchoQueue.isQueued(session.player), note = note })
 	end
 
-	local function runEcho(a: Session, b: Session)
-		if a.running or b.running or a.closed or b.closed then
-			for _, s in { a, b } do
-				if not s.closed and not s.running then
-					sendEchoState(s, "The match fell through. Queue again.")
+	-- The duel can't start. In a duel server (reserved for this one match) there is nothing else to do,
+	-- so the players are sent back to a normal server instead of being left there.
+	local function fallThrough(list: { Session }, note: string)
+		for _, s in list do
+			if not s.closed and not s.running then
+				sendEchoState(s, note)
+				if EchoQueue.isDuelServer() then
+					EchoQueue.sendHome(s.player)
 				end
 			end
+		end
+	end
+
+	local function runEcho(a: Session, b: Session)
+		if a.running or b.running or a.closed or b.closed then
+			fallThrough({ a, b }, "The match fell through. Queue again.")
 			return
 		end
 		local dataA, dataB = PlayerData.wait(a.player), PlayerData.wait(b.player)
 		if not dataA or not dataB then
+			fallThrough({ a, b }, "The match fell through. Queue again.")
 			return
 		end
 		local teamA, teamB = echoTeam(dataA), echoTeam(dataB)
 		if not teamA or not teamB then
-			for _, s in { a, b } do
-				sendEchoState(s, "A team wasn't ready. Queue again.")
-			end
+			fallThrough({ a, b }, "A team wasn't ready. Queue again.")
 			return
 		end
 		local battle = BattleEngine.new(teamA :: Rules.Layout, teamB :: Rules.Layout, {
@@ -266,6 +274,12 @@ function EchoDuel.new(deps: Deps)
 		local sa, sb = sessions[pa], sessions[pb]
 		if sa and sb then
 			runEcho(sa, sb)
+		else
+			-- One of them left before the duel began.
+			local here = sa or sb
+			if here then
+				fallThrough({ here }, "Your opponent left. Queue again.")
+			end
 		end
 	end, function(p: Player, text: string)
 		local s = sessions[p]
