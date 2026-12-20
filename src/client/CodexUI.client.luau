@@ -172,7 +172,7 @@ local function text(parent: Instance, s: string, size: number, color: Color3?, f
 		TextYAlignment = Enum.TextYAlignment.Top,
 		TextSize = UIKit.px(size),
 		TextColor3 = color or COLORS.text,
-		Font = font or Enum.Font.Gotham,
+		Font = font or Enum.Font.BuilderSans,
 		LayoutOrder = nextOrder(),
 		ZIndex = 12,
 	})
@@ -249,7 +249,7 @@ local function drawComboPage(page: any)
 		redraw()
 	end)
 	local c = card(false)
-	text(c, page.name, 26, COLORS.active, Enum.Font.FredokaOne)
+	text(c, page.name, 26, COLORS.active, Enum.Font.BuilderSansExtraBold)
 	portrait(c, page.hero)
 	text(c, page.rule, 18)
 	text(c, "Payoff hero: " .. page.heroName, 16, COLORS.muted)
@@ -280,7 +280,7 @@ local function drawCombos()
 		local page = ComboHints.page(combo.name, found, heroes)
 		local c = card(page == nil)
 		if page then
-			text(c, combo.name, 22, COLORS.active, Enum.Font.FredokaOne)
+			text(c, combo.name, 22, COLORS.active, Enum.Font.BuilderSansExtraBold)
 			text(c, page.rule, 17)
 			text(c, "Payoff hero: " .. page.heroName, 15, COLORS.muted)
 			local tap = UIKit.button({
@@ -298,7 +298,7 @@ local function drawCombos()
 			end)
 		else
 			local hint = ComboHints.hint(combo.name, found, heroes)
-			text(c, if hint then hint.title else "???", 22, COLORS.muted, Enum.Font.FredokaOne)
+			text(c, if hint then hint.title else "???", 22, COLORS.muted, Enum.Font.BuilderSansExtraBold)
 			local lines: { string } = if hint then hint.lines else {}
 			for i, line in lines do
 				text(c, line, if i == 1 then 17 else 15, COLORS.muted)
@@ -338,11 +338,11 @@ local function drawEnemies()
 		local c = card(not met[id])
 		if met[id] then
 			count += 1
-			text(c, name, 22, COLORS.active, Enum.Font.FredokaOne)
+			text(c, name, 22, COLORS.active, Enum.Font.BuilderSansExtraBold)
 			text(c, "<i>\"" .. Lore.LEFTOVERS[id] .. "\"</i>", 18)
 			text(c, "Leftover note, written by the Herbalist", 14, COLORS.muted)
 		else
-			text(c, "???", 22, COLORS.muted, Enum.Font.FredokaOne)
+			text(c, "???", 22, COLORS.muted, Enum.Font.BuilderSansExtraBold)
 			text(c, "Meet this enemy to read its note.", 16, COLORS.muted)
 		end
 	end
@@ -350,17 +350,17 @@ local function drawEnemies()
 end
 
 local function drawLaws()
-	text(list, "The Laws of Moments", 22, COLORS.active, Enum.Font.FredokaOne)
+	text(list, "The Laws of Moments", 22, COLORS.active, Enum.Font.BuilderSansExtraBold)
 	for i = 1, Lore.LAW_SLOTS do
 		local law = Lore.LAWS[i]
 		local c = card(law == nil)
 		if law then
-			text(c, string.format("%d. %s", i, law.title), 19, COLORS.text, Enum.Font.GothamBold)
+			text(c, string.format("%d. %s", i, law.title), 19, COLORS.text, Enum.Font.BuilderSansBold)
 			if law.text ~= "" then
 				text(c, law.text, 17, COLORS.muted)
 			end
 		else
-			text(c, string.format("%d.", i), 19, COLORS.muted, Enum.Font.GothamBold)
+			text(c, string.format("%d.", i), 19, COLORS.muted, Enum.Font.BuilderSansBold)
 		end
 	end
 	counter.Text = string.format("%d laws", #Lore.LAWS)
@@ -378,7 +378,7 @@ local function drawArchive()
 		if hasBefore or hasAfter then
 			if chapter ~= lastChapter then
 				lastChapter = chapter
-				text(list, string.format("Chapter %d: %s", chapter, Story.place(chapter) or ""), 22, COLORS.active, Enum.Font.FredokaOne)
+				text(list, string.format("Chapter %d: %s", chapter, Story.place(chapter) or ""), 22, COLORS.active, Enum.Font.BuilderSansExtraBold)
 			end
 			local row = make("Frame", {
 				Size = UDim2.new(1, 0, 0, UIKit.px(46)),

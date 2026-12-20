@@ -381,7 +381,7 @@ do
 			Text = text,
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
-			Font = if heading then Enum.Font.GothamBold else Enum.Font.GothamMedium,
+			Font = if heading then Enum.Font.BuilderSansBold else Enum.Font.BuilderSansMedium,
 			TextColor3 = if heading then COLORS.active else COLORS.text,
 			TextSize = base,
 		})

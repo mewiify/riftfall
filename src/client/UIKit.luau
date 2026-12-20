@@ -59,10 +59,20 @@ UIKit.CLASS_COLORS = {
 UIKit.CENTER_POSITION = UDim2.fromScale(0.13, 0.165)
 UIKit.CENTER_SIZE = UDim2.fromScale(0.74, 0.56)
 
+-- The two fonts of the launch plan page (Gabr: "use the same fonts that the roadmap uses"): its titles are
+-- Cinzel bold, which Roblox doesn't have, so titles use Garamond bold, the closest serif; its body text is a
+-- plain system sans, so body text uses Builder Sans (BuilderSans, BuilderSansMedium, BuilderSansBold).
+UIKit.TITLE_FONT = Font.new(Font.fromEnum(Enum.Font.Garamond).Family, Enum.FontWeight.Bold)
+
 function UIKit.make(className: string, props: { [string]: any }, children: { Instance }?): any
 	local inst = Instance.new(className)
 	for k, v in props do
-		(inst :: any)[k] = v
+		if k ~= "FontFace" then
+			(inst :: any)[k] = v
+		end
+	end
+	if props.FontFace then -- after Font, which would replace it
+		(inst :: any).FontFace = props.FontFace
 	end
 	if children then
 		for _, child in children do
@@ -202,7 +212,7 @@ function UIKit.label(props: { [string]: any }): TextLabel
 	local base = {
 		BackgroundTransparency = 1,
 		TextColor3 = UIKit.COLORS.text,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.BuilderSansBold,
 		TextScaled = true,
 	}
 	for k, v in props do
@@ -361,7 +371,7 @@ function UIKit.heading(o: GuiObject, key: string, title: string, height: number)
 	}).Parent = o
 	UIKit.label({
 		Name = "Title", Position = UDim2.fromScale(0.116,height*0.12), Size = UDim2.fromScale(0.36,height*0.76),
-		Font = Enum.Font.Merriweather, Text = title, TextColor3 = UIKit.COLORS.active, TextXAlignment = Enum.TextXAlignment.Left,
+		FontFace = UIKit.TITLE_FONT, Text = title, TextColor3 = UIKit.COLORS.active, TextXAlignment = Enum.TextXAlignment.Left,
 		MaxText = 34, Outline = false, ZIndex = o.ZIndex+2,
 	}).Parent = o
 	UIKit.rule(o,height)
@@ -371,7 +381,7 @@ function UIKit.button(props: { [string]: any }): TextButton
 	local base = {
 		BackgroundColor3 = UIKit.COLORS.panelLight,
 		TextColor3 = UIKit.COLORS.text,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.BuilderSansBold,
 		AutoButtonColor = true,
 		BorderSizePixel = 0,
 	}
@@ -436,7 +446,7 @@ function UIKit.button(props: { [string]: any }): TextButton
 		face.Visible = false
 		b.Outline.Enabled = false
 		b.TextColor3 = Color3.fromHex("FFF3D8")
-		caption.Font = Enum.Font.GothamMedium
+		caption.Font = Enum.Font.BuilderSansMedium
 		caption.Position = UDim2.fromScale(0.5, 0.81)
 		caption.Size = UDim2.fromScale(0.93, 0.21)
 		for _,child in caption:GetChildren() do

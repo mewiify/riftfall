@@ -575,7 +575,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		for i, skill in entries do
 			local title = if i == 1 then "Passive" else skill.name
 			local key = if i == 1 then skill.id elseif i == #entries then "ATK" else UIKit.abilityKey(skill.id)
-			local font = if i == #entries then Enum.Font.GothamMedium else Enum.Font.GothamBold
+			local font = if i == #entries then Enum.Font.BuilderSansMedium else Enum.Font.BuilderSansBold
 			local textHeight = TextService:GetTextSize(skill.text, size, font, Vector2.new(if compact then 314 else 335, 3000)).Y + (if compact then 12 else 5)
 			local rowHeight = math.max(76, 42 + textHeight)
 			local row = ui.hit(list, "Skill" .. i, 2, at + 2, 420, rowHeight, function()

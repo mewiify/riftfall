@@ -75,7 +75,7 @@ local function textBlock(props: { [string]: any }): TextLabel
 	props.TextWrapped = true
 	props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 	props.TextYAlignment = props.TextYAlignment or Enum.TextYAlignment.Top
-	props.Font = props.Font or Enum.Font.Gotham
+	props.Font = props.Font or Enum.Font.BuilderSans
 	props.MaxText = props.MaxText or 18
 	props.Outline = props.Outline == true
 	return label(props)
@@ -300,7 +300,7 @@ local resultLabel = textBlock({
 	Position = UDim2.fromScale(0.6, 0.02),
 	Size = UDim2.fromScale(0.38, 0.09),
 	TextColor3 = COLORS.ready,
-	Font = Enum.Font.FredokaOne,
+	Font = Enum.Font.BuilderSansExtraBold,
 	TextXAlignment = Enum.TextXAlignment.Right,
 	Outline = true,
 	ZIndex = 6,
@@ -600,7 +600,7 @@ local ruleLabel = textBlock({
 	Size = UDim2.fromScale(0.51, 0.055),
 	BackgroundTransparency = 0,
 	BackgroundColor3 = COLORS.purple:Lerp(COLORS.inset, 0.35),
-	Font = Enum.Font.GothamMedium,
+	Font = Enum.Font.BuilderSansMedium,
 	TextXAlignment = Enum.TextXAlignment.Center,
 	TextYAlignment = Enum.TextYAlignment.Center,
 	MaxText = 17,
@@ -839,7 +839,7 @@ local duoRuleLabel = textBlock({
 	Size = UDim2.fromScale(0.51, 0.055),
 	BackgroundTransparency = 0,
 	BackgroundColor3 = COLORS.purple:Lerp(COLORS.inset, 0.35),
-	Font = Enum.Font.GothamMedium,
+	Font = Enum.Font.BuilderSansMedium,
 	TextXAlignment = Enum.TextXAlignment.Center,
 	TextYAlignment = Enum.TextYAlignment.Center,
 	MaxText = 17,

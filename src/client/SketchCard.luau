@@ -137,7 +137,7 @@ function SketchCard.draw(parent: Instance, rarity: string, o: Options): Frame
 	mark.ZIndex = z + 9
 	mark.Position = UDim2.fromOffset(s * 0.18, s * 0.08)
 	mark.Size = UDim2.fromOffset(s * 0.64, s * 0.52)
-	mark.Font = Enum.Font.FredokaOne
+	mark.Font = Enum.Font.BuilderSansExtraBold
 	mark.Text = "?"
 	mark.TextScaled = true
 	mark.TextColor3 = Color3.fromRGB(255, 248, 233)
@@ -157,7 +157,7 @@ function SketchCard.draw(parent: Instance, rarity: string, o: Options): Frame
 		text.BackgroundTransparency = 1
 		text.ZIndex = z + 13
 		text.Size = UDim2.fromScale(1, 1)
-		text.Font = Enum.Font.GothamBold
+		text.Font = Enum.Font.BuilderSansBold
 		text.Text = "Art coming"
 		text.TextScaled = true
 		text.TextColor3 = Color3.fromRGB(255, 248, 233)

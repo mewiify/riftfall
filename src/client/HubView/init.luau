@@ -156,8 +156,8 @@ local function fill(f,c,t)
 end
 local function label(p,s,x,y,w,h,c,left,title)
  local l=make("TextLabel",p,"Caption",5,{Position=pos(x,y),Size=pos(w,h),Text=tostring(s),TextColor3=c or white,
- TextScaled=true,Font=if title then Enum.Font.Merriweather else Enum.Font.GothamBold,TextXAlignment=if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center})
- if title then l.TextStrokeTransparency=.6 l.TextStrokeColor3=Color3.fromHex("050C1D") end
+ TextScaled=true,Font=Enum.Font.BuilderSansBold,TextXAlignment=if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center})
+ if title then l.FontFace=UIKit.TITLE_FONT l.TextStrokeTransparency=.6 l.TextStrokeColor3=Color3.fromHex("050C1D") end
  return l
 end
 local duelIcons={StrikeBack=3,EnGarde=1,Flurry=2}
@@ -360,7 +360,7 @@ local function surface(p,name,x,y,w,h,top,bottom,rim,rad,z)
 end
 local function chunky(p,s,x,y,w,h,color)
  local a=label(p,s,x,y,w,h,color)
- a.Font=Enum.Font.FredokaOne
+ a.Font=Enum.Font.BuilderSansExtraBold
  stroke(a,hex("140F29"),2,.1)
  return a
 end
@@ -825,7 +825,7 @@ function View.new(player,dispatch,battleGui,legacy)
    icon(b,id,(w-size)/2,cy-size/2,size)
    local ty=if portrait then 102 elseif west then h/2+56 else h/2+46
    local caption=label(b,id,9,ty-14,w-18,28,if active then hex("F9D893") else hex("FFF3D8"))
-   caption.Font=Enum.Font.GothamMedium
+   caption.Font=Enum.Font.BuilderSansMedium
    local rewardsGui=player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("RewardsGui")
    if (key=="claim" and ((state.offline and state.offline.minutes>=1) or (rewardsGui and rewardsGui:GetAttribute("HasClaim")==true))) or (dots[key] and not active) then
     local dot=fill(frame(b,"Ready",w-37,21,18,18,8),mint)
@@ -970,7 +970,7 @@ function View.new(player,dispatch,battleGui,legacy)
    UIKit.rule(b,443/h,.74)
    local desc=label(b,e[3],24,466,w-48,h-642,mist) -- ends above the season clock
    desc.TextWrapped=true
-   desc.Font=Enum.Font.GothamMedium
+   desc.Font=Enum.Font.BuilderSansMedium
    local limit=Instance.new("UITextSizeConstraint")
    limit.MaxTextSize=29 limit.Parent=desc
    local status=if e[4] then (if e[6]=="tower" then "Best floor  "..state.towerBest elseif e[6]=="duo" then "Season floor  "..(state.duoSeasonBest or 0) elseif e[6]=="expeditions" then "Away  "..#state.expeditions.away else "Shards  "..state.shards.." / "..Boss.SHARDS_NEEDED) else e[5]
@@ -1018,7 +1018,7 @@ function View.new(player,dispatch,battleGui,legacy)
   action(l,"EditParty","Edit party","EditTeam",42,664,246,78,function() nav("units") end)
   local msg=label(l,if result=="" then "Select a hero to view their skills." else result,310,657,if Results.last then 290 else 510,81,white,true)
   if Results.last then action(l,"LastBattle","Last battle","Info",606,664,222,78,Results.reopen) end
-  msg.TextScaled=false msg.TextSize=23 msg.TextWrapped=true msg.Font=Enum.Font.GothamMedium msg.RichText=true
+  msg.TextScaled=false msg.TextSize=23 msg.TextWrapped=true msg.Font=Enum.Font.BuilderSansMedium msg.RichText=true
   picture(r,"Stage_panel",34,18,668,738,1)
   label(r,"CHAPTER "..st.name:match("^%d+").."   /   "..(Story.place(Fields.chapter(stage)) or "Campaign"),115,60,505,28,gold)
   arrow(r,"PreviousStage",79,93,false,function() chooseStage(stage-1) end)
@@ -1125,7 +1125,7 @@ function View.new(player,dispatch,battleGui,legacy)
    local desc=label(b,Keywords.mark(a.text),103,39,505,gap-49,mist,true)
    desc.RichText=true
    Keywords.attach(desc)
-   desc.Font=Enum.Font.GothamMedium
+   desc.Font=Enum.Font.BuilderSansMedium
    desc.TextWrapped=true
    local limit=Instance.new("UITextSizeConstraint")
    limit.MaxTextSize=24 limit.Parent=desc

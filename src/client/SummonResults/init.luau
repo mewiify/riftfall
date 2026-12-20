@@ -54,7 +54,7 @@ end
 local function label(p,text,x,y,w,h,z)
 	return make("TextLabel",p,"Label",z,{
 		Position=UDim2.fromOffset(x,y),Size=UDim2.fromOffset(w,h),
-		Font=Enum.Font.GothamBold,TextScaled=true,TextColor3=Color3.fromRGB(255,249,236),Text=text
+		Font=Enum.Font.BuilderSansBold,TextScaled=true,TextColor3=Color3.fromRGB(255,249,236),Text=text
 	})
 end
 local function button(p,name,x,y,w,h,z)

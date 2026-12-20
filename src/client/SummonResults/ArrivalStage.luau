@@ -31,7 +31,7 @@ local function write(parent,name,text,size)
 	f.Text=text
 	f.TextColor3=ivory
 	f.TextSize=size
-	f.Font=Enum.Font.GothamBold
+	f.Font=Enum.Font.BuilderSansBold
 	return f
 end
 local function icon(parent,id,z)

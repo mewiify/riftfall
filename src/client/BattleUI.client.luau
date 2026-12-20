@@ -140,7 +140,7 @@ else
 end
 
 local stageName = label({
-	Name = "StageName", Text = "Riftfall", Font = Enum.Font.Merriweather, Outline = false,
+	Name = "StageName", Text = "Riftfall", FontFace = UIKit.TITLE_FONT, Outline = false,
 	Position = UDim2.fromScale(0.237, 0.435), Size = UDim2.fromScale(0.526, 0.455),
 	TextColor3 = COLORS.text, MaxText = 29, ZIndex = 3,
 })
@@ -148,7 +148,7 @@ stageName.Parent = crown
 local stageInfo = label({
 	Name = "Round", Text = "", TextColor3 = COLORS.active, Outline = false,
 	Position = UDim2.fromScale(0.792, 0.5), Size = UDim2.fromScale(0.155, 0.364),
-	Font = Enum.Font.Merriweather, MaxText = 21, ZIndex = 3,
+	FontFace = UIKit.TITLE_FONT, MaxText = 21, ZIndex = 3,
 })
 stageInfo.Parent = crown
 local modifier = label({
@@ -496,7 +496,7 @@ local cardText = make("TextLabel", {
 	Size = UDim2.fromScale(0.9, 0.82),
 	BackgroundTransparency = 1,
 	TextColor3 = COLORS.text,
-	Font = Enum.Font.Gotham,
+	Font = Enum.Font.BuilderSans,
 	RichText = true,
 	TextWrapped = true,
 	TextXAlignment = Enum.TextXAlignment.Left,

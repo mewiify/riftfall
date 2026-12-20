@@ -226,7 +226,7 @@ local function title(parent: Instance, text: string, sub: string?)
 		TextColor3 = if sub then COLORS.active else COLORS.text }).Parent = parent
 	if sub then
 		label({ Position = UDim2.fromScale(x, 0.51), Size = UDim2.fromScale(span, 0.405), Text = sub, TextWrapped = true,
-			TextColor3 = COLORS.muted, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 17, ZIndex = 8, Outline = false }).Parent = parent
+			TextColor3 = COLORS.muted, Font = Enum.Font.BuilderSansMedium, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 17, ZIndex = 8, Outline = false }).Parent = parent
 	end
 end
 

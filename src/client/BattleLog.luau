@@ -61,7 +61,7 @@ function BattleLog.show(message: { [string]: any })
 	stage.ZIndex = 2 -- above the dim, so taps on the window never reach it and close it
 	panel.Parent = stage
 
-	label({ Position = UDim2.fromScale(0.04, 0.02), Size = UDim2.fromScale(0.5, 0.1), Text = "Battle log", Font = Enum.Font.Merriweather, Outline = false, TextColor3 = COLORS.active, TextXAlignment = LEFT, MaxText = 40, ZIndex = 3 }).Parent = panel
+	label({ Position = UDim2.fromScale(0.04, 0.02), Size = UDim2.fromScale(0.5, 0.1), Text = "Battle log", FontFace = UIKit.TITLE_FONT, Outline = false, TextColor3 = COLORS.active, TextXAlignment = LEFT, MaxText = 40, ZIndex = 3 }).Parent = panel
 	local mineTab = button({ Name = "YourTeam", Text = "Your team", Position = UDim2.fromScale(0.04, 0.13), Size = UDim2.fromScale(0.2, 0.075), MaxText = 20, ZIndex = 3 })
 	mineTab.Parent = panel
 	local enemyTab = button({ Name = "Enemies", Text = "Enemies", Position = UDim2.fromScale(0.26, 0.13), Size = UDim2.fromScale(0.2, 0.075), MaxText = 20, ZIndex = 3 })

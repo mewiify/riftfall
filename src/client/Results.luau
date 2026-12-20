@@ -57,7 +57,7 @@ local function guardTip(over: ScreenGui)
 	local face = make("Frame", { Position = UDim2.fromScale(0.08, 0.06), Size = UDim2.fromScale(0.2, 0.26), BackgroundTransparency = 1, ZIndex = 3 }, { make("UIAspectRatioConstraint", { AspectRatio = 1 }) })
 	face.Parent = panel
 	UIKit.icon("Units", { Size = UDim2.fromScale(1, 1), ZIndex = 4 }).Parent = face
-	label({ Position = UDim2.fromScale(0.3, 0.08), Size = UDim2.fromScale(0.55, 0.12), Text = "Guard", Font = Enum.Font.Merriweather, TextColor3 = COLORS.active, TextXAlignment = LEFT, Outline = false, MaxText = 34, ZIndex = 3 }).Parent = panel
+	label({ Position = UDim2.fromScale(0.3, 0.08), Size = UDim2.fromScale(0.55, 0.12), Text = "Guard", FontFace = UIKit.TITLE_FONT, TextColor3 = COLORS.active, TextXAlignment = LEFT, Outline = false, MaxText = 34, ZIndex = 3 }).Parent = panel
 	label({ Position = UDim2.fromScale(0.08, 0.38), Size = UDim2.fromScale(0.84, 0.32), Text = GUARD_LINE, TextWrapped = true, TextXAlignment = LEFT, Outline = false, MaxText = 24, ZIndex = 3 }).Parent = panel
 	local function close()
 		gui:Destroy()
@@ -98,7 +98,7 @@ function Results.show(message: { [string]: any }, text: string, delay: number, a
 	panel.Parent = UIKit.stage(gui)
 
 	local won = message.result == "win"
-	label({ Position = UDim2.fromScale(0.05, 0.02), Size = UDim2.fromScale(0.9, 0.12), Font = Enum.Font.Merriweather, Outline = false, Text = if won then "Victory" else "Defeat", TextColor3 = if won then COLORS.active else Color3.fromHex("FF9993"), MaxText = 52 }).Parent = panel
+	label({ Position = UDim2.fromScale(0.05, 0.02), Size = UDim2.fromScale(0.9, 0.12), FontFace = UIKit.TITLE_FONT, Outline = false, Text = if won then "Victory" else "Defeat", TextColor3 = if won then COLORS.active else Color3.fromHex("FF9993"), MaxText = 52 }).Parent = panel
 	-- A defeat says what to do in plain words and shows team power against the stage.
 	-- help comes from HubUI: { team, power, recommended?, weakest? }.
 	local help = if not won and not again then message.help else nil

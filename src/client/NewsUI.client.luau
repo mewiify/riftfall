@@ -66,12 +66,13 @@ local log = make("ScrollingFrame", {
 log.Parent = window
 
 local texts: { [TextLabel]: number } = {}
-local function line(text: string, size: number, color: Color3, font: Enum.Font)
+local function line(text: string, size: number, color: Color3, font: Enum.Font | Font)
 	local t = make("TextLabel", {
 		Size = UDim2.new(1, -14, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
-		Font = font,
+		Font = if typeof(font) == "EnumItem" then font else nil,
+		FontFace = if typeof(font) == "Font" then font else nil,
 		Text = text,
 		TextColor3 = color,
 		TextWrapped = true,
@@ -82,12 +83,12 @@ local function line(text: string, size: number, color: Color3, font: Enum.Font)
 	t.Parent = log
 end
 for _, entry in UpdateLog do
-	line(entry.date, 0.024, COLORS.muted, Enum.Font.GothamMedium)
-	line(entry.title, 0.036, COLORS.active, Enum.Font.Merriweather)
+	line(entry.date, 0.024, COLORS.muted, Enum.Font.BuilderSansMedium)
+	line(entry.title, 0.036, COLORS.active, UIKit.TITLE_FONT)
 	for _, text in entry.lines do
-		line("•  " .. text, 0.027, COLORS.text, Enum.Font.GothamMedium)
+		line("•  " .. text, 0.027, COLORS.text, Enum.Font.BuilderSansMedium)
 	end
-	line(" ", 0.02, COLORS.text, Enum.Font.GothamMedium)
+	line(" ", 0.02, COLORS.text, Enum.Font.BuilderSansMedium)
 end
 -- Text grows with the screen, but stays readable on phones.
 local function fit()
@@ -123,7 +124,7 @@ local box = make("TextBox", {
 	Size = UDim2.fromScale(0.7, 0.16),
 	BackgroundColor3 = COLORS.inset,
 	BorderSizePixel = 0,
-	Font = Enum.Font.GothamBold,
+	Font = Enum.Font.BuilderSansBold,
 	PlaceholderText = "Type your code",
 	PlaceholderColor3 = COLORS.muted,
 	Text = "",

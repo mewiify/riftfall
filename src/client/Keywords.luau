@@ -137,8 +137,8 @@ local function tokenize(text: string): { Token }
 end
 
 local BOLD_FONT = {
-	[Enum.Font.Gotham] = Enum.Font.GothamBold,
-	[Enum.Font.GothamMedium] = Enum.Font.GothamBold,
+	[Enum.Font.BuilderSans] = Enum.Font.BuilderSansBold,
+	[Enum.Font.BuilderSansMedium] = Enum.Font.BuilderSansBold,
 	[Enum.Font.SourceSans] = Enum.Font.SourceSansBold,
 }
 local HUGE = Vector2.new(100000, 100000)
@@ -371,7 +371,7 @@ local function build()
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
-		Font = Enum.Font.GothamMedium,
+		Font = Enum.Font.BuilderSansMedium,
 		TextSize = 15,
 		TextColor3 = UIKit.COLORS.text,
 		TextWrapped = true,
