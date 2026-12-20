@@ -80,11 +80,11 @@ local Campaign: { Stage } = {
 -- Each is 25% above the median rounds a sim player on Auto needs when they first win the stage, at the
 -- level they normally have by then. Rerun with `lune run tools/sim/round_limits` after balance changes.
 local ROUND_LIMITS = {
-	5, 7, 8, 7, 7, 8, 8, 8, 8, 13, -- chapter 1
-	10, 12, 9, 14, 10, 15, 12, 13, 14, 17, -- chapter 2
-	9, 10, 9, 10, 12, 10, 13, 12, 14, 13, -- chapter 3
-	10, 12, 9, 12, 10, 13, 15, 13, 14, 13, -- chapter 4 (4-10: 14 -> 13 after the boss was eased, Earl 2026-12-18)
-	9, 10, 9, 9, 12, 10, 10, 12, 12, 14, -- chapter 5
+	5, 7, 7, 7, 7, 9, 8, 8, 8, 12, -- chapter 1
+	9, 12, 9, 12, 10, 14, 10, 12, 14, 18, -- chapter 2
+	9, 10, 9, 10, 13, 9, 13, 13, 15, 14, -- chapter 3
+	13, 13, 12, 14, 14, 12, 18, 14, 15, 14, -- chapter 4
+	10, 14, 12, 10, 17, 14, 13, 13, 10, 13, -- chapter 5
 }
 -- Chapters 4 and 5 are a little harder than their scale numbers above: chapter 4 enemies x1.03, chapter 5 x1.06
 -- (Gabr, 2026-12-19, D-177). Chapters 1 to 3 are 15% easier, to fit the balanced passives (Gabr, 2026-12-19).
