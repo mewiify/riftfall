@@ -30,8 +30,6 @@ local function attach(id,p,d)
 	elseif id=="Skater" and p.Stick.Visible then
 		pin(p.Stick,p.Blocker,148/288,293/415,274/795,323/669)
 		if d.Catcher=="Grip" then pin(p.Catcher,p.Stick,468/795,563/669,317/372,186/254) end
-	elseif id=="Stoker" then
-		pin(p.Hammer,p.Grip,73/294,73/276,288/1028,342/580)
 	elseif sockets[id] then
 		for name,key in d do
 			local socket=sockets[id][key]

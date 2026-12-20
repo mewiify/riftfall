@@ -46,7 +46,7 @@ From the team checklist of December 18, 2026 ("Riftfall checklist: now through l
   - Healer: heal amount, or overheal becomes a shield.
 - All 19 heroes with old passive designs get new passives. Draft options are in the "Riftfall new hero passives" doc (https://claude.ai/artifact/WiLgJxowqCm6Fth3faTV2c). Earl picks one passive per hero.
 - Mythic checkpoint: Gabr's nightly balancer runs each night. If Snowglobe Keeper and Riftwalker are still weaker than Timekeeper after the run on Friday night, December 18, 2026, Snowglobe Keeper gets reworked.
-- Every one of the 29 heroes needs battle art before launch. About half have it now. Guard, Stoker, Sniper, Tracker, Pyre and Warden are getting new art. Concept art goes through the team Discord. 15 heroes have battle art in the repo (`src/client/HeroArt.luau`). These 14 still show the pencil-sketch stand-in (`SketchCard`) instead: Mason, Falconer, Brewer, Lancer, Bellringer, Ice Fisher, Baker, Duelist, Puppeteer, Lamplighter, Conductor, Riftwalker, Snowglobe Keeper and Timekeeper. Riftwalker's art is in open PR #95.
+- Every one of the 29 heroes needs battle art before launch. About half have it now. Stoker now uses Blast Mitts. Guard, Sniper, Tracker, Pyre and Warden are getting new art. Concept art goes through the team Discord. 15 heroes have battle art in the repo (`src/client/HeroArt.luau`). These 14 still show the pencil-sketch stand-in (`SketchCard`) instead: Mason, Falconer, Brewer, Lancer, Bellringer, Ice Fisher, Baker, Duelist, Puppeteer, Lamplighter, Conductor, Riftwalker, Snowglobe Keeper and Timekeeper. Riftwalker's art is in open PR #95.
 - Closed beta: friends and family, 10 to 20 people.
 - At launch all progress is wiped. Beta players get an exclusive title and an exclusive profile border.
 - Launch modes and their status are in section 4.
@@ -132,7 +132,8 @@ From the team checklist of December 18, 2026 ("Riftfall checklist: now through l
 
 ### Before beta: art (FE)
 - [ ] Battle art for the 14 heroes that still show the sketch stand-in: Mason, Falconer, Brewer, Lancer, Bellringer, Ice Fisher, Baker, Duelist, Puppeteer, Lamplighter, Conductor, Riftwalker, Snowglobe Keeper and Timekeeper
-- [ ] Finish new art for Guard, Stoker, Sniper, Tracker, Pyre and Warden
+- [x] Finish Stoker’s Blast Mitts redesign for battle, loading, roster, party and summons
+- [ ] Finish new art for Guard, Sniper, Tracker, Pyre and Warden
 - [ ] Agree the art order, most-seen heroes first, for example the starters, then Epics and Legendaries (Needs OK)
 
 ### Before beta: content
