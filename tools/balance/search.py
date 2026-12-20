@@ -6,12 +6,13 @@ import itertools, json, math, os, random, re, subprocess, sys, time
 from statistics import mean, pstdev
 B = 'tools/balance/'; STATE, RESULTS = B + 'search.json', B + 'RESULTS.txt'
 ROUNDS = 3  # rounds per hero in one pass
-CLEAR = .02  # a change must take off at least this share of the score (and .05) to count as clearly better
+CLEAR = .005  # a change must take off at least this share of the score (and .03) to count as better; nothing is random, so small gains are real
 BAND = {'alone': .10, 'best': .08, 'share': 1.0}  # share: at most 2x above or below the rarity's usual share
 MYTHIC = {'alone': .12, 'best': .08, 'share': 1.0}; CARRY = .35  # a Mythic with weak teammates stays below this
 NAMES = ('alone', 'best', 'share', 'carry')
 RARITIES = ('Common', 'Rare', 'Epic', 'Legendary', 'Mythic')
-MIN_HP = {'Tank': 780}; LIMITS = {'hp': (.7, 1.4), 'atk': (.6, 1.5), 'spd': (.92, 1.08), 'value': (.5, 2)}
+LIMITS = {'spd': (.92, 1.08), 'value': (.5, 2)}
+ROLE = {'Tank': ((.85, 1.4), (.75, 1.25)), 'DPS': ((.78, 1.3), (.75, 1.4)), 'Support': ((.78, 1.35), (.7, 1.25)), 'Healer': ((.78, 1.35), (.7, 1.25))}  # health and attack limits, so a tank stays a tank
 
 def read_data():
     """Heroes and every number the search may change: {key: (hero, value now, low, high, step)}; step 1 = whole numbers."""
@@ -25,8 +26,8 @@ def read_data():
             hero = t[2] if t[1] == 'H' else None; ab = 0
             if not hero: continue
             heroes[hero] = t[3]; hp, atk, spd = map(float, t[5:8]); k = f'HeroData.{hero}.'; p = k + 'passive.'
-            add(k + 'hp', hp, max(MIN_HP.get(t[4], 600), hp * LIMITS['hp'][0]), max(hp, min(1450, hp * LIMITS['hp'][1])), 10)
-            add(k + 'atk', atk, max(40, atk * LIMITS['atk'][0]), min(230, atk * LIMITS['atk'][1]), 1)
+            (h0, h1), (a0, a1) = ROLE[t[4]]; add(k + 'hp', hp, max(600, hp * h0), min(1450, hp * h1), 10)
+            add(k + 'atk', atk, max(40, atk * a0), min(230, atk * a1), 1)
             add(k + 'spd', spd, spd * LIMITS['spd'][0], spd * LIMITS['spd'][1], 1)
             value(p + 'value', float(t[11])); value(p + 'team', float(t[12])); value(p + 'ambush.value', float(t[15])); value(p + 'triggers.1.value', float(t[17]))
             turns = int(t[13])
@@ -128,7 +129,7 @@ def write(done=''):
 
 def test(options, label):
     """Plays a few candidate changes in Quick mode and lets the best one in only if EXACT mode agrees. True if one was kept."""
-    q0, e0 = S['quick'], S['now']; s0 = score(e0, S['nums']); need = max(.05, CLEAR * s0); found = []
+    q0, e0 = S['quick'], S['now']; s0 = score(e0, S['nums']); need = max(.03, CLEAR * s0); found = []
     for c in options:
         nums = {**S['nums'], **c}; q = QUICK.read(nums); S['tries'] += 1
         s = score([e + b - a for e, a, b in zip(e0, q0, q)], nums); learn(q0, q, {k: moved(k, S['nums'][k], v) for k, v in c.items()})
@@ -149,7 +150,7 @@ def rank(ks, sizes=(.04, .1, .2)):
         g = m
         for k, v in c: g = plus(g, k, moved(k, n[k], v))
         s = score(g, {**n, **dict(c)})
-        if s < s0 - max(.05, CLEAR * s0): out.append((s, dict(c)))
+        if s < s0 - max(.03, CLEAR * s0): out.append((s, dict(c)))
     out.sort(key=lambda o: o[0]); picked, seen = [], set()
     for s, c in out:
         t = tag(m, c)
@@ -170,8 +171,8 @@ def joint(ks, label):
         if before - best < .02: break
     full = {k: n[k] for k in ks if n[k] != start[k]}
     if not full: return False
-    half = {k: v if whole(k) else snap(k, start[k] * math.exp(moved(k, start[k], v) / 2)) for k, v in full.items()}
-    return test([full, {k: v for k, v in half.items() if v != start[k]}], label)
+    part = lambda x: {k: v for k, v in ((k, v if whole(k) else snap(k, start[k] * math.exp(moved(k, start[k], v) * x))) for k, v in full.items() if x > .3 or not whole(k)) if v != start[k]}
+    return test([c for c in (full, part(.5), part(.25)) if c], label)
 def measure(why):
     say(f'{why}: measuring what each of the {len(K)} numbers does')
     for k in K:
@@ -194,10 +195,10 @@ def main():
                 worked = bool(options) and test(options, h); write()
                 if not options: break
         for group in [(r,) for r in RARITIES] + [RARITIES]:
-            for _ in range(4):
-                if stop(): break
+            fails = 0
+            while fails < 2 and not stop():
                 S['rounds'] += 1; ok = joint([k for k in K if HEROES[K[k][0]] in group], group[0] + ' together' if len(group) == 1 else 'Everyone together'); write()
-                if not ok: break
+                fails = 0 if ok else fails + 1
         if all(inside(S['now'], h) for h in H): return 'FINISHED, every hero is inside its band'
         say(f"pass {S['pass']}: score {score(S['now'], S['nums']):.2f}, {sum(inside(S['now'], h) for h in H)} of {len(H)} inside, {S['kept'] - kept} kept")
         if S['kept'] == kept:
