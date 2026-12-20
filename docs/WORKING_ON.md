@@ -7,3 +7,4 @@ that person first.
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
 | Claude (Earl) | earl/practice | Practice restart tools (Units page) | src/client/TeamBuilder/PracticeFight.luau, src/client/TeamBuilder/init.luau, new src/shared/Progression/Practice.luau, new tests/practice.luau | 2026-12-20 |
+| Earl | earl/stoker-blast-mitts | Stoker Blast Mitts | StokerArt, Stoker portraits, loading art and roadmap | 2026-12-19 |
