@@ -703,7 +703,7 @@ static void report(const double *ref) {
 }
 static void set(char *key, double v) {
 	char *a = strtok(key, "."), *b = strtok(0, "."), *c = strtok(0, "."), *d = strtok(0, "."), *e = strtok(0, "."), *g = strtok(0, ".");
-	if (strcmp(a, "HeroData")) { char full[64]; sprintf(full, "%s.%s", a, b); *K(full) = v; return; }
+	if (strcmp(a, "HeroData")) { char full[64]; if (c) sprintf(full, "%s.%s.%s", a, b, c); else sprintf(full, "%s.%s", a, b); *K(full) = v; return; }
 	Def *x = &defs[defOf(b, 1)];
 	if (!strcmp(c, "hp")) x->hp = v;
 	else if (!strcmp(c, "atk")) x->atk = v;

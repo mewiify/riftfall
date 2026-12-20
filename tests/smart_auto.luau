@@ -48,7 +48,7 @@ for id in AutoUse.Abilities do
 	assert(known[id], "AutoUse.luau has a condition for " .. id .. ", which is no hero or evolution ability")
 end
 -- The moves Auto never used before must have a real condition now.
-for _, id in { "Taunt", "EnGarde", "EvoMarionette", "EvoCollector", "EvoLastBastion" } do
+for _, id in { "Taunt", "EnGarde", "EvoMarionette", "EvoLastBastion", "Snowglobe" } do
 	assert(AutoUse.Abilities[id].when ~= "scored", id .. " needs a condition, or Auto never uses it")
 end
 
@@ -158,12 +158,12 @@ end
 
 -- 4. Conditions false: the picks are the measured ones, exactly as before.
 do
-	-- Snowglobe is only used when it scores best, even on a strongest enemy that acts next.
+	-- With every ally healthy, Snowglobe's condition is off, so the pick is the measured one.
 	local b = BattleEngine.new({ Front = { "Guard" }, Back = { "SnowglobeKeeper", "Herbalist" } }, ENEMIES, { tieFirst = "P" })
 	local keeper = turnOf(b, "SnowglobeKeeper")
 	reset(b, keeper)
 	strongestActsNext(b)
-	assert(not SmartAuto.conditionMet(b, keeper, "Snowglobe"), "Snowglobe has no condition")
+	assert(not SmartAuto.conditionMet(b, keeper, "Snowglobe"), "Snowglobe: no ally is badly hurt")
 	assert(SmartAuto.choose(b) == SmartAuto.choose(b, nil, true), "Snowglobe: the pick is the measured one")
 end
 do

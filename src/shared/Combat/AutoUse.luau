@@ -105,8 +105,6 @@ AutoUse.Abilities = {
 	EvoRiftAnchor = SCORED,
 	EvoParadox = SCORED,
 	EvoHourglass = { when = "enemyCount", atLeast = 2 },
-	EvoBlizzardGlobe = { when = "enemyCount", atLeast = 2 },
-	EvoCollector = { when = "enemyActsNext", atLeast = 3 }, -- second globe, while 2 others still stand
 } :: { [string]: Condition }
 
 return AutoUse
