@@ -34,6 +34,7 @@ local Expeditions = require(Shared.Progression:WaitForChild("Expeditions"))
 local Exp: { [string]: any } = {} -- the Expeditions tab's parts, kept in one table (this script is near Luau's 200-local limit)
 Exp.joinedText = require(Shared.Progression:WaitForChild("Rules")).joinedText
 local Featured = require(Shared.Progression:WaitForChild("Featured"))
+Exp.seasonText = require(Shared.Progression:WaitForChild("SeasonClock")).text -- Update 1: tower season countdown
 Exp.summonChance = require(Shared.Progression:WaitForChild("Summoning")).chance
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
@@ -574,6 +575,17 @@ heading(towerPanel, "Tower", UDim2.fromScale(0.02, 0.02), UDim2.fromScale(0.13, 
 local bestLabel = label({ Position = UDim2.fromScale(0.15, 0.03), Size = UDim2.fromScale(0.15, 0.07), Text = "", TextXAlignment = Enum.TextXAlignment.Right, MaxText = 20, ZIndex = 6 })
 bestLabel.Parent = towerPanel
 local floorList = scroller(towerPanel, UDim2.fromScale(0.02, 0.12), UDim2.fromScale(0.28, 0.85))
+-- Update 1: when the season resets. Hidden in preseason, when the floor list takes the space back. Mint, like the Modes cards.
+Exp.towerClock = label({ Position = UDim2.fromScale(0.02, 0.11), Size = UDim2.fromScale(0.28, 0.055), Text = "", TextColor3 = Color3.fromHex("92FFF1"), TextXAlignment = Enum.TextXAlignment.Left, MaxText = 17, Visible = false, ZIndex = 6 })
+Exp.towerClock.Name = "SeasonClock"
+Exp.towerClock.Parent = towerPanel
+function Exp.tickTowerClock()
+	local text = Exp.seasonText(workspace:GetServerTimeNow())
+	Exp.towerClock.Visible = text ~= nil
+	Exp.towerClock.Text = text or ""
+	floorList.Position = UDim2.fromScale(0.02, if text then 0.175 else 0.12)
+	floorList.Size = UDim2.fromScale(0.28, if text then 0.795 else 0.85)
+end
 make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }).Parent = floorList
 make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 6) }).Parent = floorList
 local floorTitle = heading(towerPanel, "", UDim2.fromScale(0.33, 0.015), UDim2.fromScale(0.18, 0.085))
@@ -618,6 +630,7 @@ local function drawTower()
 	end
 	local nextFloor = view.towerBest + 1
 	bestLabel.Text = "Best: " .. view.towerBest
+	Exp.tickTowerClock()
 	clear(floorList)
 	for n = math.max(1, nextFloor - FLOORS_BELOW), nextFloor + FLOORS_AHEAD do
 		local f = Tower.floor(n)
@@ -799,6 +812,20 @@ duoResultLabel.Parent = duoPanel
 local partnerLabel = label({ Position = UDim2.fromScale(0.02, 0.12), Size = UDim2.fromScale(0.28, 0.07), Text = "", TextXAlignment = Enum.TextXAlignment.Left, MaxText = 20, ZIndex = 6 })
 partnerLabel.Parent = duoPanel
 local playerList = scroller(duoPanel, UDim2.fromScale(0.02, 0.2), UDim2.fromScale(0.28, 0.62))
+-- Update 1: when the season resets, as on the Tower page. In preseason it hides and the partner line and
+-- player list move back up.
+Exp.duoClock = label({ Position = UDim2.fromScale(0.02, 0.11), Size = UDim2.fromScale(0.28, 0.055), Text = "", TextColor3 = Color3.fromHex("92FFF1"), TextXAlignment = Enum.TextXAlignment.Left, MaxText = 17, Visible = false, ZIndex = 6 })
+Exp.duoClock.Name = "SeasonClock"
+Exp.duoClock.Parent = duoPanel
+function Exp.tickDuoClock()
+	local text = Exp.seasonText(workspace:GetServerTimeNow())
+	Exp.duoClock.Visible = text ~= nil
+	Exp.duoClock.Text = text or ""
+	partnerLabel.Position = UDim2.fromScale(0.02, if text then 0.165 else 0.12)
+	partnerLabel.Size = UDim2.fromScale(0.28, if text then 0.06 else 0.07)
+	playerList.Position = UDim2.fromScale(0.02, if text then 0.23 else 0.2)
+	playerList.Size = UDim2.fromScale(0.28, if text then 0.59 else 0.62)
+end
 make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }).Parent = playerList
 make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 6) }).Parent = playerList
 local leaveButton = button({ Position = UDim2.fromScale(0.02, 0.84), Size = UDim2.fromScale(0.13, 0.12), Text = "Leave Duo", Icon = "Back", BackgroundColor3 = COLORS.red, ZIndex = 6 })
@@ -884,6 +911,7 @@ function drawDuo()
 	end
 	local partner = duoState.partner
 	duoBest.Text = "Season: " .. (view.duoSeasonBest or 0)
+	Exp.tickDuoClock()
 	displayResult(duoResultLabel, duoResult)
 	local locked = duoState.locked -- confirmed partners stay together for the season
 	partnerLabel.Text = if partner then "Partner: " .. partner
@@ -1854,6 +1882,15 @@ Exp.buildEvents = function()
 	pullOne.Parent = bannerPanel
 	local pullTen = button({ Position = UDim2.fromScale(0.67, 0.8), Size = UDim2.fromScale(0.31, 0.15), Text = "", Icon = "Summon", BackgroundColor3 = COLORS.purple, MaxText = 24, ZIndex = 6 })
 	pullTen.Parent = bannerPanel
+	-- The chance of every hero on one pull, shown before players spend (like "Odds for each hero" on Summon).
+	Ev.oddsButton = button({ Position = UDim2.fromScale(0.62, 0.02), Size = UDim2.fromScale(0.2, 0.08), Text = "Odds for each hero", MaxText = 18, ZIndex = 6 })
+	Ev.oddsButton.Parent = bannerPanel
+	Ev.oddsList = make("Frame", { Position = UDim2.fromScale(0.45, 0.13), Size = UDim2.fromScale(0.53, 0.64), BackgroundColor3 = COLORS.inset, Visible = false, ZIndex = 20 }, { corner(0.03) :: Instance, UIKit.outline(3) :: Instance })
+	Ev.oddsList.Parent = bannerPanel
+	Ev.oddsButton.Activated:Connect(function()
+		Ev.oddsList.Visible = not Ev.oddsList.Visible
+		Ev.oddsButton.Text = if Ev.oddsList.Visible then "Close odds" else "Odds for each hero"
+	end)
 
 	local function drawBanner()
 		if not view then
@@ -1884,6 +1921,16 @@ Exp.buildEvents = function()
 		pullOne.BackgroundColor3 = if w.bells >= w.pullCost then COLORS.purple else COLORS.cooling
 		pullTen.BackgroundColor3 = if w.bells >= w.tenCost then COLORS.purple else COLORS.cooling
 		cards[2].status.Text = string.format("%s %d", money.label, w.bells)
+		clear(Ev.oddsList)
+		local odds = EventTower.heroOdds(Ev.event)
+		local rows = math.ceil(#odds / 2)
+		for i, hero in odds do
+			label({
+				Position = UDim2.fromScale(0.03 + (i - 1) // rows * 0.49, 0.02 + (i - 1) % rows * 0.88 / rows), Size = UDim2.fromScale(0.46, 0.84 / rows), MaxText = 18, ZIndex = 21,
+				Text = string.format("%s%s  %.3f%%", HeroData[hero.id].name, if hero.event then " (event)" else "", hero.chance), TextColor3 = RARITY_COLORS[hero.rarity], TextXAlignment = Enum.TextXAlignment.Left,
+			}).Parent = Ev.oddsList
+		end
+		label({ Position = UDim2.fromScale(0.03, 0.92), Size = UDim2.fromScale(0.94, 0.06), Text = "Chance per pull, rounded. Together exactly 100%. No guarantee on event heroes.", TextColor3 = COLORS.muted, MaxText = 16, ZIndex = 21 }).Parent = Ev.oddsList
 	end
 
 	-- Weekly challenge
@@ -2301,6 +2348,10 @@ task.spawn(function()
 		task.wait(1)
 		if current == "expeditions" and panelOpen() then
 			Exp.clocks()
+		elseif current == "tower" and panelOpen() then
+			Exp.tickTowerClock()
+		elseif current == "duo" and panelOpen() then
+			Exp.tickDuoClock()
 		elseif current == "summon" and panelOpen() and Exp.featuredUntil then
 			if workspace:GetServerTimeNow() >= Exp.featuredUntil then
 				redraw() -- the hour turned: show the new featured heroes
