@@ -199,7 +199,7 @@ local function icon(p,key,x,y,s)
   o.ZIndex=4
   return o
  end
- if (key=="Swarm" or key=="SpreadPoison") and Beekeeper.ready then
+ if (key=="Swarm" or key=="PoisonHeals") and Beekeeper.ready then
   local o=Beekeeper.icon(p,if key=="Swarm" then 1 else 3)
   o.Position=pos(x+s/2,y+s/2)
   o.Size=pos(s,s)
