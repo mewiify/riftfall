@@ -913,6 +913,73 @@ function View.new(player,dispatch,battleGui,legacy)
    tickFeatured()
   end
  end
+ -- The event banner (Christmas Banner): the Summon page with the event's title, currency, odds and winter theme.
+ local function winterBanner()
+  local EventTower=require(Shared.Progression.EventTower)
+  local event=require(Shared.Events).get(state.winter.id)
+  local w,money=state.winter,event.currency
+  local chips=EventTower.rarityOdds(event)
+  local chances={}
+  for _,o in EventTower.heroOdds(event) do
+   if o.event then chances[o.id]=o.chance end
+  end
+  local function percent(n) return (string.format("%.3f",n):gsub("0+$",""):gsub("%.$","")).."%" end
+  local function odds()
+   modal("Odds for each hero","",nil,nil,nil,function(p)
+    local list=EventTower.heroOdds(event)
+    local rows=math.ceil(#list/3)
+    local step=math.min(40,270/rows)
+    label(p,"Each pull: "..percent(chips[1].chance).." "..event.banner.heroCaption..", otherwise a normal summon. No guarantee on event heroes.",40,112,696,25,gold)
+    for i,o in list do
+     local x,y=44+(i-1)//rows*234,145+(i-1)%rows*step
+     label(p,Heroes[o.id].name,x,y,136,step*.8,if o.event then gold else colors[o.rarity],true)
+     label(p,string.format("%.3f%%",o.chance),x+140,y,76,step*.8,if o.event then gold else white)
+    end
+    label(p,"Chance per pull, rounded. Together exactly 100%. Normal pulls count toward your guarantees.",40,421,696,22,mist)
+   end)
+  end
+  local function purchase(count,cost)
+   if w.bells<cost then
+    modal("Not enough "..money.many,"You need "..num(cost-w.bells).." more "..money.many.." for this pull.")
+    return
+   end
+   modal("Pull "..count.."?","","Pull",function()
+    local res=dispatch("winterPull",count)
+    if not res or not res.ok then modal(event.banner.name,res and res.message or "Please try again in a moment.") end
+   end,nil,function(p)
+    local body=label(p,"Spend "..num(cost).." "..money.many.."? You have "..num(w.bells)..".",41,124,694,87,white)
+    body.TextWrapped=true
+    label(p,"Odds per pull",32,236,712,31,gold)
+    local step=700/#chips
+    for i,c in chips do
+     local x=38+(i-1)*step
+     if c.rarity~="Event" then icon(p,c.rarity,x+(step-48)/2,285,48) end
+     label(p,if c.rarity=="Event" then "Event" else c.rarity,x,340,step,25,white)
+     label(p,percent(c.chance),x,377,step,30,if c.rarity=="Event" then gold else colors[c.rarity])
+    end
+   end)
+  end
+  local pulls=dispatch("winterLastPull") or {}
+  if #pulls==0 then showLast=false end
+  local countdown=Observatory({
+   frame=frame,fill=fill,label=label,icon=icon,hit=hit,curve=curve,stroke=stroke,chip=chip,
+   action=action,picture=picture,art=art,sketch=SketchCard.draw,num=num,colors=colors,
+   heroes=Heroes,config=Config,hasPicture=function(id) return index.Rects[id]~=nil end,
+   isNew=NewHeroes.isNew,newTag=TeamBuilder.newTag,
+  },{
+   screen=screen,width=width,height=height,portrait=portrait,still=still,battle=battle,
+   now=workspace:GetServerTimeNow(),state=state,ids=w.heroes,chances=chances,pulls=pulls,history=showLast,
+   odds=odds,purchase=purchase,inspect=selectHero,
+   last=function() showLast=true; draw() end,
+   back=function() if showLast then showLast=false; draw() else back() end end,
+   banner={title=event.banner.name,heading="W I N T E R   E V E N T",money=w.bells,costs={[1]=w.pullCost,[10]=w.tenCost},
+    normal=100-chips[1].chance,theme=require(script.Parent:WaitForChild("WinterTheme"))},
+  })
+  if countdown then
+   local left=math.max(0,(w.ends or 0)-workspace:GetServerTimeNow())
+   countdown.Text=if w.ends then string.format("Ends in  %dd %dh",left//86400,left%86400//3600) else money.label..": "..num(w.bells)
+  end
+ end
  local function modes()
   -- Four cards a row; the last row is filled with "Coming soon!" and the grid scrolls when it grows (Gabr).
   local entries={
@@ -1300,7 +1367,7 @@ function View.new(player,dispatch,battleGui,legacy)
   local dx=if kind=="tab" and not calm then -dir*Motion.Slide*.45 else 0
   local dy=if (kind=="depth" or kind=="hero") and not calm then -dir*Motion.Rise*.5 else 0
   local bar=screen:FindFirstChild("PageBar",true)
-  local function barred(at) return not (at.mode=="summon" and not at.detail) and legacy[at.mode]==nil and (at.folio~=nil or at.mode~="units") end
+  local function barred(at) return not ((at.mode=="summon" or at.mode=="banner") and not at.detail) and legacy[at.mode]==nil and (at.folio~=nil or at.mode~="units") end
   trip.swapBar=barred(before)~=barred(here)
   if bar and not trip.swapBar and bar.Parent==screen then
    trip.title=bar.Caption.Text
@@ -1556,7 +1623,7 @@ function View.new(player,dispatch,battleGui,legacy)
    end
   end
   tickFeatured=nil
-  if mode~="summon" or detail or legacy[mode] then menu() end
+  if (mode~="summon" and mode~="banner") or detail or legacy[mode] then menu() end
   local chrome={}
   for _,o in screen:GetChildren() do chrome[o]=true end
   local start_=if portrait then 10 else 240
@@ -1577,6 +1644,7 @@ function View.new(player,dispatch,battleGui,legacy)
   elseif mode=="units" then team(l,r)
   elseif detail then hero(l,r)
   elseif mode=="summon" then summon()
+  elseif mode=="banner" then winterBanner()
   elseif mode=="campaign" then campaign(l,r)
   elseif mode~="battle" then error("no Events panel to borrow") end -- in a fight only the frame is drawn -- the old Event preview page is gone: the standard panels take over
   -- Your team in the chapter scene, under the left panel of the campaign page only.
@@ -1587,7 +1655,7 @@ function View.new(player,dispatch,battleGui,legacy)
    local root=scene.root()
    if root then keep[root]=true end
   else
-   scene.hide(mode=="summon")
+   scene.hide(mode=="summon" or mode=="banner")
   end
   for _,o in screen:GetChildren() do
    if o:IsA("GuiObject") and not keep[o] then
