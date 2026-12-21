@@ -570,6 +570,7 @@ function View.new(player,dispatch,battleGui,legacy)
  battleGui:GetAttributeChangedSignal("BattleAuto"):Connect(refreshControls)
  battleGui:GetAttributeChangedSignal("CanSurrender"):Connect(refreshControls)
  battleGui:GetAttributeChangedSignal("SurrenderAsk"):Connect(refreshControls)
+ battleGui:GetAttributeChangedSignal("CanAttack"):Connect(refreshControls)
  player:GetAttributeChangedSignal("AutoReplay"):Connect(refreshControls) -- campaign auto replay (CampaignAuto.client.luau)
  player:GetAttributeChangedSignal("AutoNext"):Connect(refreshControls) -- campaign auto next stage
  local function modal(title,body,confirm,fn,explained,paint)
@@ -677,11 +678,17 @@ function View.new(player,dispatch,battleGui,legacy)
   deckButton(p,"Auto","Auto: "..(if auto then "ON" else "OFF"),"Auto",x,y,w,h,function() control("Auto") end,auto)
   deckButton(p,"Speed","Speed: "..speed.."x","Speed",x+w+16,y,w,h,function() control("Speed") end,speed>1)
   -- In a fight: Surrender above Speed (BattleUI asks for a second tap). On a page opened mid-fight: the way back.
-  if mode=="battle" and battleGui:GetAttribute("CanSurrender") then
-   local asking=battleGui:GetAttribute("SurrenderAsk")==true
-   deckButton(p,"Surrender",if asking then "Tap again" else "Surrender","End",x+w+16,y-h-14,w,h,function() control("Surrender") end,asking)
-  elseif battle and mode~="battle" then
-   action(p,"BackToBattle","Back to battle","Attack",x,y-h-14,2*w+16,h,function() dispatch("back") end,"Gold")
+  local up=y-h-8
+  if mode=="battle" then
+   if battleGui:GetAttribute("CanAttack") then
+    action(p,"Attack","Attack","Attack",x,up,w,h,function() control("Attack") end,"Gold")
+   end
+   if battleGui:GetAttribute("CanSurrender") then
+    local asking=battleGui:GetAttribute("SurrenderAsk")==true
+    deckButton(p,"Surrender",if asking then "Tap again" else "Surrender","End",x+w+16,up,w,h,function() control("Surrender") end,asking)
+   end
+  elseif battle then
+   action(p,"BackToBattle","Back to battle","Attack",x,up,2*w+16,h,function() dispatch("back") end,"Gold")
   end
  end
  local function launch(key)
@@ -814,7 +821,7 @@ function View.new(player,dispatch,battleGui,legacy)
    if key==goal and key~=mode then point(b,w,h,if portrait then "top" elseif west then "right" else "left") end
   end
   if portrait then controls(screen,429,1951,211,84)
-  else controls(screen,1576,1072,233,102) end
+  else controls(screen,1576,1090,233,94) end -- the second row (Attack, Surrender, Back to battle) clears the sidebar
   if not legacy[mode] and mode~="battle" and (folio or mode~="units") then
    local header=surface(screen,"PageBar",x,153,panelW,86,"2A2C4C","151932",hex("857E86"),13,3)
    -- Back sits at the top left on every page (Gabr), then the page's icon and title, and Help at the right.
@@ -1667,7 +1674,7 @@ function View.new(player,dispatch,battleGui,legacy)
     window=window:FindFirstChild(windowName,true)
    end
    window:GetPropertyChangedSignal(prop):Connect(function()
-    cover(if key=="shop" then shopKey else key,window[prop])
+    cover(if key=="shop" then shopKey elseif key=="claim" and window:GetAttribute("Challenge") then "modes" else key,window[prop])
    end)
   end)
  end

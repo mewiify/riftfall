@@ -453,7 +453,7 @@ endButton.Parent = root
 -- and sets HubChrome; these show only if that frame could not be drawn.
 local oldChrome = make("Frame", { Name = "OldChrome", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 2 })
 oldChrome.Parent = root
-for _, o in { settingsButton, shopTop, socialTop, leftColumn, menuButton, eventsButton, autoButton, speedButton, endButton, root:FindFirstChild("LeftRibbon"), root:FindFirstChild("RightRibbon") } :: { any } do
+for _, o in { settingsButton, shopTop, socialTop, leftColumn, menuButton, eventsButton, attackButton, autoButton, speedButton, endButton, root:FindFirstChild("LeftRibbon"), root:FindFirstChild("RightRibbon") } :: { any } do
 	o.Parent = oldChrome
 end
 gui:GetAttributeChangedSignal("HubChrome"):Connect(function()
@@ -461,6 +461,9 @@ gui:GetAttributeChangedSignal("HubChrome"):Connect(function()
 end)
 endButton:GetPropertyChangedSignal("Visible"):Connect(function()
 	gui:SetAttribute("CanSurrender", endButton.Visible) -- the hub's Surrender button follows this one
+end)
+attackButton:GetPropertyChangedSignal("Visible"):Connect(function()
+	gui:SetAttribute("CanAttack", attackButton.Visible) -- and its Attack button this one
 end)
 
 -- In the guided first battle (Tutorial.client.luau) Guard fills the right side, so the side buttons
@@ -1564,7 +1567,8 @@ do
 	controls.Event:Connect(function(command)
 		if command == "Speed" then toggleSpeed()
 		elseif command == "Auto" then toggleAuto()
-		elseif command == "Surrender" and endButton.Visible then tapSurrender() end
+		elseif command == "Surrender" and endButton.Visible then tapSurrender()
+		elseif command == "Attack" and attackButton.Visible then choose(0) end
 	end)
 	controls.Parent = gui
 	showSpeed()

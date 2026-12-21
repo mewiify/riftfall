@@ -661,6 +661,7 @@ local function open(which: string?)
 	elseif tab == "challenge" then
 		tab = "daily" -- the Rewards button never lands on the challenge, which belongs to Modes
 	end
+	gui:SetAttribute("Challenge", tab == "challenge") -- the hub lights Modes, not Rewards, for this window
 	gui.Enabled = true
 	if not state then
 		ask("get")
