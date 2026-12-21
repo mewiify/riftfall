@@ -1,0 +1,12 @@
+{
+  "area": "onboarding",
+  "at": "2026-12-21T13:37:36Z",
+  "body": "Persona: Little Lia, 8. Plays Roblox auto-fight games, reads slowly, taps everything. Positive.\n\nDuring the tutorial fight I tapped Pyre's picture at the bottom while the story said tap to continue. A big hero card opened and its X was under the dark tutorial cover, so I couldn't close it. The fighting field stayed hidden for the rest of the tutorial fight. Steps: fresh save, First Battle, on a 'tap to continue' line tap a hero portrait in the bottom bar, try to close the card.",
+  "commit": "998b1323",
+  "evidence": "Persona playtest 2026-12-21: fresh save in a local place built from main 998b1323, Auto + 2x + Auto-fill everywhere. Tutorial fight: TutorialGui cover buttons sit over the card's close button; hub Center stayed on the card until the fight ended.",
+  "id": "20261221-133736-02ae994a",
+  "session": "persona-lia",
+  "title": "[Little Lia, 8] In the first fight, tapping a hero picture opens a card I can't close",
+  "type": "broken",
+  "who": "gabr"
+}

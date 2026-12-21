@@ -1,0 +1,12 @@
+{
+  "area": "onboarding",
+  "at": "2026-12-21T13:37:36Z",
+  "body": "Persona: Little Lia, 8. Plays Roblox auto-fight games, reads slowly, taps everything. Positive.\n\nThe hero card is full of small text about passives, Chill and rows. I just want to see what the hero does in one line and a picture.",
+  "commit": "998b1323",
+  "evidence": "Persona playtest 2026-12-21: fresh save in a local place built from main 998b1323, Auto + 2x + Auto-fill everywhere. Hero info card in the tutorial fight and in Units (Frost Knight card: passive, two skills, row bonuses).",
+  "id": "20261221-133736-6ff84dd8",
+  "session": "persona-lia",
+  "title": "[Little Lia, 8] Hero card has too many words for a first fight",
+  "type": "needswork",
+  "who": "gabr"
+}
