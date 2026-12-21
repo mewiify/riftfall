@@ -1,0 +1,12 @@
+{
+  "area": "summons",
+  "at": "2026-12-21T13:37:28Z",
+  "body": "Persona: Casual Cody, 14. Plays Roblox anime auto-battlers on and off, low skill. Positive.\n\nThe first 10-pull promised Epic or better and gave Sniper (Epic). My next 10-pull gave Frost Knight (Legendary). The odds window lists every hero's chance and the pity bars show how close I am. Easy to understand.",
+  "commit": "998b1323",
+  "evidence": "Persona playtest 2026-12-21: fresh save in a local place built from main 998b1323, Auto + 2x + Auto-fill everywhere. Summon screen: odds per hero popup, Epic+ 7/30, Legendary+ 7/100, Mythic 20/300 after two 10-pulls.",
+  "id": "20261221-133728-02ae994a",
+  "session": "persona-cody",
+  "title": "[Casual Cody, 14] First 10-pull and pity bars feel fair",
+  "type": "works",
+  "who": "gabr"
+}

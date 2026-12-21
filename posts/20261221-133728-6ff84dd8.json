@@ -1,0 +1,12 @@
+{
+  "area": "heroes",
+  "at": "2026-12-21T13:37:28Z",
+  "body": "Persona: Casual Cody, 14. Plays Roblox anime auto-battlers on and off, low skill. Positive.\n\nI pulled Frost Knight (Legendary, Lv 1) and pressed Auto-fill: it chose Falconer, Sniper, Drummer and Guard instead. After I levelled Frost Knight to 6 it picked him. Earlier, Auto-fill also dropped my shown power from 3,048 to 2,408. I expected Auto-fill to pick my best team, and nothing explains why it didn't.",
+  "commit": "998b1323",
+  "evidence": "Persona playtest 2026-12-21: fresh save in a local place built from main 998b1323, Auto + 2x + Auto-fill everywhere. Units > Your party, Auto-fill pressed before and after levelling Frost Knight 1 to 6.",
+  "id": "20261221-133728-6ff84dd8",
+  "session": "persona-cody",
+  "title": "[Casual Cody, 14] Auto-fill skips a new Legendary until it is levelled",
+  "type": "needswork",
+  "who": "gabr"
+}
