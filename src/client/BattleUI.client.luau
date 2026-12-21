@@ -419,12 +419,8 @@ local BAR_Y, BAR_H = 0.77, 0.215
 local bottomBar = make("Frame", {
 	Position = UDim2.fromScale(0.13, BAR_Y),
 	Size = UDim2.fromScale(0.62, BAR_H),
-	BackgroundColor3 = COLORS.panel,
-	BackgroundTransparency = 0.15,
 }, {
-	corner(0.12),
-	UIKit.outline(3),
-	UIKit.shade(0.7),
+	corner(0.085),
 	make("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
@@ -432,6 +428,7 @@ local bottomBar = make("Frame", {
 		Padding = UDim.new(0.015, 0),
 	}),
 })
+UIKit.plate(bottomBar) -- the hub's sidebar look
 bottomBar.Parent = root
 
 local attackButton = button({
@@ -451,6 +448,20 @@ local speedButton = button({ Position = UDim2.fromScale(0.88, 0.895), Size = UDi
 speedButton.Parent = root
 local endButton = button({ Position = UDim2.fromScale(0.88, 0.795), Size = UDim2.fromScale(0.105, 0.085), Text = "Surrender", Icon = "End", IconSide = "Left", Visible = false })
 endButton.Parent = root
+
+-- The old side buttons and fight controls. The hub draws its own frame over a fight (HubView, "battle" page)
+-- and sets HubChrome; these show only if that frame could not be drawn.
+local oldChrome = make("Frame", { Name = "OldChrome", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 2 })
+oldChrome.Parent = root
+for _, o in { settingsButton, shopTop, socialTop, leftColumn, menuButton, eventsButton, autoButton, speedButton, endButton, root:FindFirstChild("LeftRibbon"), root:FindFirstChild("RightRibbon") } :: { any } do
+	o.Parent = oldChrome
+end
+gui:GetAttributeChangedSignal("HubChrome"):Connect(function()
+	oldChrome.Visible = gui:GetAttribute("HubChrome") ~= true
+end)
+endButton:GetPropertyChangedSignal("Visible"):Connect(function()
+	gui:SetAttribute("CanSurrender", endButton.Visible) -- the hub's Surrender button follows this one
+end)
 
 -- In the guided first battle (Tutorial.client.luau) Guard fills the right side, so the side buttons
 -- go away and the fight's controls move left.
@@ -1546,12 +1557,14 @@ UserInputService.InputBegan:Connect(function(input, processed)
 end)
 
 -- Both sets of controls use the same battle state and server requests.
+local tapSurrender: () -> () -- below: the old Surrender button and the hub's both call it
 do
 	local controls = Instance.new("BindableEvent")
 	controls.Name = "HubControls"
 	controls.Event:Connect(function(command)
 		if command == "Speed" then toggleSpeed()
-		elseif command == "Auto" then toggleAuto() end
+		elseif command == "Auto" then toggleAuto()
+		elseif command == "Surrender" and endButton.Visible then tapSurrender() end
 	end)
 	controls.Parent = gui
 	showSpeed()
@@ -1606,14 +1619,16 @@ local function resetEndButton()
 	endConfirm = 0
 	endButton.Text = "Surrender"
 	endButton.BackgroundColor3 = COLORS.panelLight
+	gui:SetAttribute("SurrenderAsk", false)
 end
-endButton.Activated:Connect(function()
+function tapSurrender()
 	if endConfirm == 0 then
 		endAsked += 1
 		local id = endAsked
 		endConfirm = id
 		endButton.Text = "Tap to confirm"
 		endButton.BackgroundColor3 = COLORS.red
+		gui:SetAttribute("SurrenderAsk", true)
 		task.delay(3, function()
 			if endConfirm == id then
 				resetEndButton()
@@ -1627,7 +1642,8 @@ endButton.Activated:Connect(function()
 		logLabel.Text = "Surrendering..."
 		battleAction:FireServer("endBattle")
 	end
-end)
+end
+endButton.Activated:Connect(tapSurrender)
 
 -- Phone layout: collapse the left column into one Menu button (D-060).
 local menuTop: number? = nil -- pixels: set by applyTopbar when Settings, Shop and Social stack down the left edge

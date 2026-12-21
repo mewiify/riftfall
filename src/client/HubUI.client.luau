@@ -1779,6 +1779,9 @@ Exp.buildEvents = function()
 		card.Parent = eventsPanel
 		cards[slot] = { card = card, status = status, color = info[3], name = name, text = text, icon = icon }
 	end
+	-- The Weekly Challenge lives in Modes now (Gabr): its card stays built but hidden, and the two event cards share the row.
+	cards[3].card.Visible = false
+	cards[1].card.Position, cards[2].card.Position = UDim2.fromScale(0.18, 0.14), UDim2.fromScale(0.51, 0.14)
 
 	-- Event tower
 	local winterPanel = panel()
@@ -2114,7 +2117,8 @@ function redraw()
 	local isOpen = panelOpen()
 	battleGui:SetAttribute("Panel", if isOpen then current else nil) -- TipsWatcher: first-time tips per screen
 	if styled then
-		local ok, reason = pcall(styled.render, isOpen, view, current, editing, selectedStage, lastResult, inBattle)
+		local frame = not isOpen and inBattle and battleGui:GetAttribute("Tutorial") ~= true
+		local ok, reason = pcall(styled.render, isOpen or frame, view, if frame then "battle" else current, editing, selectedStage, lastResult, inBattle)
 		if not ok then
 			-- Plain panels for now only: the next redraw tries the styled hub again, so one error can't
 			-- leave the player on the old-looking hub for the rest of the session.
@@ -2167,6 +2171,15 @@ function redraw()
 end
 
 battleGui:GetAttributeChangedSignal("Center"):Connect(redraw)
+battleGui:GetAttributeChangedSignal("Tutorial"):Connect(redraw)
+-- With the styled frame over a fight, the old currency bar and side buttons step aside.
+battleGui:GetAttributeChangedSignal("HubChrome"):Connect(function()
+	local old = battleGui:GetAttribute("HubChrome") ~= true
+	currencyBar.Visible = old
+	for _, side in { campaignButton, summonButton, rewardsButton } do
+		side.Visible = old and battleGui:GetAttribute("Tutorial") ~= true
+	end
+end)
 
 local busy = false
 local function request(action: string, arg: any?): { [string]: any }?
@@ -2222,9 +2235,9 @@ local function goBack()
 		open("winter")
 	elseif current == "units" and editing == "weeklyTeam" then
 		open("weekly")
-	elseif current == "winter" or current == "banner" or current == "weekly" then
+	elseif current == "winter" or current == "banner" then
 		open("events")
-	elseif current == "tower" or current == "boss" or current == "duo" or current == "expeditions" then
+	elseif current == "tower" or current == "boss" or current == "duo" or current == "expeditions" or current == "weekly" then
 		open("modes")
 	else
 		open("campaign")
@@ -2568,7 +2581,7 @@ Exp.wireEvents = function()
 	end
 	ev.cards[1].card.Activated:Connect(function() openEvent("winter") end)
 	ev.cards[2].card.Activated:Connect(function() openEvent("banner") end)
-	ev.cards[3].card.Activated:Connect(function() openEvent("weekly") end)
+	ev.open = openEvent -- the Modes page opens the Weekly Challenge here
 	for _, back in ev.backs do
 		back.Activated:Connect(goBack)
 	end
@@ -2783,7 +2796,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	elseif message.type == "end" and (message.mode == "winter" or message.mode == "weekly") then
 		Exp.onEventEnd(message)
 	elseif message.type == "end" and message.mode == "dailyChallenge" then
-		-- The Daily Challenge pays once a day, so the result is a short note, then back to the Rewards page.
+		-- The Daily Challenge pays once a day, so the result is a short note, then back to the Modes page.
 		local r = message.rewards
 		task.wait(1.6)
 		inBattle = false
@@ -2792,7 +2805,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			elseif message.result == "win" then "Done for today. A new Daily Challenge comes tomorrow."
 			else "Not this time. Try a different team.")
 		if not panelOpen() then
-			current = "campaign"
+			current = "modes"
 			setCenter("panel")
 		end
 		redraw()
@@ -2977,6 +2990,14 @@ do
 			openDuo()
 		elseif key == "expeditions" then
 			Exp.open()
+		elseif key == "weekly" then
+			Exp.ev.open("weekly")
+		elseif key == "dailyChallenge" then -- the challenge window (RewardsUI), on its own without the Rewards tabs
+			local rewards = player.PlayerGui:FindFirstChild("RewardsGui")
+			local openRewards = rewards and rewards:FindFirstChild("OpenRewards")
+			if openRewards and openRewards:IsA("BindableFunction") then
+				task.spawn(function() openRewards:Invoke("challenge") end)
+			end
 		elseif key == "summonPull" then
 			return summonFromHub((arg :: any).count, (arg :: any).featured)
 		elseif key == "lastPull" then

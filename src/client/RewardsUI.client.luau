@@ -72,8 +72,6 @@ local calendarTab = button({ Position = UDim2.fromScale(0.38, 0.13), Size = UDim
 calendarTab.Parent = page
 local weeklyTab = button({ Position = UDim2.fromScale(0.205, 0.13), Size = UDim2.fromScale(0.16, 0.09), Text = "Weekly", MaxText = 22 })
 weeklyTab.Parent = page
-local challengeTab = button({ Position = UDim2.fromScale(0.555, 0.13), Size = UDim2.fromScale(0.16, 0.09), Text = "Challenge", MaxText = 22 })
-challengeTab.Parent = page
 local claimAll = button({ Position = UDim2.fromScale(0.72, 0.13), Size = UDim2.fromScale(0.25, 0.09), Text = "Claim All", BackgroundColor3 = COLORS.green, MaxText = 22 })
 claimAll.Parent = page
 
@@ -624,7 +622,15 @@ function redraw()
 	UIKit.tab(dailyTab, tab == "daily")
 	UIKit.tab(calendarTab, tab == "calendar")
 	UIKit.tab(weeklyTab, tab == "weekly")
-	UIKit.tab(challengeTab, tab == "challenge")
+	-- The Daily Challenge opens from Modes as a window of its own: no Rewards tabs there.
+	local alone = tab == "challenge"
+	for _, o in { dailyTab, calendarTab, weeklyTab, claimAll, resetLabel } :: { GuiObject } do
+		o.Visible = not alone
+	end
+	local title = page:FindFirstChild("Title")
+	if title and title:IsA("TextLabel") then
+		title.Text = if alone then "Daily Challenge" else "Rewards"
+	end
 	local anyWeekly = false
 	for _, g in state.weekly or {} do
 		anyWeekly = anyWeekly or (g.done and not g.claimed)
@@ -652,6 +658,8 @@ end
 local function open(which: string?)
 	if which == "daily" or which == "calendar" or which == "weekly" or which == "challenge" then
 		tab = which :: string
+	elseif tab == "challenge" then
+		tab = "daily" -- the Rewards button never lands on the challenge, which belongs to Modes
 	end
 	gui.Enabled = true
 	if not state then
@@ -679,10 +687,6 @@ calendarTab.Activated:Connect(function()
 end)
 weeklyTab.Activated:Connect(function()
 	tab = "weekly"
-	redraw()
-end)
-challengeTab.Activated:Connect(function()
-	tab = "challenge"
 	redraw()
 end)
 claimAll.Activated:Connect(function()
