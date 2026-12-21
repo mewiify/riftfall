@@ -57,7 +57,6 @@ local T = {
 	FORTISSIMO_SHIELD = 0.15,
 	HOURGLASS = 2, -- Timekeeper B
 	PERMAFROST = 2, -- Frost Knight B
-	BLIZZARD_EXTRA = 2, -- Snowglobe Keeper A
 	RIPOSTE_TURNS = 2, -- Duelist A
 	RIPOSTE_VALUE = 1,
 }
@@ -145,12 +144,12 @@ local LIST: { Path } = {
 	ability("Conductor", "A", "Fortissimo", 4, nil, "Give the other ally with the highest attack Rally for 3 turns and a 15% Shield."),
 	ability("Conductor", "B", "Overture", 5, nil, "Every other ally's cooldowns drop by 1."),
 	-- Mythic
-	ability("Riftwalker", "A", "Convergence", 5, 0.2, "Hit every enemy for 20% of my attack for every debuff across the enemy team."),
+	ability("Riftwalker", "A", "Convergence", 5, 0.2, `Hit every enemy for 20% of my attack for every debuff across the enemy team, up to {HeroData.Riftwalker.passive.cap} debuffs.`),
 	ability("Riftwalker", "B", "Rift Anchor", 4, nil, "Burn, Poison, Chill and Mark one enemy."),
 	ability("Timekeeper", "A", "Paradox", 5, nil, "Every other ally takes a turn right after mine."),
 	ability("Timekeeper", "B", "Hourglass", 5, nil, "Every enemy's cooldowns go up by 2. Bosses are Chilled instead."),
-	ability("SnowglobeKeeper", "A", "Blizzard Globe", 5, nil, "Chill every enemy for 2 extra turns."),
-	ability("SnowglobeKeeper", "B", "Collector", 6, nil, "Trap a second enemy in a globe while my first one is up."),
+	passive("SnowglobeKeeper", "A", "Glass Shelf", "Snowglobe globes the two allies with the least health."),
+	passive("SnowglobeKeeper", "B", "Thaw", "An ally leaving my globe gets Rally."),
 }
 
 -- Every path by id ("Guard.A"), and the two paths of each hero.
@@ -550,10 +549,26 @@ function Evolutions.beforeAbility(b: any, u: any, abilityId: string): any
 end
 
 function Evolutions.afterAbility(b: any, u: any, abilityId: string, context: any, events: { any })
+	if has(u, "SnowglobeKeeper.A") and abilityId == "Snowglobe" then -- Glass Shelf: a second globe
+		local ally = weakest(b:hittable(u.side))
+		for _, a in u.def.abilities do
+			if ally and a.id == "Snowglobe" then
+				b:heal(ally, math.floor(ally.maxHp * (a.value or 0)), u.id, events)
+				b:trap(ally, u, b.Tuning.GLOBE_TURNS, events)
+			end
+		end
+	end
 	if context and has(u, "Baker.A") and abilityId == "FreshBread" then
 		for _, ally in context do
 			b:addShield(ally, math.max(ally.shield, math.floor(ally.maxHp * T.SECOND_BATCH)), u.id, events)
 		end
+	end
+end
+
+-- Thaw: an ally leaving my globe gets Rally.
+function Evolutions.onBreakOut(b: any, u: any, keeper: any?, events: { any })
+	if has(keeper, "SnowglobeKeeper.B") and keeper.side == u.side then
+		b:addRally(u, keeper.id, events)
 	end
 end
 
@@ -630,21 +645,6 @@ function Evolutions.blocked(b: any, u: any, id: string): boolean
 			end
 		end
 		return true
-	elseif id == "EvoCollector" then
-		-- Needs the first globe up, and an enemy left to trap.
-		local globes = 0
-		for _, foe in b:aliveOn(other(u.side)) do
-			if foe.trapped > 0 and foe.trapSource == u.id then
-				globes += 1
-			end
-		end
-		local free = 0
-		for _, foe in foes do
-			if not isBoss(foe) then
-				free += 1
-			end
-		end
-		return globes ~= 1 or free == 0
 	elseif id == "EvoConvergence" then
 		for _, foe in b:aliveOn(other(u.side)) do
 			if badEffects(foe) > 0 then
@@ -848,6 +848,7 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 		for _, foe in b:aliveOn(foeSide) do
 			count += badEffects(foe)
 		end
+		count = math.min(count, u.def.passive.cap or count)
 		if count > 0 then
 			for _, foe in b:hittable(foeSide) do
 				b:hit(u, foe, power * count, true, events)
@@ -887,30 +888,6 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 			end
 		end
 		note(events, u, "Enemy cooldowns go up by " .. T.HOURGLASS .. ".")
-	elseif id == "EvoBlizzardGlobe" then
-		for _, foe in b:hittable(foeSide) do
-			b:addChill(foe, u, events)
-			if foe.chill > 0 then
-				foe.chill += T.BLIZZARD_EXTRA
-			end
-		end
-	elseif id == "EvoCollector" then
-		local first = nil
-		for _, foe in b:aliveOn(foeSide) do
-			if foe.trapped > 0 and foe.trapSource == u.id then
-				first = foe
-			end
-		end
-		local list = {}
-		for _, foe in b:hittable(foeSide) do
-			if not isBoss(foe) then
-				table.insert(list, foe)
-			end
-		end
-		local target = highestAttack(list)
-		if target then
-			b:trap(target, u, if first then first.trapped else b.Tuning.GLOBE_TURNS, events)
-		end
 	end
 end
 

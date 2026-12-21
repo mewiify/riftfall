@@ -20,7 +20,7 @@ local LEVEL = 1.04 -- the enemy level is set 4% above the best team without the 
 local MAX_WINNERS = 40 -- at most this many of the 252 teams (default rows) may win
 local MARGIN = 0.03 -- the answer still wins 3% above the chosen level, and every losing team still loses 3% below it
 -- Heroes that won almost every challenge they were in (the balance review): never decoys, and helpers only where named.
-local NOT_DECOYS = { Puppeteer = true, Conductor = true }
+local NOT_DECOYS = { Puppeteer = true, Conductor = true, Riftwalker = true }
 
 local kindName = process.args[1] or "thaw"
 local want = tonumber(process.args[2]) or 1
@@ -89,7 +89,7 @@ local KINDS: { [string]: Kind } = {
 		helpers = { "Falconer", "Sniper", "Guard", "Warden", "Drummer", "Brewer", "Baker" },
 		enemies = function() return { Front = some(FRONT, 2, 2), Back = some(BACK, 3, 3) } end },
 	shadow = { trait = nil, core = { "Puppeteer" },
-		helpers = { "Guard", "Warden", "Riftwalker", "StormCaller", "Baker", "Lamplighter", "Duelist", "Mason", "Herbalist" },
+		helpers = { "Guard", "Warden", "StormCaller", "Baker", "Lamplighter", "Duelist", "Mason", "Herbalist" },
 		enemies = function() return { Front = { "Brute" }, Back = some(BACK, 1, 3) } end },
 	-- Acrobat's attacks skip the front row. A sturdy wall (Shieldbearer plus one more) guards a single Slinger, so the
 	-- team that goes around the wall wins. Lancer and Sniper (who also reach the back) are helpers. Tested with

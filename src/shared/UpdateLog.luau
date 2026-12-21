@@ -6,6 +6,13 @@ export type Entry = { date: string, title: string, lines: { string } }
 
 local LOG: { Entry } = {
 	{
+		date = "December 20, 2026",
+		title = "Two Mythics reworked",
+		lines = {
+			"Snowglobe Keeper now guards her team with globes and Shields, and Riftwalker spreads and spends enemy debuffs.",
+		},
+	},
+	{
 		date = "December 19, 2026",
 		title = "Hero balance",
 		lines = {

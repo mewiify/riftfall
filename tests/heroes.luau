@@ -1174,29 +1174,19 @@ do
 	act(b, cond, "Crescendo")
 	check("Conductor: Crescendo is not saved for Encore", b.lastAbility.P.id == "Volley")
 
-	-- One globe at a time, Encore's included.
-	b = fight({ Front = { "Guard" }, Back = { "Conductor", "SnowglobeKeeper" } }, { Front = { "Grunt" }, Back = { "Slinger", "Slinger" } })
-	cond = get(b, "Conductor")
-	local keeper = get(b, "SnowglobeKeeper")
-	get(b, "Grunt", "E").atk = 300
-	act(b, keeper, "Snowglobe")
-	check("Conductor: Encore can't make a second globe while one is up (one globe at a time)", not ready(b, cond, "Encore"))
 	usedAbility.Encore = true
 end
 
--- Encore of Snowglobe works when no globe is up, and then the Keeper waits for it to break.
+-- Encore of Snowglobe globes and heals the Conductor's own most hurt ally.
 do
 	local b = fight({ Front = { "Guard" }, Back = { "Conductor", "SnowglobeKeeper" } }, { Front = { "Grunt" }, Back = { "Slinger" } })
-	local cond, keeper = get(b, "Conductor"), get(b, "SnowglobeKeeper")
-	local slinger = get(b, "Slinger", "E")
-	slinger.atk = 300
+	local cond, keeper, guard = get(b, "Conductor"), get(b, "SnowglobeKeeper"), get(b, "Guard")
+	keeper.hp = 3000
 	act(b, keeper, "Snowglobe")
-	turn(b, slinger)
-	turn(b, slinger) -- the globe breaks
+	turn(b, keeper) -- the globe breaks
+	guard.hp = 2000
 	act(b, cond, "Encore")
-	check("Conductor: Encore of Snowglobe traps when no globe is up", slinger.trapped == T.GLOBE_TURNS)
-	keeper.cooldowns[index(keeper, "Snowglobe")] = 0
-	check("Snowglobe Keeper: Snowglobe waits while the Conductor's globe is up", not ready(b, keeper, "Snowglobe"))
+	check("Conductor: Encore of Snowglobe globes and heals the most hurt ally", guard.trapped == T.GLOBE_TURNS and guard.hp == 2000 + math.floor(HP * value("SnowglobeKeeper", "Snowglobe")))
 end
 
 -- Copied Poison respects a Poison-proof floor too.
@@ -1236,11 +1226,69 @@ do
 	local v = value("Riftwalker", "RiftTear")
 	check("Riftwalker: Rift Tear hits every enemy with the debuff bonus", near(took(events, s), ATK * v * (1 + per * 3)))
 
+	-- Rift Power counts debuffs only up to its cap.
+	local cap = HeroData.Riftwalker.passive.cap
+	check("Riftwalker: Rift Power has a debuff cap in its text", cap ~= nil and string.find(HeroData.Riftwalker.passive.text, "up to " .. cap .. " debuffs", 1, true) ~= nil)
+	b = fight({ Front = { "Riftwalker" }, Back = {} }, { Front = { "Grunt" }, Back = { "Slinger", "Slinger" } })
+	rift = get(b, "Riftwalker")
+	for _, foe in foes(b) do
+		dot(foe, "burns", 1, 5, rift)
+		dot(foe, "poisons", 1, 5, rift)
+		foe.chill = 3
+	end
+	events = act(b, rift)
+	check("Riftwalker: Rift Power stops at its cap", near(took(events, get(b, "Grunt", "E")), ATK * (1 + per * math.min(9, cap))))
+
+	-- Rift Tear: every enemy with no debuff copies one from the enemy with the most.
+	b = fight({ Front = { "Riftwalker" }, Back = {} }, { Front = { "Grunt" }, Back = { "Slinger", "Slinger" } })
+	rift, grunt = get(b, "Riftwalker"), get(b, "Grunt", "E")
+	local s1, s2 = get(b, "Slinger", "E", 1), get(b, "Slinger", "E", 2)
+	dot(grunt, "burns", 4, 2, rift)
+	dot(grunt, "burns", 7, 3, rift)
+	dot(grunt, "poisons", 5, 3, rift)
+	s1.chill = 2
+	act(b, rift, "RiftTear")
+	check("Riftwalker: Rift Tear copies the newest Burn onto a clean enemy", #s2.burns == 1 and s2.burns[1].dmg == 7 and s2.burns[1].ticks == 3 and #s2.poisons == 0)
+	check("Riftwalker: Rift Tear copies only one debuff, and only onto enemies with none", #s1.burns == 0 and #s1.poisons == 0 and #grunt.burns == 2)
+
+	-- Void Step: the enemy with the most debuffs, more damage for each (up to 3), then they are spent.
+	local w = HeroData.Riftwalker.abilities[3].bonus or 0
+	v = value("Riftwalker", "VoidStep")
 	b = fight({ Front = { "Riftwalker" }, Back = {} }, { Front = { "Grunt" }, Back = { "Slinger" } })
-	rift, s = get(b, "Riftwalker"), get(b, "Slinger", "E")
-	s.hp = 300
+	rift, grunt, s = get(b, "Riftwalker"), get(b, "Grunt", "E"), get(b, "Slinger", "E")
 	events = act(b, rift, "VoidStep")
-	check("Riftwalker: Void Step hits the enemy with the least health", took(events, s) > 0 and count(events, "damage") == 1)
+	check("Riftwalker: Void Step with no debuffs is a plain hit", near(took(events, grunt), ATK * v) and count(events, "damage") == 1)
+	rift.cooldowns[index(rift, "VoidStep")] = 0
+	dot(s, "burns", 1, 5, rift)
+	dot(s, "poisons", 1, 5, rift)
+	s.chill = 2
+	grunt.chill = 2
+	events = act(b, rift, "VoidStep")
+	check("Riftwalker: Void Step hits the enemy with the most debuffs, more for each", near(took(events, s), ATK * (v + w * 3) * (1 + per * math.min(4, cap))))
+	check("Riftwalker: Void Step spends the debuffs it counted", #s.burns == 0 and #s.poisons == 0 and s.chill == 0 and grunt.chill > 0)
+	rift.cooldowns[index(rift, "VoidStep")] = 0
+	dot(s, "burns", 1, 5, rift)
+	dot(s, "poisons", 1, 5, rift)
+	s.marked, s.chill = true, 2
+	act(b, rift, "VoidStep")
+	check("Riftwalker: Void Step spends at most 3 debuffs", #s.burns == 0 and #s.poisons == 0 and not s.marked and s.chill > 0)
+
+	-- Evolutions: Convergence uses Rift Power's cap; Rift Anchor lays four debuffs.
+	b = fight({ Front = { "Riftwalker" }, Back = {} }, { Front = { "Grunt" }, Back = { "Slinger", "Slinger" } }, { heroEvo = { Riftwalker = "A" } })
+	rift = get(b, "Riftwalker")
+	for _, foe in foes(b) do
+		dot(foe, "burns", 1, 5, rift)
+		dot(foe, "poisons", 1, 5, rift)
+		foe.chill = 3
+	end
+	events = act(b, rift, "EvoConvergence")
+	local n = math.min(9, cap)
+	check("Riftwalker A, Convergence: counts debuffs up to the cap", near(took(events, get(b, "Slinger", "E", 2)), ATK * 0.2 * n * (1 + per * n)))
+	b = fight({ Front = { "Riftwalker" }, Back = {} }, { Front = { "Grunt" }, Back = {} }, { heroEvo = { Riftwalker = "B" } })
+	rift, grunt = get(b, "Riftwalker"), get(b, "Grunt", "E")
+	act(b, rift, "EvoRiftAnchor")
+	check("Riftwalker B, Rift Anchor: Burns, Poisons, Chills and Marks one enemy", #grunt.burns == 1 and #grunt.poisons == 1 and grunt.chill > 0 and grunt.marked)
+
 	-- Two Mythics in one team weaken each other.
 	local alone = get(BattleEngine.new({ Front = { "Riftwalker" }, Back = {} }, { Front = { "Grunt" }, Back = {} }), "Riftwalker")
 	local pair = get(BattleEngine.new({ Front = { "Riftwalker" }, Back = { "Timekeeper" } }, { Front = { "Grunt" }, Back = {} }), "Riftwalker")
@@ -1344,96 +1392,60 @@ end
 
 hero("SnowglobeKeeper")
 do
-	says("SnowglobeKeeper", "Snowglobe", T.GLOBE_TURNS, " turns")
-	says("SnowglobeKeeper", "Keepsake", T.KEEPSAKE_TURNS, " turn")
+	says("SnowglobeKeeper", "Snowglobe", T.GLOBE_TURNS, " turn")
 	check("Snowglobe Keeper is an event hero", HeroData.SnowglobeKeeper.event == true)
-	local b = fight({ Front = { "Guard" }, Back = { "SnowglobeKeeper", "Stoker" } }, { Front = { "Grunt" }, Back = { "Slinger", "Slinger" } })
-	local keeper, stoker = get(b, "SnowglobeKeeper"), get(b, "Stoker")
-	local grunt, s1, s2 = get(b, "Grunt", "E"), get(b, "Slinger", "E", 1), get(b, "Slinger", "E", 2)
-	s1.atk = 300
-	act(b, keeper, "Snowglobe")
-	check("Snowglobe Keeper: Snowglobe traps the enemy with the most attack", s1.trapped == T.GLOBE_TURNS and grunt.trapped == 0)
-	keeper.cooldowns[index(keeper, "Snowglobe")] = 0
-	check("Snowglobe Keeper: only one globe at a time", not ready(b, keeper, "Snowglobe"))
-	local events = act(b, keeper, "FlurryShake")
-	local v = value("SnowglobeKeeper", "FlurryShake")
-	check("Snowglobe: a trapped enemy can't be hit", took(events, s1) == 0 and near(took(events, grunt), ATK * v) and near(took(events, s2), ATK * v))
-	check("Snowglobe Keeper: Flurry Shake Chills every enemy it hits", grunt.chill > 0 and s2.chill > 0 and s1.chill == 0)
-	b:addBurn(s1, stoker, {})
-	b:addPoison(s1, stoker, {})
-	b:addChill(s1, stoker, {})
-	b:addMark(s1, stoker, {})
-	check("Snowglobe: a trapped enemy can't get new effects", #s1.burns == 0 and #s1.poisons == 0 and s1.chill == 0 and not s1.marked)
-	local direct = {}
-	b:hit(stoker, s1, 500, false, direct)
-	check("Snowglobe: a trapped enemy takes no damage, even from a direct hit", took(direct, s1) == 0 and s1.hp == HP)
-	grunt.hp, s2.hp = 1, 1
-	b:applyDamage(grunt, 10, stoker.id, "attack", {})
-	b:applyDamage(s2, 10, stoker.id, "attack", {})
-	check("Snowglobe: a trapped enemy can't be targeted", b:pickTarget("E", stoker) == nil)
-	b.result = nil
-	check("Snowglobe: the fight isn't won while a trapped enemy stands", b:endTurn() == nil)
 
-	b = fight({ Front = { "Guard" }, Back = { "SnowglobeKeeper" } }, { Front = { "Grunt" }, Back = { "Slinger" } })
-	keeper = get(b, "SnowglobeKeeper")
-	grunt, s1 = get(b, "Grunt", "E"), get(b, "Slinger", "E")
-	s1.atk = 300
-	act(b, keeper, "Snowglobe")
-	dot(s1, "poisons", 10, 3, keeper)
-	local hpBefore = s1.hp
-	local _, canAct = turn(b, s1, "attack")
-	check("Snowglobe: a trapped enemy skips its turn", not canAct and s1.trapped == T.GLOBE_TURNS - 1)
-	check("Snowglobe: Poison pauses inside the globe", s1.hp == hpBefore and s1.poisons[1].ticks == 3)
+	-- Winter Hush: Chilled enemies deal less damage, while she stands.
+	local hush = value("SnowglobeKeeper")
+	local b = fight({ Front = { "Stoker" }, Back = { "SnowglobeKeeper" } }, { Front = { "Grunt" }, Back = {} })
+	local keeper, stoker, grunt = get(b, "SnowglobeKeeper"), get(b, "Stoker"), get(b, "Grunt", "E")
+	local events = act(b, grunt)
+	check("Snowglobe Keeper: an enemy that isn't Chilled hits as hard as ever", took(events, stoker) == ATK)
 	grunt.chill = 2
-	events = turn(b, s1, "attack")
-	check("Snowglobe Keeper: the globe breaks on its last turn", s1.trapped == 0 and count(events, "globeBreak") == 1)
-	check("Snowglobe Keeper: a globe that breaks hurts and Chills nobody", took(events, grunt) == 0 and s1.chill == 0)
-
-	-- Every few Chills from the team, a blizzard.
-	local need = HeroData.SnowglobeKeeper.passive.turns
-	says("SnowglobeKeeper", "passive", need, ({ "st", "nd", "rd" })[need] or "th")
-	local blast = math.floor(ATK * value("SnowglobeKeeper"))
-	b = fight({ Front = { "Guard" }, Back = { "SnowglobeKeeper", "Stoker" } }, { Front = { "Grunt" }, Back = { "Slinger" } })
-	keeper, stoker = get(b, "SnowglobeKeeper"), get(b, "Stoker")
-	grunt, s1 = get(b, "Grunt", "E"), get(b, "Slinger", "E")
-	events = {}
-	for _ = 1, need - 1 do
-		b:addChill(grunt, stoker, events)
-	end
-	check("Snowglobe Keeper: no blizzard before enough Chills", count(events, "damage") == 0)
-	b:addChill(get(b, "Guard"), grunt, events)
-	check("Snowglobe Keeper: the enemy's Chills don't count", count(events, "damage") == 0)
-	b:addChill(grunt, stoker, events)
-	check("Snowglobe Keeper: the blizzard hits every enemy", took(events, grunt) == blast and took(events, s1) == blast)
-	events = {}
-	b:addChill(grunt, stoker, events)
-	check("Snowglobe Keeper: then it counts from the start again", count(events, "damage") == 0)
+	events = act(b, grunt)
+	check("Snowglobe Keeper: Winter Hush cuts a Chilled enemy's damage", took(events, stoker) == math.floor(ATK * (1 - hush)))
 	keeper.alive = false
-	for _ = 1, need do
-		b:addChill(grunt, stoker, events)
-	end
-	check("Snowglobe Keeper: no blizzard once she has fallen", count(events, "damage") == 0)
+	events = act(b, grunt)
+	check("Snowglobe Keeper: no Winter Hush once she has fallen", took(events, stoker) == ATK)
 
-	for _, bossId in { "Boss", "ClockBoss" } do
-		b = fight({ Front = { "Guard" }, Back = { "SnowglobeKeeper" } }, { Front = { bossId }, Back = {} })
-		keeper = get(b, "SnowglobeKeeper")
-		local boss = get(b, bossId, "E")
-		act(b, keeper, "Snowglobe")
-		check("Snowglobe Keeper: a boss (" .. bossId .. ") is Chilled instead of trapped", boss.trapped == 0 and boss.chill > 0)
-	end
+	-- Snowglobe: globe and heal the most hurt ally.
+	b = fight({ Front = { "Stoker" }, Back = { "SnowglobeKeeper" } }, { Front = { "Grunt" }, Back = {} })
+	keeper, stoker, grunt = get(b, "SnowglobeKeeper"), get(b, "Stoker"), get(b, "Grunt", "E")
+	check("Snowglobe Keeper: Snowglobe is not offered when everyone is at full health", not ready(b, keeper, "Snowglobe"))
+	stoker.hp, keeper.hp = 2000, 5000
+	act(b, keeper, "Snowglobe")
+	check("Snowglobe Keeper: Snowglobe heals the most hurt ally at once", stoker.hp == 2000 + math.floor(HP * value("SnowglobeKeeper", "Snowglobe")) and keeper.hp == 5000)
+	check("Snowglobe Keeper: Snowglobe globes that ally", stoker.trapped == T.GLOBE_TURNS)
+	events = act(b, grunt)
+	check("Snowglobe Keeper: an ally in the globe can't be hit", took(events, stoker) == 0 and took(events, keeper) > 0)
+	events = turn(b, stoker, "attack")
+	check("Snowglobe Keeper: the globe breaks after its turn and gives no Rally without Thaw", stoker.trapped == 0 and count(events, "globeBreak") == 1 and stoker.rally == 0)
 
-	b = fight({ Front = { "Guard" }, Back = { "SnowglobeKeeper", "Stoker" } })
-	keeper = get(b, "SnowglobeKeeper")
+	-- Flurry Shake and Snow Dome.
+	b = fight({ Front = { "Stoker" }, Back = { "SnowglobeKeeper" } }, { Front = { "Grunt" }, Back = { "Slinger" } })
+	keeper, stoker = get(b, "SnowglobeKeeper"), get(b, "Stoker")
+	events = act(b, keeper, "FlurryShake")
+	local v = value("SnowglobeKeeper", "FlurryShake")
+	check("Snowglobe Keeper: Flurry Shake hits and Chills every enemy", near(took(events, get(b, "Grunt", "E")), ATK * v) and get(b, "Grunt", "E").chill > 0 and get(b, "Slinger", "E").chill > 0)
+	act(b, keeper, "SnowDome")
+	local dome = math.floor(HP * value("SnowglobeKeeper", "SnowDome"))
+	check("Snowglobe Keeper: Snow Dome Shields every ally", stoker.shield == dome and keeper.shield == dome)
+
+	-- Evolutions: Glass Shelf globes two allies; Thaw gives Rally to an ally leaving the globe.
+	b = fight({ Front = { "Stoker", "Guard" }, Back = { "SnowglobeKeeper" } }, nil, { heroEvo = { SnowglobeKeeper = "A" } })
+	keeper, stoker = get(b, "SnowglobeKeeper"), get(b, "Stoker")
 	local guard = get(b, "Guard")
-	check("Snowglobe Keeper: Keepsake is not offered when everyone is at full health", not ready(b, keeper, "Keepsake"))
-	guard.hp = 2000
-	act(b, keeper, "Keepsake")
-	check("Snowglobe Keeper: Keepsake heals the weakest ally", guard.hp == 2000 + math.floor(HP * value("SnowglobeKeeper", "Keepsake")))
-	check("Snowglobe Keeper: Keepsake traps the ally for its turns", guard.trapped == T.KEEPSAKE_TURNS)
-	events = act(b, get(b, "Grunt", "E"))
-	check("Snowglobe Keeper: an ally in Keepsake can't be hit", took(events, guard) == 0)
-	events = turn(b, guard, "attack")
-	check("Snowglobe Keeper: the ally's globe just breaks", guard.trapped == 0 and count(events, "chillApplied") == 0)
+	stoker.hp, guard.hp = 2000, 3000
+	act(b, keeper, "Snowglobe")
+	local heal = math.floor(HP * value("SnowglobeKeeper", "Snowglobe"))
+	check("Snowglobe Keeper A, Glass Shelf: the two most hurt allies are globed and healed",
+		stoker.trapped > 0 and guard.trapped > 0 and keeper.trapped == 0 and stoker.hp == 2000 + heal and guard.hp == 3000 + heal)
+	b = fight({ Front = { "Stoker" }, Back = { "SnowglobeKeeper" } }, nil, { heroEvo = { SnowglobeKeeper = "B" } })
+	keeper, stoker = get(b, "SnowglobeKeeper"), get(b, "Stoker")
+	stoker.hp = 2000
+	act(b, keeper, "Snowglobe")
+	events = turn(b, stoker, "attack")
+	check("Snowglobe Keeper B, Thaw: an ally leaving the globe gets Rally", stoker.trapped == 0 and stoker.rally > 0 and count(events, "rallyGain", stoker) == 1)
 end
 
 -------------------------------------------------------------------------------

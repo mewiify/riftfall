@@ -7,6 +7,8 @@ tags: [decision, heroes, events]
 ---
 # D-139 Snowglobe Keeper
 
+> Kit replaced on 2026-12-20 by [[D-178 Snowglobe Keeper and Riftwalker Reworks]]. The event, banner and look below still apply.
+
 ## ✅ Decision (Earl, 2026-12-17)
 Earl wanted the limited winter hero to be a Mythic, picked this one ("i like snowglobe keeper") and approved the kit ("i agree this is good").
 

@@ -11,6 +11,7 @@ export type Ability = {
 	cooldown: number, -- counted in the hero's own turns
 	text: string,
 	value: number?, -- the ability's main number; {v} in the text shows it as a percentage
+	bonus: number?, -- a second number; {w} in the text shows it as a percentage
 }
 
 -- Extra line on a passive that cares about turn order this round (D-116).
@@ -45,7 +46,7 @@ export type UnitDef = {
 	rowBuff: { [string]: { hp: number?, atk: number? } },
 	rowBuffText: string,
 	passive: {
-		id: string, text: string, value: number?, team: number?, turns: number?, ambush: Ambush?,
+		id: string, text: string, value: number?, team: number?, turns: number?, ambush: Ambush?, cap: number?,
 		triggers: { Trigger }?,
 		perStar: { [string]: number }?,
 	},
@@ -58,6 +59,12 @@ export type UnitDef = {
 local function fill(entry: any)
 	if entry.value then
 		entry.text = string.gsub(entry.text, "{v}", tostring(math.floor(entry.value * 100 + 0.5)))
+	end
+	if entry.bonus then
+		entry.text = string.gsub(entry.text, "{w}", tostring(math.floor(entry.bonus * 100 + 0.5)))
+	end
+	if entry.cap then
+		entry.text = string.gsub(entry.text, "{cap}", tostring(entry.cap))
 	end
 	if entry.team then -- a second number, for most passives what the whole team gets while this hero stands
 		entry.text = string.gsub(entry.text, "{t}", tostring(math.floor(entry.team * 100 + 0.5)))
@@ -333,12 +340,12 @@ local HeroData: { [string]: UnitDef } = {
 	}),
 
 	-- Mythic ------------------------------------------------------------------
-	Riftwalker = hero("Riftwalker", "Mythic", "Either", 1340, 124, 105, { 180, 70, 235 }, {
-		id = "RiftPower", value = 0.4, text = "I deal {v}% more damage for every debuff across the whole enemy team.",
+	Riftwalker = hero("Riftwalker", "Mythic", "Either", 900, 190, 100, { 180, 70, 235 }, {
+		id = "RiftPower", value = 0.2, cap = 12, text = "I deal {v}% more damage for every debuff across the whole enemy team, up to {cap} debuffs.",
 	}, {
-		{ id = "Unravel", name = "Unravel", cooldown = 4, value = 0.51, text = "Hit an enemy for {v}% of my attack, then Burn, Poison and Chill it." },
-		{ id = "RiftTear", name = "Rift Tear", cooldown = 3, value = 0.6, text = "Hit every enemy for {v}% of my attack." },
-		{ id = "VoidStep", name = "Void Step", cooldown = 3, value = 1.2, text = "Hit the enemy with the least health for {v}% of my attack." },
+		{ id = "Unravel", name = "Unravel", cooldown = 4, value = 0.26, text = "Hit an enemy for {v}% of my attack, then Burn, Poison and Chill it." },
+		{ id = "RiftTear", name = "Rift Tear", cooldown = 3, value = 0.64, text = "Hit every enemy for {v}% of my attack. Every enemy with no debuff gets a copy of one debuff from the enemy with the most debuffs." },
+		{ id = "VoidStep", name = "Void Step", cooldown = 3, value = 0.85, bonus = 0.48, text = "Hit the enemy with the most debuffs for {v}% of my attack, plus {w}% more for each debuff on it (up to 3), then remove those debuffs." },
 	}),
 	Timekeeper = hero("Timekeeper", "Mythic", "Back", 780, 132, 114, { 225, 215, 185 }, {
 		id = "UndoDefeat", value = 0.59, turns = 2,
@@ -352,13 +359,12 @@ local HeroData: { [string]: UnitDef } = {
 
 	-- Event --------------------------------------------------------------------
 	-- Limited winter Mythic, only from the Winter Tower banner (event = true, set below).
-	SnowglobeKeeper = hero("SnowglobeKeeper", "Mythic", "Back", 1020, 161, 116, { 200, 235, 255 }, {
-		id = "Snowfall", value = 0.7, turns = 3,
-		text = "Every 3rd time my team Chills an enemy, a blizzard hits every enemy for {v}% of my attack.",
+	SnowglobeKeeper = hero("SnowglobeKeeper", "Mythic", "Back", 970, 150, 123, { 200, 235, 255 }, {
+		id = "WinterHush", value = 0.47, text = "Chilled enemies deal {v}% less damage.",
 	}, {
-		{ id = "Snowglobe", name = "Snowglobe", cooldown = 4, text = "Trap the enemy with the highest attack for 2 turns. It can't act or be hit. Only one globe at a time. Bosses are Chilled instead." },
-		{ id = "FlurryShake", name = "Flurry Shake", cooldown = 4, value = 0.82, text = "Hit every enemy for {v}% of my attack and Chill them." },
-		{ id = "Keepsake", name = "Keepsake", cooldown = 5, value = 0.29, text = "Trap the weakest ally for 1 turn. They can't be hit and heal {v}% of their max health." },
+		{ id = "Snowglobe", name = "Snowglobe", cooldown = 5, value = 0.28, text = "Globe the ally with the least health for 1 turn. They can't be hit and heal {v}% of their max health." },
+		{ id = "FlurryShake", name = "Flurry Shake", cooldown = 3, value = 0.73, text = "Hit every enemy for {v}% of my attack and Chill them." },
+		{ id = "SnowDome", name = "Snow Dome", cooldown = 4, value = 0.23, text = "Give every ally a {v}% Shield." },
 	}, "Snowglobe Keeper"),
 }
 HeroData.SnowglobeKeeper.event = true

@@ -33,14 +33,15 @@ def read_data():
             turns = int(t[13])
             if turns: add(p + 'turns', turns, max(2, turns - 1), turns + 1, 1)
             if int(t[18]) and hero != 'Acrobat': add(p + 'triggers.1.turns', int(t[18]), max(1, int(t[18]) - 1), int(t[18]) + 1, 1)
+            if int(t[19]): add(p + 'cap', int(t[19]), max(2, int(t[19]) - 2), int(t[19]) + 2, 1)
         elif t[0] == 'ability' and hero:
             ab += 1; k = f'HeroData.{hero}.abilities.{ab}.'; cd = int(t[2])
-            value(k + 'value', float(t[3])); add(k + 'cooldown', cd, max(2, cd - 1), min(5, cd + 1), 1)
+            value(k + 'value', float(t[3])); value(k + 'bonus', float(t[4])); add(k + 'cooldown', cd, max(2, cd - 1), min(5, cd + 1), 1)
         elif t[0] == 'const':  # hero numbers that live outside HeroData
             hero = {'Tuning.PROTECT_SHIELD_RATIO': 'Guard', 'Tuning.GUARD_DAMAGE_REDUCTION': 'Guard', 'Tuning.FRONT_SHIELD_RATIO': 'Warden',
-                    'Tuning.BULWARK_SHIELD_RATIO': 'Warden'}.get(t[1])
+                    'Tuning.BULWARK_SHIELD_RATIO': 'Warden', 'AutoUse.Snowglobe.below': 'SnowglobeKeeper'}.get(t[1])
             if hero: value(t[1], float(t[2]))
-            hero = {'Effects.PYRE_ATTACK_BURN_TICKS': 'Pyre', 'Effects.FLARE_BURN_TICKS': 'Pyre', 'Tuning.GLOBE_TURNS': 'SnowglobeKeeper'}.get(t[1])
+            hero = {'Effects.PYRE_ATTACK_BURN_TICKS': 'Pyre', 'Effects.FLARE_BURN_TICKS': 'Pyre'}.get(t[1])
             if hero: add(t[1], int(float(t[2])), max(1, int(float(t[2])) - 1), int(float(t[2])) + 1, 1)
             hero = None
     return heroes, knobs

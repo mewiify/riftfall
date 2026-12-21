@@ -33,7 +33,7 @@ for k, v in new.items():
             src = src[:p + m.start(1)] + fmt(v) + src[p + m.end(1):]
     if rest.endswith('turns'): spoken.append(k)
 save('HeroData.luau', src)
-for f, root, pat in (('BattleEngine.luau', 'Tuning.', r'^\t{} = '), ('Effects.luau', 'Effects.', r'^Effects\.{} = ')):
+for f, root, pat in (('BattleEngine.luau', 'Tuning.', r'^\t{} = '), ('Effects.luau', 'Effects.', r'^Effects\.{} = '), ('AutoUse.luau', 'AutoUse.', r'^\t{} = \{{[^}}\n]*\bbelow = ')):
     s = load(f)
     for k, v in new.items():
         if k.startswith(root): s = swap(s, 0, len(s), pat.format(k.split('.')[1]) + NUM, v); spoken.append(k)

@@ -98,8 +98,7 @@ local Tuning = {
 	RULE_LAST_STAND = 2, -- attack multiplier of the last enemy
 	RULE_BACK_SHIELD_RATIO = 0.5,
 	RULE_ROUND_LIMIT = 20, -- Short fuse
-	GLOBE_TURNS = 2, -- Snowglobe: own turns an enemy stays trapped
-	KEEPSAKE_TURNS = 1, -- Keepsake: own turns an ally stays trapped
+	GLOBE_TURNS = 1, -- Snowglobe: own turns an ally stays in the globe
 }
 BattleEngine.Tuning = Tuning
 
@@ -126,7 +125,6 @@ export type Battle = typeof(setmetatable(
 		usingAbility: string?, -- id of the ability being used right now (Evolution hooks)
 		noRescue: string?, -- id of the unit the current hit may not be rescued (Evolution: Execution)
 		tieFirst: string, -- the side that wins speed ties this round
-		snow: { [string]: number }, -- per side: Chills since the last blizzard (Snowglobe Keeper)
 	},
 	BattleEngine
 ))
@@ -299,7 +297,6 @@ function BattleEngine.new(
 		suddenDeathShown = 0,
 		usingAbility = nil,
 		noRescue = nil,
-		snow = { P = 0, E = 0 },
 		tieFirst = if opts and opts.tieFirst then opts.tieFirst elseif math.random(2) == 1 then "P" else "E",
 	}, BattleEngine)
 
@@ -518,12 +515,6 @@ function BattleEngine.hittable(self: Battle, side: string): { Unit }
 	return list
 end
 
--- Bosses shrug off snow globes (Snowglobe Keeper) and are Chilled instead.
-local function isBoss(u: Unit): boolean
-	local def = u.def :: any
-	return def.boss == true or def.id == "Boss" or def.id == "ClockBoss"
-end
-
 -- Combo Codex (D-020): a first-time combo is recorded by the server. Only the player's side counts.
 -- Separate from the "combo" event, so the battle log and stats do not change.
 local function codex(events: { Event }, name: string, payoff: Unit, target: Unit?)
@@ -681,16 +672,6 @@ local function weakest(list: { Unit }): Unit?
 	return best
 end
 
--- An enemy of this side is in a snow globe (only one globe at a time, Encore's included).
-local function globeUp(self: Battle, side: string): boolean
-	for _, foe in self:aliveOn(other(side)) do
-		if foe.trapped > 0 then
-			return true
-		end
-	end
-	return false
-end
-
 function BattleEngine.readyAbilities(self: Battle, unit: Unit): { number }
 	local ready = {}
 	for i, cd in unit.cooldowns do
@@ -701,9 +682,7 @@ function BattleEngine.readyAbilities(self: Battle, unit: Unit): { number }
 			blocked = unit.shield > 0
 		elseif id == "Encore" then
 			local last = self.lastAbility[unit.side]
-			blocked = not last
-				or ((last.id == "Bulwark" or last.id == "IceArmor") and unit.shield > 0)
-				or (last.id == "Snowglobe" and globeUp(self, unit.side)) -- one globe at a time
+			blocked = not last or ((last.id == "Bulwark" or last.id == "IceArmor") and unit.shield > 0)
 		elseif id == "Catalyst" then
 			blocked = true
 			for _, foe in self:hittable(other(unit.side)) do -- Poison inside a snow globe can't be reached
@@ -731,10 +710,6 @@ function BattleEngine.readyAbilities(self: Battle, unit: Unit): { number }
 		elseif id == "PullStrings" then
 			blocked = #self:hittable(other(unit.side)) < 2 -- the puppet needs an ally of its own to hit
 		elseif id == "Snowglobe" then
-			-- Only one globe up at a time.
-			local foes = self:hittable(other(unit.side))
-			blocked = #foes == 0 or globeUp(self, unit.side)
-		elseif id == "Keepsake" then
 			blocked = true
 			for _, ally in self:hittable(unit.side) do
 				blocked = blocked and ally.hp >= ally.maxHp
@@ -927,18 +902,6 @@ function BattleEngine.addChill(self: Battle, target: Unit, source: Unit, events:
 		table.insert(self.queue, spot, target.id)
 	end
 	table.insert(events, { type = "chillApplied", target = target.id, source = source.id })
-	local keeper = if target.side ~= source.side then firstWith(self, source.side, "Snowfall") else nil
-	if keeper then
-		self.snow[source.side] += 1
-		if self.snow[source.side] >= (keeper.def.passive.turns or 1) then
-			self.snow[source.side] = 0
-			table.insert(events, { type = "passive", source = keeper.id, text = "Blizzard! " .. keeper.name .. " hits every enemy." })
-			local dmg = math.floor(keeper.atk * (keeper.def.passive.value or 0))
-			for _, foe in self:hittable(target.side) do
-				self:applyDamage(foe, dmg, keeper.id, "ability", events)
-			end
-		end
-	end
 end
 
 function BattleEngine.addRally(self: Battle, target: Unit, sourceId: string, events: { Event }, ticks: number?)
@@ -992,6 +955,29 @@ function BattleEngine.copyEffects(self: Battle, from: Unit, to: Unit, source: Un
 	end
 end
 
+-- Rift Tear: copies one of `from`'s debuffs onto `to`, the first it has of Burn, Poison, Chill and Mark.
+-- A copied Burn or Poison is the newest one, with its damage and turns.
+function BattleEngine.copyOne(self: Battle, from: Unit, to: Unit, source: Unit, events: { Event })
+	if not to.alive or (to.trapped > 0 and to.side ~= source.side) then
+		return
+	end
+	if #from.burns > 0 then
+		if not self:immune(to, "Burn", events) then
+			table.insert(to.burns, table.clone(from.burns[#from.burns]))
+			table.insert(events, { type = "burnApplied", target = to.id, source = source.id })
+		end
+	elseif #from.poisons > 0 then
+		if not self:immune(to, "Poison", events) then
+			table.insert(to.poisons, table.clone(from.poisons[#from.poisons]))
+			table.insert(events, { type = "poisonApplied", target = to.id, source = source.id })
+		end
+	elseif from.chill > 0 then
+		self:addChill(to, source, events)
+	elseif from.marked then
+		self:addMark(to, source, events)
+	end
+end
+
 -- Snow globe (Snowglobe Keeper): the unit skips its own turns and cannot be targeted, hit or given
 -- new effects by the other side. Its Burn, Poison, Regen and cooldowns pause until it breaks out.
 function BattleEngine.trap(self: Battle, target: Unit, source: Unit, turns: number, events: { Event })
@@ -1007,6 +993,7 @@ function BattleEngine.breakOut(self: Battle, u: Unit, events: { Event })
 	local keeper = if u.trapSource then self.byId[u.trapSource] else nil
 	u.trapSource = nil
 	table.insert(events, { type = "globeBreak", target = u.id, source = if keeper then keeper.id else nil })
+	Evolutions.onBreakOut(self, u, keeper, events) -- Evolution: Thaw
 end
 
 function BattleEngine.addShield(self: Battle, target: Unit, amount: number, sourceId: string, events: { Event })
@@ -1038,6 +1025,9 @@ function BattleEngine.hit(
 	local wasBurning = #target.burns > 0
 	if #attacker.poisons > 0 then
 		dmg *= 1 - Effects.POISON_WEAKEN
+	end
+	if attacker.chill > 0 and attacker.side ~= target.side then -- Snowglobe Keeper's Winter Hush
+		dmg *= 1 - teamBonus(self, target.side, "WinterHush", "value")
 	end
 	if attacker.def.passive.id == "BurnAndDouble" and fromOther(target.burns, attacker.id) then
 		codex(events, "Kindling", attacker, target)
@@ -1098,7 +1088,7 @@ function BattleEngine.hit(
 		if count >= 6 then
 			codex(events, "Piled High", attacker, target)
 		end
-		dmg *= 1 + value * count
+		dmg *= 1 + value * math.min(count, own.cap or count)
 	elseif own.id == "Pierce" and target.side ~= attacker.side and badEffects(target) > 0 then
 		dmg *= 1 + (own.team or 0)
 	end
@@ -1492,7 +1482,37 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 			table.insert(events, { type = "detonate", source = unit.id, target = target.id, total = total })
 			self:hit(unit, target, math.max(total, power), true, events)
 		end
-	elseif id == "RibbonDance" or id == "VoidStep" then
+	elseif id == "VoidStep" then
+		-- The enemy with the most debuffs: up to 3 of them add damage, then they are spent.
+		local target = mostEffects(self:hittable(foeSide)) or self:pickTarget(foeSide, unit)
+		if target then
+			local spent = {}
+			for _, kind in { "Burn", "Poison", "Mark", "Chill", "Frozen" } do
+				local on = if kind == "Burn" then #target.burns > 0
+					elseif kind == "Poison" then #target.poisons > 0
+					elseif kind == "Mark" then target.marked
+					elseif kind == "Chill" then target.chill > 0
+					else target.frozen
+				if on and #spent < 3 then
+					table.insert(spent, kind)
+				end
+			end
+			self:hit(unit, target, unit.atk * ((ability.value or 0) + (ability.bonus or 0) * #spent), true, events)
+			for _, kind in spent do
+				if kind == "Burn" then
+					target.burns = {}
+				elseif kind == "Poison" then
+					target.poisons = {}
+				elseif kind == "Mark" then
+					target.marked = false
+				elseif kind == "Chill" then
+					target.chill = 0
+				else
+					target.frozen = false
+				end
+			end
+		end
+	elseif id == "RibbonDance" then
 		local target = leastHealth(self:hittable(foeSide))
 		if target then
 			self:hit(unit, target, power, true, events)
@@ -1638,6 +1658,14 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 		end
 	elseif id == "RiftTear" then
 		hitAll()
+		local from = mostEffects(self:aliveOn(foeSide))
+		if from then
+			for _, foe in self:hittable(foeSide) do
+				if badEffects(foe) == 0 then
+					self:copyOne(from, foe, unit, events)
+				end
+			end
+		end
 	elseif id == "SlowTime" then
 		hitAll(function(foe)
 			self:addChill(foe, unit, events)
@@ -1657,24 +1685,18 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 			end
 		end
 	elseif id == "Snowglobe" then
-		-- Snowglobe Keeper: one globe at a time; bosses are Chilled instead.
-		local target = highestAttack(self:hittable(foeSide))
-		if target then
-			if isBoss(target) then
-				self:addChill(target, unit, events)
-			else
-				self:trap(target, unit, Tuning.GLOBE_TURNS + self.extraTurns, events)
-			end
+		local ally = weakest(self:hittable(unit.side))
+		if ally then
+			self:heal(ally, math.floor(ally.maxHp * (ability.value or 0)), unit.id, events)
+			self:trap(ally, unit, Tuning.GLOBE_TURNS, events)
 		end
 	elseif id == "FlurryShake" then
 		hitAll(function(foe)
 			self:addChill(foe, unit, events)
 		end)
-	elseif id == "Keepsake" then
-		local ally = weakest(self:hittable(unit.side))
-		if ally then
-			self:heal(ally, math.floor(ally.maxHp * (ability.value or 0)), unit.id, events)
-			self:trap(ally, unit, Tuning.KEEPSAKE_TURNS, events)
+	elseif id == "SnowDome" then
+		for _, ally in self:aliveOn(unit.side) do
+			self:addShield(ally, math.floor(ally.maxHp * (ability.value or 0)), unit.id, events)
 		end
 	elseif id == "Smash" then
 		local foes = {}
