@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Gabr | xcreativenamex/round-limits | Campaign round limits | src/shared/Progression/Campaign.luau, src/shared/Progression/StageStars.luau, tests/stars.luau | 2026-12-21 |
