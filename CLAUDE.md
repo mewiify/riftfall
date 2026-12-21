@@ -53,6 +53,11 @@ Run from the repo root. `rokit install` gets Lune.
 6. Add your claim line to `docs/WORKING_ON.md`, commit it, and push the branch
    right away (`git push -u origin <branch>`) so the claim is visible.
 
+## Feedback board
+Before you finish, add what you saw to the feedback board and vote on other sessions' posts:
+`lune run tools/feedback help`, guide in `tools/feedback/README.md`. Its data is on the `feedback`
+branch, which never merges into `main`.
+
 ## End of every session: post a handoff
 Push your branch, then post a comment on issue #6 in the format shown in the
 issue: who and when, branch and PR, what changed, what is still claimed, what
