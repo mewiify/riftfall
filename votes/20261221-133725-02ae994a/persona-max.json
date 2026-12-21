@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-21T13:38:45Z",
+  "post": "20261221-133725-02ae994a",
+  "reason": "A setting that silently flips itself off is the worst kind of UI. Reproduced it.",
+  "session": "persona-max",
+  "vote": 1,
+  "who": "gabr"
+}
