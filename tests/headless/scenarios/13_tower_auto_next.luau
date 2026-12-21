@@ -1,0 +1,178 @@
+-- Auto next in the Tower and the Winter Tower: after a floor win the next floor starts by itself, and the
+-- server checks every floor. Campaign Auto next is unchanged.
+local function starts(client: any, mode: string): { number }
+	local out = {}
+	for _, args in client:received("BattleEvent") do
+		local m = args[1]
+		if typeof(m) == "table" and m.type == "start" and m.mode == mode then
+			table.insert(out, m.fight)
+		end
+	end
+	return out
+end
+
+local function list(xs: { number }): string
+	local parts = {}
+	for _, x in xs do
+		table.insert(parts, tostring(x))
+	end
+	return "{" .. table.concat(parts, ",") .. "}"
+end
+
+local function strength(data: any, level: number)
+	for _, hero in data.heroes do
+		hero.level = level
+	end
+end
+
+-- Waits until the player has had `n` fights of a mode, or `seconds` pass.
+local function waitFor(u: any, client: any, mode: string, n: number, seconds: number)
+	for _ = 1, seconds do
+		if #starts(client, mode) >= n then
+			return
+		end
+		u:advance(1)
+	end
+end
+
+return {
+	name = "Auto next climbs the Tower and the Winter Tower",
+	run = function(t)
+		local nextId = 4000
+		local function setup(auto: any): (any, any, any, any)
+			local u = t.universe()
+			local server = u:server()
+			u:advance(5)
+			nextId += 1
+			local client = server:join(u:account(nextId, "Climber"))
+			u:advance(5)
+			local PlayerData = server:module("ServerScriptService.Server.PlayerData")
+			local data = PlayerData.get(client.player)
+			data.tutorialDone = true
+			data.stage = 25
+			strength(data, 500)
+			client:fire("BattleAction", "ready")
+			if auto ~= nil then
+				client:fire("BattleAction", "setCampaignAuto", auto)
+			end
+			return u, client, data, PlayerData
+		end
+
+		-- Tower: floor after floor, then a loss stops it, and the floors won are saved.
+		local u, c, data, PlayerData = setup("next")
+		c:fire("BattleAction", "startTower")
+		waitFor(u, c, "tower", 3, 600)
+		t.equal(list(starts(c, "tower")):sub(1, 6), "{1,2,3", "Tower floors with Auto next")
+		strength(data, 1)
+		local before = #starts(c, "tower")
+		u:advance(600)
+		local after = #starts(c, "tower")
+		t.check(after <= before + 1, "the Tower kept going after a loss: " .. list(starts(c, "tower")))
+		t.equal(PlayerData.towerSeasonBest(data), after - 1, "Tower floors saved")
+		u:advance(120)
+		t.equal(#starts(c, "tower"), after, "a fight started after the climb stopped")
+		t.clean(u)
+
+		-- Tower with Auto next off, and with only Auto retry: one floor.
+		for _, auto in { false, "replay" } :: { any } do
+			u, c = setup(auto)
+			c:fire("BattleAction", "startTower")
+			u:advance(300)
+			t.equal(list(starts(c, "tower")), "{1}", "Tower floors with Auto next off (" .. tostring(auto) .. ")")
+			t.clean(u)
+		end
+
+		-- Tower: the season ends during the pause between floors, so the climb stops.
+		u, c, data = setup("both")
+		c:fire("BattleAction", "startTower")
+		for _ = 1, 300 do
+			if data.towerSeason.best >= 1 then
+				break
+			end
+			u:advance(0.25)
+		end
+		data.towerSeason.best, data.towerBest = 0, 0 -- a new season: floor 1 is next again
+		u:advance(300)
+		t.equal(list(starts(c, "tower")), "{1}", "Tower floors after the season ended")
+		t.clean(u)
+
+		-- Tower: End Battle stops the climb and Auto next turns off on the client too.
+		u, c = setup("next")
+		c:fire("BattleAction", "startTower")
+		u:advance(1)
+		c:fire("BattleAction", "endBattle")
+		u:advance(120)
+		t.equal(list(starts(c, "tower")), "{1}", "Tower floors after End Battle")
+		t.equal(c.player:GetAttribute("AutoNext"), nil, "attribute untouched without screens") -- server tells the client in the end message
+		local ends = {}
+		for _, args in c:received("BattleEvent") do
+			if typeof(args[1]) == "table" and args[1].type == "end" then
+				table.insert(ends, args[1])
+			end
+		end
+		t.equal(ends[1] and ends[1].campaignAuto, false, "Auto next in the Tower's end message after End Battle")
+		t.clean(u)
+
+		-- Tower: the next floor's rules refuse the team, so the climb stops and the hub is told.
+		u, c = setup("next")
+		local Tower = c.world:module("ReplicatedStorage.Shared.Progression.Tower")
+		c:fire("BattleAction", "startTower")
+		waitFor(u, c, "tower", 1, 60)
+		Tower.teamProblem = function()
+			return "Too many heroes for this floor."
+		end
+		u:advance(300)
+		local stopped = false
+		for _, args in c:received("BattleEvent") do
+			stopped = stopped or (typeof(args[1]) == "table" and args[1].type == "replayStopped" and args[1].mode == "tower")
+		end
+		t.equal(list(starts(c, "tower")), "{1}", "Tower floors after the next floor refused the team")
+		t.check(stopped, "the hub was not told the climb stopped when the next floor refused the team")
+		t.clean(u)
+
+		-- Bad input: junk settings don't chain, and a start can't pick its floor.
+		u, c = setup(nil)
+		for _, junk in { "floor", 5, {}, true, "next " } :: { any } do
+			c:fire("BattleAction", "setCampaignAuto", junk)
+		end
+		c:fire("BattleAction", "startTower", 40)
+		u:advance(300)
+		t.equal(list(starts(c, "tower")), "{1}", "Tower floors after junk settings and a picked floor")
+		t.clean(u)
+
+		-- Winter Tower: floor after floor, then the event ends and the climb stops.
+		u, c, data, PlayerData = setup("next")
+		local open = true
+		PlayerData.winterOpen = function()
+			return open
+		end
+		c:fire("BattleAction", "startWinter")
+		waitFor(u, c, "winter", 3, 600)
+		t.equal(list(starts(c, "winter")):sub(1, 6), "{1,2,3", "Winter floors with Auto next")
+		open = false
+		u:advance(600)
+		local winterAfter = #starts(c, "winter")
+		u:advance(300)
+		t.equal(#starts(c, "winter"), winterAfter, "Winter floors after the event ended")
+		t.clean(u)
+
+		-- Winter Tower: a loss ends the run and the climb.
+		u, c, data, PlayerData = setup("next")
+		PlayerData.winterOpen = function()
+			return true
+		end
+		strength(data, 1)
+		c:fire("BattleAction", "startWinter", "continue")
+		u:advance(600)
+		t.equal(list(starts(c, "winter")), "{1}", "Winter floors after a loss")
+		t.clean(u)
+
+		-- Campaign Auto next is unchanged: on to the next unlocked stage.
+		u, c, data = setup("next")
+		data.stage = 3
+		c:fire("BattleAction", "start", 1)
+		waitFor(u, c, "campaign", 3, 900)
+		t.equal(list(starts(c, "campaign")):sub(1, 6), "{1,2,3", "campaign stages with Auto next")
+		t.clean(u)
+	end,
+}

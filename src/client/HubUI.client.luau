@@ -2586,6 +2586,13 @@ Exp.wireEvents = function()
 		else
 			ev.weeklyResult = text
 		end
+		if message.replay then -- Auto next: the next floor is about to start
+			if message.rewards and message.rewards.milestone then
+				showToast(text)
+			end
+			request("get")
+			return
+		end
 		if panelOpen() then
 			showToast(text)
 		else
@@ -2666,7 +2673,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	elseif message.type == "replayStopped" then
 		inBattle = false
 		if not panelOpen() then
-			current = if message.mode == "campaign" then "campaign" else "boss"
+			current = if message.mode == "campaign" or message.mode == "tower" or message.mode == "winter" then message.mode else "boss"
 			setCenter("panel")
 		end
 		redraw()
