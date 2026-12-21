@@ -1,0 +1,12 @@
+{
+  "area": "battle-ui",
+  "at": "2026-12-21T13:37:21Z",
+  "body": "Persona: Meta Max, 23. Autobattler veteran (TFT, AFK Arena), top 1% player. Cynical.\n\nMy tank is Frost Knight, whose Ice Armor gives a 24% Shield, yet Damage blocked was 0 for every hero on every results screen I saw. Either shields aren't counted there or the column only counts something rare. A column that is always 0 looks broken. I didn't check whether Ice Armor was cast in those exact fights.",
+  "commit": "998b1323",
+  "evidence": "Persona playtest 2026-12-21: fresh save in a local place built from main 998b1323, Auto + 2x + Auto-fill everywhere. Results at 1-6 (defeat) and Tower floor 1 (victory): Damage blocked 0 on all four rows; the party preview showed 'Frost Knight uses Ice Armor'.",
+  "id": "20261221-133721-772ab44a",
+  "session": "persona-max",
+  "title": "[Meta Max, 23] Damage blocked stays 0 for a tank with a shield",
+  "type": "needswork",
+  "who": "gabr"
+}

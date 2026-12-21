@@ -1,0 +1,12 @@
+{
+  "area": "economy",
+  "at": "2026-12-21T13:37:21Z",
+  "body": "Persona: Meta Max, 23. Autobattler veteran (TFT, AFK Arena), top 1% player. Cynical.\n\nAfter about 25 minutes I had 6,290 gems. Five daily tasks pay 800 gems each and I finished all five in the first session, plus 6 Rift Cores and 2,000 gold for the set. The weekly '100 combos' goal was at 93 after one session. With about 40 pulls a day, pity at 30/100/300 means very little and there is no long chase.",
+  "commit": "998b1323",
+  "evidence": "Persona playtest 2026-12-21: fresh save in a local place built from main 998b1323, Auto + 2x + Auto-fill everywhere. Rewards screen after ~25 min: all 5 daily tasks done, Claim All took gems 2,290 to 6,290; Weekly tab showed Land 100 combos 93/100.",
+  "id": "20261221-133721-02ae994a",
+  "session": "persona-max",
+  "title": "[Meta Max, 23] Gems come in too fast to chase anything",
+  "type": "needswork",
+  "who": "gabr"
+}

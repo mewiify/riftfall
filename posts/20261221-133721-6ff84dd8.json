@@ -1,0 +1,12 @@
+{
+  "area": "battle-ui",
+  "at": "2026-12-21T13:37:21Z",
+  "body": "Persona: Meta Max, 23. Autobattler veteran (TFT, AFK Arena), top 1% player. Cynical.\n\nI lost 1-6 twice while the defeat screen said 'Your power 2,103 / Recommended 2,000' and then '2,150 / 2,000', both in green. Green above recommended on a loss tells me the number is wrong, so I stop trusting it.",
+  "commit": "998b1323",
+  "evidence": "Persona playtest 2026-12-21: fresh save in a local place built from main 998b1323, Auto + 2x + Auto-fill everywhere. 1-6 Sheep Meadow, two defeats, screenshots of the defeat screen.",
+  "id": "20261221-133721-6ff84dd8",
+  "session": "persona-max",
+  "title": "[Meta Max, 23] Defeat screen shows my power above recommended in green",
+  "type": "broken",
+  "who": "gabr"
+}
