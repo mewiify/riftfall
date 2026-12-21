@@ -22,7 +22,7 @@ check("one loss allowed", StageStars.earned(1, 30, 10) == 2 and StageStars.earne
 check("goal text follows the rule", StageStars.goalText(12):find("At most 1 hero lost") ~= nil)
 StageStars.MAX_LOST = 0
 check("strict rule", StageStars.earned(1, 30, 10) == 1)
-check("strict goal text", StageStars.goalText(12) == "Win   •   No hero lost   •   Win in 12 rounds")
+check("strict goal text", StageStars.goalText(12) == "Win   •   No hero lost   •   Win within 12 rounds")
 StageStars.MAX_LOST = 1
 
 -- Every stage has a round limit, and chapters follow the stage names

@@ -80,11 +80,12 @@ local Campaign: { Stage } = {
 -- Round limit for the third star, stage by stage (Earl, 2026-12-18: set per stage from the simulator).
 -- Each is 25% above the median rounds a sim player on Auto needs when they first win the stage, at the
 -- level they normally have by then. Rerun with `lune run tools/sim/round_limits` after balance changes.
+-- Chapters 1 to 4 then loosened about 20% (at least +1 round) (Gabr, 2026-12-21).
 local ROUND_LIMITS = {
-	5, 7, 7, 7, 7, 9, 8, 8, 8, 12, -- chapter 1
-	9, 12, 9, 12, 10, 14, 10, 12, 14, 18, -- chapter 2
-	9, 10, 9, 10, 13, 9, 13, 13, 15, 14, -- chapter 3
-	13, 13, 12, 14, 14, 12, 18, 14, 15, 14, -- chapter 4
+	6, 8, 8, 8, 8, 11, 10, 10, 10, 14, -- chapter 1
+	11, 14, 11, 14, 12, 17, 12, 14, 17, 22, -- chapter 2
+	11, 12, 11, 12, 16, 11, 16, 16, 18, 17, -- chapter 3
+	16, 16, 14, 17, 17, 14, 22, 17, 18, 17, -- chapter 4
 	10, 14, 12, 10, 17, 14, 13, 13, 10, 10, -- chapter 5
 }
 -- Chapters 4 and 5 are a little harder than their scale numbers above: chapter 4 enemies x1.03, chapter 5 x1.06
