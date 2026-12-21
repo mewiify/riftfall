@@ -1,0 +1,12 @@
+{
+  "area": "combat",
+  "at": "2026-12-21T13:37:39Z",
+  "body": "Persona: Ranked Rae, 25. High-rank FPS and MOBA player, never played an autobattler. Cynical.\n\nOnce Auto is on, the only decision is the team. I watched fights for 25 minutes. For players from skill games, give some reason to watch: a mid-fight choice, an ultimate to time, anything.",
+  "commit": "998b1323",
+  "evidence": "Persona playtest 2026-12-21: fresh save in a local place built from main 998b1323, Auto + 2x + Auto-fill everywhere. Whole session on Auto ON + Speed 2x, campaign, Daily Challenge and Tower.",
+  "id": "20261221-133739-6ff84dd8",
+  "session": "persona-rae",
+  "title": "[Ranked Rae, 25] With Auto and 2x on, there is nothing to do during a fight",
+  "type": "notfun",
+  "who": "gabr"
+}

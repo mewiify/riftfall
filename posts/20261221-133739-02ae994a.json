@@ -1,0 +1,12 @@
+{
+  "area": "battle-ui",
+  "at": "2026-12-21T13:37:39Z",
+  "body": "Persona: Ranked Rae, 25. High-rank FPS and MOBA player, never played an autobattler. Cynical.\n\nAfter 1-6 the defeat screen said 'Level up your front heroes or give them more hero stars'. My front hero was a level 6 Legendary, the strongest unit I had. The advice reads like a template. Tell me what actually went wrong, and give me a button that goes to Units.",
+  "commit": "998b1323",
+  "evidence": "Persona playtest 2026-12-21: fresh save in a local place built from main 998b1323, Auto + 2x + Auto-fill everywhere. Second 1-6 defeat: Frost Knight Lv 6 front, the rest Lv 1 back; buttons were Battle info, Retry, Next stage, Main menu.",
+  "id": "20261221-133739-02ae994a",
+  "session": "persona-rae",
+  "title": "[Ranked Rae, 25] Defeat advice says level my front heroes when my front hero was already strongest",
+  "type": "needswork",
+  "who": "gabr"
+}
