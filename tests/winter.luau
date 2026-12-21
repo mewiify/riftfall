@@ -123,3 +123,15 @@ empty.banner = table.clone(Winter.banner)
 empty.banner.heroes = {}
 assert(#oddsCheck(empty) > 0, "with no event hero built yet, every pull is a normal summon")
 print("Winter banner checks passed")
+
+-- Gabr 2026-12-20: 5% of Clock Boss wins drop a Timekeeper shard; 5 shards still unlock it or give a copy.
+local BossChallenge = require(Shared.Progression.BossChallenge)
+assert(BossChallenge.SHARD_CHANCE == 5 and BossChallenge.SHARDS_NEEDED == 5)
+for _, seed in { 1, 2, 3 } do
+	local rng, drops, wins = Random.new(seed), 0, 100000
+	for _ = 1, wins do
+		drops += if BossChallenge.shardDrop(rng) then 1 else 0
+	end
+	assert(math.abs(drops / wins - 0.05) < 0.003, `seed {seed}: {drops} shards in {wins} wins, not about 5%`)
+end
+print("Boss shard checks passed")
