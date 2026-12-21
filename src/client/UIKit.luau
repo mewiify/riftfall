@@ -250,23 +250,27 @@ end
 
 -- A raised button. Text, TextColor3 and BackgroundColor3 can be set on it as usual.
 -- Icon = one of the InterfaceArt names. IconSide = "Top" (default), "Left" or "Only".
+-- The navy surface with a fine gold rim that the hub's sidebars use. Also the battle screen's hero bar.
+function UIKit.plate(frame: GuiObject)
+	frame.BackgroundColor3 = Color3.new(1,1,1)
+	frame.BackgroundTransparency = 0
+	UIKit.make("UIGradient", {
+		Rotation = 90,
+		Color = ColorSequence.new(Color3.fromHex("141E34"),Color3.fromHex("0A172E")),
+		Transparency = NumberSequence.new(0.14, 0.21),
+	}).Parent = frame
+	UIKit.make("UIStroke", {
+		Color = Color3.fromHex("D8C9A6"), Thickness = UIKit.px(1.35), Transparency = 0.45,
+	}).Parent = frame
+end
+
 -- Continuous navigation panels shared by the hub and the battle screen.
 function UIKit.ribbon(parent: Instance, name: string, at: UDim2, size: UDim2, count: number, horizontal: boolean, z: number): Frame
 	local gold = Color3.fromHex("EFCE8B")
 	local panel = UIKit.make("Frame", {
-		Name = name, Position = at, Size = size, BorderSizePixel = 0,
-		BackgroundColor3 = Color3.new(1,1,1), ZIndex = z, Active = false,
-	}, {
-		UIKit.corner(0.085),
-		UIKit.make("UIGradient", {
-			Rotation = 90,
-			Color = ColorSequence.new(Color3.fromHex("141E34"),Color3.fromHex("0A172E")),
-			Transparency = NumberSequence.new(0.14, 0.21),
-		}),
-		UIKit.make("UIStroke", {
-			Color = Color3.fromHex("D8C9A6"), Thickness = UIKit.px(1.35), Transparency = 0.45,
-		}),
-	})
+		Name = name, Position = at, Size = size, BorderSizePixel = 0, ZIndex = z, Active = false,
+	}, { UIKit.corner(0.085) :: Instance })
+	UIKit.plate(panel)
 	panel.Parent = parent
 	local function mark(x: number, y: number, side: number)
 		UIKit.make("Frame", {
@@ -275,22 +279,43 @@ function UIKit.ribbon(parent: Instance, name: string, at: UDim2, size: UDim2, co
 			BorderSizePixel = 0, Rotation = 45, ZIndex = 2,
 		}).Parent = panel
 	end
+	local lines: { Frame } = {}
+	-- Inside a scaled canvas (the hub) a fixed offset can shrink below one pixel and vanish, so the
+	-- dividers are resized to a whole screen pixel whenever the ribbon changes size.
+	local function fit()
+		local length = if horizontal then panel.Size.Y else panel.Size.X
+		local across = if horizontal then panel.AbsoluteSize.Y else panel.AbsoluteSize.X
+		local scale = if length.Offset > 0 and across > 0 then across / (length.Offset + length.Scale * across) else 1
+		local t = UIKit.hairline(scale)
+		for _, d in lines do
+			d.Size = if horizontal then UDim2.new(0,t,0.63,0) else UDim2.new(0.63,0,0,t)
+		end
+	end
 	for i=0,count do
 		local fraction = i/count
 		local x,y = if horizontal then fraction else 0.5, if horizontal then 0.5 else fraction
 		if i>0 and i<count then
-			UIKit.make("Frame", {
+			local d: Frame = UIKit.make("Frame", {
 				Name = "Divider", AnchorPoint = Vector2.new(0.5,0.5),
 				Position = UDim2.fromScale(x,y), BorderSizePixel = 0,
-				Size = if horizontal then UDim2.new(0,1.5,0.63,0) else UDim2.new(0.63,0,0,1.5),
 				BackgroundColor3 = gold, BackgroundTransparency = 0.5,
-			}).Parent = panel
+			})
+			d.Parent = panel
+			table.insert(lines, d)
 			mark(x,y,7)
 		else
 			mark(x,y,11)
 		end
 	end
+	fit()
+	panel:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	return panel
+end
+
+-- A line's thickness in a frame drawn at `scale` (screen pixels per unit): one or two whole screen pixels.
+function UIKit.hairline(scale: number): number
+	local s = if scale > 0 then scale else 1
+	return math.max(1, math.floor(UIKit.px(2))) / s
 end
 
 -- The small colored tag that says what a hero is for.
