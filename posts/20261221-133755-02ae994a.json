@@ -1,0 +1,12 @@
+{
+  "area": "onboarding",
+  "at": "2026-12-21T13:37:55Z",
+  "body": "Persona: Newbie Nia, 12. Mostly phone puzzle games, new to RPGs, worst skill here. Cynical, bores fast.\n\nRight after my first 10-pull, the Rewards calendar opened, then a Summoning tip, then a Rewards while you're away tip, one after another. I closed them without reading.",
+  "commit": "998b1323",
+  "evidence": "Persona playtest 2026-12-21: fresh save in a local place built from main 998b1323, Auto + 2x + Auto-fill everywhere. First session, after tutorial Summon 10.",
+  "id": "20261221-133755-02ae994a",
+  "session": "persona-nia",
+  "title": "[Newbie Nia, 12] Popups pile up right after the first summon",
+  "type": "needswork",
+  "who": "gabr"
+}
