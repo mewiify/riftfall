@@ -364,6 +364,12 @@ return {
 				one.wash(roblox.Color3.new(0, 0, 0), 0.3)
 				t.check(not spot.Enabled, "the dark covers a menu opened mid-move")
 				battle:SetAttribute("Center", "battle")
+				battle:SetAttribute("Window", true)
+				one.wash(roblox.Color3.new(0, 0, 0), 0.3)
+				t.check(not spot.Enabled, "the dark covers a window (Shop, Codex, News, Rewards) opened mid-fight")
+				battle:SetAttribute("Window", false)
+				one.wash(roblox.Color3.new(0, 0, 0), 0.3)
+				t.check(spot.Enabled, "the dark stayed off after the window closed")
 			end
 			one.finish()
 			one.finish()

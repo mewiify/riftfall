@@ -100,7 +100,7 @@ function Spotlight.begin(field: GuiObject, source: GuiObject?, layers: { GuiObje
 		dark.BackgroundColor3 = color
 		dark.BackgroundTransparency = transparency
 		halo.Visible = card ~= nil and transparency < 1
-		g.Enabled = battle == nil or battle:GetAttribute("Center") ~= "panel" -- a menu opened mid-move stays bright
+		g.Enabled = battle == nil or (battle:GetAttribute("Center") ~= "panel" and battle:GetAttribute("Window") ~= true) -- menus and windows opened mid-move stay bright
 	end
 	function handle.finish()
 		if done then

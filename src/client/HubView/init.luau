@@ -1640,6 +1640,7 @@ function View.new(player,dispatch,battleGui,legacy)
   local target=if open then key elseif overlay==key then nil else overlay
   if target==overlay then return end
   overlay=target
+  battleGui:SetAttribute("Window",overlay~=nil) -- the Spotlight stays under open windows
   if not gui.Enabled or not mode then return end
   settle(true)
   local old=marked()
