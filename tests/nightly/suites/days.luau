@@ -94,7 +94,9 @@ local function summonOne(p, force: string?, now: number): number
 	for _, r in { "Epic", "Legendary", "Mythic" } do
 		p.pity[r] = if rank >= RANK[r] then 0 else p.pity[r] + 1
 	end
-	Rules.grantHero(p.heroes, Featured.pick(rarity, now, p.rng, rarity == due), p)
+	if not Rules.grantHero(p.heroes, Featured.pick(rarity, now, p.rng, rarity == due), p) then
+		p.summonCopies += 1
+	end
 	return rank
 end
 local function tenPull(p, now: number)
@@ -284,13 +286,30 @@ local function session(Sim, p, now: number)
 	end
 end
 
+-- Where copies come from in the first COPY_DAYS days (Gabr 2026-12-20): duplicates from summons, and the Rift
+-- Cores earned (unspent plus what levels took), which could buy copies at Config.CoreCopyCost instead.
+local COPY_DAYS = 14
+local function copySnapshot(p)
+	local spent = 0
+	for _, h in p.heroes do
+		for level = 1, h.level - 1 do
+			spent += Config.CoreLevels[level] or 0
+		end
+	end
+	local owned = 0
+	for _ in p.heroes do
+		owned += 1
+	end
+	return { summons = p.summonCopies, cores = p.cores + spent, levelCores = spent, owned = owned, bossDay = p.cleared[BossChallenge.UNLOCK_STAGE] or 0 }
+end
+
 -- One player from their first session to the campaign's end or maxDays.
 local function career(Sim, seed: number, maxDays: number)
 	local p = {
 		seed = seed, rng = Random.new(seed), ties = Random.new(seed + 1000003),
 		heroes = {}, gems = Config.StartingGems, gold = Config.StartingGold, xp = 0, cores = 0,
 		pity = { Epic = 0, Legendary = 0, Mythic = 0 }, pulls = 0, firstTen = true, maxTen = 0, -- Sim.upgrade never summons
-		firstTenDone = false, stage = 1, done = false, day = 0, fights = 0,
+		firstTenDone = false, stage = 1, done = false, day = 0, fights = 0, summonCopies = 0,
 		afk = { stage = 0, clear = 0, bonus = Config.AfkWelcomeSeconds }, lastClaim = START + SESSION_TIMES[1], fightSince = 0,
 		dailies = Dailies.new(), stars = {}, chests = {}, cleared = {},
 		income = { tasks = 0, calendar = 0, firstClears = 0, replays = 0, chests = 0, afkGold = 0 },
@@ -305,6 +324,9 @@ local function career(Sim, seed: number, maxDays: number)
 				session(Sim, p, START + (day - 1) * 86400 + offset)
 			end
 		end
+		if day == COPY_DAYS or (p.done and not p.copies) then
+			p.copies = copySnapshot(p)
+		end
 		if p.done then
 			break
 		end
@@ -317,6 +339,7 @@ local function career(Sim, seed: number, maxDays: number)
 		cleared = cleared, days = p.day, pulls = p.pulls, fights = p.fights,
 		tasks = p.income.tasks, calendar = p.income.calendar, firstClears = p.income.firstClears,
 		replays = p.income.replays, chests = p.income.chests, afkGold = p.income.afkGold,
+		copies = p.copies or copySnapshot(p),
 	}
 end
 
@@ -406,6 +429,26 @@ return {
 			t.metric("chapter" .. chapter .. ".medianDay", value, math.max(1, math.floor(value * 0.15 + 0.5)),
 				string.format("Days: median day a player clears chapter %d%s", chapter, if chapter == CHAPTERS then " (whole campaign)" else ""))
 		end
+
+		local function mid(key)
+			local list = {}
+			for _, c in all do
+				table.insert(list, c.copies[key])
+			end
+			return median(list) or 0
+		end
+		local cores = mid("cores")
+		local buys = {}
+		for _, r in { "Common", "Rare", "Epic", "Legendary", "Mythic" } do
+			table.insert(buys, string.format("%s %.1f", r, cores / Config.CoreCopyCost[r]))
+		end
+		t.note(string.format(
+			"**Copies in the first %d days** (median player): %d copies from summons; %d Rift Cores earned (%d went to levels), "
+				.. "enough for this many copies if spent on copies instead: %s. Timekeeper shards: the Clock Boss opens on day %d and "
+				.. "each win drops a shard %s%% of the time, so 1 copy per %d wins (the day-by-day player does not farm it). "
+				.. "Heroes owned: %d.",
+			COPY_DAYS, mid("summons"), cores, mid("levelCores"), table.concat(buys, ", "), mid("bossDay"),
+			tostring(BossChallenge.SHARD_CHANCE), math.floor(BossChallenge.SHARDS_NEEDED * 100 / BossChallenge.SHARD_CHANCE + 0.5), mid("owned")))
 
 		local sum = { tasks = 0, calendar = 0, firstClears = 0, replays = 0, chests = 0, afkGold = 0, pulls = 0, days = 0, fights = 0 }
 		for _, c in all do
