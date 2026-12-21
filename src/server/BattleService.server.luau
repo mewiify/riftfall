@@ -1239,7 +1239,10 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		session.choiceSignal:Fire(choice)
 	elseif action == "endBattle" then
 		session.replay = false
-		session.campaignAuto = nil
+		if session.campaignAuto then
+			session.campaignAuto = nil
+			send(session, { type = "campaignAuto", value = false }) -- not every fight's end message reaches the switches
+		end
 		if session.running and not session.quit then
 			session.quit = true
 			if session.waitingFor then
