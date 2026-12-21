@@ -50,11 +50,11 @@ function EventTower.lockText(event: Event): string
 end
 
 function EventTower.bells(event: Event, n: number): number
-	local bells = event.tower.payFirst + event.tower.payPerFloor * (n - 1)
-	if n % Tower.BOSS_EVERY == 0 then
-		bells *= event.tower.bossPayMult
+	local t = event.tower
+	if type(n) ~= "number" or not (n >= 1 and n < math.huge and n % 1 == 0) then
+		return 0
 	end
-	return bells
+	return t.payPerFloor + (if n % t.bonusEvery == 0 then n // t.bonusEvery * t.bonusPer else 0)
 end
 
 -- The rules of floor n: the same floors as the normal Tower have rules (every 5th, two on late boss floors), but

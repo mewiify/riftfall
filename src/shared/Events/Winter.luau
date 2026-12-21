@@ -36,9 +36,11 @@ return {
 		growth = 1.0165, -- each floor is 1.65% stronger than the one before (exponential)
 		bossScale = 0.55, -- the boss enemy is already much tougher, same as the Tower
 
-		payFirst = 5, -- bells for floor 1
-		payPerFloor = 1, -- extra bells for each floor above 1
-		bossPayMult = 2, -- boss floors pay double
+		-- Gabr 2026-12-20: 100 bells a floor, and every 5th floor (floor / 5) x 500 more, every climb. A 10-pull is
+		-- 1,000 bells, so a first climb to floor 5 pays one.
+		payPerFloor = 100,
+		bonusEvery = 5,
+		bonusPer = 500,
 
 		-- Rule floors (every 5th) take these in order, then start over: floor 5 Cold start, floor 10 Shielded, and so
 		-- on. Winter-themed picks from the normal Tower's rules. Claude's default, waiting for the team's OK.

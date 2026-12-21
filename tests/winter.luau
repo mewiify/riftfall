@@ -5,7 +5,18 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local W = require(Shared.Progression.EventTower)
 local Winter = require(Shared.Events).get("Winter")
 
-assert(W.bells(Winter, 1) == 5 and W.bells(Winter, 2) == 6 and W.bells(Winter, 10) == 28, "bells rise per floor, boss floors pay double")
+-- Gabr 2026-12-20: 100 bells a floor, plus (floor / 5) x 500 on every 5th floor.
+for floor, want in { [1] = 100, [2] = 100, [4] = 100, [5] = 600, [6] = 100, [10] = 1100, [15] = 1600, [50] = 5100 } do
+	assert(W.bells(Winter, floor) == want, `floor {floor} pays {W.bells(Winter, floor)} bells, not {want}`)
+end
+for _, bad in { 0, -5, 2.5, 0 / 0, math.huge } do
+	assert(W.bells(Winter, bad) == 0, `floor {bad} pays nothing`)
+end
+local firstFive = 0
+for floor = 1, 5 do
+	firstFive += W.bells(Winter, floor)
+end
+assert(firstFive >= Winter.banner.tenPullCost, "a first climb to floor 5 pays a ten-pull")
 assert(W.startFloor(0, true) == 1 and W.startFloor(1, true) == 1, "a run never starts below floor 1")
 assert(W.startFloor(21, true) == 10 and W.startFloor(40, false) == 1, "skip ahead = half the best floor")
 local run = W.newRun(Winter, 20, true)
