@@ -1,0 +1,12 @@
+{
+  "area": "hub",
+  "at": "2026-12-21T13:37:47Z",
+  "body": "Persona: Obby Owen, 10. Roblox obby and simulator kid, mid skill at those. Positive.\n\nHub buttons are big with icons, and Auto ON and Speed 2x stay on between fights. I found Campaign, Summon and Rewards without help.",
+  "commit": "998b1323",
+  "evidence": "Persona playtest 2026-12-21: fresh save in a local place built from main 998b1323, Auto + 2x + Auto-fill everywhere. Hub: Auto ON and Speed 2x set once, kept for every fight.",
+  "id": "20261221-133747-6ff84dd8",
+  "session": "persona-owen",
+  "title": "[Obby Owen, 10] Big buttons and Auto and Speed switches are easy",
+  "type": "works",
+  "who": "gabr"
+}
