@@ -787,8 +787,10 @@ local function drawBoss()
 	local pay = if first then BossChallenge.FIRST_WIN else BossChallenge.REWARDS
 	rewardChip(1, "Gold", tostring(pay.gold), bossRewardRow)
 	rewardChip(2, "XP", pay.xp .. " XP", bossRewardRow)
+	if pay.cores > 0 then
+		rewardChip(3, "Cores", pay.cores .. (if first then " first" else ""), bossRewardRow)
+	end
 	if first then
-		rewardChip(3, "Cores", pay.cores .. " first", bossRewardRow)
 		rewardChip(4, "Gems", pay.gems .. " first", bossRewardRow)
 	end
 	replayButton.Text = if replayOn then "Replay: ON" else "Replay: OFF"

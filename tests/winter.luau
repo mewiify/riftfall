@@ -153,3 +153,23 @@ for _, seed in { 1, 2, 3 } do
 	assert(math.abs(drops / wins - 0.05) < 0.003, `seed {seed}: {drops} shards in {wins} wins, not about 5%`)
 end
 print("Boss shard checks passed")
+
+-- Gabr 2026-12-20: Rift Cores become the main source of extra copies, so the modes a steady player repeats
+-- every day pay them (example numbers; late campaign stages and the one-time Tower floors stay as they were).
+local Dailies = require(Shared.Progression.Dailies)
+local Expeditions = require(Shared.Progression.Expeditions)
+assert(BossChallenge.REWARDS.cores == 4 and BossChallenge.FIRST_WIN.cores == 10, "every Clock Boss win pays 4 cores; the first still 10")
+assert(Dailies.ALL_DONE.cores == 6, "finishing a day's tasks pays 6 cores")
+local function boardCores(highest: number): number
+	local total = 0
+	for _, m in Expeditions.board(1, 100, highest, { Kael = true }) do
+		total += m.cores
+	end
+	return total
+end
+assert(boardCores(Expeditions.CORES_FROM_STAGE) == 5, "a full day of expeditions pays 5 cores from 1-8")
+assert(boardCores(Expeditions.CORES_FROM_STAGE - 1) == 0, "no expedition cores before 1-8")
+for _, length in Expeditions.LENGTHS do
+	assert(length.cores >= 1, "every expedition length pays cores")
+end
+print("Rift Core pay checks passed")
