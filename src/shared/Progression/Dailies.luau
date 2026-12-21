@@ -16,7 +16,7 @@ local Dailies = {}
 Dailies.RESET_HOUR_UTC = 5 -- 05:00 UTC = midnight US Eastern (1 AM in summer)
 Dailies.TASKS_PER_DAY = 5
 Dailies.TASK_GEMS = 800 -- Gabr 2026-12-19: 5 x 800 = 4,000 a day, close to Earl's 3 x 1,335 (about 40 summons a day)
-Dailies.ALL_DONE = { gems = 0, cores = 2, gold = 2000 } -- the bonus for finishing every task of a day (Gabr's pick)
+Dailies.ALL_DONE = { gems = 0, cores = 6, gold = 2000 } -- the bonus for finishing every task of a day (Gabr's pick; cores 2 -> 6, Gabr 2026-12-20, example)
 Dailies.SWAPS_PER_DAY = 1
 Dailies.WEEKLY_GEMS = 2000 -- example number: 5 goals a week, about 25 summons each week in all
 

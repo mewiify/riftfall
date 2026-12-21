@@ -137,7 +137,7 @@ do
 	Dailies.record(b, Dailies.byId[last.id].stat, 99)
 	check("bonus ready when all are done, claimed or not", Dailies.bonusReady(b) and Dailies.hasClaim(b, day))
 	local reward = Dailies.claimBonus(b)
-	check("bonus pays 2,000 gold and 2 Rift Cores", reward ~= nil and reward.gold == 2000 and reward.cores == 2 and reward.gems == 0)
+	check("bonus pays 2,000 gold and 6 Rift Cores", reward ~= nil and reward.gold == 2000 and reward.cores == 6 and reward.gems == 0)
 	check("bonus reward is a copy", reward ~= Dailies.ALL_DONE)
 	check("bonus only once a day", Dailies.claimBonus(b) == nil)
 	Dailies.refresh(b, day + 1, 21, open)
