@@ -75,7 +75,7 @@ function Spotlight.begin(field: GuiObject, source: GuiObject?, layers: { GuiObje
 	lit.Size = UDim2.fromOffset(field.AbsoluteSize.X, field.AbsoluteSize.Y)
 	local parent = source and source.Parent
 	local card = if parent and (parent.Parent == field or lifted[parent]) then parent else nil
-	if card then
+	if card and source then
 		local held = lifted[card]
 		if held then
 			held.count += 1

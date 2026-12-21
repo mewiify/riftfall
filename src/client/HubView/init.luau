@@ -1564,7 +1564,6 @@ function View.new(player,dispatch,battleGui,legacy)
    borrowed.Parent=screen
    restore.shown={Position=borrowed.Position,Size=borrowed.Size,AnchorPoint=borrowed.AnchorPoint}
   elseif mode=="modes" then modes()
-  elseif mode=="battle" then -- the fight shows through: only the frame
   elseif folio then
    local h=if portrait then 1410 else 797
    picture(screen,"Folio",(width-h*.6)/2,249,h*.6,h,3)
@@ -1572,7 +1571,7 @@ function View.new(player,dispatch,battleGui,legacy)
   elseif detail then hero(l,r)
   elseif mode=="summon" then summon()
   elseif mode=="campaign" then campaign(l,r)
-  else error("no Events panel to borrow") end -- the old Event preview page is gone: the standard panels take over
+  elseif mode~="battle" then error("no Events panel to borrow") end -- in a fight only the frame is drawn -- the old Event preview page is gone: the standard panels take over
   -- Your team in the chapter scene, under the left panel of the campaign page only.
   if mode=="campaign" and not detail and not folio and not legacy[mode] then
    scene.show(screen,{team=state.team,owned=owned,heroes=Heroes,ground=content,card=art,x=start_,y=253+95,z=1,

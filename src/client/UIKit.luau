@@ -269,7 +269,7 @@ function UIKit.ribbon(parent: Instance, name: string, at: UDim2, size: UDim2, co
 	local gold = Color3.fromHex("EFCE8B")
 	local panel = UIKit.make("Frame", {
 		Name = name, Position = at, Size = size, BorderSizePixel = 0, ZIndex = z, Active = false,
-	}, { UIKit.corner(0.085) })
+	}, { UIKit.corner(0.085) :: Instance })
 	UIKit.plate(panel)
 	panel.Parent = parent
 	local function mark(x: number, y: number, side: number)
@@ -279,7 +279,7 @@ function UIKit.ribbon(parent: Instance, name: string, at: UDim2, size: UDim2, co
 			BorderSizePixel = 0, Rotation = 45, ZIndex = 2,
 		}).Parent = panel
 	end
-	local lines = {}
+	local lines: { Frame } = {}
 	-- Inside a scaled canvas (the hub) a fixed offset can shrink below one pixel and vanish, so the
 	-- dividers are resized to a whole screen pixel whenever the ribbon changes size.
 	local function fit()
@@ -295,7 +295,7 @@ function UIKit.ribbon(parent: Instance, name: string, at: UDim2, size: UDim2, co
 		local fraction = i/count
 		local x,y = if horizontal then fraction else 0.5, if horizontal then 0.5 else fraction
 		if i>0 and i<count then
-			local d = UIKit.make("Frame", {
+			local d: Frame = UIKit.make("Frame", {
 				Name = "Divider", AnchorPoint = Vector2.new(0.5,0.5),
 				Position = UDim2.fromScale(x,y), BorderSizePixel = 0,
 				BackgroundColor3 = gold, BackgroundTransparency = 0.5,
