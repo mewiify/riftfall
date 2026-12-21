@@ -3,7 +3,7 @@
 -- can be on at once, and the switches live only in the hub's Settings popup and the Settings window).
 -- The two switches are the player attributes AutoReplay (Auto retry) and AutoNext, and this script
 -- tells the server. The server runs the fights, with Auto on and no story scenes: Auto next goes on to
--- the next unlocked stage after a win; Auto retry fights the same stage again after a loss, and after a
+-- the next unlocked stage after a win, and in the Tower and Winter Tower to the next floor; Auto retry fights the same stage again after a loss, and after a
 -- win when Auto next has nowhere to go. When the server stops the chain (End Battle, nothing to go on
 -- to), this script turns the switches off here too, so every switch shows the truth.
 
@@ -49,7 +49,7 @@ player:GetAttributeChangedSignal("AutoReplay"):Connect(tell)
 player:GetAttributeChangedSignal("AutoNext"):Connect(tell)
 
 battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
-	if message.type == "end" and message.mode == "campaign" and message.campaignAuto ~= nil then
+	if message.type == "end" and message.campaignAuto ~= nil then -- campaign, Tower and Winter Tower fights
 		show(message.campaignAuto)
 	elseif message.type == "replayStopped" and message.mode == "campaign" then
 		show(false)
