@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Gabr | xcreativenamex/auto-next-fixes | Auto next fixes | src/server/BattleService.server.luau, tests/headless/scenarios/13_tower_auto_next.luau | 2026-12-21 |
