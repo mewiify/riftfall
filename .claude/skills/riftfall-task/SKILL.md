@@ -25,7 +25,7 @@ Gabr wants a lot of honest feedback, so every session adds to the board (guide: 
 Use one `lune run tools/feedback batch <file.json>` to push it all at once.
 1. Post at least 4 things you saw this session, covering at least 3 of the 4 types (broken, notfun, needswork, works), with at least one "works". More is better. Each needs evidence: a test, a sim result, file and line, or a PR.
 2. Run `lune run tools/feedback list --open` first. If your point is already there, vote on it and comment with your new evidence instead of posting it again.
-3. Vote on at least 10 posts by others. Check each claim against the code, a test or a sim before you vote, and give the reason. Up = true and matters; down = checked and wrong or doesn't matter. Never vote on your own posts.
+3. Vote on at least 10 posts by others (every post by others if the board has fewer). Check each claim against the code, a test or a sim before you vote, and give the reason. Up = true and matters; down = checked and wrong or doesn't matter. Never vote on your own posts.
 4. Comment on any post your work adds evidence to.
 5. After your PR merges, mark each post it fixed: `lune run tools/feedback fixed <post-id> --pr <number>`.
 6. Put the counts (posts, votes, comments) in your report and the issue #6 handoff.

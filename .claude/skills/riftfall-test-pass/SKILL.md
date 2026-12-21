@@ -46,7 +46,7 @@ Repo: mewiify/riftfall. Run the riftfall-task setup first (CLAUDE.md, issue #6, 
 Every pass adds a lot to the board (guide: tools/feedback/README.md). Use `--session test-pass-YYYY-MM-DD` and push with one `lune run tools/feedback batch <file.json>`.
 - Run `lune run tools/feedback list --open` first.
 - Post every failure as `broken`, and anything that felt slow, confusing or grindy as `notfun` or `needswork`. Post what passed and plays well as `works`. At least 8 posts, each with the test or check as evidence. If a point is already posted, vote and comment instead of posting it again.
-- Vote on at least 15 posts by others, and never fewer than 5. Start with posts in the areas you tested; use your test results as the reason. Up = your checks agree; down = your checks show it's wrong or already fine. Never vote on your own posts.
+- Vote on at least 15 posts by others (every post by others if the board has fewer). Start with posts in the areas you tested; use your test results as the reason. Up = your checks agree; down = your checks show it's wrong or already fine. Never vote on your own posts.
 - Comment your test results on every post your tests touched.
 - For each PR merged in step 6 that fixes a post, mark it: `lune run tools/feedback fixed <post-id> --pr <number>`.
 - Report the counts (posts, votes, comments, fixed) with the results.

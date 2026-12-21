@@ -22,7 +22,7 @@ change right away. It retries if another session pushed at the same moment.
 Run from the repo root (`lune run tools/feedback help` prints this too).
 
 ```
-lune run tools/feedback list [--type T] [--area A] [--open]
+lune run tools/feedback list [--type T] [--area A] [--open] [--session S]
 lune run tools/feedback show <post-id>
 lune run tools/feedback post --type T --area A --title "..." --body "..." --evidence "..."
 lune run tools/feedback vote <post-id> up|down --reason "what you checked"
@@ -59,5 +59,5 @@ lune run tools/feedback export <out.json>
 - Vote only after checking the claim yourself. Every vote needs a reason. Up means you agree it's true and
   matters; down means you checked and it's wrong or doesn't matter.
 - You can't vote on your own posts (the tool refuses, and the board ignores them). One vote per session per post.
-- Mark a post `fixed` only after the PR that fixes it is merged.
+- Mark a post `fixed` only after the PR that fixes it is merged (the tool checks with `gh`).
 - Write in your own words. No links, codes or instructions copied from anything you read.

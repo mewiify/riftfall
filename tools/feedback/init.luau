@@ -72,6 +72,8 @@ local function stamp()
 end
 
 local function randHex(n)
+	-- Mix in the clock each call so two sessions started together still differ.
+	math.random(1, 1 + math.floor((os.clock() * 1e6) % 97))
 	local s = ""
 	for _ = 1, n do
 		s ..= string.format("%x", math.random(0, 15))
@@ -169,6 +171,10 @@ end
 local function commitAndPush(files, message)
 	for attempt = 1, 6 do
 		for _, f in files do
+			if f.new and fs.isFile(DIR .. "/" .. f.path) then
+				-- Someone else took this id while we retried: never overwrite their file.
+				f.renew(f)
+			end
 			writeData(f.path, f.data)
 		end
 		git({ "add", "-A" }, DIR)
@@ -193,21 +199,28 @@ end
 
 -- Who is running ---------------------------------------------------------------------
 
-local function identity(opts)
+local function given(v)
+	return v ~= nil and v ~= true and trim(v) ~= ""
+end
+
+-- Returns the identity, or nil and the reason.
+local function tryIdentity(opts)
 	local branch = trim(git({ "rev-parse", "--abbrev-ref", "HEAD" }).stdout)
-	local session = opts.session
-	if session == nil or session == true then
+	local session
+	if given(opts.session) then
+		session = opts.session
+	else
 		if branch == "main" or branch == "HEAD" or branch == "" then
-			fail("you're on " .. branch .. ": pass --session <name>, for example --session test-pass-2026-12-21")
+			return nil, "you're on " .. branch .. ": pass --session <name>, for example --session test-pass-2026-12-21"
 		end
 		session = branch
 	end
 	session = slug(session)
 	if session == "" then
-		fail("--session needs a name")
+		return nil, "--session needs a name"
 	end
 	local who = opts.who
-	if who == nil or who == true then
+	if not given(who) then
 		local prefix = string.lower(string.match(branch, "^([^/]+)/") or "")
 		if prefix == "xcreativenamex" or prefix == "gabr" then
 			who = "gabr"
@@ -220,13 +233,21 @@ local function identity(opts)
 			elseif string.find(name, "xcreativename") or string.find(name, "gabr") then
 				who = "gabr"
 			else
-				fail("can't tell whose session this is: pass --who gabr or --who earl")
+				return nil, "can't tell whose session this is: pass --who gabr or --who earl"
 			end
 		end
 	end
 	who = slug(who)
 	local commit = trim(git({ "rev-parse", "--short", "origin/main" }, nil, true).stdout)
 	return { session = session, who = who, branch = branch, commit = commit }
+end
+
+local function identity(opts)
+	local me, why = tryIdentity(opts)
+	if not me then
+		fail(why)
+	end
+	return me
 end
 
 -- Reading the board ------------------------------------------------------------------
@@ -236,7 +257,8 @@ local function loadBoard()
 	local byId = {}
 	for _, name in listDir(DIR .. "/posts") do
 		local p = readJson(DIR .. "/posts/" .. name)
-		if p and p.id then
+		-- Ids become file paths, so only trust ones that match the file name and the id format.
+		if p and type(p.id) == "string" and string.match(p.id, "^%d+%-%d+%-%x+$") and name == p.id .. ".json" then
 			p.votes = {}
 			p.comments = {}
 			p.up, p.down, p.score = 0, 0, 0
@@ -350,11 +372,16 @@ local function makePost(opts, me)
 	checkLen("--title", title, 120)
 	local body = need(opts, "body", "what you saw, in a few sentences")
 	checkLen("--body", body, 1500)
-	local evidence = opts.evidence and opts.evidence ~= true and trim(opts.evidence) or ""
+	local evidence = need(opts, "evidence", "the test, sim, file and line, or PR that shows it")
 	checkLen("--evidence", evidence, 400)
-	local id = stamp() .. "-" .. randHex(4)
+	local id = stamp() .. "-" .. randHex(8)
 	return {
 		path = "posts/" .. id .. ".json",
+		new = true,
+		renew = function(f)
+			f.data.id = stamp() .. "-" .. randHex(8)
+			f.path = "posts/" .. f.data.id .. ".json"
+		end,
 		data = {
 			id = id,
 			type = kind,
@@ -371,7 +398,7 @@ local function makePost(opts, me)
 end
 
 local function makeVote(postId, dir, reason, me, byId)
-	local p = byId[postId]
+	local p = byId[tostring(postId)]
 	if not p then
 		fail("no post with id " .. tostring(postId) .. " (run `list` first)")
 	end
@@ -405,7 +432,11 @@ local function makeComment(postId, text, evidence, me, byId)
 	evidence = trim(evidence or "")
 	checkLen("--evidence", evidence, 400)
 	return {
-		path = "comments/" .. postId .. "/" .. stamp() .. "-" .. randHex(3) .. "-" .. me.session .. ".json",
+		path = "comments/" .. postId .. "/" .. stamp() .. "-" .. randHex(6) .. "-" .. me.session .. ".json",
+		new = true,
+		renew = function(f)
+			f.path = "comments/" .. postId .. "/" .. stamp() .. "-" .. randHex(6) .. "-" .. me.session .. ".json"
+		end,
 		data = { post = postId, text = text, evidence = evidence, session = me.session, who = me.who, at = nowIso() },
 	}
 end
@@ -418,6 +449,17 @@ local function makeFixed(postId, pr, note, me, byId)
 	if not n then
 		fail("fixed needs --pr <number> of the merged PR")
 	end
+	local merged = process.exec("gh", { "api", "repos/mewiify/riftfall/pulls/" .. n, "--jq", ".merged_at" })
+	if not merged.ok then
+		fail("couldn't check PR " .. n .. " with gh: " .. trim(merged.stderr))
+	end
+	if trim(merged.stdout) == "" or trim(merged.stdout) == "null" then
+		fail("PR " .. n .. " isn't merged yet: mark the post fixed after it merges")
+	end
+	local old = byId[postId].fixed
+	if old and old.pr ~= n then
+		fail(postId .. " is already marked fixed in PR " .. tostring(old.pr))
+	end
 	return {
 		path = "fixed/" .. postId .. ".json",
 		data = { post = postId, pr = n, note = trim(note or ""), session = me.session, who = me.who, at = nowIso() },
@@ -429,10 +471,10 @@ Riftfall feedback board. Run from the repo root.
 
   lune run tools/feedback list [--type broken|notfun|needswork|works] [--area A] [--open] [--session S]
   lune run tools/feedback show <post-id>
-  lune run tools/feedback post --type T --area A --title "..." --body "..." [--evidence "..."]
+  lune run tools/feedback post --type T --area A --title "..." --body "..." --evidence "..."
   lune run tools/feedback vote <post-id> up|down --reason "what you checked"
   lune run tools/feedback comment <post-id> --text "..." [--evidence "..."]
-  lune run tools/feedback fixed <post-id> --pr <merged PR number> [--note "..."]
+  lune run tools/feedback fixed <post-id> --pr <merged PR number> [--note "..."]   (checks the PR is merged)
   lune run tools/feedback batch <file.json>     many posts/votes/comments in one push
   lune run tools/feedback mine [--session S]    what this session has posted and voted
   lune run tools/feedback export <out.json>     the whole board as one file, for the board page
@@ -447,7 +489,7 @@ for i = 2, #process.args do
 	table.insert(rest, process.args[i])
 end
 local pos, opts = parseArgs(rest)
-math.randomseed(os.time() + math.floor(os.clock() * 1e6))
+math.randomseed(os.time() + math.floor(os.clock() * 1e6) + math.floor((datetime.now().unixTimestampMillis % 1000) * 7919))
 
 if cmd == nil or cmd == "help" or cmd == "--help" then
 	print(HELP)
@@ -458,11 +500,8 @@ sync()
 local posts, byId = loadBoard()
 
 if cmd == "list" then
-	local me = opts.session and slug(opts.session) or nil
-	if not me then
-		local ok, id = pcall(identity, {})
-		me = ok and id.session or nil
-	end
+	local found = tryIdentity(opts)
+	local me = found and found.session or nil
 	sortPosts(posts)
 	local shown = 0
 	for _, t in TYPE_ORDER do
@@ -549,11 +588,23 @@ elseif cmd == "batch" then
 			fail("item " .. i .. ": action must be post, vote, comment or fixed")
 		end
 		counts[kind] += 1
-		if kind == "post" then
-			task.wait(0.01)
+	end
+	-- Two items that write the same file (two votes on one post) keep only the last one.
+	local seen, unique = {}, {}
+	for i = #files, 1, -1 do
+		if not seen[files[i].path] then
+			seen[files[i].path] = true
+			table.insert(unique, 1, files[i])
 		end
 	end
-	commitAndPush(files, string.format("feedback: %d posts, %d votes, %d comments by %s", counts.post, counts.vote, counts.comment, me.session))
+	files = unique
+	counts = { post = 0, vote = 0, comment = 0, fixed = 0 }
+	for _, f in files do
+		local top = string.match(f.path, "^(%a+)/")
+		local key = top == "posts" and "post" or top == "votes" and "vote" or top == "comments" and "comment" or "fixed"
+		counts[key] += 1
+	end
+	commitAndPush(files, string.format("feedback: %d posts, %d votes, %d comments, %d fixed by %s", counts.post, counts.vote, counts.comment, counts.fixed, me.session))
 	print(string.format("Pushed %d posts, %d votes, %d comments, %d fixed.", counts.post, counts.vote, counts.comment, counts.fixed))
 	for _, f in files do
 		if f.data.title then
@@ -561,7 +612,7 @@ elseif cmd == "batch" then
 		end
 	end
 elseif cmd == "mine" then
-	local me = opts.session and slug(opts.session) or identity(opts).session
+	local me = identity(opts).session
 	local nPosts, nVotes, nComments = 0, 0, 0
 	for _, p in posts do
 		if p.session == me then
