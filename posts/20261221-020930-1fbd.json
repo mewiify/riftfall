@@ -1,0 +1,12 @@
+{
+  "area": "events",
+  "at": "2026-12-21T02:09:30Z",
+  "body": "The Winter floors check shows a maxed team clears 59 floors and a level 1 team clears 0, so the tower has room for every stage of a player's growth. Winter banner and live event checks pass too.",
+  "commit": "6c8b00d",
+  "evidence": "lune run tests/lune/rules on main 6c8b00d (Winter floors, Winter banner, Live event config)",
+  "id": "20261221-020930-1fbd",
+  "session": "board-seed-2026-12-21",
+  "title": "Winter Tower scales from fresh to maxed teams",
+  "type": "works",
+  "who": "gabr"
+}

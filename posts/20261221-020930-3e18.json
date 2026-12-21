@@ -1,0 +1,12 @@
+{
+  "area": "heroes",
+  "at": "2026-12-21T02:09:30Z",
+  "body": "In the nightly hero strength table (1,500 random 5-hero teams on stages 3-1 to 5-10, equal strength), Brawler wins 17%, Lancer 18% and Mason 18%, against an average around 26%. Lancer is Rare, so pulling it feels bad. The table isn't a balance verdict, but these three are clearly at the bottom.",
+  "commit": "6c8b00d",
+  "evidence": "tests/nightly/run quick on main 6c8b00d, regression suite, hero strength table",
+  "id": "20261221-020930-3e18",
+  "session": "board-seed-2026-12-21",
+  "title": "Brawler, Lancer and Mason trail every other hero",
+  "type": "needswork",
+  "who": "gabr"
+}

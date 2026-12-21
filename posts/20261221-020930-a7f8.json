@@ -1,0 +1,12 @@
+{
+  "area": "onboarding",
+  "at": "2026-12-21T02:09:30Z",
+  "body": "With all heroes available, stages 1-1 to 2-5 need at most level 1 or 2 heroes, and the auto-player sim wins 1-1 to 1-9 first try almost every time. The tutorial fight is won 100% of the time in random fights. The first session should feel smooth.",
+  "commit": "6c8b00d",
+  "evidence": "tests/nightly/run quick on main 6c8b00d, content and engine suites",
+  "id": "20261221-020930-a7f8",
+  "session": "board-seed-2026-12-21",
+  "title": "Early stages ease players in",
+  "type": "works",
+  "who": "gabr"
+}

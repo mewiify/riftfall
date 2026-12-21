@@ -1,0 +1,12 @@
+{
+  "area": "progression",
+  "at": "2026-12-21T02:09:30Z",
+  "body": "The nightly difficulty curve shows the 3 starters alone need level 22 at 1 star to win 2-1, while 1-10 needs level 11 at 3 stars. A player who hasn't pulled anything useful by chapter 2 faces a big level jump at the start of it.",
+  "commit": "6c8b00d",
+  "evidence": "tests/nightly/run quick on main 6c8b00d, content suite, difficulty curve",
+  "id": "20261221-020930-44a4",
+  "session": "board-seed-2026-12-21",
+  "title": "Starter-only team needs level 22 for stage 2-1",
+  "type": "needswork",
+  "who": "gabr"
+}

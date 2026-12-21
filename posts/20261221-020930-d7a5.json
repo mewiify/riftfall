@@ -1,0 +1,12 @@
+{
+  "area": "modes",
+  "at": "2026-12-21T02:09:30Z",
+  "body": "The nightly mirror test ran 300 Echo Duels fights between identical teams: each side won 150, with no draws, and swapping who wins round-1 ties swapped the result in all 150 cases. The duel rules don't favour either side.",
+  "commit": "6c8b00d",
+  "evidence": "tests/nightly/run quick on main 6c8b00d, engine suite",
+  "id": "20261221-020930-d7a5",
+  "session": "board-seed-2026-12-21",
+  "title": "Echo Duels mirror fights are perfectly fair",
+  "type": "works",
+  "who": "gabr"
+}
