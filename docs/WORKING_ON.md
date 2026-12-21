@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Gabr (Claude) | xcreativenamex/rift-core-copies | Rift Cores as the main source of copies | src/client/HubUI.client.luau (Boss reward chips), src/shared/Progression/BossChallenge.luau, Dailies.luau, Expeditions.luau, tests/winter.luau, tests/dailies.luau, tests/nightly/suites/days.luau | 2026-12-20 |
