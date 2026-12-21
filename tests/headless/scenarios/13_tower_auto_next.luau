@@ -113,6 +113,23 @@ return {
 		t.equal(ends[1] and ends[1].campaignAuto, false, "Auto next in the Tower's end message after End Battle")
 		t.clean(u)
 
+		-- Tower: the next floor's rules refuse the team, so the climb stops and the hub is told.
+		u, c = setup("next")
+		local Tower = c.world:module("ReplicatedStorage.Shared.Progression.Tower")
+		c:fire("BattleAction", "startTower")
+		waitFor(u, c, "tower", 1, 60)
+		Tower.teamProblem = function()
+			return "Too many heroes for this floor."
+		end
+		u:advance(300)
+		local stopped = false
+		for _, args in c:received("BattleEvent") do
+			stopped = stopped or (typeof(args[1]) == "table" and args[1].type == "replayStopped" and args[1].mode == "tower")
+		end
+		t.equal(list(starts(c, "tower")), "{1}", "Tower floors after the next floor refused the team")
+		t.check(stopped, "the hub was not told the climb stopped when the next floor refused the team")
+		t.clean(u)
+
 		-- Bad input: junk settings don't chain, and a start can't pick its floor.
 		u, c = setup(nil)
 		for _, junk in { "floor", 5, {}, true, "next " } :: { any } do

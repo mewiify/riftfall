@@ -512,7 +512,10 @@ end
 local function runClimb(session: Session, mode: string, index: number)
 	local again = false
 	while true do
-		local _, nextFloor = runBattle(session, mode, index, again)
+		local result, nextFloor = runBattle(session, mode, index, again)
+		if again and not result then
+			send(session, { type = "replayStopped", mode = mode }) -- the floor refused the team; the tower page says why
+		end
 		if not nextFloor then
 			break
 		end
