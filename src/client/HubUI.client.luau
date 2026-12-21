@@ -35,7 +35,6 @@ local Exp: { [string]: any } = {} -- the Expeditions tab's parts, kept in one ta
 Exp.joinedText = require(Shared.Progression:WaitForChild("Rules")).joinedText
 local Featured = require(Shared.Progression:WaitForChild("Featured"))
 Exp.seasonText = require(Shared.Progression:WaitForChild("SeasonClock")).text -- Update 1: tower season countdown
-Exp.summonChance = require(Shared.Progression:WaitForChild("Summoning")).chance
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
@@ -1866,24 +1865,59 @@ Exp.buildEvents = function()
 	local bannerPanel = panel()
 	local bannerHeading = heading(bannerPanel, first.banner.name, UDim2.fromScale(0.02, 0.02), UDim2.fromScale(0.4, 0.09), COLORS.active)
 	local bannerBack = back(bannerPanel)
-	local bannerInfo = textBlock({ Position = UDim2.fromScale(0.02, 0.13), Size = UDim2.fromScale(0.4, 0.5), Text = "", MaxText = 18, ZIndex = 6 })
-	bannerInfo.Parent = bannerPanel
-	local featured = make("Frame", { Position = UDim2.fromScale(0.45, 0.13), Size = UDim2.fromScale(0.53, 0.4), BackgroundTransparency = 1, ZIndex = 6 }, {
-		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0.02, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
-	})
-	featured.Parent = bannerPanel
-	local pullRow = make("Frame", { Position = UDim2.fromScale(0.02, 0.56), Size = UDim2.fromScale(0.96, 0.22), BackgroundTransparency = 1, ZIndex = 6 }, {
-		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0.008, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
-	})
-	pullRow.Parent = bannerPanel
-	local pullOne = button({ Position = UDim2.fromScale(0.33, 0.8), Size = UDim2.fromScale(0.31, 0.15), Text = "", Icon = "Summon", BackgroundColor3 = COLORS.purple, MaxText = 24, ZIndex = 6 })
+	-- The same layout as the Summon page (banner card, odds chips, guarantee bars, two pull buttons, cards on the
+	-- right), in the winter colors of WinterTheme.
+	local WinterTheme = require(script.Parent:WaitForChild("WinterTheme")) :: any
+	local theme = WinterTheme.colors
+	local bannerCard = make("Frame", { Position = UDim2.fromScale(0.02, 0.13), Size = UDim2.fromScale(0.4, 0.63), BackgroundColor3 = theme.banner, ZIndex = 6 }, { corner(0.05) :: Instance, UIKit.outline(3, theme.frame) :: Instance, UIKit.shade(0.5) :: Instance })
+	bannerCard.Parent = bannerPanel
+	WinterTheme.decorate(bannerCard, 6)
+	UIKit.icon(first.banner.icon, { Position = UDim2.fromScale(0.02, 0.05), Size = UDim2.fromScale(0.27, 0.34), ZIndex = 7 }).Parent = bannerCard
+	local bannerTitle = label({ Position = UDim2.fromScale(0.3, 0.06), Size = UDim2.fromScale(0.67, 0.13), Text = first.banner.name, MaxText = 34, ZIndex = 7 })
+	bannerTitle.Parent = bannerCard
+	local bannerNote = label({ Position = UDim2.fromScale(0.3, 0.2), Size = UDim2.fromScale(0.67, 0.17), Text = "", TextColor3 = theme.note, TextWrapped = true, MaxText = 17, ZIndex = 7 })
+	bannerNote.Parent = bannerCard
+	UIKit.icon("Odds", { Position = UDim2.fromScale(0.04, 0.39), Size = UDim2.fromScale(0.09, 0.09), ZIndex = 8 }).Parent = bannerCard
+	label({ Position = UDim2.fromScale(0.14, 0.4), Size = UDim2.fromScale(0.82, 0.07), Text = "Odds per pull", TextXAlignment = Enum.TextXAlignment.Left, MaxText = 17, ZIndex = 7 }).Parent = bannerCard
+	local chipOdds = {}
+	local chips = EventTower.rarityOdds(first)
+	for i, chip in chips do
+		local w = 0.92 / #chips
+		local color = if chip.rarity == "Event" then first.banner.color else RARITY_COLORS[chip.rarity]
+		local box = make("Frame", { Position = UDim2.fromScale(0.04 + (i - 1) * w, 0.485), Size = UDim2.fromScale(w - 0.01, 0.16), BackgroundColor3 = color:Lerp(COLORS.outline, 0.3), ZIndex = 7 }, { corner(0.2) :: Instance, UIKit.outline(2) :: Instance })
+		label({ Position = UDim2.fromScale(0.04, 0.06), Size = UDim2.fromScale(0.92, 0.4), Text = chip.rarity, MaxText = 15, ZIndex = 8 }).Parent = box
+		chipOdds[i] = label({ Position = UDim2.fromScale(0.04, 0.46), Size = UDim2.fromScale(0.92, 0.48), Text = "", TextColor3 = COLORS.active, MaxText = 20, ZIndex = 8 })
+		chipOdds[i].Parent = box
+		box.Parent = bannerCard
+	end
+	-- Normal pulls (everything but the event hero) count toward the normal guarantees, as on the Summon page.
+	local pityBars = {}
+	for i, rarity in { "Epic", "Legendary", "Mythic" } do
+		local track = make("Frame", { Position = UDim2.fromScale(0.04, 0.685 + (i - 1) * 0.1), Size = UDim2.fromScale(0.92, 0.078), BackgroundColor3 = COLORS.inset, ZIndex = 7 }, { corner(0.4) :: Instance, UIKit.outline(2) :: Instance })
+		track.Parent = bannerCard
+		UIKit.icon(rarity, { Position = UDim2.fromScale(0.012, 0), Size = UDim2.fromScale(0.09, 1), ZIndex = 10 }).Parent = track
+		local fill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = RARITY_COLORS[rarity], ZIndex = 8 }, { corner(0.4) :: Instance, UIKit.shade(0.7) :: Instance })
+		fill.Parent = track
+		local text = label({ Position = UDim2.fromScale(0.11, 0.04), Size = UDim2.fromScale(0.86, 0.92), Text = "", MaxText = 15, ZIndex = 9 })
+		text.Parent = track
+		pityBars[rarity] = { fill = fill, text = text }
+	end
+	local pullOne = button({ Position = UDim2.fromScale(0.02, 0.8), Size = UDim2.fromScale(0.19, 0.15), Text = "", Icon = "Summon", IconSide = "Left", BackgroundColor3 = COLORS.blue, MaxText = 20, ZIndex = 6 })
 	pullOne.Parent = bannerPanel
-	local pullTen = button({ Position = UDim2.fromScale(0.67, 0.8), Size = UDim2.fromScale(0.31, 0.15), Text = "", Icon = "Summon", BackgroundColor3 = COLORS.purple, MaxText = 24, ZIndex = 6 })
+	local pullTen = button({ Position = UDim2.fromScale(0.23, 0.8), Size = UDim2.fromScale(0.19, 0.15), Text = "", Icon = "SummonTen", IconSide = "Left", BackgroundColor3 = COLORS.yellow, MaxText = 20, ZIndex = 6 })
 	pullTen.Parent = bannerPanel
+	local endsLabel = label({ Position = UDim2.fromScale(0.43, 0.02), Size = UDim2.fromScale(0.18, 0.08), Text = "", TextColor3 = COLORS.active, MaxText = 20, ZIndex = 6 })
+	endsLabel.Parent = bannerPanel
+	local featured = make("Frame", { Position = UDim2.fromScale(0.45, 0.13), Size = UDim2.fromScale(0.53, 0.84), BackgroundTransparency = 1, ZIndex = 6 })
+	featured.Parent = bannerPanel
+	local pullGrid = make("Frame", { Position = UDim2.fromScale(0.45, 0.13), Size = UDim2.fromScale(0.53, 0.84), BackgroundTransparency = 1, ZIndex = 6 }, {
+		make("UIGridLayout", { CellSize = UDim2.fromScale(0.18, 0.45), CellPadding = UDim2.fromScale(0.02, 0.04), SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	pullGrid.Parent = bannerPanel
 	-- The chance of every hero on one pull, shown before players spend (like "Odds for each hero" on Summon).
-	Ev.oddsButton = button({ Position = UDim2.fromScale(0.62, 0.02), Size = UDim2.fromScale(0.2, 0.08), Text = "Odds for each hero", MaxText = 18, ZIndex = 6 })
+	Ev.oddsButton = button({ Position = UDim2.fromScale(0.62, 0.02), Size = UDim2.fromScale(0.18, 0.08), Text = "Odds for each hero", MaxText = 18, ZIndex = 6 })
 	Ev.oddsButton.Parent = bannerPanel
-	Ev.oddsList = make("Frame", { Position = UDim2.fromScale(0.45, 0.13), Size = UDim2.fromScale(0.53, 0.64), BackgroundColor3 = COLORS.inset, Visible = false, ZIndex = 20 }, { corner(0.03) :: Instance, UIKit.outline(3) :: Instance })
+	Ev.oddsList = make("Frame", { Position = UDim2.fromScale(0.45, 0.13), Size = UDim2.fromScale(0.53, 0.84), BackgroundColor3 = COLORS.inset, Visible = false, ZIndex = 20 }, { corner(0.03) :: Instance, UIKit.outline(3) :: Instance })
 	Ev.oddsList.Parent = bannerPanel
 	Ev.oddsButton.Activated:Connect(function()
 		Ev.oddsList.Visible = not Ev.oddsList.Visible
@@ -1931,28 +1965,34 @@ Exp.buildEvents = function()
 		end
 		local w = view.winter
 		local money, banner = Ev.event.currency, Ev.event.banner
-		bannerInfo.Text = string.format(
-			"<b>%s:</b> %d\n\nEach pull has a %s%% chance at %s. Otherwise it is a normal summon.\n\nNo guarantee: there is no pity on this banner.%s",
-			money.label,
-			w.bells,
-			tostring(Exp.summonChance(Ev.event.id, "Event")),
-			banner.heroKind,
-			if #w.heroes == 0 then "\n\n" .. banner.noHero .. ", so pulls are normal summons for now." else ""
-		)
-		clear(featured)
-		for i, id in w.heroes do
-			unitCard(id, banner.heroCaption, { Size = UDim2.fromScale(0.3, 1), LayoutOrder = i, AutoButtonColor = false, ZIndex = 7 }).Parent = featured
+		bannerNote.Text = if #w.heroes == 0
+			then banner.noHero .. ", so pulls are normal summons for now."
+			else string.format("%s: %d. No guarantee on %s.", money.label, w.bells, banner.heroKind)
+		for i, chip in EventTower.rarityOdds(Ev.event) do
+			chipOdds[i].Text = string.format("%.4g%%", chip.chance)
 		end
-		clear(pullRow)
+		for rarity, bar in pityBars do
+			local limit, count = Config.Pity[rarity], view.pity[rarity]
+			bar.fill.Size = UDim2.fromScale(math.clamp(count / limit, 0, 1), 1)
+			bar.text.Text = string.format("%s guaranteed  %d/%d", if rarity == "Mythic" then rarity else rarity .. " or better", count, limit)
+		end
+		endsLabel.Text = if w.ends then "Ends in " .. timeLeft(w.ends - workspace:GetServerTimeNow()) else ""
+		clear(featured)
+		featured.Visible = #Ev.pulls == 0
+		for i, id in w.heroes do
+			local x = 0.5 - #w.heroes * 0.16 + (i - 1) * 0.32
+			unitCard(id, banner.heroCaption, { Position = UDim2.fromScale(x + 0.02, 0.1), Size = UDim2.fromScale(0.28, 0.6), AutoButtonColor = false, ZIndex = 7 }).Parent = featured
+		end
+		clear(pullGrid)
 		for i, pull in Ev.pulls do
 			if HeroData[pull.id] then
-				unitCard(pull.id, if pull.event then "EVENT!" elseif pull.new then "New!" else pull.rarity, { Size = UDim2.fromScale(0.092, 1), LayoutOrder = i, AutoButtonColor = false, ZIndex = 7 }).Parent = pullRow
+				unitCard(pull.id, if pull.event then "EVENT!" elseif pull.new then "NEW!" else "+1 copy", { LayoutOrder = i, AutoButtonColor = false, ZIndex = 7 }).Parent = pullGrid
 			end
 		end
-		pullOne.Text = string.format("Pull x1  (%d %s)", w.pullCost, money.many)
-		pullTen.Text = string.format("Pull x10  (%d %s)", w.tenCost, money.many)
-		pullOne.BackgroundColor3 = if w.bells >= w.pullCost then COLORS.purple else COLORS.cooling
-		pullTen.BackgroundColor3 = if w.bells >= w.tenCost then COLORS.purple else COLORS.cooling
+		pullOne.Text = string.format("Pull 1\n%d %s", w.pullCost, money.many)
+		pullTen.Text = string.format("Pull 10\n%d %s", w.tenCost, money.many)
+		pullOne.BackgroundColor3 = if w.bells >= w.pullCost then COLORS.blue else COLORS.cooling
+		pullTen.BackgroundColor3 = if w.bells >= w.tenCost then COLORS.yellow else COLORS.cooling
 		cards[2].status.Text = string.format("%s %d", money.label, w.bells)
 		clear(Ev.oddsList)
 		local odds = EventTower.heroOdds(Ev.event)
@@ -2062,6 +2102,7 @@ Exp.buildEvents = function()
 		TEAM_NAMES.winterTeam = event.tower.name
 		winterHeading.Text = event.tower.name
 		bannerHeading.Text = event.banner.name
+		bannerTitle.Text = event.banner.name
 		for slot, info in { event.tower, event.banner } :: { any } do
 			local card = cards[slot]
 			card.name.Text, card.text.Text, card.color = info.name, info.text, info.color
@@ -2555,6 +2596,9 @@ Exp.wireEvents = function()
 	local function openEvent(name: string)
 		if not view then
 			return
+		elseif (name == "winter" or name == "banner") and not EventTower.unlocked(ev.event, view.stage, view.campaignDone) then
+			showToast(EventTower.lockText(ev.event) .. " to open the " .. ev.event.tower.name .. ".")
+			return
 		elseif (name == "winter" or name == "banner") and not view.winterOpen then
 			showToast("The " .. ev.event.tower.name .. " event is not running right now.")
 			return
@@ -2596,9 +2640,6 @@ Exp.wireEvents = function()
 		end
 		ev.result = ""
 		if how ~= "continue" then
-		elseif (name == "winter" or name == "banner") and not EventTower.unlocked(ev.event, view.stage, view.campaignDone) then
-			showToast(EventTower.lockText(ev.event) .. " to open the " .. ev.event.tower.name .. ".")
-			return
 			ev.run = nil
 		end
 		battleAction:FireServer("startWinter", how)

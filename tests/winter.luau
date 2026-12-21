@@ -24,6 +24,14 @@ assert(run.floor == 10)
 assert(W.win(run) == W.bells(Winter, 10) and run.floor == 11 and run.bells == W.bells(Winter, 10), "a win pays and moves up")
 assert(W.pullCost(Winter, 1) == 100 and W.pullCost(Winter, 10) == 1000 and W.pullCost(Winter, 3) == nil)
 assert(W.open(Winter, 0, true), "Studio can always play")
+-- Gabr 2026-12-20: the Winter Tower opens at 4-1 (3-10 cleared), with the lock text shown before then.
+local Campaign = require(Shared.Progression.Campaign)
+local u = Winter.tower.unlockStage
+assert(Campaign[u].name:match("^3%-10") and Campaign[u + 1].name:match("^4%-1$"), "the Winter Tower opens at 4-1")
+assert(not W.unlocked(Winter, 1, false) and not W.unlocked(Winter, u, false), "locked before 4-1 is open")
+assert(W.unlocked(Winter, u + 1, false) and W.unlocked(Winter, #Campaign, false), "open from 4-1 on")
+assert(W.unlocked(Winter, 0, true), "a finished campaign always opens it")
+assert(W.lockText(Winter) == "Clear stage 3-10", W.lockText(Winter))
 local prev = 0
 for n = 1, 60 do
 	local f = W.floor(Winter, n)
@@ -35,14 +43,6 @@ end
 -- Winter floor rules: the event's own list (tower.rules) in turn on every 5th floor, two on boss floors from 60.
 local Tower = require(Shared.Progression.Tower)
 assert(W.floor(Winter, 5).rules[1].id == Winter.tower.rules[1] and W.floor(Winter, 10).rules[1].id == Winter.tower.rules[2])
--- Gabr 2026-12-20: the Winter Tower opens at 4-1 (3-10 cleared), with the lock text shown before then.
-local Campaign = require(Shared.Progression.Campaign)
-local u = Winter.tower.unlockStage
-assert(Campaign[u].name:match("^3%-10") and Campaign[u + 1].name:match("^4%-1$"), "the Winter Tower opens at 4-1")
-assert(not W.unlocked(Winter, 1, false) and not W.unlocked(Winter, u, false), "locked before 4-1 is open")
-assert(W.unlocked(Winter, u + 1, false) and W.unlocked(Winter, #Campaign, false), "open from 4-1 on")
-assert(W.unlocked(Winter, 0, true), "a finished campaign always opens it")
-assert(W.lockText(Winter) == "Clear stage 3-10", W.lockText(Winter))
 assert(#W.floor(Winter, 4).rules == 0, "floors between rule floors have no rule")
 for n = 5, 200, 5 do
 	local f, base = W.floor(Winter, n), Tower.floor(n)
@@ -122,6 +122,24 @@ local empty = table.clone(Winter)
 empty.banner = table.clone(Winter.banner)
 empty.banner.heroes = {}
 assert(#oddsCheck(empty) > 0, "with no event hero built yet, every pull is a normal summon")
+-- The banner page's odds chips: the winter hero, then each rarity of the normal part, together 100% (Gabr 2026-12-20).
+local function chipsCheck(event: any)
+	local chips, total, normal = W.rarityOdds(event), 0, 0
+	for _, chip in chips do
+		assert(chip.chance >= 0, chip.rarity)
+		total += chip.chance
+		normal += if chip.rarity ~= "Event" then chip.chance else 0
+	end
+	assert(math.abs(total - 100) < 1e-9, `the banner chips add up to {total}%, not 100%`)
+	return chips, normal
+end
+local Config = require(Shared.Progression.Config)
+local chips, normal = chipsCheck(Winter)
+assert(chips[1].rarity == "Event" and chips[1].chance == 0.5 and math.abs(normal - 99.5) < 1e-9, "0.5% winter hero, 99.5% normal pulls")
+assert(#chips == #Config.RarityOdds + 1 and chips[2].rarity == Config.RarityOdds[1].rarity, "every rarity, Common first")
+assert(math.abs(chips[#chips].chance - Config.RarityOdds[#Config.RarityOdds].chance * 0.995) < 1e-9, "Mythic keeps its normal share")
+local emptyChips, emptyNormal = chipsCheck(empty)
+assert(emptyChips[1].chance == 0 and math.abs(emptyNormal - 100) < 1e-9, "no winter hero built: every pull is normal")
 print("Winter banner checks passed")
 
 -- Gabr 2026-12-20: 5% of Clock Boss wins drop a Timekeeper shard; 5 shards still unlock it or give a copy.

@@ -225,6 +225,16 @@ function EventTower.heroOdds(event: Event): { { id: string, rarity: string, chan
 	return odds
 end
 
+-- The same odds by rarity, for the banner page's chips: Event first, then Common to Mythic. Together 100.
+function EventTower.rarityOdds(event: Event): { { rarity: string, chance: number } }
+	local eventShare = if #EventTower.pool(event) > 0 then Summoning.chance(event.id, "Event") else 0
+	local odds = { { rarity = "Event", chance = eventShare } }
+	for _, entry in Config.RarityOdds do
+		table.insert(odds, { rarity = entry.rarity, chance = (100 - eventShare) / 100 * entry.chance })
+	end
+	return odds
+end
+
 -- Bells needed for `count` pulls (1 or 10), or nil for any other count.
 function EventTower.pullCost(event: Event, count: number): number?
 	if count == 1 then
