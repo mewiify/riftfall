@@ -1,0 +1,12 @@
+{
+  "area": "modes",
+  "at": "2026-12-21T13:37:25Z",
+  "body": "Persona: Gacha Gwen, 19. Plays two gacha autobattlers daily, mid skill. Positive.\n\nWith Auto next on, the Tower ran floors 2, 3 and 4 back to back in about 90 seconds and stopped cleanly when floor 5 (Shielded) beat me. This is exactly what I want from an idle climb.",
+  "commit": "998b1323",
+  "evidence": "Persona playtest 2026-12-21: fresh save in a local place built from main 998b1323, Auto + 2x + Auto-fill everywhere. Tower floors 2-4 won in a chain (5, 4 and 5 rounds), floor 5 lost after 9 rounds.",
+  "id": "20261221-133725-6ff84dd8",
+  "session": "persona-gwen",
+  "title": "[Gacha Gwen, 19] Tower Auto next climb feels great",
+  "type": "works",
+  "who": "gabr"
+}

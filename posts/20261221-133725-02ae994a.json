@@ -1,0 +1,12 @@
+{
+  "area": "modes",
+  "at": "2026-12-21T13:37:25Z",
+  "body": "Persona: Gacha Gwen, 19. Plays two gacha autobattlers daily, mid skill. Positive.\n\nI turned Auto next on in Settings. Campaign chained 1-1 to 1-5 nicely, then I lost 1-6. After that, Tower floor 1 won but did not go on to floor 2. Settings now showed Auto next Off. Nothing told me it switched off. Steps: Auto next On (Auto retry Off), lose any campaign stage, open the Tower and win floor 1: the climb stops.",
+  "commit": "998b1323",
+  "evidence": "Persona playtest 2026-12-21: fresh save in a local place built from main 998b1323, Auto + 2x + Auto-fill everywhere. CampaignAuto.client.luau shows the switch whatever the end message says; BattleService runBattle clears campaignAuto on a campaign loss when retry is off (line ~420). Player attributes AutoNext and AutoReplay were both false after the loss.",
+  "id": "20261221-133725-02ae994a",
+  "session": "persona-gwen",
+  "title": "[Gacha Gwen, 19] A campaign loss quietly turns Auto next off, so the Tower stops climbing",
+  "type": "broken",
+  "who": "gabr"
+}
