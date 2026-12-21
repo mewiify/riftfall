@@ -24,6 +24,14 @@ end
 -- Winter floor rules: the event's own list (tower.rules) in turn on every 5th floor, two on boss floors from 60.
 local Tower = require(Shared.Progression.Tower)
 assert(W.floor(Winter, 5).rules[1].id == Winter.tower.rules[1] and W.floor(Winter, 10).rules[1].id == Winter.tower.rules[2])
+-- Gabr 2026-12-20: the Winter Tower opens at 4-1 (3-10 cleared), with the lock text shown before then.
+local Campaign = require(Shared.Progression.Campaign)
+local u = Winter.tower.unlockStage
+assert(Campaign[u].name:match("^3%-10") and Campaign[u + 1].name:match("^4%-1$"), "the Winter Tower opens at 4-1")
+assert(not W.unlocked(Winter, 1, false) and not W.unlocked(Winter, u, false), "locked before 4-1 is open")
+assert(W.unlocked(Winter, u + 1, false) and W.unlocked(Winter, #Campaign, false), "open from 4-1 on")
+assert(W.unlocked(Winter, 0, true), "a finished campaign always opens it")
+assert(W.lockText(Winter) == "Clear stage 3-10", W.lockText(Winter))
 assert(#W.floor(Winter, 4).rules == 0, "floors between rule floors have no rule")
 for n = 5, 200, 5 do
 	local f, base = W.floor(Winter, n), Tower.floor(n)

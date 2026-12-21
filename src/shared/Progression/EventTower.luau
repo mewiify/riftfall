@@ -17,6 +17,7 @@ local SummonTable = require(script.Parent.SummonTable)
 local Summoning = require(script.Parent.Summoning)
 local Featured = require(script.Parent.Featured)
 local Config = require(script.Parent.Config)
+local Campaign = require(script.Parent.Campaign)
 
 local EventTower = {}
 
@@ -42,6 +43,10 @@ end
 
 function EventTower.unlocked(event: Event, stage: number, campaignDone: boolean): boolean
 	return campaignDone or stage > event.tower.unlockStage
+end
+
+function EventTower.lockText(event: Event): string
+	return "Clear stage " .. (Campaign[event.tower.unlockStage].name:match("^%d+%-%d+") or "")
 end
 
 function EventTower.bells(event: Event, n: number): number

@@ -4,8 +4,6 @@
 -- kept, no pity on the banner. The rules themselves are in Progression/EventTower.luau.
 -- Every number below is a placeholder to tune in playtests.
 
-local Tower = require(script.Parent.Parent.Progression.Tower)
-
 return {
 	id = "Winter",
 
@@ -29,7 +27,7 @@ return {
 		color = Color3.fromRGB(53, 95, 144), -- UIKit blue
 		icon = "Tower",
 
-		unlockStage = Tower.UNLOCK_STAGE, -- placeholder: opens with the normal Tower
+		unlockStage = 30, -- Gabr 2026-12-20: opens at 4-1 (3-10 cleared)
 		-- Gabr 2026-12-19: the best team should reach about floor 60-65. Retuned with tests/lune/winter_floors.luau
 		-- and tools/sim/winter_sweep.luau (the best possible maxed team reaches floor 60, also when 10% weaker or
 		-- stronger). 1,600 random teams (median best floor): level 20 3-star 9, level 25 3-star 17, level 28 4-star 28,

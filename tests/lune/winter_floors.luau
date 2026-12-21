@@ -60,4 +60,17 @@ end
 local fresh, freshMult = sampleTeam(1, 1)
 local freshBest = climb(fresh, freshMult, 1, TOP)
 assert(freshBest < CLEARS, `a level 1 team cleared {freshBest} Winter floors; the first floors are too easy`)
-print(`Winter floors checks passed (maxed team: {table.concat(reached, ", ")} floors; level 1 team: {freshBest})`)
+-- Gabr 2026-12-20: a team that has just reached 4-1 (where the Winter Tower opens) clears at least floor 5 in one
+-- climb, so its first climb pays a ten-pull. Its strength is the weakest that wins 3-10 (StagePower).
+local opens = Game.StagePower[Winter.tower.unlockStage].all
+local newTeam, newMult = sampleTeam(1, 1)
+for id in newMult do
+	newMult[id] = opens
+end
+local newBest = {}
+for _, seed in SEEDS do
+	local best = climb(newTeam, newMult, seed, TOP)
+	table.insert(newBest, best)
+	assert(best >= 5, `a team that just reached 4-1 cleared only {best} Winter floors (seed {seed}); it should clear floor 5`)
+end
+print(`Winter floors checks passed (maxed team: {table.concat(reached, ", ")} floors; 4-1 team: {table.concat(newBest, ", ")}; level 1 team: {freshBest})`)

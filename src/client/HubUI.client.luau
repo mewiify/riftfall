@@ -2046,8 +2046,9 @@ Exp.buildEvents = function()
 		cards[1].card.BackgroundColor3 = if view.winterOpen then cards[1].color else COLORS.cooling
 		cards[2].card.BackgroundColor3 = if view.winterOpen then cards[2].color else COLORS.cooling
 		cards[3].card.BackgroundColor3 = if view.weeklyOpen then cards[3].color else COLORS.cooling
-		cards[1].status.Text = if view.winterOpen then string.format("%s %d  ·  Best %d", money, view.winter.bells, view.winter.best) else "Not running now"
-		cards[2].status.Text = if view.winterOpen then string.format("%s %d", money, view.winter.bells) else "Not running now"
+		local shut = if EventTower.unlocked(Ev.event, view.stage, view.campaignDone) then "Not running now" else EventTower.lockText(Ev.event)
+		cards[1].status.Text = if view.winterOpen then string.format("%s %d  ·  Best %d", money, view.winter.bells, view.winter.best) else shut
+		cards[2].status.Text = if view.winterOpen then string.format("%s %d", money, view.winter.bells) else shut
 		cards[3].status.Text = if view.weeklyOpen then "Ends in " .. timeLeft(view.weekly.endsIn) else "Clear stage " .. Campaign[WeeklyChallenge.UNLOCK_STAGE].name
 	end
 
@@ -2595,6 +2596,9 @@ Exp.wireEvents = function()
 		end
 		ev.result = ""
 		if how ~= "continue" then
+		elseif (name == "winter" or name == "banner") and not EventTower.unlocked(ev.event, view.stage, view.campaignDone) then
+			showToast(EventTower.lockText(ev.event) .. " to open the " .. ev.event.tower.name .. ".")
+			return
 			ev.run = nil
 		end
 		battleAction:FireServer("startWinter", how)
