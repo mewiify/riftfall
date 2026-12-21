@@ -924,7 +924,7 @@ function View.new(player,dispatch,battleGui,legacy)
    {"Expeditions","Expeditions","Match heroes to missions for extra rewards.",state.expeditionsOpen,"Clear stage "..Campaign[Expeditions.UNLOCK_STAGE].name:match("^%d+%-%d+"),"expeditions","2F5A3C","A8E6A0",if UIKit.hasIcon("Expeditions") then "Expeditions" else "Inventory"}
   }
   local perRow=if portrait then 2 else 4
-  while #entries%perRow~=0 do table.insert(entries,{"ComingSoon","Coming soon!","New modes are on the way.",false,"Coming soon!",nil,"2A2C4C","857E86","Lock"}) end
+  while #entries%perRow~=0 do table.insert(entries,{"ComingSoon","Coming soon!","New modes are on the way.",false,"Coming soon!",nil,"394D84","9FC7FF","Lock"}) end
   local gap=20
   local w=if portrait then 418 else 385
   local h=372
@@ -941,7 +941,7 @@ function View.new(player,dispatch,battleGui,legacy)
    end
    local b=hit(list,"Mode"..e[1],x,y,w,h,if e[6] then enter else nil)
    local rim=hex(e[8])
-   local card=surface(b,"Card",0,0,w,h,if e[6] then "243456" else "1B1D33","0B142A",if e[6] then gold else hex("6E6A80"),22)
+   local card=surface(b,"Card",0,0,w,h,"243456","0B142A",gold,22)
    local tint=fill(frame(card,"Veil",4,4,w-8,170,3),hex(e[7]))
    curve(tint,18)
    local fade=Instance.new("UIGradient")
@@ -952,13 +952,13 @@ function View.new(player,dispatch,battleGui,legacy)
    local seal=fill(frame(b,"Crest",mid-70,16,140,140,2),ink,.38)
    curve(seal,70) stroke(seal,rim,2,.16)
    icon(b,e[9],mid-58,24,116)
-   label(b,e[2],14,164,w-28,40,if e[6] then white else gold,false,true)
+   label(b,e[2],14,164,w-28,40,white,false,true)
    local desc=label(b,e[3],22,206,w-44,52,mist)
    desc.TextWrapped=true
    desc.Font=Enum.Font.BuilderSansMedium
    local limit=Instance.new("UITextSizeConstraint")
    limit.MaxTextSize=24 limit.Parent=desc
-   if e[6] then
+   do
     local status=if not e[4] then e[5]
      elseif e[6]=="tower" then "Best floor  "..state.towerBest
      elseif e[6]=="duo" then "Season floor  "..(state.duoSeasonBest or 0)
@@ -972,7 +972,7 @@ function View.new(player,dispatch,battleGui,legacy)
     picture(bar,if e[4] then "Gold_Rest" else "Quiet_Rest",0,0,w-32,70,1)
     icon(bar,if e[4] then "Attack" else "Lock",16,13,44)
     label(bar,status,66,17,w-112,34,if e[4] then ink else gold)
-    pressable(b)
+    if e[6] then pressable(b) end
    end
   end
  end
