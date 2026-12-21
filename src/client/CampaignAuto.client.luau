@@ -49,11 +49,11 @@ player:GetAttributeChangedSignal("AutoReplay"):Connect(tell)
 player:GetAttributeChangedSignal("AutoNext"):Connect(tell)
 
 battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
-	if message.type == "end" and message.campaignAuto ~= nil then -- campaign, Tower and Winter Tower fights
+	if message.type == "end" and message.campaignAuto ~= nil then -- any solo fight
 		show(message.campaignAuto)
 	elseif message.type == "replayStopped" and message.mode == "campaign" then
 		show(false)
-	elseif message.type == "campaignAuto" then -- carried over after an idle rejoin
+	elseif message.type == "campaignAuto" then -- End Battle, or carried over after an idle rejoin
 		local v = message.value
 		show(if v == "replay" or v == "next" or v == "both" then v else false)
 	end

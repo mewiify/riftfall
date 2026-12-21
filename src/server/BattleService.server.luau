@@ -169,6 +169,45 @@ end
 -- index is the stage or floor.
 -- Returns the result, or nil if the player left the game, and the campaign stage or tower floor that
 -- Auto retry or Auto next goes on to, if any.
+-- The team that would fight in this mode.
+local function fightTeam(data: PlayerData.Data, mode: string, event: any, picked: Rules.Layout?): Rules.Layout
+	local slots = Config.teamSlots(Rules.playerLevel(data.xp))
+	if not Rules.validTeam(data.team, data.heroes, slots, true) then
+		data.team = Rules.autoFill(data.heroes, slots)
+	end
+	local key = if mode == "boss" then "bossTeam"
+		elseif mode == "tower" then "towerTeam"
+		elseif mode == "winter" then event.save.team
+		elseif mode == "weekly" then "weeklyTeam"
+		else nil
+	local team = if key then PlayerData.modeTeam(data, key)
+		elseif mode == "dailyChallenge" and picked then picked
+		else data.team
+	if mode ~= "dailyChallenge" and not Rules.validTeam(team, data.heroes, slots) then
+		team = data.team
+	end
+	return team
+end
+
+-- The next floor of a tower climb may start: Auto next is still on, it is still the floor the player is on,
+-- and its rules take the team.
+local function floorOpen(session: Session, mode: string, index: number): boolean
+	local data = PlayerData.get(session.player)
+	if not data or session.closed or not autoNext(session) then
+		return false
+	end
+	if mode == "tower" then
+		return Tower.unlocked(data.stage, data.campaignDone)
+			and index == PlayerData.towerSeasonBest(data) + 1
+			and not Tower.teamProblem(Tower.floor(index), fightTeam(data, mode, nil))
+	end
+	local run = session.winterRun
+	if not (PlayerData.winterOpen(data) and run and run.event == Events.shown(os.time()) and index == run.floor) then
+		return false
+	end
+	return not EventTower.teamProblem(EventTower.floor(run.event, index), fightTeam(data, mode, run.event))
+end
+
 local function runBattle(session: Session, mode: string, index: number, again: boolean?, picked: Rules.Layout?): (string?, number?)
 	local data = PlayerData.get(session.player)
 	if not data then
@@ -190,21 +229,9 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 	local stage: any = if boss then { name = BossChallenge.NAME, enemies = BossChallenge.ENEMIES }
 		elseif challenge then { name = daily.name, enemies = daily.enemies }
 		else floor or Campaign[index]
-	local slots = Config.teamSlots(Rules.playerLevel(data.xp))
-	if not Rules.validTeam(data.team, data.heroes, slots, true) then
-		data.team = Rules.autoFill(data.heroes, slots)
-	end
-	local team = if boss then PlayerData.modeTeam(data, "bossTeam")
-		elseif tower then PlayerData.modeTeam(data, "towerTeam")
-		elseif winter then PlayerData.modeTeam(data, event.save.team)
-		elseif weekly then PlayerData.modeTeam(data, "weeklyTeam")
-		elseif challenge and picked then picked
-		else data.team
+	local team = fightTeam(data, mode, event, picked)
 	if challenge and not (picked and DailyChallenge.validPick(daily, picked)) then
 		return nil -- startChallenge checks the pick first; this only guards against a bad call
-	end
-	if not challenge and not Rules.validTeam(team, data.heroes, slots) then
-		team = data.team
 	end
 	if Rules.teamSize(team) == 0 then
 		return nil -- the hub opens the party editor instead
@@ -419,12 +446,13 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				else
 					session.campaignAuto = nil -- End Battle, or nothing left to go on to
 				end
-			elseif (tower or winter) and result == "win" and autoNext(session) then
-				chainTo = if winter then session.winterRun and session.winterRun.floor else index + 1
+			elseif (tower or winter) and result == "win" then
+				local after: number? = if winter then session.winterRun and session.winterRun.floor else index + 1
+				chainTo = if after and floorOpen(session, mode, after) then after else nil
 			end
 			send(session, {
 				type = "end",
-				campaignAuto = if mode == "campaign" or tower or winter then session.campaignAuto or false else nil,
+				campaignAuto = session.campaignAuto or false, -- End Battle turns it off in any mode
 				replay = (boss and session.replay) or chainTo ~= nil,
 				replayWins = session.replayWins,
 				result = result,
@@ -493,18 +521,6 @@ local function runCampaign(session: Session, index: number)
 			break
 		end
 	end
-end
-
--- The next floor of a tower climb may start: Auto next is still on, and it is still the floor the player is on.
-local function floorOpen(session: Session, mode: string, index: number): boolean
-	local data = PlayerData.get(session.player)
-	if not data or session.closed or not autoNext(session) then
-		return false
-	elseif mode == "tower" then
-		return Tower.unlocked(data.stage, data.campaignDone) and index == PlayerData.towerSeasonBest(data) + 1
-	end
-	local run = session.winterRun
-	return PlayerData.winterOpen(data) and run ~= nil and run.event == Events.shown(os.time()) and index == run.floor
 end
 
 -- A Tower or Winter Tower floor. With Auto next on, each win goes straight on to the next floor, until a
@@ -1223,7 +1239,10 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		session.choiceSignal:Fire(choice)
 	elseif action == "endBattle" then
 		session.replay = false
-		session.campaignAuto = nil
+		if session.campaignAuto then
+			session.campaignAuto = nil
+			send(session, { type = "campaignAuto", value = false }) -- not every fight's end message reaches the switches
+		end
 		if session.running and not session.quit then
 			session.quit = true
 			if session.waitingFor then

@@ -11,6 +11,16 @@ local function starts(client: any, mode: string): { number }
 	return out
 end
 
+local function messages(client: any, kind: string): { any }
+	local out = {}
+	for _, args in client:received("BattleEvent") do
+		if typeof(args[1]) == "table" and args[1].type == kind then
+			table.insert(out, args[1])
+		end
+	end
+	return out
+end
+
 local function list(xs: { number }): string
 	local parts = {}
 	for _, x in xs do
@@ -113,21 +123,84 @@ return {
 		t.equal(ends[1] and ends[1].campaignAuto, false, "Auto next in the Tower's end message after End Battle")
 		t.clean(u)
 
-		-- Tower: the next floor's rules refuse the team, so the climb stops and the hub is told.
+		-- The next floor's rules refuse the team: the win keeps its results screen and no chain starts.
+		for _, mode in { "tower", "winter" } do
+			u, c, data, PlayerData = setup("next")
+			PlayerData.winterOpen = function()
+				return true
+			end
+			local Rule = c.world:module("ReplicatedStorage.Shared.Progression.Tower")
+			c:fire("BattleAction", if mode == "tower" then "startTower" else "startWinter")
+			waitFor(u, c, mode, 1, 60)
+			local real = Rule.teamProblem
+			Rule.teamProblem = function()
+				return "Too many heroes for this floor."
+			end
+			u:advance(300)
+			t.equal(list(starts(c, mode)), "{1}", mode .. " floors after the next floor refused the team")
+			t.equal(messages(c, "end")[1].replay, false, mode .. " replay flag when the next floor refuses the team")
+			Rule.teamProblem = real
+			t.clean(u)
+		end
+
+		-- Tower: the team becomes refused during the pause, so the hub is told the climb stopped.
 		u, c = setup("next")
 		local Tower = c.world:module("ReplicatedStorage.Shared.Progression.Tower")
 		c:fire("BattleAction", "startTower")
-		waitFor(u, c, "tower", 1, 60)
+		for _ = 1, 600 do
+			if #messages(c, "end") > 0 then
+				break
+			end
+			u:advance(0.25)
+		end
+		local realProblem = Tower.teamProblem
 		Tower.teamProblem = function()
 			return "Too many heroes for this floor."
 		end
 		u:advance(300)
-		local stopped = false
-		for _, args in c:received("BattleEvent") do
-			stopped = stopped or (typeof(args[1]) == "table" and args[1].type == "replayStopped" and args[1].mode == "tower")
+		t.equal(messages(c, "end")[1].replay, true, "replay flag before the pause")
+		t.equal(list(starts(c, "tower")), "{1}", "Tower floors after the team was refused in the pause")
+		t.equal(messages(c, "replayStopped")[1] and messages(c, "replayStopped")[1].mode, "tower", "the hub was not told")
+		Tower.teamProblem = realProblem
+		t.clean(u)
+
+		-- Surrendering a boss or weekly fight turns Auto next off on screen too.
+		for _, action in { "startBoss", "startWeekly" } do
+			u, c = setup(nil)
+			c:loadScreens()
+			u:advance(5)
+			c:run(function()
+				c.player:SetAttribute("AutoNext", true)
+			end)
+			u:advance(1)
+			c:fire("BattleAction", action)
+			u:advance(1)
+			c:fire("BattleAction", "endBattle")
+			u:advance(60)
+			t.equal(#messages(c, "start"), 1, action .. " fights")
+			t.equal(c.player:GetAttribute("AutoNext"), false, "Auto next switch after surrendering " .. action)
+			t.clean(u)
 		end
-		t.equal(list(starts(c, "tower")), "{1}", "Tower floors after the next floor refused the team")
-		t.check(stopped, "the hub was not told the climb stopped when the next floor refused the team")
+
+		-- End Battle in the pause between two floors turns the switch off on screen too.
+		u, c = setup(nil)
+		c:loadScreens()
+		u:advance(5)
+		c:run(function()
+			c.player:SetAttribute("AutoNext", true)
+		end)
+		u:advance(1)
+		c:fire("BattleAction", "startTower")
+		for _ = 1, 600 do
+			if #messages(c, "end") > 0 then
+				break
+			end
+			u:advance(0.25)
+		end
+		c:fire("BattleAction", "endBattle")
+		u:advance(60)
+		t.equal(#messages(c, "start"), 1, "Tower fights after End Battle in the pause")
+		t.equal(c.player:GetAttribute("AutoNext"), false, "Auto next switch after End Battle in the pause")
 		t.clean(u)
 
 		-- Bad input: junk settings don't chain, and a start can't pick its floor.
