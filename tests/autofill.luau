@@ -201,7 +201,7 @@ for i = 2, #teams do
 		break
 	end
 end
-assert(strongTeam and teams[1].score - strongTeam.score < 0.3, "the tested teams have a close team with other heroes")
+assert(strongTeam and teams[1].score - strongTeam.score < 0.2, "the tested teams have a close team with other heroes")
 local mixed = roster({ teams[1].Front[1], teams[1].Front[2], teams[1].Back[1], teams[1].Back[2], teams[1].Back[3] })
 for _, row in { strongTeam.Front, strongTeam.Back } do
 	for _, id in row do
