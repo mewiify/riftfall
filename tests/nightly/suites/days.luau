@@ -286,8 +286,8 @@ local function session(Sim, p, now: number)
 	end
 end
 
--- Where copies come from in the first COPY_DAYS days (Gabr 2026-12-20): duplicates from summons, and the Rift
--- Cores earned (unspent plus what levels took), which could buy copies at Config.CoreCopyCost instead.
+-- Where copies come from in the first COPY_DAYS days, or until the campaign is cleared if that is sooner (the
+-- player stops there) (Gabr 2026-12-20): duplicates from summons, and the Rift Cores earned (unspent plus what levels took), which could buy copies at Config.CoreCopyCost instead.
 local COPY_DAYS = 14
 local function copySnapshot(p)
 	local spent = 0
@@ -300,7 +300,7 @@ local function copySnapshot(p)
 	for _ in p.heroes do
 		owned += 1
 	end
-	return { summons = p.summonCopies, cores = p.cores + spent, levelCores = spent, owned = owned, bossDay = p.cleared[BossChallenge.UNLOCK_STAGE] or 0 }
+	return { summons = p.summonCopies, cores = p.cores + spent, levelCores = spent, owned = owned, bossDay = p.cleared[BossChallenge.UNLOCK_STAGE] or 0, day = p.day }
 end
 
 -- One player from their first session to the campaign's end or maxDays.
@@ -443,11 +443,11 @@ return {
 			table.insert(buys, string.format("%s %.1f", r, cores / Config.CoreCopyCost[r]))
 		end
 		t.note(string.format(
-			"**Copies in the first %d days** (median player): %d copies from summons; %d Rift Cores earned (%d went to levels), "
+			"**Copies by day %d, or by the day the campaign is cleared if sooner** (median player, measured on day %d): %d copies from summons; %d Rift Cores earned (%d went to levels), "
 				.. "enough for this many copies if spent on copies instead: %s. Timekeeper shards: the Clock Boss opens on day %d and "
 				.. "each win drops a shard %s%% of the time, so 1 copy per %d wins (the day-by-day player does not farm it). "
 				.. "Heroes owned: %d.",
-			COPY_DAYS, mid("summons"), cores, mid("levelCores"), table.concat(buys, ", "), mid("bossDay"),
+			COPY_DAYS, mid("day"), mid("summons"), cores, mid("levelCores"), table.concat(buys, ", "), mid("bossDay"),
 			tostring(BossChallenge.SHARD_CHANCE), math.floor(BossChallenge.SHARDS_NEEDED * 100 / BossChallenge.SHARD_CHANCE + 0.5), mid("owned")))
 
 		local sum = { tasks = 0, calendar = 0, firstClears = 0, replays = 0, chests = 0, afkGold = 0, pulls = 0, days = 0, fights = 0 }

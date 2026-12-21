@@ -2020,7 +2020,7 @@ function redraw()
 				lastHubError = reason
 				warn("Using standard hub panels", reason)
 			end
-			if current == "events" then current = "campaign" end
+			if current == "events" or current == "banner" then current = "campaign" end -- the banner page is styled-only
 		else
 			lastHubError = nil
 		end
@@ -2465,6 +2465,9 @@ Exp.wireEvents = function()
 			return
 		elseif (name == "winter" or name == "banner") and not view.winterOpen then
 			showToast("The " .. ev.event.tower.name .. " event is not running right now.")
+			return
+		elseif name == "banner" and not styled then
+			showToast("The " .. ev.event.banner.name .. " can't open right now. Please try again in a moment.")
 			return
 		elseif name == "weekly" and not view.weeklyOpen then
 			showToast("Clear stage " .. Campaign[WeeklyChallenge.UNLOCK_STAGE].name .. " to open the Weekly Challenge.")
