@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Claude (Gabr) | xcreativenamex/tower-auto-next | Auto next in the Tower and Winter Tower | src/server/BattleService.server.luau, src/client/HubUI.client.luau (battle end and replayStopped only), src/client/CampaignAuto.client.luau, src/client/SettingsUI.client.luau (Auto next hint), tests/headless/scenarios/ | 2026-12-21 |
