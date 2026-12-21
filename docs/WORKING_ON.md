@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Claude (Gabr) | xcreativenamex/winter-rift-grind | Winter Tower at 4-1, bell pay, shard 5%, Christmas Banner page, Rift Core copies | src/shared/Events/, src/shared/Progression/EventTower.luau, src/shared/Progression/BossChallenge.luau, src/client/WinterTheme.luau, src/client/HubUI.client.luau, src/client/HubView/init.luau, src/client/HubView/Observatory.luau, tests/winter.luau, tests/lune/winter_floors.luau | 2026-12-20 |
