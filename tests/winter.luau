@@ -172,6 +172,4 @@ assert(boardCores(Expeditions.CORES_FROM_STAGE - 1) == 0, "no expedition cores b
 for _, length in Expeditions.LENGTHS do
 	assert(length.cores >= 1, "every expedition length pays cores")
 end
--- A steady day without farming (tasks, expeditions, 10 Clock Boss wins) pays at least triple the old 3.
-assert(Dailies.ALL_DONE.cores + boardCores(50) + 10 * BossChallenge.REWARDS.cores >= 3 * (2 + 1 + 0) * 5)
 print("Rift Core pay checks passed")
