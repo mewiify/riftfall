@@ -1,0 +1,12 @@
+{
+  "area": "onboarding",
+  "at": "2026-12-21T13:37:43Z",
+  "body": "Persona: RPG Ren, 21. JRPG and strategy fan, reads every line, good at systems. Positive.\n\nThe first fight walks through Guard, then Pyre's Burn and Stoker, then Detonate, and the combo pop-ups paid gems for 'Kindling' and 'Set It Off'. I understood synergy after one fight.",
+  "commit": "998b1323",
+  "evidence": "Persona playtest 2026-12-21: fresh save in a local place built from main 998b1323, Auto + 2x + Auto-fill everywhere. Tutorial First Battle, combo gems +60 each.",
+  "id": "20261221-133743-02ae994a",
+  "session": "persona-ren",
+  "title": "[RPG Ren, 21] The tutorial teaches the Burn and Stoker combo well",
+  "type": "works",
+  "who": "gabr"
+}
