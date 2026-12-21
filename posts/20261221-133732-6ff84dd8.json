@@ -1,0 +1,12 @@
+{
+  "area": "progression",
+  "at": "2026-12-21T13:37:32Z",
+  "body": "Persona: Salty Sam, 16. Plays autobattlers a lot but loses a lot, blames luck. Cynical.\n\nEvery time I retried 1-6 after losing, the shepherd story scene played again and Skip asked 'Skip this scene?' each time. If I lost, I've already seen it.",
+  "commit": "998b1323",
+  "evidence": "Persona playtest 2026-12-21: fresh save in a local place built from main 998b1323, Auto + 2x + Auto-fill everywhere. Retried 1-6 from the campaign screen: scene and skip confirm showed again.",
+  "id": "20261221-133732-6ff84dd8",
+  "session": "persona-sam",
+  "title": "[Salty Sam, 16] The 1-6 story scene plays again on every retry",
+  "type": "notfun",
+  "who": "gabr"
+}
