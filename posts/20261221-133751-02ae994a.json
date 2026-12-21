@@ -1,0 +1,12 @@
+{
+  "area": "modes",
+  "at": "2026-12-21T13:37:51Z",
+  "body": "Persona: Doubter Dex, 17. Fortnite and Minecraft player, average, thinks auto games play themselves. Cynical.\n\nDaily Challenge makes you pick 5 of 10 heroes by hand. There's no Auto-fill there. I picked a Legendary tank and Epics, lost in 5 rounds, and got only a 'Not this time. Try a different team.' toast. A new player can't win it, so the 500 gem first win is out of reach.",
+  "commit": "998b1323",
+  "evidence": "Persona playtest 2026-12-21: fresh save in a local place built from main 998b1323, Auto + 2x + Auto-fill everywhere. Modes > Daily Challenge 'Ice Cracks Underfoot', team Frost Knight, Bellringer, Storm Caller, Sniper, Lamplighter; lost in 5 rounds.",
+  "id": "20261221-133751-02ae994a",
+  "session": "persona-dex",
+  "title": "[Doubter Dex, 17] Daily Challenge has no Auto-fill and fresh players lose it",
+  "type": "needswork",
+  "who": "gabr"
+}

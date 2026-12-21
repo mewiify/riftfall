@@ -1,0 +1,12 @@
+{
+  "area": "modes",
+  "at": "2026-12-21T13:37:51Z",
+  "body": "Persona: Doubter Dex, 17. Fortnite and Minecraft player, average, thinks auto games play themselves. Cynical.\n\nHalf the bottom row of Modes is locked boxes saying 'Coming soon!'. Together with two more locked modes, it looks empty. Hide them until they are ready.",
+  "commit": "998b1323",
+  "evidence": "Persona playtest 2026-12-21: fresh save in a local place built from main 998b1323, Auto + 2x + Auto-fill everywhere. Modes screen: Boss Challenge (2-10), Expeditions (1-10) and two Coming soon tiles.",
+  "id": "20261221-133751-6ff84dd8",
+  "session": "persona-dex",
+  "title": "[Doubter Dex, 17] Two 'Coming soon!' tiles in Modes make the game feel unfinished",
+  "type": "notfun",
+  "who": "gabr"
+}
