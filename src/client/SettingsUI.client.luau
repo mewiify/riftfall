@@ -299,7 +299,7 @@ end
 
 -- Battle page --------------------------------------------------------------------------------
 -- Campaign Auto retry and Auto next. They are player attributes that CampaignAuto.client.luau sends to
--- the server; the hub's gear popup shows the same two switches. Both can be on.
+-- the server. They live only here (Gabr). Both can be on.
 
 do
 	local page = pages.Battle
@@ -325,6 +325,20 @@ do
 	end
 	switch(1, "Auto retry", "Campaign: play the stage again", "AutoReplay")
 	switch(2, "Auto next", "Campaign: next stage after a win", "AutoNext")
+	local note = make("Frame", { LayoutOrder = 3, Size = UDim2.fromScale(0.92, 0), BackgroundTransparency = 1 },
+		{ make("UIAspectRatioConstraint", { AspectRatio = 7.5, AspectType = Enum.AspectType.ScaleWithParentSize }) })
+	UIKit.label({
+		Name = "AutoExplained",
+		Text = "With both on, a win moves on and a loss tries again.",
+		TextColor3 = COLORS.muted,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextWrapped = true,
+		Position = UDim2.fromScale(0.04, 0.1),
+		Size = UDim2.fromScale(0.92, 0.8),
+		MaxText = 18,
+		Outline = false,
+	}).Parent = note
+	note.Parent = page
 end
 
 -- Display page -------------------------------------------------------------------------------

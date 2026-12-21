@@ -5,7 +5,7 @@ description: "Use when Gabr asks what needs testing in Riftfall since a date or 
 
 # Riftfall test pass
 
-Repo: mewiify/riftfall. Run the riftfall-task setup first (CLAUDE.md, issue #6, WORKING_ON.md). This pass doesn't change game code. Its one write is step 6: audit and merge open PRs.
+Repo: mewiify/riftfall. Run the riftfall-task setup first (CLAUDE.md, issue #6, WORKING_ON.md). This pass doesn't change game code. Its writes are step 6 (audit and merge open PRs) and step 7 (the feedback board).
 
 ## 1. Find what changed
 - Ask Gabr for the start point if he didn't give one (a date, a PR number, or "since the last pass"). The last pass is the newest `studio-test-*.md` results file.
@@ -41,6 +41,15 @@ Repo: mewiify/riftfall. Run the riftfall-task setup first (CLAUDE.md, issue #6, 
 - Leave a PR open if a test fails or it changes a save key, and say why. Save key changes always need Gabr's OK.
 - Eyes-only items don't block a merge: add them to the eyes-only checklist.
 - Report what you merged, what you left open and why.
+
+## 7. Feedback board
+Every pass adds a lot to the board (guide: tools/feedback/README.md). Use `--session test-pass-YYYY-MM-DD` and push with one `lune run tools/feedback batch <file.json>`.
+- Run `lune run tools/feedback list --open` first.
+- Post every failure as `broken`, and anything that felt slow, confusing or grindy as `notfun` or `needswork`. Post what passed and plays well as `works`. At least 8 posts, each with the test or check as evidence. If a point is already posted, vote and comment instead of posting it again.
+- Vote on at least 15 posts by others (every post by others if the board has fewer). Start with posts in the areas you tested; use your test results as the reason. Up = your checks agree; down = your checks show it's wrong or already fine. Never vote on your own posts.
+- Comment your test results on every post your tests touched.
+- For each PR merged in step 6 that fixes a post, mark it: `lune run tools/feedback fixed <post-id> --pr <number>`.
+- Report the counts (posts, votes, comments, fixed) with the results.
 
 ## House rules
 - Ask Gabr before guessing at anything unclear.

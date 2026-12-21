@@ -177,7 +177,9 @@ local function pump()
 	local held = false
 	local renewing = false
 	local function hold()
-		if held or not Tips.inFight then
+		-- A tip about a page opened mid-fight doesn't hold it: menus never pause a fight (Gabr).
+		local riftGui = playerGui:FindFirstChild("RiftfallGui")
+		if held or not Tips.inFight or (riftGui and riftGui:GetAttribute("Center") == "panel") then
 			return
 		end
 		held = true

@@ -2,6 +2,7 @@
 -- behind the units and one in front. Rig, Clips and Fx are generated; this file only plays them.
 local run = game:GetService("RunService")
 local Rig = require(script.Parent:WaitForChild("Rig"))
+local Spotlight = require(script.Parent.Parent:WaitForChild("Spotlight"))
 local clipFolder, fxFolder = script.Parent:WaitForChild("Clips"), script.Parent:WaitForChild("Fx")
 
 local Player = {}
@@ -386,6 +387,8 @@ local function playEffect(field, move, speed, info)
 	local behind, front = layer(field, 0), layer(field, 14)
 	local links = Rig.links[move]
 	local t, shown, connection = 0, -1, nil
+	-- On the battle screen the dark wash covers the whole screen, with him lit above it (Spotlight).
+	local spotlit, spot, washColor, washAlpha = Spotlight.usable(field), nil, nil, 1
 	local function paint(side, list)
 		local size = field.AbsoluteSize
 		local dy = size.Y * REACH
@@ -402,6 +405,11 @@ local function playEffect(field, move, speed, info)
 		for _, v in list do
 			local anchor = v[9]
 			if info.only and anchor ~= 3 then continue end
+			if v[1] == PIXEL and spotlit then
+				washColor = if v[8] > 0 then Rig.tints[v[8]] else WHITE
+				washAlpha = math.min(washAlpha, 1 - v[7] / 100)
+				continue
+			end
 			local x, y, w, h, spin = v[2], v[3], v[4], v[5], v[6]
 			local s = k
 			if anchor == 0 then
@@ -460,6 +468,7 @@ local function playEffect(field, move, speed, info)
 		if stopped then return end
 		stopped = true
 		if connection then connection:Disconnect() end
+		if spot then spot.finish() end
 		behind.frame:Destroy()
 		front.frame:Destroy()
 	end
@@ -473,8 +482,13 @@ local function playEffect(field, move, speed, info)
 		if not frame or not field.Parent or (info.source and not info.source.Parent) then stop() return end
 		if index ~= shown then
 			shown = index
+			washAlpha = 1
 			paint(behind, frame[1])
 			paint(front, frame[2])
+			if washColor and washAlpha < 1 and not spot then
+				spot = Spotlight.begin(field, info.source, { behind.frame, front.frame })
+			end
+			if spot then spot.wash(washColor or WHITE, washAlpha) end
 		end
 	end
 	connection = run.PreRender:Connect(function(dt)
