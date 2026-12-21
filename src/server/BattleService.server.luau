@@ -93,6 +93,10 @@ type Session = {
 
 local sessions: { [Player]: Session } = {}
 
+local function autoNext(session: Session): boolean
+	return session.campaignAuto == "next" or session.campaignAuto == "both"
+end
+
 local function send(session: Session, message: { [string]: any })
 	if not session.closed then
 		message.codex = Codex.record(session.player, message.events, session.codexUnits) -- new Codex combos, shown as a toast
@@ -163,8 +167,8 @@ end
 -- mode is "campaign", "tower", "boss", "winter" (event tower floor), "weekly" (index = week number)
 -- or "dailyChallenge" (index = day number; picked = the team the player picked from the day's pool, already checked);
 -- index is the stage or floor.
--- Returns the result, or nil if the player left the game, and the campaign stage that auto replay or
--- auto next stage goes on to, if any.
+-- Returns the result, or nil if the player left the game, and the campaign stage or tower floor that
+-- Auto retry or Auto next goes on to, if any.
 local function runBattle(session: Session, mode: string, index: number, again: boolean?, picked: Rules.Layout?): (string?, number?)
 	local data = PlayerData.get(session.player)
 	if not data then
@@ -415,10 +419,12 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				else
 					session.campaignAuto = nil -- End Battle, or nothing left to go on to
 				end
+			elseif (tower or winter) and result == "win" and autoNext(session) then
+				chainTo = if winter then session.winterRun and session.winterRun.floor else index + 1
 			end
 			send(session, {
 				type = "end",
-				campaignAuto = if mode == "campaign" then session.campaignAuto or false else nil,
+				campaignAuto = if mode == "campaign" or tower or winter then session.campaignAuto or false else nil,
 				replay = (boss and session.replay) or chainTo ~= nil,
 				replayWins = session.replayWins,
 				result = result,
@@ -484,6 +490,38 @@ local function runCampaign(session: Session, index: number)
 		session.running = false
 		if not session.campaignAuto or session.closed then
 			send(session, { type = "replayStopped", mode = "campaign" }) -- switched off during the pause
+			break
+		end
+	end
+end
+
+-- The next floor of a tower climb may start: Auto next is still on, and it is still the floor the player is on.
+local function floorOpen(session: Session, mode: string, index: number): boolean
+	local data = PlayerData.get(session.player)
+	if not data or session.closed or not autoNext(session) then
+		return false
+	elseif mode == "tower" then
+		return Tower.unlocked(data.stage, data.campaignDone) and index == PlayerData.towerSeasonBest(data) + 1
+	end
+	local run = session.winterRun
+	return PlayerData.winterOpen(data) and run ~= nil and run.event == Events.shown(os.time()) and index == run.floor
+end
+
+-- A Tower or Winter Tower floor. With Auto next on, each win goes straight on to the next floor, until a
+-- loss, End Battle, Auto next going off, the season or event ending, or leaving.
+local function runClimb(session: Session, mode: string, index: number)
+	local again = false
+	while true do
+		local _, nextFloor = runBattle(session, mode, index, again)
+		if not nextFloor then
+			break
+		end
+		index, again = nextFloor, true
+		session.running = true -- nothing else may start during the pause
+		task.wait(REPLAY_DELAY)
+		session.running = false
+		if not floorOpen(session, mode, index) then
+			send(session, { type = "replayStopped", mode = mode })
 			break
 		end
 	end
@@ -1086,7 +1124,7 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		if session.running or not data or not Tower.unlocked(data.stage, data.campaignDone) then
 			return
 		end
-		task.spawn(runBattle, session, "tower", PlayerData.towerSeasonBest(data) + 1)
+		task.spawn(runClimb, session, "tower", PlayerData.towerSeasonBest(data) + 1)
 	elseif action == "startWinter" then
 		-- value: "continue" = next floor of this run, "skip" = new run from half the best floor,
 		-- anything else = new run from floor 1.
@@ -1098,7 +1136,7 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		if value ~= "continue" or not session.winterRun or session.winterRun.event ~= event then
 			session.winterRun = EventTower.newRun(event, PlayerData.eventSave(data, event).best, value == "skip")
 		end
-		task.spawn(runBattle, session, "winter", (session.winterRun :: EventTower.Run).floor)
+		task.spawn(runClimb, session, "winter", (session.winterRun :: EventTower.Run).floor)
 	elseif action == "startWeekly" then
 		local data = PlayerData.get(player)
 		if session.running or not data or not WeeklyChallenge.unlocked(data.stage, data.campaignDone) then

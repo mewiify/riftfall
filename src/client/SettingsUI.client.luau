@@ -324,7 +324,7 @@ do
 		player:GetAttributeChangedSignal(attribute):Connect(show)
 	end
 	switch(1, "Auto retry", "Campaign: play the stage again", "AutoReplay")
-	switch(2, "Auto next", "Campaign: next stage after a win", "AutoNext")
+	switch(2, "Auto next", "Next stage or floor after a win", "AutoNext")
 	local note = make("Frame", { LayoutOrder = 3, Size = UDim2.fromScale(0.92, 0), BackgroundTransparency = 1 },
 		{ make("UIAspectRatioConstraint", { AspectRatio = 7.5, AspectType = Enum.AspectType.ScaleWithParentSize }) })
 	UIKit.label({
