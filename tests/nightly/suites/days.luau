@@ -36,6 +36,7 @@ local Config = require(Shared.Progression.Config)
 local Dailies = require(Shared.Progression.Dailies)
 local Evolution = require(Shared.Progression.Evolution)
 local Featured = require(Shared.Progression.Featured)
+local HeroData = require(Shared.Combat.HeroData)
 local Rules = require(Shared.Progression.Rules)
 local StageStars = require(Shared.Progression.StageStars)
 local Tower = require(Shared.Progression.Tower)
@@ -94,8 +95,12 @@ local function summonOne(p, force: string?, now: number): number
 	for _, r in { "Epic", "Legendary", "Mythic" } do
 		p.pity[r] = if rank >= RANK[r] then 0 else p.pity[r] + 1
 	end
-	if not Rules.grantHero(p.heroes, Featured.pick(rarity, now, p.rng, rarity == due), p) then
+	local id = Featured.pick(rarity, now, p.rng, rarity == due)
+	local new, spare = Rules.grantHero(p.heroes, id, p)
+	p.coreFrom.spares += spare
+	if not new then
 		p.summonCopies += 1
+		p.copiesOf[id] = (p.copiesOf[id] or 0) + 1
 	end
 	return rank
 end
@@ -141,7 +146,14 @@ local function collectDailies(p, day: number)
 	if reward then
 		p.gems += reward.gems
 		p.cores += reward.cores
+		p.coreFrom.dailies += reward.cores
 		p.income.calendar += reward.gems
+	end
+	local bonus = Dailies.claimBonus(p.dailies)
+	if bonus then
+		p.gold += bonus.gold or 0
+		p.cores += bonus.cores
+		p.coreFrom.dailies += bonus.cores
 	end
 end
 
@@ -192,6 +204,7 @@ local function won(p, index: number, rounds: number, lost: number, length: numbe
 	local gems = if firstClear then r.gems else Config.ReplayGems
 	p.gold += r.gold + (if firstClear then r.firstGold or 0 else 0)
 	p.cores += r.cores
+	p.coreFrom[if firstClear then "firstClears" else "replays"] += r.cores
 	p.xp += r.xp
 	p.gems += gems
 	if firstClear then
@@ -218,6 +231,7 @@ local function won(p, index: number, rounds: number, lost: number, length: numbe
 			p.gems += c.gems
 			p.gold += c.gold
 			p.cores += c.cores
+			p.coreFrom.chests += c.cores
 			p.income.chests += c.gems
 		end
 	end
@@ -257,9 +271,9 @@ local function session(Sim, p, now: number)
 
 	local wall: number? = nil -- team power when the next stage last beat us this session
 	local farm = highest(p)
-	while used < SESSION_SECONDS and not p.done do
+	while used < SESSION_SECONDS do
 		local power = Rules.teamPower(p.team, p.heroes)
-		local index = if wall == nil or power > wall then p.stage else farm
+		local index = if p.done then farm elseif wall == nil or power > wall then p.stage else farm
 		if index < 1 then
 			break -- nothing cleared yet to replay
 		end
@@ -300,7 +314,19 @@ local function copySnapshot(p)
 	for _ in p.heroes do
 		owned += 1
 	end
-	return { summons = p.summonCopies, cores = p.cores + spent, levelCores = spent, owned = owned, bossDay = p.cleared[BossChallenge.UNLOCK_STAGE] or 0, day = p.day }
+	-- The copies that matter are for the heroes the player fights with: from summons, and what the Rift Cores
+	-- earned would buy for them (each team hero's CoreCopyCost, in turn).
+	local team, teamSummons, cost = {}, 0, 0
+	for _, row in { p.team.Front, p.team.Back } do
+		for _, id in row do
+			table.insert(team, id)
+			teamSummons += p.copiesOf[id] or 0
+			cost += Config.CoreCopyCost[HeroData[id].rarity] or 0
+		end
+	end
+	local earned = p.cores + spent
+	local teamCores = if cost > 0 then earned / cost * #team else 0
+	return { coreFrom = table.clone(p.coreFrom), summons = p.summonCopies, teamSummons = teamSummons, teamCores = teamCores, cores = earned, levelCores = spent, owned = owned, bossDay = p.cleared[BossChallenge.UNLOCK_STAGE] or 0, day = p.day }
 end
 
 -- One player from their first session to the campaign's end or maxDays.
@@ -309,7 +335,7 @@ local function career(Sim, seed: number, maxDays: number)
 		seed = seed, rng = Random.new(seed), ties = Random.new(seed + 1000003),
 		heroes = {}, gems = Config.StartingGems, gold = Config.StartingGold, xp = 0, cores = 0,
 		pity = { Epic = 0, Legendary = 0, Mythic = 0 }, pulls = 0, firstTen = true, maxTen = 0, -- Sim.upgrade never summons
-		firstTenDone = false, stage = 1, done = false, day = 0, fights = 0, summonCopies = 0,
+		firstTenDone = false, stage = 1, done = false, day = 0, fights = 0, summonCopies = 0, copiesOf = {}, coreFrom = { firstClears = 0, replays = 0, dailies = 0, chests = 0, spares = 0 },
 		afk = { stage = 0, clear = 0, bonus = Config.AfkWelcomeSeconds }, lastClaim = START + SESSION_TIMES[1], fightSince = 0,
 		dailies = Dailies.new(), stars = {}, chests = {}, cleared = {},
 		income = { tasks = 0, calendar = 0, firstClears = 0, replays = 0, chests = 0, afkGold = 0 },
@@ -319,15 +345,16 @@ local function career(Sim, seed: number, maxDays: number)
 	end
 	for day = 1, maxDays do
 		p.day = day
+		-- A steady player keeps logging in to day COPY_DAYS after the campaign, replaying its last stage.
 		for _, offset in SESSION_TIMES do
-			if not p.done then
+			if not p.done or day <= COPY_DAYS then
 				session(Sim, p, START + (day - 1) * 86400 + offset)
 			end
 		end
-		if day == COPY_DAYS or (p.done and not p.copies) then
+		if day == COPY_DAYS then
 			p.copies = copySnapshot(p)
 		end
-		if p.done then
+		if p.done and day >= COPY_DAYS then
 			break
 		end
 	end
@@ -430,12 +457,16 @@ return {
 				string.format("Days: median day a player clears chapter %d%s", chapter, if chapter == CHAPTERS then " (whole campaign)" else ""))
 		end
 
-		local function mid(key)
+		local function mid(key, sub: string?)
 			local list = {}
 			for _, c in all do
-				table.insert(list, c.copies[key])
+				table.insert(list, if sub then c.copies[key][sub] else c.copies[key])
 			end
 			return median(list) or 0
+		end
+		local from = {}
+		for _, k in { "replays", "firstClears", "chests", "dailies", "spares" } do
+			table.insert(from, string.format("%s %d", k, mid("coreFrom", k)))
 		end
 		local cores = mid("cores")
 		local buys = {}
@@ -443,11 +474,11 @@ return {
 			table.insert(buys, string.format("%s %.1f", r, cores / Config.CoreCopyCost[r]))
 		end
 		t.note(string.format(
-			"**Copies by day %d, or by the day the campaign is cleared if sooner** (median player, measured on day %d): %d copies from summons; %d Rift Cores earned (%d went to levels), "
+			"**Copies in the first %d days** (median player, steady play to day %d: after the campaign, the last stage is replayed): %d copies of your team heroes from summons, %.1f copies of them that the Rift Cores earned would buy. All copies from summons: %d. %d Rift Cores earned (%d went to levels; median by source: %s), "
 				.. "enough for this many copies if spent on copies instead: %s. Timekeeper shards: the Clock Boss opens on day %d and "
 				.. "each win drops a shard %s%% of the time, so 1 copy per %d wins (the day-by-day player does not farm it). "
 				.. "Heroes owned: %d.",
-			COPY_DAYS, mid("day"), mid("summons"), cores, mid("levelCores"), table.concat(buys, ", "), mid("bossDay"),
+			COPY_DAYS, mid("day"), mid("teamSummons"), mid("teamCores"), mid("summons"), cores, mid("levelCores"), table.concat(from, ", "), table.concat(buys, ", "), mid("bossDay"),
 			tostring(BossChallenge.SHARD_CHANCE), math.floor(BossChallenge.SHARDS_NEEDED * 100 / BossChallenge.SHARD_CHANCE + 0.5), mid("owned")))
 
 		local sum = { tasks = 0, calendar = 0, firstClears = 0, replays = 0, chests = 0, afkGold = 0, pulls = 0, days = 0, fights = 0 }
