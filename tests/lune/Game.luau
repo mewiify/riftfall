@@ -13,5 +13,6 @@ return {
 	Rules = require(Shared.Progression.Rules),
 	EventTower = require(Shared.Progression.EventTower),
 	Events = require(Shared.Events),
+	StagePower = require(Shared.Progression.StagePower),
 	Random = Random,
 }

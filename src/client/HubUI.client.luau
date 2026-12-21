@@ -35,7 +35,6 @@ local Exp: { [string]: any } = {} -- the Expeditions tab's parts, kept in one ta
 Exp.joinedText = require(Shared.Progression:WaitForChild("Rules")).joinedText
 local Featured = require(Shared.Progression:WaitForChild("Featured"))
 Exp.seasonText = require(Shared.Progression:WaitForChild("SeasonClock")).text -- Update 1: tower season countdown
-Exp.summonChance = require(Shared.Progression:WaitForChild("Summoning")).chance
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
@@ -1865,110 +1864,6 @@ Exp.buildEvents = function()
 		cards[1].status.Text = string.format("%s %d  ·  Best %d", money.label, w.bells, w.best)
 	end
 
-	-- Event banner
-	local bannerPanel = panel()
-	local bannerHeading = heading(bannerPanel, first.banner.name, UDim2.fromScale(0.02, 0.02), UDim2.fromScale(0.4, 0.09), COLORS.active)
-	local bannerBack = back(bannerPanel)
-	local bannerInfo = textBlock({ Position = UDim2.fromScale(0.02, 0.13), Size = UDim2.fromScale(0.4, 0.5), Text = "", MaxText = 18, ZIndex = 6 })
-	bannerInfo.Parent = bannerPanel
-	local featured = make("Frame", { Position = UDim2.fromScale(0.45, 0.13), Size = UDim2.fromScale(0.53, 0.4), BackgroundTransparency = 1, ZIndex = 6 }, {
-		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0.02, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
-	})
-	featured.Parent = bannerPanel
-	local pullRow = make("Frame", { Position = UDim2.fromScale(0.02, 0.56), Size = UDim2.fromScale(0.96, 0.22), BackgroundTransparency = 1, ZIndex = 6 }, {
-		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0.008, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
-	})
-	pullRow.Parent = bannerPanel
-	local pullOne = button({ Position = UDim2.fromScale(0.33, 0.8), Size = UDim2.fromScale(0.31, 0.15), Text = "", Icon = "Summon", BackgroundColor3 = COLORS.purple, MaxText = 24, ZIndex = 6 })
-	pullOne.Parent = bannerPanel
-	local pullTen = button({ Position = UDim2.fromScale(0.67, 0.8), Size = UDim2.fromScale(0.31, 0.15), Text = "", Icon = "Summon", BackgroundColor3 = COLORS.purple, MaxText = 24, ZIndex = 6 })
-	pullTen.Parent = bannerPanel
-	-- The chance of every hero on one pull, shown before players spend (like "Odds for each hero" on Summon).
-	Ev.oddsButton = button({ Position = UDim2.fromScale(0.62, 0.02), Size = UDim2.fromScale(0.2, 0.08), Text = "Odds for each hero", MaxText = 18, ZIndex = 6 })
-	Ev.oddsButton.Parent = bannerPanel
-	Ev.oddsList = make("Frame", { Position = UDim2.fromScale(0.45, 0.13), Size = UDim2.fromScale(0.53, 0.64), BackgroundColor3 = COLORS.inset, Visible = false, ZIndex = 20 }, { corner(0.03) :: Instance, UIKit.outline(3) :: Instance })
-	Ev.oddsList.Parent = bannerPanel
-	Ev.oddsButton.Activated:Connect(function()
-		Ev.oddsList.Visible = not Ev.oddsList.Visible
-		Ev.oddsButton.Text = if Ev.oddsList.Visible then "Close odds" else "Odds for each hero"
-	end)
-	-- Pulls ask first, like the main Summon page: the cost, what the player has, and Cancel or Pull.
-	do
-		local box = make("TextButton", { Text = "", AutoButtonColor = false, Position = UDim2.fromScale(0.25, 0.22), Size = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = COLORS.panel, Visible = false, ZIndex = 30 }, { corner(0.06) :: Instance, UIKit.outline(3, COLORS.active) :: Instance })
-		box.Parent = bannerPanel
-		local text = label({ Position = UDim2.fromScale(0.06, 0.08), Size = UDim2.fromScale(0.88, 0.5), Text = "", TextWrapped = true, MaxText = 22, ZIndex = 31 })
-		text.Parent = box
-		local cancel = button({ Name = "Cancel", Position = UDim2.fromScale(0.06, 0.66), Size = UDim2.fromScale(0.41, 0.26), Text = "Cancel", BackgroundColor3 = COLORS.panelLight, MaxText = 22, ZIndex = 31 })
-		cancel.Parent = box
-		local yes = button({ Name = "ConfirmPull", Position = UDim2.fromScale(0.53, 0.66), Size = UDim2.fromScale(0.41, 0.26), Text = "Pull", BackgroundColor3 = COLORS.purple, MaxText = 22, ZIndex = 31 })
-		yes.Parent = box
-		local go: (() -> ())? = nil
-		cancel.Activated:Connect(function()
-			box.Visible, go = false, nil
-		end)
-		yes.Activated:Connect(function()
-			local run = go
-			box.Visible, go = false, nil
-			if run then
-				run()
-			end
-		end)
-		-- count pulls for cost of the event's currency; have is what the player holds. Not enough: says so instead.
-		function Ev.ask(count: number, cost: number, have: number, run: () -> ())
-			local money = Ev.event.currency
-			if have < cost then
-				text.Text = string.format("You need %d more %s for this pull.", cost - have, money.many)
-				yes.Visible, go = false, nil
-			else
-				text.Text = string.format("Pull x%d for %d %s?\nYou have %d.", count, cost, money.many, have)
-				yes.Visible, go = true, run
-			end
-			cancel.Text = if yes.Visible then "Cancel" else "OK"
-			box.Visible = true
-		end
-	end
-
-	local function drawBanner()
-		if not view then
-			return
-		end
-		local w = view.winter
-		local money, banner = Ev.event.currency, Ev.event.banner
-		bannerInfo.Text = string.format(
-			"<b>%s:</b> %d\n\nEach pull has a %s%% chance at %s. Otherwise it is a normal summon.\n\nNo guarantee: there is no pity on this banner.%s",
-			money.label,
-			w.bells,
-			tostring(Exp.summonChance(Ev.event.id, "Event")),
-			banner.heroKind,
-			if #w.heroes == 0 then "\n\n" .. banner.noHero .. ", so pulls are normal summons for now." else ""
-		)
-		clear(featured)
-		for i, id in w.heroes do
-			unitCard(id, banner.heroCaption, { Size = UDim2.fromScale(0.3, 1), LayoutOrder = i, AutoButtonColor = false, ZIndex = 7 }).Parent = featured
-		end
-		clear(pullRow)
-		for i, pull in Ev.pulls do
-			if HeroData[pull.id] then
-				unitCard(pull.id, if pull.event then "EVENT!" elseif pull.new then "New!" else pull.rarity, { Size = UDim2.fromScale(0.092, 1), LayoutOrder = i, AutoButtonColor = false, ZIndex = 7 }).Parent = pullRow
-			end
-		end
-		pullOne.Text = string.format("Pull x1  (%d %s)", w.pullCost, money.many)
-		pullTen.Text = string.format("Pull x10  (%d %s)", w.tenCost, money.many)
-		pullOne.BackgroundColor3 = if w.bells >= w.pullCost then COLORS.purple else COLORS.cooling
-		pullTen.BackgroundColor3 = if w.bells >= w.tenCost then COLORS.purple else COLORS.cooling
-		cards[2].status.Text = string.format("%s %d", money.label, w.bells)
-		clear(Ev.oddsList)
-		local odds = EventTower.heroOdds(Ev.event)
-		local rows = math.ceil(#odds / 2)
-		for i, hero in odds do
-			label({
-				Position = UDim2.fromScale(0.03 + (i - 1) // rows * 0.49, 0.02 + (i - 1) % rows * 0.88 / rows), Size = UDim2.fromScale(0.46, 0.84 / rows), MaxText = 18, ZIndex = 21,
-				Text = string.format("%s%s  %.3f%%", HeroData[hero.id].name, if hero.event then " (event)" else "", hero.chance), TextColor3 = RARITY_COLORS[hero.rarity], TextXAlignment = Enum.TextXAlignment.Left,
-			}).Parent = Ev.oddsList
-		end
-		label({ Position = UDim2.fromScale(0.03, 0.92), Size = UDim2.fromScale(0.94, 0.06), Text = "Chance per pull, rounded. Together exactly 100%. No guarantee on event heroes.", TextColor3 = COLORS.muted, MaxText = 16, ZIndex = 21 }).Parent = Ev.oddsList
-	end
-
 	-- Weekly challenge
 	local weeklyPanel = panel()
 	local weeklyHeading = heading(weeklyPanel, "Weekly Challenge", UDim2.fromScale(0.02, 0.02), UDim2.fromScale(0.4, 0.09), COLORS.active)
@@ -2049,8 +1944,9 @@ Exp.buildEvents = function()
 		cards[1].card.BackgroundColor3 = if view.winterOpen then cards[1].color else COLORS.cooling
 		cards[2].card.BackgroundColor3 = if view.winterOpen then cards[2].color else COLORS.cooling
 		cards[3].card.BackgroundColor3 = if view.weeklyOpen then cards[3].color else COLORS.cooling
-		cards[1].status.Text = if view.winterOpen then string.format("%s %d  ·  Best %d", money, view.winter.bells, view.winter.best) else "Not running now"
-		cards[2].status.Text = if view.winterOpen then string.format("%s %d", money, view.winter.bells) else "Not running now"
+		local shut = if EventTower.unlocked(Ev.event, view.stage, view.campaignDone) then "Not running now" else EventTower.lockText(Ev.event)
+		cards[1].status.Text = if view.winterOpen then string.format("%s %d  ·  Best %d", money, view.winter.bells, view.winter.best) else shut
+		cards[2].status.Text = if view.winterOpen then string.format("%s %d", money, view.winter.bells) else shut
 		cards[3].status.Text = if view.weeklyOpen then "Ends in " .. timeLeft(view.weekly.endsIn) else "Clear stage " .. Campaign[WeeklyChallenge.UNLOCK_STAGE].name
 	end
 
@@ -2063,7 +1959,6 @@ Exp.buildEvents = function()
 		Ev.event, Ev.run, Ev.result, Ev.pulls = event, nil, "", {}
 		TEAM_NAMES.winterTeam = event.tower.name
 		winterHeading.Text = event.tower.name
-		bannerHeading.Text = event.banner.name
 		for slot, info in { event.tower, event.banner } :: { any } do
 			local card = cards[slot]
 			card.name.Text, card.text.Text, card.color = info.name, info.text, info.color
@@ -2075,16 +1970,14 @@ Exp.buildEvents = function()
 	end
 	Ev.show(first.id)
 
-	Ev.panels = { events = eventsPanel, winter = winterPanel, banner = bannerPanel, weekly = weeklyPanel }
-	Ev.backs = { eventsBack, winterBack, bannerBack, weeklyBack }
-	Ev.draw = { events = drawEvents, winter = drawWinter, banner = drawBanner, weekly = drawWeekly }
+	Ev.panels = { events = eventsPanel, winter = winterPanel, weekly = weeklyPanel }
+	Ev.backs = { eventsBack, winterBack, weeklyBack }
+	Ev.draw = { events = drawEvents, winter = drawWinter, weekly = drawWeekly }
 	Ev.cards = cards
 	Ev.buttons = {
 		winterTeam = winterTeamButton,
 		startOne = startOne,
 		startSkip = startSkip,
-		pullOne = pullOne,
-		pullTen = pullTen,
 		weeklyTeam = weeklyTeamButton,
 		boardToggle = boardToggle,
 		weeklyFight = weeklyFight,
@@ -2127,7 +2020,7 @@ function redraw()
 				lastHubError = reason
 				warn("Using standard hub panels", reason)
 			end
-			if current == "events" then current = "campaign" end
+			if current == "events" or current == "banner" then current = "campaign" end -- the banner page is styled-only
 		else
 			lastHubError = nil
 		end
@@ -2567,8 +2460,14 @@ Exp.wireEvents = function()
 	local function openEvent(name: string)
 		if not view then
 			return
+		elseif (name == "winter" or name == "banner") and not EventTower.unlocked(ev.event, view.stage, view.campaignDone) then
+			showToast(EventTower.lockText(ev.event) .. " to open the " .. ev.event.tower.name .. ".")
+			return
 		elseif (name == "winter" or name == "banner") and not view.winterOpen then
 			showToast("The " .. ev.event.tower.name .. " event is not running right now.")
+			return
+		elseif name == "banner" and not styled then
+			showToast("The " .. ev.event.banner.name .. " can't open right now. Please try again in a moment.")
 			return
 		elseif name == "weekly" and not view.weeklyOpen then
 			showToast("Clear stage " .. Campaign[WeeklyChallenge.UNLOCK_STAGE].name .. " to open the Weekly Challenge.")
@@ -2618,9 +2517,9 @@ Exp.wireEvents = function()
 	b.startSkip.Activated:Connect(function()
 		startWinter(if ev.run then "one" else "skip")
 	end)
-	-- Like the main Summon page: confirm first, then the same reveal screen (SummonResults), with no Repeat
-	-- there because its Repeat is priced in gems. The banner keeps the pulls in its row as before.
-	local function pull(count: number)
+	-- The Christmas Banner page (HubView) confirms first, then this shows the same reveal screen (SummonResults),
+	-- with no Repeat there because its Repeat is priced in gems.
+	function ev.pull(count: number): any
 		local res = request("winterSummon", count)
 		if res and res.ok then
 			ev.pulls = res.result
@@ -2637,18 +2536,8 @@ Exp.wireEvents = function()
 				end
 			end
 		end
+		return res
 	end
-	local function ask(count: number)
-		if not view then
-			return
-		end
-		local w = view.winter
-		ev.ask(count, if count == 10 then w.tenCost else w.pullCost, w.bells, function()
-			pull(count)
-		end)
-	end
-	b.pullOne.Activated:Connect(function() ask(1) end)
-	b.pullTen.Activated:Connect(function() ask(10) end)
 	b.boardToggle.Activated:Connect(function()
 		ev.showBoard = not ev.showBoard
 		if ev.showBoard then
@@ -3002,6 +2891,10 @@ do
 			return summonFromHub((arg :: any).count, (arg :: any).featured)
 		elseif key == "lastPull" then
 			return summonResults
+		elseif key == "winterPull" then
+			return Exp.ev.pull(arg)
+		elseif key == "winterLastPull" then
+			return Exp.ev.pulls
 		elseif key == "stage" then
 			selectedStage = arg
 			redraw()
@@ -3045,7 +2938,7 @@ do
 		return nil
 	end
 	local ok, screen = pcall(function()
-		return (require(script.Parent:WaitForChild("HubView")) :: any).new(player, dispatch, battleGui, {tower = towerPanel, boss = bossPanel, duo = duoPanel, expeditions = Exp.panel, events = Exp.ev.panels.events, winter = Exp.ev.panels.winter, banner = Exp.ev.panels.banner, weekly = Exp.ev.panels.weekly})
+		return (require(script.Parent:WaitForChild("HubView")) :: any).new(player, dispatch, battleGui, {tower = towerPanel, boss = bossPanel, duo = duoPanel, expeditions = Exp.panel, events = Exp.ev.panels.events, winter = Exp.ev.panels.winter, weekly = Exp.ev.panels.weekly})
 	end)
 	if ok then styled = screen else warn("Using standard hub panels", screen) end
 end

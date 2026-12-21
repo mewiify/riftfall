@@ -17,6 +17,7 @@ local SummonTable = require(script.Parent.SummonTable)
 local Summoning = require(script.Parent.Summoning)
 local Featured = require(script.Parent.Featured)
 local Config = require(script.Parent.Config)
+local Campaign = require(script.Parent.Campaign)
 
 local EventTower = {}
 
@@ -44,12 +45,16 @@ function EventTower.unlocked(event: Event, stage: number, campaignDone: boolean)
 	return campaignDone or stage > event.tower.unlockStage
 end
 
+function EventTower.lockText(event: Event): string
+	return "Clear stage " .. (Campaign[event.tower.unlockStage].name:match("^%d+%-%d+") or "")
+end
+
 function EventTower.bells(event: Event, n: number): number
-	local bells = event.tower.payFirst + event.tower.payPerFloor * (n - 1)
-	if n % Tower.BOSS_EVERY == 0 then
-		bells *= event.tower.bossPayMult
+	local t = event.tower
+	if type(n) ~= "number" or not (n >= 1 and n < math.huge and n % 1 == 0) then
+		return 0
 	end
-	return bells
+	return t.payPerFloor + (if n % t.bonusEvery == 0 then n // t.bonusEvery * t.bonusPer else 0)
 end
 
 -- The rules of floor n: the same floors as the normal Tower have rules (every 5th, two on late boss floors), but
@@ -216,6 +221,16 @@ function EventTower.heroOdds(event: Event): { { id: string, rarity: string, chan
 		for _, id in rarityPool do
 			table.insert(odds, { id = id, rarity = entry.rarity, chance = normal * entry.chance / #rarityPool, event = false })
 		end
+	end
+	return odds
+end
+
+-- The same odds by rarity, for the banner page's chips: Event first, then Common to Mythic. Together 100.
+function EventTower.rarityOdds(event: Event): { { rarity: string, chance: number } }
+	local eventShare = if #EventTower.pool(event) > 0 then Summoning.chance(event.id, "Event") else 0
+	local odds = { { rarity = "Event", chance = eventShare } }
+	for _, entry in Config.RarityOdds do
+		table.insert(odds, { rarity = entry.rarity, chance = (100 - eventShare) / 100 * entry.chance })
 	end
 	return odds
 end

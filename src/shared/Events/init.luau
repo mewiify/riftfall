@@ -28,9 +28,9 @@ export type Event = {
 		firstScale: number,
 		growth: number,
 		bossScale: number,
-		payFirst: number,
 		payPerFloor: number,
-		bossPayMult: number,
+		bonusEvery: number,
+		bonusPer: number,
 		rules: { string }?, -- rule ids for this tower's rule floors, in order; nil = the normal Tower's rules
 		milestones: { Milestone }?,
 		everyFloorAfter: Milestone?, -- every floor above `floor` pays this once per event
@@ -60,7 +60,7 @@ local FIELDS: { [string]: any } = {
 	tower = {
 		name = "string", floorName = "string", text = "string", color = "Color3", icon = "string",
 		unlockStage = "number", firstScale = "number", growth = "number", bossScale = "number",
-		payFirst = "number", payPerFloor = "number", bossPayMult = "number",
+		payPerFloor = "number", bonusEvery = "number", bonusPer = "number",
 		rules = "table?", milestones = "table?", everyFloorAfter = "table?",
 	},
 	banner = {

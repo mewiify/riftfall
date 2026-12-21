@@ -111,7 +111,7 @@ local function payBoss(data: PlayerData.Data, goldBonus: number): { [string]: an
 	data.gems += pay.gems
 	local rewards: { [string]: any } = table.clone(pay) :: any
 	rewards.joined = Rules.addXp(data, pay.xp)
-	if rng:NextNumber(0, 100) < BossChallenge.SHARD_CHANCE then
+	if BossChallenge.shardDrop(rng) then
 		rewards.shard = true
 		data.shards += 1
 		if data.shards >= BossChallenge.SHARDS_NEEDED then
