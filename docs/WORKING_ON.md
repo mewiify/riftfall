@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Gabr | xcreativenamex/easier-dailies | Daily Challenge difficulty | src/server/DailyChallengeList.luau, tests/dailies.luau, tests/challenge.luau | 2026-12-21 |
