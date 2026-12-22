@@ -576,4 +576,23 @@ do
 	assert(FightTally.comboText(FightTally.get().combos) == nil, "a new fight starts a new tally")
 end
 
+-- Duo signals: one every 2 seconds and at most 5 in any 20, and only the six presets
+do
+	local Social = require(Shared.Social.Social)
+	assert(#Social.Signals == 6)
+	for _, signal in Social.Signals do
+		assert(Social.signal(signal.id) == signal.text)
+	end
+	assert(Social.signal("gg") == nil and Social.signal(nil) == nil and Social.signal({}) == nil, "not a signal")
+	local times, passed = {}, {}
+	for now = 0, 40 do
+		if Social.signalReady(times, now) then
+			table.insert(times, now)
+			table.insert(passed, now)
+		end
+	end
+	assert(table.concat(passed, " ") == "0 2 4 6 8 20 22 24 26 28 40", table.concat(passed, " "))
+	assert(#times <= 5, "old sends are forgotten")
+end
+
 print("All rule tests passed")

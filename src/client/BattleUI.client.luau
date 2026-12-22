@@ -752,6 +752,12 @@ local function badge(parent: Instance, name: string, color: Color3, order: numbe
 	return b
 end
 
+local signals = require(script.Parent:WaitForChild("DuoSignals")).new(root, function(id: string): Frame?
+	return cards[id] and cards[id].info
+end, function(id: string, target: string?)
+	battleAction:FireServer("duoSignal", { id = id, target = target })
+end)
+
 local function buildCards(state: { [string]: any })
 	for _, card in cards do
 		card.frame:Destroy()
@@ -894,6 +900,9 @@ local function buildCards(state: { [string]: any })
 		frame.Parent = battlefield
 		info.Parent = battlefield
 		frame.Activated:Connect(function()
+			if u.side == "E" and signals.pick(u.id) then
+				return
+			end
 			showCard(u.defId, unitById[u.id])
 		end)
 		cards[u.id] = {
@@ -915,6 +924,7 @@ local function buildCards(state: { [string]: any })
 			chillBadge = chillBadge,
 			rallyBadge = rallyBadge,
 			badges = badges,
+			info = info,
 			shieldBadge = shieldBadge,
 			markBadge = markBadge,
 			tauntBadge = tauntBadge,
@@ -1736,6 +1746,10 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	if message.type == "guide" then
 		return -- Tutorial.client.luau draws these
 	end
+	if message.type == "duoSignal" then
+		signals.show(partnerName, message.id, message.target)
+		return
+	end
 	if string.sub(message.type, 1, 3) == "duo" then
 		return -- the hub's Duo Tower screen handles these
 	end
@@ -1779,6 +1793,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		fightNote = message.info or ""
 		you = if message.mode == "duo" then message.you else nil
 		partnerName = message.partner or ""
+		signals.setOpen(you ~= nil)
 		resetEndButton()
 		endButton.Visible = message.mode ~= "tutorial"
 		logLabel.Text = ""
@@ -1874,6 +1889,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			elseif message.result == "draw" then "Draw"
 			else "Defeat"
 		fighting = false
+		signals.setOpen(false)
 		if gui:GetAttribute("Center") == "card" then
 			gui:SetAttribute("Center", "battle")
 		end
