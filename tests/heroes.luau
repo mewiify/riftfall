@@ -719,6 +719,24 @@ do
 	events = turn(b, warden)
 	check("Warden: Taunt ends after its turns", warden.taunt == 0 and count(events, "tauntEnd") == 1)
 
+	-- Last Bastion (evolution): the Warden takes the hit for an ally, and its effects too (Earl 2026-12-22).
+	b = fight({ Front = { "Guard", "Warden" }, Back = {} }, { Front = { "Tracker" }, Back = {} })
+	guard, warden = get(b, "Guard"), get(b, "Warden")
+	local tracker = get(b, "Tracker", "E")
+	warden.evoState.bastionEnd = warden.turnsTaken + 5
+	events = act(b, tracker)
+	check("Last Bastion: the Warden takes the hit", took(events, warden) > 0 and took(events, guard) == 0)
+	check("Last Bastion: the Warden takes its Poison and Mark", #warden.poisons > 0 and warden.marked and #guard.poisons == 0 and not guard.marked)
+
+	-- Taunt also draws abilities with their own aim (Earl 2026-12-22).
+	b = fight({ Front = { "Warden" }, Back = { "Herbalist" } }, { Front = { "Grunt" }, Back = { "Sniper" } }, { enemyHeroMult = 1 })
+	warden, herb = get(b, "Warden"), get(b, "Herbalist")
+	local esniper = get(b, "Sniper", "E")
+	herb.hp = 50
+	warden.taunt = 2
+	events = act(b, esniper, "LongShot")
+	check("Warden: Taunt draws Long Shot away from the weakest", took(events, warden) > 0 and took(events, herb) == 0)
+
 	b = fight({ Front = { "Warden" }, Back = {} })
 	warden = get(b, "Warden")
 	act(b, warden, "Bulwark")
@@ -928,7 +946,7 @@ do
 	events = act(b, sniper, "LongShot")
 	check("Sniper: Long Shot hits the weakest enemy and keeps the Mark", near(took(events, s1), ATK * value("Sniper", "LongShot") * (1 + Effects.MARK_BONUS)) and s1.marked)
 
-	-- Taunt beats his targeting on basic attacks, but not on his abilities.
+	-- Taunt beats his targeting on basic attacks and on his abilities (Earl 2026-12-22, replacing Gabr's 2026-12-19 call).
 	b = fight({ Front = { "Guard" }, Back = { "Sniper" } }, { Front = { "Duelist" }, Back = { "Slinger" } }, { enemyHeroMult = 1 })
 	sniper = get(b, "Sniper")
 	local duelist, slinger = get(b, "Duelist", "E"), get(b, "Slinger", "E")
@@ -937,7 +955,7 @@ do
 	events = act(b, sniper)
 	check("Sniper: a Taunting enemy draws his basic attack", took(events, duelist) > 0)
 	events = act(b, sniper, "LongShot")
-	check("Sniper: his abilities ignore Taunt and hit the weakest (on purpose, Gabr 2026-12-19)", took(events, slinger) > 0)
+	check("Sniper: a Taunting enemy draws his abilities too", took(events, duelist) > 0 and took(events, slinger) == 0)
 end
 
 hero("Lamplighter")

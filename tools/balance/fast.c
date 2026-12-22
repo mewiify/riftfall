@@ -189,9 +189,10 @@ static void copyOne(Battle *B, int from, int to, int s) { // Rift Tear: the firs
 	else if (f->chill > 0) addChill(B, to, s);
 	else if (f->marked) addMark(B, to, s);
 }
+static int taunter(const Battle *B, List l) { EACH(l) if (B->u[k].taunt > 0) return k; return -1; } // draws every single-target hit
 static int pickTarget(Battle *B, int side, int who) {
 	List l = hittable(B, side);
-	EACH(l) if (B->u[k].taunt > 0) return k;
+	if (taunter(B, l) >= 0) return taunter(B, l);
 	int p = B->u[who].d->passive;
 	if (p == P_HuntWeakest) return leastHealth(B, l);
 	if (p == P_JumpToBack) EACH(l) if (B->u[k].row == BACK) return k;
@@ -294,7 +295,7 @@ static void runAbility(Battle *B, int ui, const Ability *ab) {
 		if (ab->id == A_RiftTear && (x = mostEffects(B, aliveOn(B, fs))) >= 0) { a = hittable(B, fs); EACH(a) if (!bad(&B->u[k])) copyOne(B, x, k, ui); }
 		break;
 	case A_VoidStep: { // the enemy with the most debuffs: up to 3 add damage, then they are spent
-		if ((x = mostEffects(B, l)) < 0) x = pickTarget(B, fs, ui);
+		if ((x = taunter(B, l)) < 0 && (x = mostEffects(B, l)) < 0) x = pickTarget(B, fs, ui);
 		if (x < 0) break;
 		Unit *t = &B->u[x]; int sp[5] = { t->nb > 0, t->np > 0, t->marked != 0, t->chill > 0, t->frozen != 0 }, n = 0;
 		for (int j = 0; j < 5; j++) if (sp[j] && n < 3) n++; else sp[j] = 0;
@@ -315,7 +316,7 @@ static void runAbility(Battle *B, int ui, const Ability *ab) {
 		if (x >= 0) { double total = totalBurn(&B->u[x]); B->u[x].nb = 0; hit(B, ui, x, fmax(total, power), 1, 0); }
 		break;
 	case A_RibbonDance: case A_LongShot: case A_LineUp:
-		if ((x = leastHealth(B, l)) >= 0) { hit(B, ui, x, power, 1, 0); if (ab->id == A_LineUp) addMark(B, x, ui); }
+		if ((x = taunter(B, l)) >= 0 || (x = leastHealth(B, l)) >= 0) { hit(B, ui, x, power, 1, 0); if (ab->id == A_LineUp) addMark(B, x, ui); }
 		break;
 	case A_Swarm: case A_ToxicCloud: EACH(l) { hit(B, ui, k, power, 1, 0); addPoison(B, k, ui); } break;
 	case A_IceHook: case A_GlacierCut: if ((x = pickTarget(B, fs, ui)) >= 0) { hit(B, ui, x, power, 1, 0); addChill(B, x, ui); } break;
@@ -815,7 +816,7 @@ static void qAbility(const Battle *B, Est *E, int ui, const Ability *ab) {
 		}
 		break;
 	case A_VoidStep: {
-		if ((x = mostEffects(B, l)) < 0) x = pickTarget((Battle *)B, fs, ui);
+		if ((x = taunter(B, l)) < 0 && (x = mostEffects(B, l)) < 0) x = pickTarget((Battle *)B, fs, ui);
 		if (x < 0) break;
 		Sh *T = qs(B, E, x); int n = T->burn + T->poison + T->marked + T->chill + (B->u[x].frozen != 0); if (n > 3) n = 3;
 		qHit(B, E, ui, x, u->atk * (ab->value + ab->bonus * n), 1);
@@ -831,7 +832,7 @@ static void qAbility(const Battle *B, Est *E, int ui, const Ability *ab) {
 		if (x >= 0) { double total = totalBurn(&B->u[x]); { Sh *X = qs(B, E, x); X->burn = 0; X->dot -= total; } qHit(B, E, ui, x, fmax(total, power), 1); }
 		break;
 	case A_RibbonDance: case A_LongShot: case A_LineUp:
-		if ((x = leastHealth(B, l)) >= 0) { qHit(B, E, ui, x, power, 1); if (ab->id == A_LineUp) qFlag(B, E, x, ui, 0); }
+		if ((x = taunter(B, l)) >= 0 || (x = leastHealth(B, l)) >= 0) { qHit(B, E, ui, x, power, 1); if (ab->id == A_LineUp) qFlag(B, E, x, ui, 0); }
 		break;
 	case A_Swarm: case A_ToxicCloud: EACH(l) { qHit(B, E, ui, k, power, 1); qPoison(B, E, k, ui); } break;
 	case A_IceHook: case A_GlacierCut: if ((x = pickTarget((Battle *)B, fs, ui)) >= 0) { qHit(B, E, ui, x, power, 1); qFlag(B, E, x, ui, 1); } break;

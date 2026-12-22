@@ -633,14 +633,24 @@ function BattleEngine.immune(self: Battle, target: Unit, effect: string, events:
 	return true
 end
 
--- Front row first (D-012), then lowest slot, so targeting is easy to read.
--- On a Flipped floor, enemies aim at the back row first instead.
-function BattleEngine.pickTarget(self: Battle, side: string, attacker: Unit?): Unit?
-	-- A Taunting unit draws single-target attacks.
+-- The Taunting unit on `side`, if any. It draws every single-target attack and ability, even ones with their
+-- own aim (least health, most debuffs, back row). Abilities that hit several enemies still hit them all.
+function BattleEngine.taunter(self: Battle, side: string): Unit?
 	for _, u in self:hittable(side) do
 		if u.taunt > 0 then
 			return u
 		end
+	end
+	return nil
+end
+
+-- Front row first (D-012), then lowest slot, so targeting is easy to read.
+-- On a Flipped floor, enemies aim at the back row first instead.
+function BattleEngine.pickTarget(self: Battle, side: string, attacker: Unit?): Unit?
+	-- A Taunting unit draws single-target attacks.
+	local taunting = self:taunter(side)
+	if taunting then
+		return taunting
 	end
 	-- Heroes that break the front-row rule (D-012).
 	local passive = if attacker then attacker.def.passive.id else ""
@@ -1027,9 +1037,11 @@ function BattleEngine.hit(
 	isAbility: boolean,
 	events: { Event },
 	counter: boolean?
-)
+): Unit
+	-- Returns who took the hit: the target, or the Warden whose Last Bastion took it instead.
+	-- The hit's Burn, Poison, Mark and Chill go to that unit (Earl 2026-12-22).
 	if not target.alive or not attacker.alive or target.trapped > 0 then
-		return
+		return target
 	end
 	local dmg = base
 	local wasBurning = #target.burns > 0
@@ -1111,8 +1123,8 @@ function BattleEngine.hit(
 	local markedByOther = target.marked and target.markSource ~= attacker.id
 	local hpBefore = target.hp
 	self:applyDamage(target, math.floor(dmg), attacker.id, if isAbility then "ability" else "attack", events)
-	local struck = self.lastStruck
-	if struck and struck ~= target and not struck.alive then
+	local struck = self.lastStruck or target
+	if struck ~= target and not struck.alive then
 		-- Last Bastion took the hit and the Warden fell: it still counts as this attacker's kill.
 		Evolutions.onKill(self, attacker, struck, events)
 	end
@@ -1141,7 +1153,7 @@ function BattleEngine.hit(
 			table.insert(self.queue, 1, attacker.id)
 			table.insert(events, { type = "extraTurn", target = attacker.id, source = attacker.id })
 		end
-		return
+		return target
 	end
 	if not counter and target.side ~= attacker.side and target.row == "Front" then
 		-- Duelist strikes back for anyone in the front row, once per turn.
@@ -1155,22 +1167,23 @@ function BattleEngine.hit(
 			end
 		end
 	end
+	local on = struck -- Last Bastion: the Warden who took the hit also takes its effects
 	if passive == "BurnAndDouble" then
 		-- Stoker: the double damage check above runs first, so only later hits benefit from this Burn.
-		self:addBurn(target, attacker, events)
+		self:addBurn(on, attacker, events)
 	elseif passive == "PoisonAndMark" then
-		self:addPoison(target, attacker, events)
+		self:addPoison(on, attacker, events)
 		if not isAbility then
-			self:addMark(target, attacker, events)
+			self:addMark(on, attacker, events)
 		end
 	elseif passive == "MarkAndHunt" then
-		self:addMark(target, attacker, events)
+		self:addMark(on, attacker, events)
 	elseif passive == "PoisonOnAttack" and not isAbility then
-		self:addPoison(target, attacker, events)
+		self:addPoison(on, attacker, events)
 	elseif passive == "MarkAfterChill" then
-		self:addChill(target, attacker, events)
+		self:addChill(on, attacker, events)
 	elseif passive == "ChillOnAttack" then
-		self:addChill(target, attacker, events)
+		self:addChill(on, attacker, events)
 		local slowest: Unit? = nil
 		for _, ally in self:aliveOn(attacker.side) do
 			if ally ~= attacker and (not slowest or speedOf(ally) < speedOf(slowest)) then
@@ -1182,9 +1195,10 @@ function BattleEngine.hit(
 		end
 	elseif passive == "LongBurnOnAttack" and not isAbility then
 		-- Pyre: normal attacks Burn. Abilities do not, so Detonate does not re-Burn its target.
-		self:addBurn(target, attacker, events, Effects.PYRE_ATTACK_BURN_TICKS)
+		self:addBurn(on, attacker, events, Effects.PYRE_ATTACK_BURN_TICKS)
 	end
 	Evolutions.afterHit(self, attacker, target, isAbility, wasBurning, events)
+	return struck
 end
 
 -- Passives that follow a whole basic attack rather than each single hit.
@@ -1457,9 +1471,9 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 
 	local function hitAll(afterHit: ((Unit) -> ())?)
 		for _, foe in self:hittable(foeSide) do
-			self:hit(unit, foe, power, true, events)
+			local struck = self:hit(unit, foe, power, true, events)
 			if afterHit then
-				afterHit(foe)
+				afterHit(struck)
 			end
 		end
 	end
@@ -1500,7 +1514,7 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 		end
 	elseif id == "VoidStep" then
 		-- The enemy with the most debuffs: up to 3 of them add damage, then they are spent.
-		local target = mostEffects(self:hittable(foeSide)) or self:pickTarget(foeSide, unit)
+		local target = self:taunter(foeSide) or mostEffects(self:hittable(foeSide)) or self:pickTarget(foeSide, unit)
 		if target then
 			local spent = {}
 			for _, kind in { "Burn", "Poison", "Mark", "Chill", "Frozen" } do
@@ -1529,7 +1543,7 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 			end
 		end
 	elseif id == "RibbonDance" then
-		local target = leastHealth(self:hittable(foeSide))
+		local target = self:taunter(foeSide) or leastHealth(self:hittable(foeSide))
 		if target then
 			self:hit(unit, target, power, true, events)
 		end
@@ -1540,8 +1554,8 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 	elseif id == "IceHook" or id == "GlacierCut" then
 		local target = self:pickTarget(foeSide, unit)
 		if target then
-			self:hit(unit, target, power, true, events)
-			self:addChill(target, unit, events)
+			local struck = self:hit(unit, target, power, true, events)
+			self:addChill(struck, unit, events)
 		end
 	elseif id == "FreshBread" then
 		for _, ally in self:aliveOn(unit.side) do
@@ -1616,11 +1630,11 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 			end
 		end
 	elseif id == "LineUp" or id == "LongShot" then
-		local target = leastHealth(self:hittable(foeSide))
+		local target = self:taunter(foeSide) or leastHealth(self:hittable(foeSide))
 		if target then
-			self:hit(unit, target, power, true, events)
+			local struck = self:hit(unit, target, power, true, events)
 			if id == "LineUp" then
-				self:addMark(target, unit, events)
+				self:addMark(struck, unit, events)
 			end
 		end
 	elseif id == "TimeBreak" then
@@ -1667,10 +1681,10 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 	elseif id == "Unravel" then
 		local target = self:pickTarget(foeSide, unit)
 		if target then
-			self:hit(unit, target, power, true, events)
-			self:addBurn(target, unit, events)
-			self:addPoison(target, unit, events)
-			self:addChill(target, unit, events)
+			local struck = self:hit(unit, target, power, true, events)
+			self:addBurn(struck, unit, events)
+			self:addPoison(struck, unit, events)
+			self:addChill(struck, unit, events)
 		end
 	elseif id == "RiftTear" then
 		hitAll()

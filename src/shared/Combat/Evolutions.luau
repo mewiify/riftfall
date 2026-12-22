@@ -510,7 +510,7 @@ function Evolutions.onCleanse(b: any, u: any, ally: any, count: number, events: 
 			if #foes == 0 then
 				break
 			end
-			b:hit(u, leastHealth(foes) :: any, u.atk * T.TOLL, true, events) -- fixed rule, so fights stay repeatable
+			b:hit(u, (b:taunter(other(u.side)) or leastHealth(foes)) :: any, u.atk * T.TOLL, true, events) -- fixed rule, so fights stay repeatable
 		end
 	elseif has(u, "Bellringer.B") then
 		b:addShield(ally, math.max(ally.shield, math.floor(ally.maxHp * T.SANCTUARY)), u.id, events)
@@ -708,11 +708,13 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 		u.evoState.riposteEnd = u.turnsTaken + T.RIPOSTE_TURNS + b.extraTurns
 		note(events, u, u.name .. " takes a riposte stance!")
 	elseif id == "EvoLunge" then
-		local target = nil
-		for _, foe in b:hittable(foeSide) do
-			if foe.row == "Back" then
-				target = foe
-				break
+		local target = b:taunter(foeSide) -- a Taunt pulls the lunge
+		if not target then
+			for _, foe in b:hittable(foeSide) do
+				if foe.row == "Back" then
+					target = foe
+					break
+				end
 			end
 		end
 		target = target or b:pickTarget(foeSide, u)
@@ -753,7 +755,7 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 			end
 		end
 	elseif id == "EvoExecution" then
-		local target = leastHealth(b:hittable(foeSide))
+		local target = b:taunter(foeSide) or leastHealth(b:hittable(foeSide))
 		if target then
 			b.noRescue = target.id
 			b:hit(u, target, power, true, events)
@@ -819,8 +821,7 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 			front = b:hittable(foeSide)
 		end
 		for _, foe in front do
-			b:hit(u, foe, power, true, events)
-			b:addChill(foe, u, events)
+			b:addChill(b:hit(u, foe, power, true, events), u, events) -- a Last Bastion Warden takes the Chill
 		end
 	elseif id == "EvoPermafrost" then
 		for _, foe in b:hittable(foeSide) do
