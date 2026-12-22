@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude) | `earl/star-passives` | Stars make passives stronger | `BattleEngine.luau`, `Effects.luau`, `HeroData.luau`, `Evolutions.luau`, `tools/balance/fast.c`, one line each in `HubUI`, `BattleUI`, `HubView`, `TeamBuilder` | 2026-12-22 |
