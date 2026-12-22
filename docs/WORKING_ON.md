@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Gabr (Claude) | `xcreativenamex/pyre-detonate-video` | Pyre Detonate from Gabr's video | `src/client/PyreArt/`, `src/client/PyreShowcase.luau`, `src/client/ArtImages.luau`, `art/HeroSheets/Pyre/Inferno/` | 2026-12-22 |
