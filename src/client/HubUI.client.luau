@@ -1755,7 +1755,7 @@ Exp.buildEvents = function()
 	heading(eventsPanel, "Events", UDim2.fromScale(0.02, 0.02), UDim2.fromScale(0.4, 0.09), COLORS.active)
 	local eventsBack = back(eventsPanel)
 	local cards = {}
-	local first = Events.shown(math.floor(workspace:GetServerTimeNow())) -- until the server says which event it is
+	local first = Events.shown(os.time()) -- until the server says which event it is
 	for slot, info in {
 		{ first.tower.name, first.tower.text, first.tower.color, first.tower.icon },
 		{ first.banner.name, first.banner.text, first.banner.color, first.banner.icon },
@@ -1840,7 +1840,7 @@ Exp.buildEvents = function()
 			if running then string.format("<b>Run:</b> floor %d next", floorN) else "No run going",
 			money.one,
 			money.many,
-			if w.ends then "\n\nEnds in " .. timeLeft(w.ends - math.floor(workspace:GetServerTimeNow())) else ""
+			if w.ends then "\n\nEnds in " .. timeLeft(w.ends - os.time()) else ""
 		)
 		winterResult.Text = Ev.result
 		winterTitle.Text = string.format("%s%s   +%d %s", f.name, if f.boss then "  Boss" else "", f.bells, money.many)
