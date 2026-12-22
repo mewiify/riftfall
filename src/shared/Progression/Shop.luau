@@ -121,6 +121,22 @@ function Shop.tierFor(points: number): number
 	return math.clamp(points // Shop.Track.pointsPerTier, 0, Shop.Track.tiers)
 end
 
+-- The Robux price a shop button shows. Roblox charges what the product's own page on Roblox says, so once a
+-- product exists its real price (`real`, read from Roblox by the shop screen) wins over the number written in
+-- this file (`listed`), which is only shown until the real one loads, or while the product isn't set up yet.
+function Shop.robuxText(listed: number?, real: number?): string
+	local n = if typeof(real) == "number" and real > 0 then real else listed
+	if typeof(n) == "number" and n > 0 then
+		return string.format("%d Robux", n)
+	end
+	return "Robux"
+end
+
+-- True when Roblox's real price is known and isn't the one written in this file, so a dev can fix the file.
+function Shop.priceDiffers(listed: number?, real: number?): boolean
+	return typeof(real) == "number" and real > 0 and real ~= listed
+end
+
 local byId: { [string]: Cosmetic } = {}
 for _, c in Shop.Cosmetics do
 	byId[c.id] = c
