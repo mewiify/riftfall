@@ -2837,14 +2837,20 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			request("get")
 			return
 		end
+		local ResultsScreen = require(script.Parent:WaitForChild("Results"))
+		local jump = nil -- a button: the weakest hero, the party, or a stage to fight
 		if panelOpen() then
 			showToast(text) -- the player is in a tab, so tell them there
 		elseif message.result == "quit" then
 			task.wait(0.4)
-		elseif not require(script.Parent:WaitForChild("Results")).show(message, text, 1.2) then
+		elseif not ResultsScreen.show(message, text, 1.2) then
 			return -- the next fight already started (the Duo partner was faster)
+		else
+			jump = ResultsScreen.jump
 		end
-		local jump = require(script.Parent:WaitForChild("Results")).jump -- a button: the weakest hero, the party, or a stage to fight
+		-- Use a button press once. Before, the Retry or Next stage press was kept, so a later Surrender (or a fight
+		-- that ended while a tab was open, with no results screen) started that stage again.
+		ResultsScreen.jump = nil
 		if message.mode == "campaign" and message.firstClear and view then
 			while busy do
 				task.wait() -- a summon may be on screen
@@ -2869,6 +2875,10 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			else
 				selectNewestStage()
 			end
+		elseif res and view and tower and message.fight ~= selectedFloor then
+			-- Auto next climbed past the floor the player picked (its wins skip this part), then lost or quit:
+			-- select the floor to try next, not the old one.
+			selectedFloor = view.towerBest + 1
 		end
 		redraw()
 		if jump and jump.hero and styled and styled.focus then
