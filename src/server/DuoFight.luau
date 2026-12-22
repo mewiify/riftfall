@@ -30,6 +30,7 @@ export type Session = {
 	duoPartner: Player?,
 	duoHost: boolean,
 	inDuo: boolean,
+	aim: ((any) -> boolean)?,
 	codexUnits: { [string]: boolean }?, -- this player's own heroes, so only their combos pay them
 }
 
@@ -73,6 +74,9 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 		s.running = true
 		s.inDuo = true
 		s.quit = false
+		s.aim = function(id)
+			return battle:setFocus(i, id)
+		end
 		s.codexUnits = CodexCredit.unitsOf(battle, "P", i)
 		deps.setFighting(s.player, true)
 		send(s, {
@@ -177,6 +181,7 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 		})
 		s.running = false
 		s.inDuo = false
+		s.aim = nil
 		s.codexUnits = nil
 		deps.setFighting(s.player, false)
 	end

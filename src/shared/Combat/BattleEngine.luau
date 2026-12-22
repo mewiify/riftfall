@@ -127,6 +127,7 @@ export type Battle = typeof(setmetatable(
 		usingAbility: string?, -- id of the ability being used right now (Evolution hooks)
 		noRescue: string?, -- id of the unit the current hit may not be rescued (Evolution: Execution)
 		tieFirst: string, -- the side that wins speed ties this round
+		focus: { [number]: string }, -- per player (owner number): the enemy they tapped (manual play)
 	},
 	BattleEngine
 ))
@@ -318,6 +319,7 @@ function BattleEngine.new(
 		usingAbility = nil,
 		noRescue = nil,
 		tieFirst = if opts and opts.tieFirst then opts.tieFirst elseif math.random(2) == 1 then "P" else "E",
+		focus = {},
 	}, BattleEngine)
 
 	local count: { [string]: number } = { P = 0, E = 0 }
@@ -657,7 +659,23 @@ function BattleEngine.taunter(self: Battle, side: string): Unit?
 	return nil
 end
 
+-- Manual play: the enemy this player tapped. nil clears it. False if it isn't a living enemy.
+function BattleEngine.setFocus(self: Battle, owner: number, unitId: any): boolean
+	if unitId ~= nil then
+		local found = false
+		for _, u in self.units do
+			found = found or (u.id == unitId and u.side == "E" and u.alive)
+		end
+		if not found then
+			return false
+		end
+	end
+	self.focus[owner] = unitId
+	return true
+end
+
 -- Front row first (D-012), then lowest slot, so targeting is easy to read.
+-- A focus only picks within the row that may be hit now, so the front row still protects the back.
 -- On a Flipped floor, enemies aim at the back row first instead.
 function BattleEngine.pickTarget(self: Battle, side: string, attacker: Unit?): Unit?
 	-- A Taunting unit draws single-target attacks.
@@ -665,11 +683,19 @@ function BattleEngine.pickTarget(self: Battle, side: string, attacker: Unit?): U
 	if taunting then
 		return taunting
 	end
+	local focusId = if attacker and attacker.side == "P" then self.focus[attacker.owner] else nil
+	local focus = if focusId then self.byId[focusId] else nil
+	if focus and (not focus.alive or focus.trapped > 0) then
+		focus = nil
+	end
 	-- Heroes that break the front-row rule (D-012).
 	local passive = if attacker then attacker.def.passive.id else ""
 	if passive == "HuntWeakest" then
 		return leastHealth(self:hittable(side))
 	elseif passive == "JumpToBack" then
+		if focus and focus.row == "Back" then
+			return focus
+		end
 		for _, u in self:hittable(side) do
 			if u.row == "Back" then
 				return u
@@ -690,6 +716,9 @@ function BattleEngine.pickTarget(self: Battle, side: string, attacker: Unit?): U
 				best = u
 			end
 		end
+	end
+	if best and focus and focus.row == best.row then
+		return focus
 	end
 	return best
 end
@@ -852,6 +881,11 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 			end
 		end
 		target.alive = false
+		for owner, id in self.focus do
+			if id == target.id then
+				self.focus[owner] = nil
+			end
+		end
 		target.chill = 0
 		target.frozen = false
 		target.rally = 0
