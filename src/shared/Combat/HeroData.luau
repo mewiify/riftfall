@@ -54,6 +54,7 @@ export type UnitDef = {
 		starText: string?, -- shown from 2 stars, for a number that is 0 or normal at 1 star
 		template: string?, -- the text before its numbers were filled in
 		evolvedText: string?, -- what an evolution adds to the text (Evolutions.def)
+		fixed: { [string]: any }?, -- numbers the evolution sets, which stars do not grow
 	},
 	abilities: { Ability },
 	color: Color3,

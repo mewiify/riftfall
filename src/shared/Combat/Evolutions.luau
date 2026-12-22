@@ -192,6 +192,7 @@ function Evolutions.def(def: UnitDef, pathId: string?): UnitDef
 	for key, value in path.passive or {} do
 		copy.passive[key] = value
 	end
+	copy.passive.fixed = path.passive
 	copy.passive.evolvedText = string.format(" Evolved, %s: %s", path.name, path.text)
 	copy.passive.text = def.passive.text .. copy.passive.evolvedText
 	copy.abilities = table.clone(def.abilities)
@@ -803,7 +804,7 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 		for _, foe in b:hittable(foeSide) do
 			if #foe.burns > 0 and not b:immune(foe, "Poison", events) then
 				for _, burn in foe.burns do
-					table.insert(foe.poisons, { dmg = burn.dmg, ticks = burn.ticks, source = burn.source })
+					table.insert(foe.poisons, { dmg = burn.dmg, ticks = burn.ticks, source = burn.source, boosted = burn.boosted })
 				end
 				foe.burns = {}
 				table.insert(events, { type = "poisonApplied", target = foe.id, source = u.id })
