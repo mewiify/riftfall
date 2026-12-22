@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-22T02:56:08Z",
+  "evidence": "LossReason strongest field, tests/rules.luau",
+  "post": "20261221-133739-02ae994a",
+  "session": "earl-feedback-board-fixes",
+  "text": "Fix in PR 285 (open, needs Studio): when the strongest hero fell first, the advice no longer says to level the front heroes. Upgrade team button opens Units.",
+  "who": "earl"
+}

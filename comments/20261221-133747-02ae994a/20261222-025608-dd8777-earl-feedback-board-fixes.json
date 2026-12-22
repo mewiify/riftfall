@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-22T02:56:08Z",
+  "evidence": "Results.luau stage buttons",
+  "post": "20261221-133747-02ae994a",
+  "session": "earl-feedback-board-fixes",
+  "text": "Fix in PR 285 (open, needs Studio): on a defeat with no next stage, that button is now Upgrade team (opens Units).",
+  "who": "earl"
+}

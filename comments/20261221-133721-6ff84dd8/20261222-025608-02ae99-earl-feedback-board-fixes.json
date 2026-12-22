@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-22T02:56:08Z",
+  "evidence": "Rules.recommendedPower + tests/rules.luau; StagePower 1-6 all=1, starters=1.72",
+  "post": "20261221-133721-6ff84dd8",
+  "session": "earl-feedback-board-fixes",
+  "text": "Fix in PR 285 (open, needs Studio): recommended power uses the starter-team number in chapters 1-2 (1-6 with 4 slots: 3,400, was 2,000); the line is never green on a defeat.",
+  "who": "earl"
+}

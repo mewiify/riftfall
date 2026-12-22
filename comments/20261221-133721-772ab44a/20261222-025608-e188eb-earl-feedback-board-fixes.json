@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-22T02:56:08Z",
+  "evidence": "BattleEngine + BattleStats run in lune, Frost Knight blocked 182",
+  "post": "20261221-133721-772ab44a",
+  "session": "earl-feedback-board-fixes",
+  "text": "Checked: the count works. A test fight with Frost Knight vs Grunts/Slinger recorded 182 damage blocked; Ice Armor likely wasn't cast in those short fights.",
+  "who": "earl"
+}

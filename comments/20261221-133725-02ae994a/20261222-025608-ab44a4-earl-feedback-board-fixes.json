@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-22T02:56:08Z",
+  "evidence": "headless scenario 13 new check fails on main, passes on earl/feedback-auto-next",
+  "post": "20261221-133725-02ae994a",
+  "session": "earl-feedback-board-fixes",
+  "text": "Confirmed and fixed in PR 286 (open, needs Studio): a campaign loss no longer clears campaignAuto; only End Battle does.",
+  "who": "earl"
+}
