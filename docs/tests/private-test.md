@@ -1,7 +1,7 @@
 # Private test build (plan id `private-test`)
 
 Done when: a private Roblox place runs the current game, published with the team's OK. On Earl's calendar for
-Sun Jan 3, so friends can play before release on Sat Jan 16.
+Sun Jan 3, so friends can play before release on Sun Jan 10.
 
 **Publishing needs an explicit OK from Earl, Gabr or Spencer** (CLAUDE.md). Publish only from merged,
 up-to-date `main`, never from a feature branch. A Claude session never publishes.
