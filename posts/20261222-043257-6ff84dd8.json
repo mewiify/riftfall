@@ -1,0 +1,12 @@
+{
+  "area": "saves",
+  "at": "2026-12-22T04:32:57Z",
+  "body": "Adding favorites and saved teams needed no migration, and both came back after a rejoin on another server.",
+  "commit": "e04c412",
+  "evidence": "tests/headless/scenarios/15_saved_teams.luau passes, PR 296",
+  "id": "20261222-043257-6ff84dd8",
+  "session": "earl-units-extras",
+  "title": "Saves pick up new entries without touching old ones",
+  "type": "works",
+  "who": "earl"
+}
