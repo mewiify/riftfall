@@ -116,7 +116,7 @@ Tips.LIST = {
 	},
 	winter = {
 		title = "Winter Tower",
-		text = "An event tower that gets hard fast. A loss ends the run, but you keep every bell you earned. Spend bells on the Frostfall Banner for event heroes.",
+		text = "An event tower that gets hard fast. A loss ends the run, but you keep every Snowflake you earned. Spend them on the Frostfall Banner for event heroes.",
 	},
 	-- The first time a currency is earned (NewCurrency.luau). Gold and gems need no tip.
 	cores = {
@@ -138,8 +138,8 @@ Tips.LIST = {
 		icon = "BossChallenge",
 	},
 	bells = {
-		title = "New currency: frost bells",
-		text = "You earned your first frost bells! Spend them on the Frostfall Banner for event heroes. The Winter Tower pays more.",
+		title = "New currency: Snowflakes",
+		text = "You earned your first Snowflakes! Spend them on the Frostfall Banner for event heroes. The Winter Tower pays more.",
 	},
 	afk = {
 		title = "Rewards while you're away",

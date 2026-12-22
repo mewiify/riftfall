@@ -12,7 +12,7 @@ return {
 
 	save = { entry = "TODO", team = "TODO" }, -- names in TEMPLATE in PlayerData.luau
 
-	currency = { name = "TODO", one = "TODO", many = "TODO", label = "TODO" }, -- "frost bells", "bell", "bells", "Bells"
+	currency = { name = "TODO", one = "TODO", many = "TODO", label = "TODO" }, -- "Snowflakes", "Snowflake", "Snowflakes", "Snowflakes"
 
 	tower = {
 		name = "TODO", -- "Winter Tower"

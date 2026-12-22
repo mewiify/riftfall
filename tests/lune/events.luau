@@ -64,7 +64,7 @@ fails(function() Events.checkTogether(Events.list) end, "First", "Second", "same
 second.start, second.save = 2000, first.save
 fails(function() Events.checkTogether(Events.list) end, "First", "Second", "save entry")
 Events.list = real
-assert(Events.active(1.8e9) == nil and Events.shown(0) == Winter, "winter has no dates yet")
+assert(Events.active(Winter.start - 1) == nil and Events.active(Winter.start) == Winter and Events.shown(0) == Winter, "winter runs from its start")
 
 -- Missing and broken files
 fails(function() Events.load("Nowhere") end, "src/shared/Events/Nowhere.luau", "missing")
@@ -86,7 +86,7 @@ broken(function(e) e.banner.featured = { "Frosty" } end, "Frosty", "not a hero")
 broken(function(e) e.banner.featured = { "SnowglobeKeeper" } end, "SnowglobeKeeper never comes from normal summons")
 broken(function(e) e.banner.featured = { "Timekeeper" } end, "Timekeeper never comes from normal summons")
 broken(function(e) e.banner.featured = { "Guard", "Herbalist" } end, "two Common heroes")
-broken(function(e) e.start = 5 end, "both start and finish")
+broken(function(e) e.start = nil end, "both start and finish")
 broken(function(e) e.start, e.finish = 5, 5 end, "finish must be later")
 broken(function(e) e.id = "Winer" end, "id must be")
 broken(function(e) e.tower.rules = {} end, "tower.rules is empty")
