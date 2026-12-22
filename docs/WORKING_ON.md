@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Claude (Gabr) | xcreativenamex/art-delivery | Remaining hero art loads from uploaded images | src/client/ArtImages.luau, src/client/HeroArt.luau, src/client/SketchCard.luau, src/client/ShortlistArt/init.luau, src/client/DuelistArt/, src/client/RiftwalkerArt/init.luau, src/client/GuardArt/, src/client/StokerArt/, art/HeroSheets/, art/README.md, tests/headless/ | 2026-12-22 |
