@@ -7,7 +7,7 @@ require("./roblox")("tests/codex_hints.luau") -- Codex pages for found combos, h
 require("./roblox")("tests/saves.luau") -- save upkeep (src/server/SaveMigrations.luau)
 require("./roblox")("tests/security.luau") -- audit fixes: store caches, request limits, input checks
 local load = require("./roblox")
-for _, name in { "rules", "dailies", "winter", "duo", "stars", "tips", "featured", "autofill", "erasure", "heroes", "unitfilter", "navalerts", "newheroes", "seasonclock", "guildbrowse", "boards", "controller", "stat_lines", "guildgoals", "analytics", "smart_auto", "challenge", "welcome_back", "live_news" } do
+for _, name in { "rules", "dailies", "winter", "duo", "stars", "tips", "featured", "autofill", "erasure", "heroes", "unitfilter", "navalerts", "newheroes", "seasonclock", "guildbrowse", "boards", "controller", "stat_lines", "guildgoals", "analytics", "smart_auto", "challenge", "welcome_back", "live_news", "savedteams" } do
 	load("tests/" .. name .. ".luau")
 end
 require("./events")

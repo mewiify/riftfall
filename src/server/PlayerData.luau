@@ -10,6 +10,7 @@ local ProfileStore = require(script.Parent.Packages.ProfileStore)
 local Progression = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression")
 local Config = require(Progression:WaitForChild("Config"))
 local Rules = require(Progression:WaitForChild("Rules"))
+local SavedTeams = require(Progression:WaitForChild("SavedTeams"))
 local Campaign = require(Progression:WaitForChild("Campaign"))
 local Tower = require(Progression:WaitForChild("Tower"))
 local DuoTower = require(Progression:WaitForChild("DuoTower"))
@@ -87,6 +88,10 @@ local TEMPLATE = {
 	-- First-time tips already shown, by tip id from Shared/Progression/Tips (TipsService). Old saves start empty.
 	-- Earl OK'd this save entry 2026-12-18.
 	tips = {} :: { [string]: boolean },
+	favorites = {} :: { [string]: boolean }, -- hero ids pinned on the Units page (Earl OK'd this save entry 2026-12-22)
+	-- The teams a Rift Pass owner has put away, per mode (Progression/SavedTeams). The team in use stays in `team`,
+	-- `towerTeam` and so on. Earl OK'd this save entry 2026-12-22.
+	savedTeams = {} :: SavedTeams.Save,
 }
 
 local store = ProfileStore.New("RiftfallPlayers_v1", TEMPLATE)
@@ -287,6 +292,15 @@ function PlayerData.view(player: Player): { [string]: any }?
 		slots = Config.teamSlots(level),
 		heroes = heroes,
 		team = data.team,
+		favorites = data.favorites,
+		teamNumber = { -- which of the three saved teams each mode has out
+			team = SavedTeams.active(data.savedTeams, "team"),
+			towerTeam = SavedTeams.active(data.savedTeams, "towerTeam"),
+			bossTeam = SavedTeams.active(data.savedTeams, "bossTeam"),
+			duoTeam = SavedTeams.active(data.savedTeams, "duoTeam"),
+			winterTeam = SavedTeams.active(data.savedTeams, event.save.team),
+			weeklyTeam = SavedTeams.active(data.savedTeams, "weeklyTeam"),
+		},
 		stage = data.stage,
 		campaignDone = data.campaignDone,
 		stageCount = #Campaign,
@@ -354,6 +368,9 @@ local function updateRoster(data: any)
 	for _, event in Events.list do
 		table.insert(rows, data[event.save.team].Front)
 		table.insert(rows, data[event.save.team].Back)
+	end
+	for _, row in SavedTeams.rows(data.savedTeams) do
+		table.insert(rows, row)
 	end
 	for _, row in rows do
 		for i = #row, 1, -1 do

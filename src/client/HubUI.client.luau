@@ -2948,7 +2948,10 @@ do
 					end
 				end
 			end)
-		elseif key == "levelUp" or key == "starUp" or key == "buyCopy" or key == "evolve" or key == "reset" or key == "claimOffline" or key == "claimChest" then
+		elseif key == "useTeam" then
+			saves += 1 -- a late save of the team going away must not land on the one coming out
+			return request(key, arg)
+		elseif key == "favorite" or key == "levelUp" or key == "starUp" or key == "buyCopy" or key == "evolve" or key == "reset" or key == "claimOffline" or key == "claimChest" then
 			return request(key, arg)
 		else
 			open(key)

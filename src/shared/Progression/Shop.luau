@@ -28,7 +28,7 @@ Shop.Pass = {
 	gamePassId = 0,
 	perks = {
 		"3x battle speed",
-		"Extra saved teams",
+		"3 saved teams for every mode",
 		"VIP name badge",
 		"Gold card frame",
 		"+50% gold from battles and AFK",

@@ -268,9 +268,6 @@ local function card(parent: Instance, order: number, color: Color3): Frame
 	return f
 end
 
--- Perks that are sold in the list but not working yet.
-local SOON = { ["Extra saved teams"] = true }
-
 local function drawPass(v: { [string]: any })
 	local pass = Shop.Pass
 	local head = row(1, 105, "SeasonPass")
@@ -291,9 +288,6 @@ local function drawPass(v: { [string]: any })
 			icon(key, { Parent = c, Position = UDim2.fromScale(0.26, 0.04), Size = UDim2.fromScale(0.48, 0.28), ZIndex = 8 })
 		end
 		label({ Position = UDim2.fromScale(0.08, if hasIcon then 0.34 else 0.08), Size = UDim2.fromScale(0.84, if hasIcon then 0.39 else 0.66), Text = perk, MaxText = 22, ZIndex = 8 }).Parent = c
-		if SOON[perk] then
-			label({ Position = UDim2.fromScale(0.08, 0.78), Size = UDim2.fromScale(0.84, 0.14), Text = "Coming soon", TextColor3 = COLORS.muted, MaxText = 16, ZIndex = 8, Outline = false }).Parent = c
-		end
 	end
 	-- Gold boosts (Earl, 2026-12-18). Bonuses add up; gold never goes past 4x.
 	local booster = Shop.GoldBooster

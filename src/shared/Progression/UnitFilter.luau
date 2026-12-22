@@ -3,7 +3,7 @@
 -- inventory in Roblox tower defense games). The row tabs stay on the page; the Filter button opens a popup
 -- where classes and rarities are switched on and off (several at once, none on = all of them) and the
 -- sort order is picked. Heroes in the party always come first (Gabr, 2026-12-19: "your equipped units are at
--- the top of the unit list not scattered"). No Roblox services in here, so Lune can test it.
+-- the top of the unit list not scattered"), then the player's favorites (Earl, 2026-12-22). No Roblox services in here, so Lune can test it.
 
 local Config = require(script.Parent.Config)
 local Rules = require(script.Parent.Rules)
@@ -96,7 +96,7 @@ function UnitFilter.matches(def: any, filters: Filters): boolean
 end
 
 -- The hero ids the grid shows, in order. all = the hero index (owned or not); otherwise owned only.
--- Heroes in `equipped` (the party) come first, then the rest, each part in the chosen sort:
+-- Heroes in `equipped` (the party) come first, then `favorites`, then the rest, each part in the chosen sort:
 -- Rarity: rarest first. Power (the number on the unit card) and Level: highest first, heroes the player does not
 -- own last. Class: Tank, DPS, Support, Healer, each rarest first (Gabr, 2026-12-19: sort by class, power, rarity). Ties go rarest first, then by id, so the order never jumps.
 function UnitFilter.list(
@@ -104,9 +104,10 @@ function UnitFilter.list(
 	owned: { [string]: any },
 	all: boolean,
 	filters: Filters,
-	equipped: { [string]: boolean }?
+	equipped: { [string]: boolean }?,
+	favorites: { [string]: boolean }?
 ): { string }
-	local party = equipped or {}
+	local party, pinned = equipped or {}, favorites or {}
 	local ids = {}
 	for id, def in heroes do
 		if (all or owned[id]) and UnitFilter.matches(def, filters) then
@@ -129,6 +130,10 @@ function UnitFilter.list(
 		local pa, pb = party[a] == true, party[b] == true
 		if pa ~= pb then
 			return pa
+		end
+		local fa, fb = pinned[a] == true, pinned[b] == true
+		if fa ~= fb and not pa then -- the party keeps its own order
+			return fa
 		end
 		local ka, kb = key(a), key(b)
 		if ka ~= kb then
