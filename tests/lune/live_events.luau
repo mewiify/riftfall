@@ -57,7 +57,7 @@ local function refused(live, ...)
 	end
 	assert(Winter.banner.pullCost == shipped.pullCost and Winter.start == shipped.start, "a refused entry keeps what shipped")
 end
-refused({ Winter = { start = "2026-12-21" } }, "events.Winter", "both start and finish")
+refused({ Winter = { start = "2027-02-01" } }, "events.Winter", "finish must be later") -- after the shipped finish
 refused({ Winter = { start = "2027-01-11", finish = "2026-12-21" } }, "finish must be later")
 refused({ Winter = { start = "soon", finish = "2027-01-11" } }, "start", "not a date")
 refused({ Winter = { heroes = { "Guard" } } }, "Guard needs event = true")

@@ -65,7 +65,7 @@ what shipped in the event file.
 }
 ```
 
-- Dates are UTC: `"YYYY-MM-DD"` (midnight) or `"YYYY-MM-DD HH:MM"`. `start` and `finish` go together.
+- Dates are UTC: `"YYYY-MM-DD"` (midnight) or `"YYYY-MM-DD HH:MM"`. A date left out keeps the one in the event file.
 - `heroes` can only name heroes already in `HeroData.luau` with `event = true`. New event heroes still need an update
   (and the team's OK).
 - The same checks as the event files run on it. A wrong entry is refused for that event, which keeps what shipped,

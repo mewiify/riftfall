@@ -113,7 +113,9 @@ local function sameFields(a, b, path)
 		end
 	end
 end
-sameFields(Winter, blank, "")
-sameFields(blank, Winter, "")
+local undated = copy(Winter) -- the template has no dates on purpose
+undated.start, undated.finish = nil, nil
+sameFields(undated, blank, "")
+sameFields(blank, undated, "")
 
 print("Event checks passed")
