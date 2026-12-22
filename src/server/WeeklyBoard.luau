@@ -60,10 +60,12 @@ function WeeklyBoard.week(): number
 	return WeeklyChallenge.weekOf(os.time())
 end
 
--- Records a win. Keeps only the player's best (fewest rounds) this week.
-function WeeklyBoard.submit(player: Player, rounds: number)
+-- Records a win. Keeps only the player's best (fewest rounds) that week.
+-- forWeek: the week the fight was started in (its enemies and rules). A fight that ends after Monday's
+-- reset goes on the board of the week it was played for, not the new one.
+function WeeklyBoard.submit(player: Player, rounds: number, forWeek: number?)
 	names[player.UserId] = player.Name
-	local week = WeeklyBoard.week()
+	local week: number = forWeek or WeeklyBoard.week()
 	local score = WeeklyChallenge.score(rounds)
 	local key = tostring(player.UserId)
 	local before: number? = nil
