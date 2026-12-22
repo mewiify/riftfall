@@ -118,6 +118,29 @@ Tips.LIST = {
 		title = "Winter Tower",
 		text = "An event tower that gets hard fast. A loss ends the run, but you keep every bell you earned. Spend bells on the Christmas banner for event heroes.",
 	},
+	-- The first time a currency is earned (NewCurrency.luau). Gold and gems need no tip.
+	cores = {
+		title = "New currency: Rift Cores",
+		text = string.format(
+			"You earned your first Rift Cores! Spend them to level heroes past level%s %s and to buy copies of heroes you own. Your count is now at the top of the hub.",
+			if #coreLevels > 1 then "s" else "",
+			coreLevelText
+		),
+		icon = "Cores",
+	},
+	shards = {
+		title = "New currency: hero shards",
+		text = string.format(
+			"You earned your first %s shard! Boss Challenge wins drop them. Collect %d to unlock the hero.",
+			BossChallenge.SHARD_HERO,
+			BossChallenge.SHARDS_NEEDED
+		),
+		icon = "BossChallenge",
+	},
+	bells = {
+		title = "New currency: Christmas bells",
+		text = "You earned your first Christmas bells! Spend them on the Christmas banner for event heroes. The Winter Tower pays more.",
+	},
 	afk = {
 		title = "Rewards while you're away",
 		text = string.format(
