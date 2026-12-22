@@ -7,6 +7,14 @@ export type Entry = { date: string, title: string, lines: { string } }
 local LOG: { Entry } = {
 	{
 		date = "December 22, 2026",
+		title = "Stars make passives stronger",
+		lines = {
+			"Every star now also makes that hero's passive stronger. Read the new numbers on their page in Units.",
+			"Enemy heroes in Duo Tower get this too, from floor 21.",
+		},
+	},
+	{
+		date = "December 22, 2026",
 		title = "A handier Units page",
 		lines = {
 			"Tap the heart on a hero's card to keep that hero at the top of your Units list.",

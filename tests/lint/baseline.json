@@ -72,7 +72,7 @@
 	"luau-lsp TypeError src/server/DuoQueue.luau": 1,
 	"luau-lsp TypeError src/server/EchoDuel.luau": 1,
 	"luau-lsp TypeError src/server/EchoQueue.luau": 1,
-	"luau-lsp TypeError src/server/HubService.server.luau": 20,
+	"luau-lsp TypeError src/server/HubService.server.luau": 19,
 	"luau-lsp TypeError src/server/PlayerData.luau": 1,
 	"luau-lsp TypeError src/server/RateLimit.luau": 1,
 	"luau-lsp TypeError src/server/Rejoin.luau": 2,
@@ -100,6 +100,6 @@
 	"selene unused_variable src/first/Loading/Parts.luau": 2,
 	"selene unused_variable src/server/SocialServer.luau": 2,
 	"selene unused_variable src/shared/Combat/BattleEngine.luau": 3,
-	"selene unused_variable src/shared/Combat/Evolutions.luau": 5,
+	"selene unused_variable src/shared/Combat/Evolutions.luau": 4,
 	"selene unused_variable src/shared/Progression/CodeRules.luau": 2
 }

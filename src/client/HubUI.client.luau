@@ -1320,7 +1320,7 @@ local function drawUnits()
 	statLabels[3].Text = string.format("%d SPD", def.spd)
 	local lines = {
 		"<b>Attack:</b> Hit an enemy for 100% of my attack.",
-		"<b>Passive:</b> " .. Keywords.mark(def.passive.text),
+		"<b>Passive:</b> " .. Keywords.mark(require(Shared.Combat.Effects).passiveText(def.passive, not index and h.stars or 1)),
 	}
 	for _, a in def.abilities do
 		table.insert(lines, string.format("<b>%s</b> (cooldown %d): %s", a.name, a.cooldown, Keywords.mark(a.text)))

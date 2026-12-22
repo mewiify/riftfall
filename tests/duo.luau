@@ -49,9 +49,10 @@ do
 	local BattleEngine = require(Shared.Combat.BattleEngine)
 	local passive = HeroData.Herbalist.passive :: any
 	local was, step = passive.value, 0.01
+	local real = passive.perStar
 	passive.perStar = { value = step } -- a test value: the engine should grow it for enemy heroes only
 	local b = BattleEngine.new({ Front = { "Herbalist" }, Back = {} }, { Front = { "Herbalist", "Grunt" }, Back = {} }, { enemyHeroMult = 1, enemyHeroStars = 3 })
-	passive.perStar = nil
+	passive.perStar = real
 	for _, u in b.units do
 		if u.def.id == "Herbalist" then
 			local want = if u.side == "E" then was + step * 2 else was

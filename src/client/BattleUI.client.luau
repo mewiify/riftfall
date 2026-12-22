@@ -614,7 +614,7 @@ local function showCard(defId: string, unit: { [string]: any }?)
 	end
 	table.insert(lines, "")
 	table.insert(lines, "<b>Attack:</b> Hit an enemy for 100% of my attack.")
-	table.insert(lines, "<b>Passive:</b> " .. Keywords.mark(def.passive.text))
+	table.insert(lines, "<b>Passive:</b> " .. Keywords.mark(Effects.passiveText(def.passive, unit and unit.stars)))
 	for i, ability in def.abilities do
 		local cd = if unit and unit.cooldowns[i] and unit.cooldowns[i] > 0 then string.format(" (ready in %d)", unit.cooldowns[i]) elseif unit and unit.blocked and unit.blocked[i] then " (no use right now)" else " (ready)"
 		table.insert(lines, string.format("<b>%s</b> [cooldown %d]%s: %s", ability.name, ability.cooldown, if unit then cd else "", Keywords.mark(ability.text)))
@@ -1396,7 +1396,7 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 					-- Follow the actual combat result, even if this hit defeated the target.
 					for _, feedback in events do
 						if feedback.type == "combo" and feedback.source == source
-							and feedback.target == event.target and feedback.text == "Burning: double damage" then
+							and feedback.target == event.target and feedback.text == "Burning: extra damage" then
 							move = "Empowered"
 							break
 						end

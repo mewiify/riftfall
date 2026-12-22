@@ -278,6 +278,85 @@ one, five = grows("Brewer", { turns = 2, perStar = { turns = 0.5 } }, nil, funct
 end)
 assert(one == 2 and five == 4, "Brewer's Rally turns")
 
+-- Star passives (Earl, 2026-12-22): what each hero's text says at 1 and at 5 stars, and the engine using it.
+local AT_STARS = {
+	Herbalist = { "11%", "23%" }, Guard = { "9%", "17%" }, Stoker = { "100% more", "200% more" }, Brewer = { "", "47%" },
+	Skater = { "8%", "28%" }, Drummer = { "", "47%" }, Falconer = { "44%", "60%" }, Mason = { "23%", "55%" }, Brawler = { "61%", "141%" },
+	Tracker = { "", "32%" }, Acrobat = { "36%", "56%" }, Beekeeper = { "18%", "50%" }, IceFisher = { "", "65%" }, Baker = { "", "10%" },
+	Bellringer = { "", "75%" }, Lancer = { "17%", "49%" }, Warden = { "20%", "32%" }, StormCaller = { "19%", "31%" }, Duelist = { "20%", "48%" },
+	Puppeteer = { "", "40%" }, Sniper = { "", "20%" }, Lamplighter = { "9%", "21%" }, Pyre = { "17%", "29%" }, Alchemist = { "44%", "52%" },
+	FrostKnight = { "44%", "84%" }, Conductor = { "7%", "11%" }, Riftwalker = { "20%", "24%" }, Timekeeper = { "59%", "75%" },
+	SnowglobeKeeper = { "47%", "51%" },
+} :: { [string]: { string } }
+local SECOND = { Mason = "16%", Lancer = "26%", StormCaller = "11%", Alchemist = "14%", FrostKnight = "21%" } :: { [string]: string }
+for id, def in HeroData do
+	local want = AT_STARS[id]
+	assert(want, id .. " has no star passive numbers")
+	local text = Effects.passiveText(def.passive, 5)
+	assert(Effects.passiveText(def.passive, 1) == def.passive.text and string.find(def.passive.text, want[1], 1, true), id .. " at 1 star: " .. def.passive.text)
+	assert(string.find(text, want[2], 1, true) and string.find(text, SECOND[id] or "", 1, true), id .. " at 5 stars: " .. text)
+	assert(not string.find(text, "[{}]"), id .. " has an unfilled number: " .. text)
+end
+assert(Effects.passiveText(EnemyData.ClockBoss.passive, 5) == EnemyData.ClockBoss.passive.text, "creatures have no star text")
+local evolvedText = Effects.passiveText(Evolutions.def(HeroData.Guard, "Guard.A").passive, 5)
+assert(string.find(evolvedText, "17%", 1, true) and string.find(evolvedText, "Bodyguard", 1, true), evolvedText)
+
+local function duel(hero: string, stars: number, evo: string?): (any, any, any)
+	local b = fight({ heroStars = { [hero] = stars }, heroEvo = if evo then { [hero] = evo } else nil }, { Front = { hero }, Back = { "Stoker" } })
+	return b, unit(b, hero), unit(b, "Brute")
+end
+local function taken(b: any, by: any, foe: any): number
+	local before = foe.hp
+	b:hit(by, foe, 1000, false, {})
+	return before - foe.hp
+end
+for _, case in { { 1, 0 }, { 5, 1 } } do
+	local stars, grown = case[1], case[2]
+	local b, u, foe = duel("Brewer", stars)
+	local stoker = unit(b, "Stoker")
+	foe.maxHp, foe.hp = 1e6, 1e6
+	b:addRally(stoker, u.id, {})
+	assert(math.abs(stoker.rallyPower - 0.12 * grown) < 1e-9 and math.abs(taken(b, stoker, foe) - (1350 + 120 * grown)) <= 1, "Brewer's Rally")
+	b:addRally(stoker, "nobody", {})
+	assert(math.abs(stoker.rallyPower - 0.12 * grown) < 1e-9, "a normal Rally does not weaken a stronger one")
+	stoker.rally = 0
+	b:addRally(stoker, "nobody", {})
+	assert(stoker.rallyPower == 0, "the extra ends with the Rally")
+
+	b, u, foe = duel("IceFisher", stars)
+	foe.maxHp, foe.hp = 1e6, 1e6
+	b:addMark(foe, u, {})
+	assert(math.abs(taken(b, unit(b, "Stoker"), foe) - (1250 + 400 * grown)) <= 1, "Ice Fisher's Mark")
+
+	b, u, foe = duel("Sniper", stars)
+	foe.maxHp, foe.hp = 1e6, 1e6
+	assert(taken(b, u, foe) == 1000, "Sniper's extra needs a Mark")
+	foe.marked = true
+	assert(math.abs(taken(b, u, foe) - (1250 + 200 * grown)) <= 1, "Sniper against a Marked enemy")
+
+	b, u, foe = duel("Tracker", stars)
+	u.atk = 1000
+	b:addPoison(foe, u, {})
+	assert(math.abs(foe.poisons[1].dmg - (150 + 48 * grown)) <= 1, "Tracker's Poison")
+
+	b, u, foe = duel("Puppeteer", stars)
+	foe.burns = { { dmg = 100, ticks = 2, source = "x" } }
+	b:copyEffects(foe, u, u, {})
+	b:copyEffects(u, foe, u, {})
+	assert(math.abs(u.burns[1].dmg - (100 + 40 * grown)) <= 1 and foe.burns[2].dmg == u.burns[1].dmg, "Puppeteer's copies grow once")
+
+	b, u = duel("Baker", stars)
+	b:startTurn()
+	local regen = unit(b, "Stoker").regen
+	assert(regen and math.abs(regen.ratio - (0.06 + 0.04 * grown)) < 1e-9, "Baker's starting Regen")
+	b:addRegen(unit(b, "Stoker"), u.id, {})
+	assert(math.abs(unit(b, "Stoker").regen.ratio - (0.06 + 0.04 * grown)) < 1e-9, "Fresh Bread does not weaken it")
+
+	b, u = duel("Guard", stars, "A")
+	b:applyDamage(u, 100, "E1", "attack", {})
+	assert(u.maxHp - u.hp == (if grown == 1 then 83 else 85), "an evolved Guard keeps the better number")
+end
+
 local evolved = Evolutions.def(HeroData.Falconer, "Falconer.A") :: any -- shared by every fight, so the real one goes back after
 local realPassive = evolved.passive
 evolved.passive = table.clone(realPassive)
