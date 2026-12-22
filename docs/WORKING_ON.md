@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude, cloud) | earl/release-prep | Release prep: test step sheets, Robux product sheet, real Robux prices in the shop | docs/tests/ (new sheets), docs/release/, src/client/Shop/ShopUI.client.luau, src/shared/Progression/Shop.luau | 2026-12-22 |
