@@ -674,6 +674,13 @@ function BattleEngine.setFocus(self: Battle, owner: number, unitId: any): boolea
 	return true
 end
 
+-- The enemy this hero's player focused, if it can be hit right now. Row rules are up to the caller.
+function BattleEngine.focusOf(self: Battle, attacker: Unit?): Unit?
+	local id = if attacker and attacker.side == "P" then self.focus[attacker.owner] else nil
+	local focus = if id then self.byId[id] else nil
+	return if focus and focus.alive and focus.trapped <= 0 then focus else nil
+end
+
 -- Front row first (D-012), then lowest slot, so targeting is easy to read.
 -- A focus only picks within the row that may be hit now, so the front row still protects the back.
 -- On a Flipped floor, enemies aim at the back row first instead.
@@ -683,11 +690,7 @@ function BattleEngine.pickTarget(self: Battle, side: string, attacker: Unit?): U
 	if taunting then
 		return taunting
 	end
-	local focusId = if attacker and attacker.side == "P" then self.focus[attacker.owner] else nil
-	local focus = if focusId then self.byId[focusId] else nil
-	if focus and (not focus.alive or focus.trapped > 0) then
-		focus = nil
-	end
+	local focus = self:focusOf(attacker)
 	-- Heroes that break the front-row rule (D-012).
 	local passive = if attacker then attacker.def.passive.id else ""
 	if passive == "HuntWeakest" then

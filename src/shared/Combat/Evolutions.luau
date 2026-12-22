@@ -711,6 +711,10 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 		note(events, u, u.name .. " takes a riposte stance!")
 	elseif id == "EvoLunge" then
 		local target = b:taunter(foeSide) -- a Taunt pulls the lunge
+		local focus = b:focusOf(u)
+		if not target and focus and focus.row == "Back" then
+			target = focus
+		end
 		if not target then
 			for _, foe in b:hittable(foeSide) do
 				if foe.row == "Back" then

@@ -645,6 +645,18 @@ do
 	assert(not b:setFocus(1, u.Back2.id), "a fallen enemy can't be focused")
 	assert(b:setFocus(1, u.Back1.id) and b:setFocus(1, nil) and b.focus[1] == nil, "nil clears it")
 
+	local lunger = BattleEngine.new({ Front = { "Duelist" }, Back = {} }, { Front = { "Grunt" }, Back = { "Slinger", "Slinger" } }, { heroEvo = { Duelist = "B" }, tieFirst = "P" })
+	local duelist, wanted = lunger.units[1], lunger.units[4]
+	lunger.current = duelist
+	lunger:setFocus(1, wanted.id)
+	local slot
+	for i, ability in duelist.def.abilities do
+		slot = if ability.id == "EvoLunge" then i else slot
+	end
+	duelist.cooldowns[slot] = 0
+	lunger:resolveAction(slot)
+	assert(wanted.hp < wanted.maxHp, "Lunge hits the focused back row enemy")
+
 	local d, v = fight(true)
 	d:setFocus(2, v.Front2.id)
 	assert(d:pickTarget("E", v.Guard1) == v.Front1 and d:pickTarget("E", v.Guard2) == v.Front2, "Duo: only your own heroes follow your focus")
