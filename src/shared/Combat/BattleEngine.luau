@@ -219,6 +219,18 @@ local function makeUnit(def: UnitDef, side: string, row: string, slot: number, i
 end
 
 -- A number the evolution sets itself does not grow: its text names the final number.
+-- Duo Tower: one star level for every enemy hero (creatures have no star passives).
+local function heroStarsFor(stars: number?): { [string]: number }?
+	if not stars or stars <= 1 then
+		return nil
+	end
+	return setmetatable({}, {
+		__index = function(_, id)
+			return if HeroData[id] and not EnemyData[id] then stars else nil
+		end,
+	}) :: any
+end
+
 local function defAtStars(def: UnitDef, stars: number?): UnitDef
 	if not stars or not (stars > 1) then
 		return def
@@ -264,6 +276,7 @@ export type Options = {
 	trait: string?, -- Daily Challenge: a trait every enemy has (Combat/Traits)
 	enemyHpScale: number?,
 	enemyHeroMult: number?, -- Duo Tower: heroes in the enemy group, scaled by this (creatures use enemyScale)
+	enemyHeroStars: number?, -- Duo Tower: star level of those heroes' passives (default 1)
 	rules: { string }?,
 	tieFirst: string?,
 	-- Evolution path keys ("A"/"B") by hero id: the player's heroes, the Duo partner's, and the
@@ -367,7 +380,7 @@ function BattleEngine.new(
 				return enemyScale, enemyHpScale
 			end
 			return heroScale, heroScale
-		end, 1, opts.enemyEvo)
+		end, 1, opts.enemyEvo, heroStarsFor(opts.enemyHeroStars))
 	else
 		add(enemies, "E", EnemyData, function()
 			return enemyScale, enemyHpScale

@@ -720,7 +720,7 @@ do
 	check("Warden: Taunt ends after its turns", warden.taunt == 0 and count(events, "tauntEnd") == 1)
 
 	-- Last Bastion (evolution): the Warden takes the hit for an ally, and its effects too (Earl 2026-12-22).
-	b = fight({ Front = { "Guard", "Warden" }, Back = {} }, { Front = { "Tracker" }, Back = {} })
+	b = fight({ Front = { "Guard", "Warden" }, Back = {} }, { Front = { "Tracker" }, Back = {} }, { enemyHeroMult = 1 })
 	guard, warden = get(b, "Guard"), get(b, "Warden")
 	local tracker = get(b, "Tracker", "E")
 	warden.evoState.bastionEnd = warden.turnsTaken + 5
