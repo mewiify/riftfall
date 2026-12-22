@@ -1,0 +1,12 @@
+{
+  "area": "hub",
+  "at": "2026-12-22T02:25:36Z",
+  "body": "PR 282 adds Events and Known problems to the News window, read from live config key news. With no value it shows friendly empty lines, so players see 'No events right now' until a dev adds news JSON in the Roblox live config.",
+  "commit": "98366e9",
+  "evidence": "tests/live_news.luau on earl/live-news; NewsUI drawNow empty-state lines",
+  "id": "20261222-022536-02ae994a",
+  "session": "earl-live-news",
+  "title": "News Now tab is empty until someone posts a live config 'news' value",
+  "type": "needswork",
+  "who": "earl"
+}
