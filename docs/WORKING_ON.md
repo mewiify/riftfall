@@ -6,4 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Gabr | xcreativenamex/smart-fill-any | Auto-fill best team from any roster | src/shared/Progression/Rules.luau, TestedTeams + new data file, tests/autofill.luau, tests/rules.luau, tests/lune/tested_teams.luau, autofill_check.luau, tools/balance/README.md | 2026-12-21 |
+| Gabr | xcreativenamex/smart-fill-any | Auto-fill best team from any roster | src/shared/Progression/Rules.luau, TestedTeams + new data file, tests/autofill.luau, tests/rules.luau, tests/lune/tested_teams.luau, autofill_check.luau, tools/balance (README, fast.c), tests/lune/export.luau, src/server/DailyChallengeList.luau | 2026-12-21 |

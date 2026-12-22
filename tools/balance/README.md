@@ -74,19 +74,30 @@ python tools/balance/apply.py         # writes the result into src/ and checks t
 - **Files:** `RESULTS.txt` (report) and `search.json` (state) are written after every round. Stop it any time, or make a file
   `tools/balance/STOP`; the next run carries on. Delete `search.json` to start over.
 
-## Auto fill's team list
+## Auto fill's data
 
-Auto fill (`Rules.autoFill`) picks the best team in `src/shared/Progression/TestedTeams.luau` whose 5 heroes the
-player owns, with a bonus for their levels and stars, and falls back to the old power-based fill otherwise. Remake
-that list after balance changes, from a dump of the current game:
+Auto fill (`Rules.autoFill`) searches the player's own heroes for the team and rows with the best predicted score, plus
+a bonus for levels and stars, for 1 to 5 slots. It reads two generated files in `src/shared/Progression/`:
+
+- `TeamModel.luau`: for each team size, what each hero is worth in each row and what each pair adds. This is the guess
+  for any team.
+- `TestedTeams.luau`: the real scores of the best 5-hero teams. A tested team the player owns all of uses its real score.
+
+Remake both after balance changes, from an exact dump of every team. `export` writes `every.txt`: all 76,575 teams of 1
+to 5 heroes in rows that suit them. Don't use `teams.txt` (random teams) or leave out `EXACT=1`: a list made from the
+20,000 random teams failed the nightly (PR 270). The dump takes under a minute.
 
 ```powershell
 lune run tests/lune/export
-$env:EXACT = '1'; "dump tools/balance/out.txt" | tools/balance/fast.exe tools/balance/data.txt tools/balance/teams.txt 8; Remove-Item Env:EXACT
+$env:EXACT = '1'; "dump tools/balance/out.txt" | tools/balance/fast.exe tools/balance/data.txt tools/balance/every.txt 8; Remove-Item Env:EXACT
 lune run tests/lune/tested_teams tools/balance/out.txt
-lune run tests/lune/autofill_check 300 1
+lune run tests/lune/team_model tools/balance/out.txt
+lune run tests/lune/autofill_check 200 1
+$env:SUMMONS = '30'; lune run tests/lune/autofill_check 200 1; Remove-Item Env:SUMMONS
 ```
 
-`tested_teams` scores each team as 0.7 campaign + 0.3 boss (pass `camp=`, `boss=`, `pvp=` to change it) and keeps a
-few thousand. `autofill_check` plays the new and old picks on random rosters with the real fight code.
+Both score a team as 0.7 campaign + 0.3 boss (pass the same `camp=`, `boss=`, `pvp=` to each to change it).
+`autofill_check` plays the new pick, the tested-list pick and the power pick on random rosters with the real fight code,
+small rosters on their own line; a third number sets the slots. Then run the rule checks: a stronger pick can beat a
+Daily Challenge that the fill teams must lose, which `python tools/balance/challenges.py` re-fits.
 

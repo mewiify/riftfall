@@ -76,7 +76,8 @@ local weak = { Bellringer = Rules.newHero(), IceFisher = Rules.newHero(), FrostK
 weak.Bellringer.level = 12
 assert(table.find(Rules.autoFill(weak, 3).Back, "Bellringer"), "a synergy never beats a much stronger hero")
 weak.Bellringer.level = 1
-assert(table.find(Rules.autoFill(weak, 3).Back, "IceFisher"), "between equals, the one that fits the team wins")
+local trio = Rules.autoFill(weak, 3) -- the best trio of the four in the exact dump (0.51, next 0.47)
+assert(trio.Front[1] == "FrostKnight" and table.find(trio.Back, "Bellringer") and table.find(trio.Back, "Skater"), "between equals, the ones that fit the team win")
 
 -- AFK pay
 local save = { stage = 1, clear = 30, bonus = 0 }

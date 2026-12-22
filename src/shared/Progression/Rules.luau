@@ -6,6 +6,7 @@ local HeroData = require(script.Parent.Parent.Combat.HeroData)
 local Evolution = require(script.Parent.Evolution)
 local Evolutions = require(script.Parent.Parent.Combat.Evolutions)
 local StagePower = require(script.Parent.StagePower)
+local TeamModel = require(script.Parent.TeamModel)
 local TestedTeams = require(script.Parent.TestedTeams)
 
 local Rules = {}
@@ -454,7 +455,7 @@ local function teamScore(ids: { string }, power: { [string]: number }): number
 	return total
 end
 
--- The fallback when no tested team fits: fewer than 5 slots or heroes, or no tested team made of heroes the player owns.
+-- The old auto fill, by power and a few synergies. The challenge tools still compare against it.
 function Rules.powerFill(owned: { [string]: HeroSave }, slots: number): Layout
 	local list, power = {}, {}
 	for id, hero in owned do
@@ -530,6 +531,13 @@ end
 
 type TestedTeam = { Front: { string }, Back: { string }, score: number }
 local testedTeams: { TestedTeam }? = nil
+local testedSets: { [string]: boolean } = {}
+
+local function setKey(ids: { string }): string
+	local sorted = table.clone(ids)
+	table.sort(sorted)
+	return table.concat(sorted, ",")
+end
 
 -- The team list as rows of hero ids, made the first time auto-fill needs it. Teams that name a hero
 -- HeroData no longer has are left out.
@@ -549,47 +557,123 @@ local function getTestedTeams(): { TestedTeam }
 		end
 		if known then
 			table.insert(list, team)
+			testedSets[setKey(string.split(front .. "," .. back, ","))] = true
 		end
 	end
 	testedTeams = list
 	return list
 end
 
--- The best tested team the player owns all 5 heroes of, with a level and stars bonus. The best team wins,
--- and on a tie the one higher in the list. Rows stay as tested. Falls back to powerFill with fewer than 5
--- slots or heroes, or when no tested team fits. (Filling a missing fifth hero with a stand-in was tried:
--- in real fights it picked worse teams more often, so it is left out.)
-function Rules.autoFill(owned: { [string]: HeroSave }, slots: number): Layout
-	local count = 0
-	for _ in owned do
-		count += 1
+local OFF_ROW = 0.1 -- taken off a hero's value in a row no tested team puts them in
+local OVER_CAP = 0.001 -- how much of a guess above the cap still counts, to order teams that reach it
+
+-- The team with the best predicted score (TeamModel) from the owned heroes, trying every team. Skips
+-- 5-hero sets the tested list has, since their real score is known. Returns nil if none beats `beat`.
+local function searchTeam(ids: { string }, bonus: { [string]: number }, size: number, beat: number, cap: number): Layout?
+	local model = (TeamModel.sizes :: any)[size]
+	local heroes, pairsOf, mean = model.heroes, model.pairs, model.mean
+	-- Heroes for a row: the ones the model knows there, or everyone when that is too few to choose from.
+	local function pool(row: string): { string }
+		local out = {}
+		for _, id in ids do
+			if heroes[id] and heroes[id][row] then
+				table.insert(out, id)
+			end
+		end
+		return if #out >= Rules.MAX_BACK + Rules.MAX_FRONT then out else ids
 	end
-	if slots < 5 or count < 5 then
-		return Rules.powerFill(owned, slots)
+	local pools = { F = if size == 1 then ids else pool("F"), B = pool("B") } -- a lone hero stands in front
+	local single: { [string]: { [string]: number } } = { F = {}, B = {} }
+	for _, id in ids do
+		for row, other in { F = "B", B = "F" } :: { [string]: string } do
+			local known = heroes[id]
+			single[row][id] = bonus[id] / size + (if known and known[row] then known[row] else ((known and known[other]) or 0) - OFF_ROW)
+		end
 	end
-	local bonus: { [string]: number } = {}
-	for id, hero in owned do
-		bonus[id] = math.log(Rules.multiplier(hero))
+	local function pair(a: string, rowA: string, b: string, rowB: string): number
+		if a > b then
+			a, b, rowA, rowB = b, a, rowB, rowA
+		end
+		local known = pairsOf[a .. "," .. b]
+		return (known and known[rowA .. rowB]) or 0
 	end
 
-	local best: Layout?, bestScore = nil, -math.huge
-	for _, team in getTestedTeams() do
-		local total, fits = 0, true
-		for _, row in { team.Front, team.Back } do
-			for _, id in row do
-				if bonus[id] then
-					total += bonus[id]
-				else
-					fits = false
+	local best: Layout? = nil
+	local picked, rows, used = {}, {}, {}
+	for front = math.max(1, size - Rules.MAX_BACK), math.min(Rules.MAX_FRONT, size) do
+		local function try(from: number, score: number, level: number)
+			local n = #picked
+			if n == size then
+				local guess = mean + score - level
+				local total = if size == 5 and guess > cap then cap + (guess - cap) * OVER_CAP + level else guess + level
+				if total > beat and not (size == 5 and testedSets[setKey(picked)]) then
+					beat = total
+					best = {
+						Front = table.move(picked, 1, front, 1, {}),
+						Back = table.move(picked, front + 1, size, 1, {}),
+					}
+				end
+				return
+			end
+			local row = if n < front then "F" else "B"
+			local list = pools[row]
+			for i = if n == front then 1 else from, #list do
+				local id = list[i]
+				if not used[id] then
+					local add = single[row][id]
+					for k, other in picked do
+						add += pair(other, rows[k], id, row)
+					end
+					used[id], picked[n + 1], rows[n + 1] = true, id, row
+					try(i + 1, score + add, level + bonus[id] / size)
+					used[id], picked[n + 1], rows[n + 1] = nil, nil, nil
 				end
 			end
 		end
-		local score = team.score + total / 5
-		if fits and score > bestScore then
-			best, bestScore = { Front = table.clone(team.Front), Back = table.clone(team.Back) }, score
+		try(1, 0, 0)
+	end
+	return best
+end
+
+-- The strongest team from the heroes a player owns, by predicted score plus a level and stars bonus. A tested
+-- team they own all of counts with its real score and keeps its tested rows.
+function Rules.autoFill(owned: { [string]: HeroSave }, slots: number): Layout
+	local ids, bonus = {}, {}
+	for id, hero in owned do
+		if HeroData[id] then
+			table.insert(ids, id)
+			bonus[id] = math.log(Rules.multiplier(hero))
 		end
 	end
-	return best or Rules.powerFill(owned, slots)
+	table.sort(ids)
+	local size = math.min(slots, #ids, Rules.MAX_FRONT + Rules.MAX_BACK)
+	if size < 1 then
+		return { Front = {}, Back = {} }
+	end
+
+	local tested = getTestedTeams()
+	local best: Layout?, bestScore = nil, -math.huge
+	if size == 5 then
+		for _, team in tested do
+			local total, fits = 0, true
+			for _, row in { team.Front, team.Back } do
+				for _, id in row do
+					if bonus[id] then
+						total += bonus[id]
+					else
+						fits = false
+					end
+				end
+			end
+			local score = team.score + total / 5
+			if fits and score > bestScore then
+				best, bestScore = { Front = table.clone(team.Front), Back = table.clone(team.Back) }, score
+			end
+		end
+	end
+	-- A team the list left out is below its 300th best, so a higher guess is the model's error.
+	local cap = if tested[300] then tested[300].score else math.huge
+	return searchTeam(ids, bonus, size, bestScore, cap) or best :: Layout
 end
 
 -- Puts heroes the player just got into the team's empty slots, strongest first. Nobody is moved or
