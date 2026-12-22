@@ -31,6 +31,7 @@ local tab = "daily"
 local busy = false
 local poppedToday = false
 local fighting = false -- a battle of any mode is running; the calendar never pops up over one
+local fightToken = 0
 
 local gui = make("ScreenGui", {
 	Name = "RewardsGui",
@@ -607,6 +608,7 @@ local function drawChallenge()
 			return
 		end
 		if fighting then
+			say("Finish your current fight first (Auto retry and Auto next keep it going).")
 			return
 		end
 		battleAction:FireServer("startChallenge", { Front = table.clone(layout.Front), Back = table.clone(layout.Back) })
@@ -763,9 +765,21 @@ battleEvent.OnClientEvent:Connect(function(message: any)
 		return
 	end
 	if message.type == "start" then
+		fightToken += 1
 		fighting = true
 	elseif message.type == "end" then
-		fighting = false
+		fightToken += 1
+		if message.replay then
+			-- Auto retry or Auto next starts the next fight in a moment: still busy. If it doesn't start, let go.
+			local token = fightToken
+			task.delay(6, function()
+				if fightToken == token then
+					fighting = false
+				end
+			end)
+		else
+			fighting = false
+		end
 		task.delay(3, check) -- after the result has shown
 	end
 end)

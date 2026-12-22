@@ -23,6 +23,10 @@ Settings.DEFAULTS = {
 
 local values: { [string]: any } = table.clone(Settings.DEFAULTS)
 local changedEvent = Instance.new("BindableEvent")
+-- Keys the player changed and that haven't been saved yet. Only these are sent, so a save never
+-- overwrites the other saved settings with defaults (before, a failed first load did that).
+local dirty: { [string]: boolean } = {}
+local applyingSaved = false
 
 -- Fires (key, value) whenever a setting changes.
 Settings.changed = changedEvent.Event
@@ -36,6 +40,9 @@ function Settings.set(key: string, value: any)
 		return
 	end
 	values[key] = value
+	if not applyingSaved then
+		dirty[key] = true
+	end
 	changedEvent:Fire(key, value)
 end
 
@@ -75,10 +82,23 @@ local function save()
 	task.delay(1, function()
 		pending = false
 		local r = remote :: RemoteFunction
-		local sent = table.clone(values)
+		local sent = {}
+		for key in dirty do
+			sent[key] = values[key]
+		end
+		if next(sent) == nil then
+			return
+		end
+		table.clear(dirty)
 		local ok, result = pcall(r.InvokeServer, r, "set", sent)
-		if ok and result == false then
-			save() -- too soon after the last save: try again shortly
+		if not ok or result ~= true then
+			-- Not saved (too soon after the last save, or the save isn't loaded yet): keep the keys and retry.
+			for key in sent do
+				dirty[key] = true
+			end
+			if ok and result == false then
+				save()
+			end
 		end
 	end)
 end
@@ -94,16 +114,29 @@ task.spawn(function()
 	local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 	remote = remotes:WaitForChild("SettingsRequest", 30) :: RemoteFunction?
 	if remote then
-		local ok, saved = pcall((remote :: RemoteFunction).InvokeServer, remote, "get")
+		local ok, saved = false, nil
+		for _ = 1, 3 do -- the save can take a while to load on a slow join
+			ok, saved = pcall((remote :: RemoteFunction).InvokeServer, remote, "get")
+			if ok and typeof(saved) == "table" then
+				break
+			end
+			task.wait(5)
+		end
 		if ok and typeof(saved) == "table" then
+			applyingSaved = true
 			for key, default in Settings.DEFAULTS do
-				if typeof(saved[key]) == typeof(default) then
+				-- A setting the player already changed on this visit keeps their new choice.
+				if not dirty[key] and typeof(saved[key]) == typeof(default) then
 					Settings.set(key, saved[key])
 				end
 			end
+			applyingSaved = false
 		end
 	end
 	loading = false
+	if next(dirty) ~= nil then
+		save() -- changes made while the saved values were loading
+	end
 end)
 
 return Settings

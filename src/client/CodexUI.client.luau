@@ -91,9 +91,21 @@ local panel = make("Frame", {
 	Size = UIKit.WINDOW_BIG,
 	BackgroundColor3 = COLORS.panel,
 	Visible = false,
+	Active = true, -- taps on the window don't fall through to the hub
 	ZIndex = 10,
 }, { UIKit.corner(0.04), UIKit.outline(3) })
 panel.Parent = stage
+-- A shade behind the window, like News and Shop: the hub can't be used (or another window opened) under it.
+-- Tapping the shade closes the Codex.
+local shade = UIKit.dim(gui, COLORS.bg, 0.35)
+shade.Visible = false
+stage.ZIndex = 2
+shade.Activated:Connect(function()
+	panel.Visible = false
+end)
+panel:GetPropertyChangedSignal("Visible"):Connect(function()
+	shade.Visible = panel.Visible
+end)
 
 UIKit.label({
 	Position = UDim2.fromScale(0.03, 0.02),
@@ -507,7 +519,8 @@ battleEvent.OnClientEvent:Connect(function(message: any)
 		return
 	end
 	-- A fight that ends closes the Codex, so the hub isn't covered when the player comes back.
-	if message.type == "end" then
+	-- Not when Auto retry or Auto next starts another fight right away: the player may be reading.
+	if message.type == "end" and not message.replay then
 		panel.Visible = false
 	end
 	if type(message.codex) ~= "table" then
