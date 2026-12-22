@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-22T23:01:14Z",
+  "evidence": "src/client/HubView/init.luau enemySkills(), line 1052",
+  "post": "20261222-043257-02ae994a",
+  "session": "earl-star-passives",
+  "text": "Merged in PR 296: the enemy card on the Campaign page now lists its skills.",
+  "who": "earl"
+}

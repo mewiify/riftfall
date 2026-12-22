@@ -1,0 +1,12 @@
+{
+  "area": "combat",
+  "at": "2026-12-22T23:01:14Z",
+  "body": "With star passives on, the C balancer and the game's own fight code gave the same result in every compared fight, with all 29 heroes taking part. Balance sims at any star level can be trusted.",
+  "commit": "f5c2675",
+  "evidence": "tools/balance/check.py on PR 304: 60 teams at 1 star and 60 at 5 stars, campaign and bosses, 0 different",
+  "id": "20261222-230114-3e188eb8",
+  "session": "earl-star-passives",
+  "title": "The fast balancer matches the real fight code at 5 stars",
+  "type": "works",
+  "who": "earl"
+}

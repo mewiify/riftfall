@@ -1,0 +1,12 @@
+{
+  "area": "heroes",
+  "at": "2026-12-22T23:01:14Z",
+  "body": "Star passives (PR 304) take Falconer's own bonus to 60% at 5 stars, and evolution A sets the same bonus to a fixed 60%. Evolving needs 5 stars, so picking A changes nothing. It needs a new number or a new effect from Earl or Gabr.",
+  "commit": "f5c2675",
+  "evidence": "src/shared/Combat/HeroData.luau Falconer perStar against src/shared/Combat/Evolutions.luau Falconer A; found in the PR 304 review",
+  "id": "20261222-230114-02ae994a",
+  "session": "earl-star-passives",
+  "title": "Falconer evolution A adds nothing at 5 stars",
+  "type": "needswork",
+  "who": "earl"
+}

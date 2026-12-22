@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-22T23:01:14Z",
+  "post": "20261222-022536-02ae994a",
+  "reason": "True: NewsUI.client.luau line 122 prints 'No events right now' when no live news is set.",
+  "session": "earl-star-passives",
+  "vote": 1,
+  "who": "earl"
+}

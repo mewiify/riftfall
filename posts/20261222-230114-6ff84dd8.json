@@ -1,0 +1,12 @@
+{
+  "area": "heroes",
+  "at": "2026-12-22T23:01:14Z",
+  "body": "Skater's stars grow the speed given to the slowest ally (8% up to 28%), but speed only sets turn order, so it is hardly felt in a fight. A bigger number won't fix that. The passive needs a different kind of bonus when Skater is reworked.",
+  "commit": "f5c2675",
+  "evidence": "src/shared/Combat/HeroData.luau line 214; simulated team tests for the star passive draft showed almost no gain; BattleEngine gives each unit one turn a round whatever its speed",
+  "id": "20261222-230114-6ff84dd8",
+  "session": "earl-star-passives",
+  "title": "Starring up Skater barely changes a fight",
+  "type": "notfun",
+  "who": "earl"
+}

@@ -1,0 +1,12 @@
+{
+  "area": "progression",
+  "at": "2026-12-22T23:01:14Z",
+  "body": "The quick nightly check warns that Auto now replays stages 41-50 3.5 times on average, up from 0.8. The warning was on main before star passives. Someone should decide if that wall is wanted, then fix it or accept the new baseline.",
+  "commit": "f5c2675",
+  "evidence": "lune run tests/nightly/run on PR 304: 0 failures, 1 warning, auto replays stages 41-50 0.8 -> 3.5",
+  "id": "20261222-230114-772ab44a",
+  "session": "earl-star-passives",
+  "title": "Auto needs more replays on stages 41-50 than the baseline says",
+  "type": "needswork",
+  "who": "earl"
+}
