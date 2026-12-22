@@ -39,7 +39,27 @@ local function save(data: any): any
 	if s.trackStartXp < 0 then
 		s.trackStartXp = data.xp -- the track counts XP earned from the first shop visit on
 	end
+	-- Studio test purchases write to the real save when Studio has API access on the published place. In the
+	-- live game, take back the Rift Pass, Gold Booster and cosmetics that only a Studio test gave.
+	if typeof(s.studioTest) == "table" and not RunService:IsStudio() then
+		for id in s.studioTest do
+			if id == Shop.Pass.id then
+				s.pass = false
+			elseif id == Shop.GoldBooster.id then
+				s.goldPass = false
+			elseif typeof(s.owned) == "table" then
+				s.owned[id] = nil
+			end
+		end
+		s.studioTest = nil
+	end
 	return s
+end
+
+-- Marks an item as given by a Studio test purchase (see save above). A real purchase later clears the mark.
+local function markTest(s: any, id: string)
+	s.studioTest = if typeof(s.studioTest) == "table" then s.studioTest else {}
+	s.studioTest[id] = true
 end
 
 -- Who may buy what -------------------------------------------------------------------
@@ -72,8 +92,8 @@ end
 
 local realGold: { [Player]: boolean } = {}
 local function ownsGoldBooster(player: Player, s: any): boolean
-	if s.goldPass == true then
-		return true -- Studio test only
+	if s.goldPass == true and RunService:IsStudio() then
+		return true -- Studio test only (the live game asks Roblox about the game pass)
 	end
 	if Shop.GoldBooster.gamePassId == 0 then
 		return false
@@ -160,6 +180,9 @@ local function grantTimedBoost(player: Player, s: any)
 end
 
 local function grantPass(player: Player, s: any)
+	if typeof(s.studioTest) == "table" then
+		s.studioTest[Shop.Pass.id] = nil -- bought for real now: keep it
+	end
 	s.pass = true
 	realPass[player] = true
 	publish(player, s)
@@ -196,6 +219,9 @@ MarketplaceService.ProcessReceipt = function(receipt: any)
 		end
 		for _, id in looks do
 			s.owned[id] = true
+			if typeof(s.studioTest) == "table" then
+				s.studioTest[id] = nil -- bought for real: keep it
+			end
 		end
 		if boost then
 			grantTimedBoost(player, s)
@@ -235,9 +261,15 @@ function handlers.testBuy(player, data, arg)
 	end
 	local s = save(data)
 	if arg == Shop.Pass.id then
+		if not s.pass then
+			markTest(s, arg)
+		end
 		grantPass(player, s)
 		return true, "Rift Pass unlocked (Studio test)"
 	elseif arg == Shop.GoldBooster.id then
+		if not s.goldPass then
+			markTest(s, arg)
+		end
 		s.goldPass = true
 		publish(player, s)
 		return true, "Gold Booster unlocked (Studio test)"
@@ -255,6 +287,9 @@ function handlers.testBuy(player, data, arg)
 	end
 	local c = if typeof(arg) == "string" then Shop.cosmetic(arg) else nil
 	if c and c.robux then
+		if not s.owned[c.id] then
+			markTest(s, c.id)
+		end
 		s.owned[c.id] = true
 		return true, c.name .. " unlocked (Studio test)"
 	end
@@ -309,6 +344,9 @@ function handlers.claimTrack(player, data, _arg)
 		got.cores += r.cores
 		if r.cosmetic then
 			s.owned[r.cosmetic] = true
+			if typeof(s.studioTest) == "table" then
+				s.studioTest[r.cosmetic] = nil -- earned on the track: keep it
+			end
 			table.insert(got.cosmetics, r.cosmetic)
 		end
 	end

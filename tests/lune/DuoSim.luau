@@ -124,6 +124,7 @@ function DuoSim.floorFight(a, b, mult: number, n: number): string
 		enemyScale = floor.scale,
 		enemyHpScale = floor.hpScale,
 		enemyHeroMult = floor.heroMult,
+		enemyHeroStars = floor.heroStars,
 		rules = ruleIds,
 	})
 	while true do

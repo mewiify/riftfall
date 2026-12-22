@@ -7,6 +7,7 @@
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local UIKit = require(script.Parent.Parent:WaitForChild("UIKit"))
 local Shop = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("Shop"))
@@ -153,6 +154,39 @@ local function request(action: string, arg: any?): { [string]: any }?
 	return res
 end
 
+-- Real Robux prices from Roblox, once loaded. Roblox charges its own price, so the button shows that one
+-- (Shop.robuxText). Each is asked for once per visit; if Roblox can't say, the price in Shop.luau stays.
+-- Keys are "pass:<id>" or "product:<id>", because Roblox numbers the two separately.
+local realPrice: { [string]: number } = {}
+local asked: { [string]: boolean } = {}
+local function robux(listed: number?, id: number?, isPass: boolean): string
+	if not id or id == 0 then
+		return Shop.robuxText(listed, nil)
+	end
+	local key = (if isPass then "pass:" else "product:") .. id
+	if not asked[key] then
+		asked[key] = true
+		task.spawn(function()
+			local infoType = if isPass then Enum.InfoType.GamePass else Enum.InfoType.Product
+			local ok, info = pcall(function()
+				return MarketplaceService:GetProductInfoAsync(id, infoType)
+			end)
+			local price = if ok and typeof(info) == "table" then (info :: any).PriceInRobux else nil
+			if typeof(price) ~= "number" or price <= 0 then
+				return
+			end
+			realPrice[key] = price
+			if Shop.priceDiffers(listed, price) and RunService:IsStudio() then
+				warn(string.format("[Shop] %d is %d Robux on Roblox but %s in Shop.luau. Players see and pay %d.", id, price, tostring(listed), price))
+			end
+			if window.Visible then
+				draw()
+			end
+		end)
+	end
+	return Shop.robuxText(listed, realPrice[key])
+end
+
 -- Robux items: Roblox's own prompt when the product exists, a free pretend buy in Studio otherwise.
 local function buyWithRobux(itemId: string, productId: number, isPass: boolean)
 	if productId ~= 0 then
@@ -275,7 +309,7 @@ local function drawPass(v: { [string]: any })
 	UIKit.trim(head, COLORS.active, 0.32)
 	UIKit.shade(0.62).Parent = head
 	title(head, pass.name, "Pay once. Auto battle, 2x speed and auto-next stay free.")
-	price(if v.pass then "Owned" else string.format("%d Robux", pass.robux), COLORS.green, not v.pass, function()
+	price(if v.pass then "Owned" else robux(pass.robux, pass.gamePassId, true), COLORS.green, not v.pass, function()
 		buyWithRobux(pass.id, pass.gamePassId, true)
 	end).Parent = head
 	local perks = strip("Perks", 2, 1)
@@ -293,7 +327,7 @@ local function drawPass(v: { [string]: any })
 	local booster = Shop.GoldBooster
 	local b = row(30, 90, "Gold")
 	title(b, booster.name, "2x gold from battles and AFK, forever. Adds to the Rift Pass bonus.")
-	price(if v.goldBooster then "Owned" else string.format("%d Robux", booster.robux), COLORS.green, not v.goldBooster, function()
+	price(if v.goldBooster then "Owned" else robux(booster.robux, booster.gamePassId, true), COLORS.green, not v.goldBooster, function()
 		buyWithRobux(booster.id, booster.gamePassId, true)
 	end).Parent = b
 	local timed = Shop.GoldBoost24h
@@ -302,7 +336,7 @@ local function drawPass(v: { [string]: any })
 	title(t, timed.name, if left > 0
 		then string.format("Active: %dh %dm left. Buying again adds 24 hours.", left // 3600, (left % 3600) // 60)
 		else "2x gold from battles and AFK for a day. Can be bought again.")
-	price(string.format("%d Robux", timed.robux), COLORS.green, true, function()
+	price(robux(timed.robux, timed.productId, false), COLORS.green, true, function()
 		buyWithRobux(timed.id, timed.productId, false)
 	end).Parent = t
 end
@@ -336,7 +370,7 @@ local function drawLooks(v: { [string]: any })
 				request("buyCosmetic", c.id)
 			end).Parent = r
 		elseif c.source == "shop" and c.robux then
-			price(string.format("%d Robux", c.robux), COLORS.green, c.ready, function()
+			price(robux(c.robux, c.productId, false), COLORS.green, c.ready, function()
 				buyWithRobux(c.id, c.productId or 0, false)
 			end).Parent = r
 		end
@@ -391,7 +425,7 @@ local function drawGems(v: { [string]: any })
 	for i, pack in Shop.Packs do
 		local r = row(i, 79, "GemPack")
 		title(r, pack.name, string.format("%d gems", pack.gems))
-		price(string.format("%d Robux", pack.robux), COLORS.green, true, function()
+		price(robux(pack.robux, pack.productId, false), COLORS.green, true, function()
 			buyWithRobux(pack.id, pack.productId, false)
 		end).Parent = r
 	end

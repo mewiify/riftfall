@@ -22,6 +22,7 @@ export type Info = {
 	firstFall: { name: string, row: string?, by: string?, round: number, enemiesDown: number }?,
 	power: number?,
 	recommended: number?,
+	strongest: string?, -- name of the team's highest-power hero, so the front-line advice fits
 }
 
 local function num(n: number): string
@@ -61,6 +62,10 @@ local function specific(info: Info): (string, string)
 	local fall = info.firstFall
 	if fall and fall.row == "Front" and fall.enemiesDown == 0 then
 		local by = if fall.by then fall.by .. " took down " else "You lost "
+		if info.strongest == fall.name then
+			-- Levelling the front hero is no help when it already was the strongest (feedback board, 2026-12-21).
+			return "frontLine", string.format("%s%s, your strongest hero, before your team defeated anyone. Level up the rest of your team so they win faster, or add a hero who Shields or heals.", by, fall.name)
+		end
 		return "frontLine", string.format("%s%s before your team defeated anyone. Level up your front heroes or give them more hero stars.", by, fall.name)
 	end
 	return "general", LossReason.GENERAL

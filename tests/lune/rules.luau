@@ -20,3 +20,4 @@ require("./roblox")("tests/wipe.luau") -- private-test wipe (src/server/BetaWipe
 require("./winter_floors")
 require("./live_events")
 require("./practice") -- practice fights on the Units page
+load("tests/shop_prices.luau") -- Robux prices on the shop buttons

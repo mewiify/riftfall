@@ -329,11 +329,54 @@ function DataErasure.erase(rawUserId: any, access: Access): (Report?, string?)
 
 	-- 3. Duo Tower: the board and partner for every season so far, and the partner-lock record. Also the
 	-- friends board's Tower score, which uses the same seasons. (The guild board only keeps guild totals.)
+	-- Their partners' board rows name them too ("best floor with <name>"). Find those partners first: the
+	-- partner-lock record (the current partner) and their own rows, which keep the partner's ID since the
+	-- 2026-12-22 audit. Then swap their name in each partner's row for "Deleted player". (A partner's row from
+	-- before that, a plain name in an older season, can't be matched to them and is left.)
+	local partners: { [number]: boolean } = {} -- true: their current locked partner
+	pcall(function()
+		local seenRecord = access.data(DataErasure.DUO_SEEN):GetAsync("u" .. id)
+		local partner = if type(seenRecord) == "table" then DataErasure.validUserId(tonumber(seenRecord.partner)) else nil
+		if partner then
+			partners[partner] = true
+		end
+	end)
+	for season = 0, math.max(0, math.floor(access.duoSeason)) do
+		pcall(function()
+			local own = access.data(DataErasure.DUO_PARTNER .. season):GetAsync(id)
+			local partner = if type(own) == "table" then DataErasure.validUserId(own.id) else nil
+			if partner and partners[partner] == nil then
+				partners[partner] = false
+			end
+		end)
+	end
+	local current = math.max(0, math.floor(access.duoSeason))
+	for partner, locked in partners do
+		for season = 0, current do
+			step(DataErasure.DUO_PARTNER .. season .. "/" .. partner .. " (their name)", function()
+				local changed = false
+				access.data(DataErasure.DUO_PARTNER .. season):UpdateAsync(tostring(partner), function(entry: any): any
+					changed = false
+					-- A row with their ID, or (this season, when they were locked together) a plain name.
+					local named = (type(entry) == "table" and entry.id == userId) or (locked and type(entry) == "string" and season == current)
+					if not named then
+						return nil
+					end
+					changed = true
+					return "Deleted player"
+				end)
+				return changed
+			end)
+		end
+	end
+
 	for season = 0, math.max(0, math.floor(access.duoSeason)) do
 		remove(access.ordered, DataErasure.DUO .. season, id)
 		remove(access.data, DataErasure.DUO_PARTNER .. season, id)
 		remove(access.ordered, DataErasure.TOWER .. season, id)
 	end
+	-- Removing the lock record also frees their partner's lock (and the name kept in the partner's save) the
+	-- next time the partner opens Duo Tower (BattleService refreshLock).
 	remove(access.data, DataErasure.DUO_SEEN, "u" .. id)
 
 	-- 4. Weekly challenge board, every week so far.

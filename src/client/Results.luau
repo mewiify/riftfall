@@ -136,9 +136,10 @@ function Results.show(message: { [string]: any }, text: string, delay: number, a
 	if help then
 		-- The main reason for the loss (LossReason.luau), or the general hint.
 		label({ Name = "Hint", Position = UDim2.fromScale(0.05, 0.13), Size = UDim2.fromScale(0.9, 0.11), Text = help.reason or (string.gsub(text, "^Defeat%. ", "")), TextWrapped = true, MaxText = 22 }).Parent = panel
+		-- Red when short of recommended. Never green: this is a defeat, so "enough" would not be true (feedback board).
 		local short = help.recommended and help.power < help.recommended
 		local line = "Your power " .. num(help.power) .. (if help.recommended then "  /  Recommended " .. num(help.recommended) else "")
-		local power = label({ Name = "Power", Position = UDim2.fromScale(0.1, 0.245), Size = UDim2.fromScale(0.8, 0.065), Text = line, TextColor3 = if not help.recommended then COLORS.text elseif short then Color3.fromHex("FF8A80") else Color3.fromHex("7DFFA0"), MaxText = 24 })
+		local power = label({ Name = "Power", Position = UDim2.fromScale(0.1, 0.245), Size = UDim2.fromScale(0.8, 0.065), Text = line, TextColor3 = if short then Color3.fromHex("FF8A80") else COLORS.text, MaxText = 24 })
 		power.Parent = panel
 		top = 0.33
 	else
@@ -226,7 +227,19 @@ function Results.show(message: { [string]: any }, text: string, delay: number, a
 			b.Parent = panel
 		end
 		stageButton("Retry", "Retry", "Reset", 2, nav.retry)
-		stageButton("Next", "Next stage", "AutoNext", 3, nav.next)
+		if not nav.next and help then
+			-- A defeat on the newest stage: a dead "Next stage" button looked broken (feedback board, 2026-12-21),
+			-- so that spot opens Units on this team instead (HubUI reads jump.units).
+			local at, size = slot(3)
+			local units = button({ Name = "Units", Text = "Upgrade team", Icon = icon("Units"), IconSide = "Left", Position = at, Size = size, BackgroundColor3 = COLORS.yellow, MaxText = 26 })
+			units.Activated:Connect(function()
+				Results.jump = { units = true }
+				done:Fire(true)
+			end)
+			units.Parent = panel
+		else
+			stageButton("Next", "Next stage", "AutoNext", 3, nav.next)
+		end
 	end
 	gui.Parent = player:WaitForChild("PlayerGui")
 	task.delay(delay, function() -- lets the last hit play out first

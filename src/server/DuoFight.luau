@@ -36,7 +36,8 @@ export type Deps = {
 	send: (Session, { [string]: any }) -> (),
 	setFighting: (Player, boolean) -> (),
 	-- Called once for each player who is here when the fight ends. Pays a win; returns the rewards and first clear.
-	finish: (Session, partnerName: string, result: string, rounds: number) -> ({ [string]: any }?, boolean),
+	-- summary: this player's own hero rows (for combo goals); flawless: none of their heroes fell.
+	finish: (Session, partnerName: string, result: string, rounds: number, summary: { any }, flawless: boolean) -> ({ [string]: any }?, boolean),
 	delays: { start: number, turn: number, action: number },
 }
 
@@ -48,6 +49,11 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 	local send, delays = deps.send, deps.delays
 	local stats = BattleStats.new(battle)
 	local players = { host, guest } -- index = the owner number of their heroes. A rejoin swaps in the new session.
+	-- The host's speed, but never 3x: that is a Rift Pass perk and the partner shares the fight.
+	-- (Setting 3x is blocked in Duo, but a speed set before the fight used to carry in.)
+	local function duoSpeed(): number
+		return math.clamp(players[1].speed, 1, 2)
+	end
 	local function both(message: { [string]: any })
 		for _, s in players do
 			send(s, message)
@@ -92,7 +98,7 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 		local events, canAct = battle:startTurn()
 		stats:record(events)
 		both({ type = "turn", events = events, state = battle:snapshot() })
-		task.wait(delays.turn / players[1].speed)
+		task.wait(delays.turn / duoSpeed())
 
 		if canAct and not quit() then
 			local choice: number? = nil
@@ -119,7 +125,7 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 				local actionEvents = battle:resolveAction(choice)
 				stats:record(actionEvents)
 				both({ type = "action", events = actionEvents, state = battle:snapshot() })
-				task.wait(delays.action / players[1].speed)
+				task.wait(delays.action / duoSpeed())
 			end
 		end
 
@@ -143,7 +149,19 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 		if s.closed then
 			continue -- not here at the end: no rewards
 		end
-		local rewards, firstClear = deps.finish(s, players[3 - i].player.Name, final, battle.round)
+		local mine = {}
+		for _, row in stats:summary() do
+			if row.side == "P" and row.owner == i then
+				table.insert(mine, row)
+			end
+		end
+		local flawless = true
+		for _, u in battle.units do
+			if u.side == "P" and u.owner == i and not u.alive then
+				flawless = false
+			end
+		end
+		local rewards, firstClear = deps.finish(s, players[3 - i].player.Name, final, battle.round, mine, flawless)
 		send(s, {
 			type = "end",
 			result = final,

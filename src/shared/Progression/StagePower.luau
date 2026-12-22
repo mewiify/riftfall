@@ -8,8 +8,8 @@ return {
 	{ all = 1, starters = 1 }, -- 1-3
 	{ all = 1, starters = 1.24 }, -- 1-4
 	{ all = 1, starters = 1.15 }, -- 1-5
-	{ all = 1, starters = 1.72 }, -- 1-6
-	{ all = 1, starters = 1.7 }, -- 1-7
+	{ all = 1, starters = 1.4 }, -- 1-6
+	{ all = 1, starters = 1.48 }, -- 1-7
 	{ all = 1, starters = 1.88 }, -- 1-8
 	{ all = 1, starters = 2.11 }, -- 1-9
 	{ all = 1.08, starters = 2.34 }, -- 1-10 Mini-boss
