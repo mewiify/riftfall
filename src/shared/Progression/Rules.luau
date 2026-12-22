@@ -582,55 +582,69 @@ local function searchTeam(ids: { string }, bonus: { [string]: number }, size: nu
 		end
 		return if #out >= Rules.MAX_BACK + Rules.MAX_FRONT then out else ids
 	end
-	local pools = { F = pool("F"), B = pool("B") }
-	local single: { [string]: { [string]: number } } = { F = {}, B = {} }
-	for _, id in ids do
-		for row, other in { F = "B", B = "F" } :: { [string]: string } do
-			local known = heroes[id]
-			single[row][id] = bonus[id] / size + (if known and known[row] then known[row] else ((known and known[other]) or 0) - OFF_ROW)
+	-- Every hero-in-row choice, front ones first; value[i] is its own worth and pair[i][j] what j adds next to i.
+	local names, rows, value = {}, {}, {}
+	for _, row in { "F", "B" } do
+		for _, id in pool(row) do
+			local known = heroes[id] or {}
+			table.insert(names, id)
+			table.insert(rows, row)
+			table.insert(value, bonus[id] / size + (known[row] or (known[if row == "F" then "B" else "F"] or 0) - OFF_ROW))
 		end
 	end
-	local function pair(a: string, rowA: string, b: string, rowB: string): number
-		if a > b then
-			a, b, rowA, rowB = b, a, rowB, rowA
+	local count, fronts = #names, #pool("F")
+	local pair: { { number } } = {}
+	for i = 1, count do
+		pair[i] = table.create(count, 0)
+		for j = i + 1, count do
+			local a, b = i, j
+			if names[a] > names[b] then
+				a, b = b, a
+			end
+			local known = pairsOf[names[a] .. "," .. names[b]]
+			pair[i][j] = if names[a] == names[b] then -math.huge else (known and known[rows[a] .. rows[b]]) or 0
 		end
-		local known = pairsOf[a .. "," .. b]
-		return (known and known[rowA .. rowB]) or 0
 	end
 
 	local best: Layout? = nil
-	local picked, rows, used = {}, {}, {}
-	for front = math.max(1, size - Rules.MAX_BACK), math.min(Rules.MAX_FRONT, size) do
-		local function try(from: number, score: number, level: number)
-			local n = #picked
-			if n == size then
-				local guess = mean + score - level
-				local total = if size == 5 and guess > cap then cap + (guess - cap) * OVER_CAP + level else guess + level
-				if total > beat and not (size == 5 and testedSets[setKey(picked)]) then
-					beat = total
-					best = {
-						Front = table.move(picked, 1, front, 1, {}),
-						Back = table.move(picked, front + 1, size, 1, {}),
-					}
-				end
-				return
+	local picked = {}
+	for front = math.max(1, size - Rules.MAX_BACK), Rules.MAX_FRONT do
+		-- `gain[i]`: what choice i adds to the ones picked so far
+		local function try(n: number, from: number, score: number, gain: { number })
+			local first, last = from, fronts
+			if n > front then
+				first, last = math.max(from, fronts + 1), count
 			end
-			local row = if n < front then "F" else "B"
-			local list = pools[row]
-			for i = if n == front then 1 else from, #list do
-				local id = list[i]
-				if not used[id] then
-					local add = single[row][id]
-					for k, other in picked do
-						add += pair(other, rows[k], id, row)
+			for i = first, last do
+				local total = score + gain[i]
+				if n < size then
+					local with, nextGain = pair[i], table.create(count, 0)
+					for j = i + 1, count do
+						nextGain[j] = gain[j] + with[j]
 					end
-					used[id], picked[n + 1], rows[n + 1] = true, id, row
-					try(i + 1, score + add, level + bonus[id] / size)
-					used[id], picked[n + 1], rows[n + 1] = nil, nil, nil
+					picked[n] = i
+					try(n + 1, i + 1, total, nextGain)
+				elseif total > beat then
+					picked[n] = i
+					local team, level = {}, 0
+					for _, k in picked do
+						table.insert(team, names[k])
+						level += bonus[names[k]] / size
+					end
+					if size == 5 then
+						total = math.min(total, cap + (total - level - cap) * OVER_CAP + level)
+					end
+					if total > beat and not (size == 5 and testedSets[setKey(team)]) then
+						beat = total
+						best = {
+							Front = table.move(team, 1, front, 1, {}),
+							Back = table.move(team, front + 1, size, 1, {}),
+						}
+					end
 				end
 			end
 		end
-		try(1, 0, 0)
+		try(1, 1, mean, value)
 	end
 	return best
 end
