@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude) | `earl/duo-even-floors` | Even out Duo floors 21+ | `DuoTower.luau`, `tests/lune/duo_groups.luau` | 2026-12-22 |

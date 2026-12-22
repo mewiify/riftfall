@@ -77,7 +77,7 @@ local MIXED: { Layout } = {
 	{ Front = { "Shieldbearer", "Shieldbearer", "Pyre" }, Mid = {}, Back = { "Timekeeper", "Alchemist", "StormCaller", "Bellringer" } },
 	{ Front = { "Shieldbearer", "Brute", "Pyre" }, Mid = {}, Back = { "Alchemist", "Bellringer", "Timekeeper", "Beekeeper" } },
 }
-local MIXED_ADJ = { 1.06, 1.1, 1.51, 1.5, 1.36, 1.47 }
+local MIXED_ADJ = { 1.074, 1.181, 1.371, 1.55, 1.34, 1.47 }
 -- Ten heroes (floors 31 and up), from good to best.
 local LINEUPS: { Layout } = {
 	{ Front = { "Brawler", "Pyre", "Riftwalker" }, Mid = {}, Back = { "Timekeeper", "Conductor", "StormCaller", "Puppeteer", "Tracker", "Bellringer", "Baker" } },
@@ -89,7 +89,7 @@ local LINEUPS: { Layout } = {
 	{ Front = { "Riftwalker", "FrostKnight", "Pyre" }, Mid = {}, Back = { "Baker", "Timekeeper", "Beekeeper", "Conductor", "Puppeteer", "StormCaller", "Bellringer" } },
 	{ Front = { "Duelist", "Pyre", "Riftwalker" }, Mid = {}, Back = { "Alchemist", "Beekeeper", "Puppeteer", "Tracker", "Timekeeper", "Baker", "Bellringer" } },
 }
-local LINEUP_ADJ = { 1.0, 0.985, 0.985, 1.03, 0.905, 1.08, 1.016, 1.047 }
+local LINEUP_ADJ = { 0.905, 1.088, 1.079, 1.015, 1.058, 0.913, 0.986, 1.047 }
 
 -- Creature boss floors (10 and 20). From HEROES_FROM a boss floor is instead the strongest line-up of
 -- its stage, a bit stronger than usual (BOSS_HERO_MULT): the sims showed a creature boss with heroes was
