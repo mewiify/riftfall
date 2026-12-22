@@ -12,7 +12,7 @@ return {
 
 	save = { entry = "TODO", team = "TODO" }, -- names in TEMPLATE in PlayerData.luau
 
-	currency = { name = "TODO", one = "TODO", many = "TODO", label = "TODO" }, -- "Christmas bells", "bell", "bells", "Bells"
+	currency = { name = "TODO", one = "TODO", many = "TODO", label = "TODO" }, -- "Snowflakes", "Snowflake", "Snowflakes", "Snowflakes"
 
 	tower = {
 		name = "TODO", -- "Winter Tower"
@@ -37,7 +37,7 @@ return {
 	},
 
 	banner = {
-		name = "TODO", -- "Christmas Banner"
+		name = "TODO", -- "Frostfall Banner"
 		text = "TODO", -- one short sentence on the Events card
 		color = Color3.fromRGB(255, 0, 255), -- TODO: card and button color
 		icon = "Summon",
