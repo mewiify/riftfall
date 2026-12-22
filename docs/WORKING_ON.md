@@ -6,5 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude, cloud) | earl/audit-client | Audit fixes: hub and battle screens | src/client/HubUI.client.luau (results jump, tower floor), BattleUI.client.luau (turn drawing, missing art), CodexUI, RewardsUI, Settings.luau, WelcomeBackUI | 2026-12-22 |
-| Earl (Claude) | earl/feedback-popups | hub | HubPopups.luau, NewCurrency.luau, Tips.luau (both), TipsWatcher, WelcomeBackUI, RewardsUI calendar pop-up, HubView/HubUI wallet, PlayerData view field | 2026-12-22 |
