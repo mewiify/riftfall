@@ -587,6 +587,12 @@ local function showCard(defId: string, unit: { [string]: any }?)
 	if not def or not fighting then
 		return
 	end
+	-- In the guided first battle the tutorial's covers sit above this screen and would hide the
+	-- card's Close button, so a stray tap on a portrait or an ability that isn't ready yet would
+	-- leave the player stuck behind an open card.
+	if gui:GetAttribute("Tutorial") == true then
+		return
+	end
 	local lines = {}
 	local rarityColor = RARITY_COLORS[def.rarity] or COLORS.muted
 	table.insert(
