@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude, cloud) | earl/audit-battle-server | Audit fixes: battle server, Duo, queues | src/server/BattleService.server.luau, DuoFight.luau, DuoQueue.luau, EchoQueue.luau, WeeklyBoard.luau | 2026-12-22 |

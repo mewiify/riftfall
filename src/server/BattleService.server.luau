@@ -45,6 +45,7 @@ local DuoFight = require(script.Parent.DuoFight)
 local DuoReturn = require(script.Parent.DuoReturn) -- back to a Duo fight after dropping out
 local DuoQueue = require(script.Parent.DuoQueue) -- find a Duo partner in any server
 local EchoDuel = require(script.Parent.EchoDuel)
+local EchoQueue = require(script.Parent.EchoQueue)
 local Analytics = require(script.Parent.Analytics)
 local DailyRewards = require(script.Parent.DailyRewards)
 local DailyChallenge = require(script.Parent.DailyChallenge)
@@ -208,6 +209,34 @@ local function floorOpen(session: Session, mode: string, index: number): boolean
 	return not EventTower.teamProblem(EventTower.floor(run.event, index), fightTeam(data, mode, run.event))
 end
 
+-- When each player last invited each other player to Duo Tower (weak keys: players who leave drop out).
+local inviteAt: { [Player]: { [Player]: number } } = setmetatable({}, { __mode = "k" }) :: any
+local INVITE_COOLDOWN = 5
+
+-- Set below, once sendDuoState exists: refreshes the Duo screen's "Looking for a partner" state.
+local refreshDuo: ((Session) -> ())? = nil
+
+-- A solo fight takes the player out of the Find a partner and Echo Duels queues. Before, a match found
+-- mid-fight teleported them away and the fight (and its rewards) was lost.
+local function leaveQueues(session: Session)
+	local player = session.player
+	local was = false
+	if DuoQueue.isQueued(player) then
+		DuoQueue.leave(player)
+		was = true
+	end
+	if EchoQueue.isQueued(player) then
+		EchoQueue.leave(player)
+		was = true
+	end
+	if was then
+		send(session, { type = "duoNote", text = "You started a fight, so you stopped looking for a partner." })
+		if refreshDuo then
+			task.spawn(refreshDuo, session)
+		end
+	end
+end
+
 local function runBattle(session: Session, mode: string, index: number, again: boolean?, picked: Rules.Layout?): (string?, number?)
 	local data = PlayerData.get(session.player)
 	if not data then
@@ -259,6 +288,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 	session.running = true
 	PlayerData.setFighting(session.player, true)
 	session.quit = false
+	leaveQueues(session)
 	-- There is room for one rule in full. Two rules show their names.
 	local info = if floor and #floor.rules == 1 then floor.rules[1].text else table.concat(ruleNames, " + ")
 	if boss then
@@ -380,7 +410,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				firstClear = false
 				rewards = {}
 				local player, rounds = session.player, battle.round
-				task.spawn(WeeklyBoard.submit, player, rounds)
+				task.spawn(WeeklyBoard.submit, player, rounds, index) -- index is the week the fight was built for
 			elseif result == "win" and current then
 				firstClear = if tower then index == PlayerData.towerSeasonBest(current) + 1 else index == current.stage and not current.campaignDone
 				local r = stage.rewards
@@ -391,9 +421,13 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 				current.cores += pay.cores
 				current.gems += pay.gems
 				rewards = { gold = pay.gold, xp = pay.xp, cores = pay.cores, gems = pay.gems, joined = Rules.addXp(current, pay.xp) }
+				if tower then
+					-- Always keep the all-time best, so cores for a floor are paid once. (A fight that started before
+					-- a season reset isn't this season's clear, but it did reach the floor.)
+					current.towerBest = math.max(current.towerBest, index)
+				end
 				if firstClear and tower then
 					current.towerSeason.best = index
-					current.towerBest = math.max(current.towerBest, index)
 				elseif firstClear then
 					if current.stage < #Campaign then
 						current.stage += 1
@@ -539,6 +573,13 @@ local function runClimb(session: Session, mode: string, index: number)
 		session.running = true -- nothing else may start during the pause
 		task.wait(REPLAY_DELAY)
 		session.running = false
+		if session.idle and not session.closed then
+			-- Away from the keyboard: stop climbing here, so the player isn't kicked by Roblox's 20 minute idle
+			-- limit mid-climb. Back in the hub, the next idle notice moves them like any idle player.
+			session.idle = false
+			send(session, { type = "replayStopped", mode = mode })
+			break
+		end
 		if not floorOpen(session, mode, index) then
 			send(session, { type = "replayStopped", mode = mode })
 			break
@@ -717,6 +758,7 @@ local function sendDuoState(session: Session)
 		turnSeconds = DuoTower.TURN_SECONDS,
 	})
 end
+refreshDuo = sendDuoState
 
 local function unpair(session: Session, note: string?)
 	local partner = session.duoPartner
@@ -737,9 +779,12 @@ end
 -- Pays one player for a won Duo floor. Every win pays gold; gems (50 + 5 per floor, Earl 2026-12-17)
 -- and cores only the first time that player clears the floor this season. Floors can't be replayed, so
 -- in practice every new floor pays. Both players get the full amount.
-local function payDuo(data: PlayerData.Data, index: number, floor: DuoTower.Floor, goldBonus: number): ({ [string]: any }, boolean)
+local function payDuo(data: PlayerData.Data, index: number, floor: DuoTower.Floor, goldBonus: number, season: number): ({ [string]: any }, boolean)
 	local r = floor.rewards
-	local firstClear = index > PlayerData.duoSeasonBest(data)
+	-- A fight that started last season (the reset came mid-fight) pays its gold and XP, but its floor
+	-- belongs to the old season: it doesn't count as this season's clear.
+	local sameSeason = DuoTower.season(os.time()) == season
+	local firstClear = sameSeason and index > PlayerData.duoSeasonBest(data)
 	local rewards: { [string]: any } = {
 		gold = math.floor(r.gold * (1 + goldBonus)),
 		xp = r.xp,
@@ -781,6 +826,7 @@ local function runDuo(host: Session, guest: Session)
 	local hostTeam, guestTeam = duoTeam(hostData), duoTeam(guestData)
 	local index = DuoTower.nextFloor(PlayerData.duoSeasonBest(hostData), PlayerData.duoSeasonBest(guestData))
 	local floor = DuoTower.floor(index)
+	local season = DuoTower.season(os.time())
 	for _, pair in { { host, hostTeam }, { guest, guestTeam } } do
 		local problem = if pair[2] then DuoTower.teamProblem(floor, pair[2] :: Rules.Layout) else "Set up your Duo team first."
 		if problem then
@@ -809,17 +855,23 @@ local function runDuo(host: Session, guest: Session)
 		rules = ruleIds,
 	})
 	-- Pays a player who is here when the fight ends.
-	local function finish(s: Session, partnerName: string, result: string, rounds: number): ({ [string]: any }?, boolean)
+	local function finish(s: Session, partnerName: string, result: string, rounds: number, summary: { any }, flawless: boolean): ({ [string]: any }?, boolean)
 		local rewards, firstClear = nil, false
 		local bonus = GoldBoost.total(s.player, SocialServer.goldBonus(s.player))
 		local data = PlayerData.get(s.player)
 		if result == "win" and data then
-			rewards, firstClear = payDuo(data, index, floor, bonus)
+			rewards, firstClear = payDuo(data, index, floor, bonus, season)
 			Analytics:paid(s.player, data, rewards, "Gameplay", "duo")
-			-- Saving can take seconds, and the partner must not wait for it to be paid.
-			task.spawn(DuoBoard.submit, s.player, partnerName, index, rounds)
+			if DuoTower.season(os.time()) == season then
+				-- Saving can take seconds, and the partner must not wait for it to be paid.
+				task.spawn(DuoBoard.submit, s.player, partnerName, index, rounds)
+			end
+			if flawless then
+				DailyRewards.record(s.player, "flawless") -- "Win without losing a hero": your own heroes
+			end
 		end
-		DailyRewards.battleEnded(s.player, "duo", result, nil)
+		-- Their own heroes' combos count for the combo goals (before, Duo fights never counted any).
+		DailyRewards.battleEnded(s.player, "duo", result, summary)
 		return rewards, firstClear
 	end
 	local players = DuoFight.run(host, guest, battle, {
@@ -887,6 +939,17 @@ local function duoAction(session: Session, action: string, value: any): boolean
 		if not target or not other or target == player or not data or not otherData then
 			return true
 		end
+		-- One invite to the same player every few seconds (each one reads saves and redraws their Duo screen).
+		local sent = inviteAt[player] or setmetatable({}, { __mode = "k" }) :: any
+		inviteAt[player] = sent
+		if sent[target] and os.clock() - sent[target] < INVITE_COOLDOWN then
+			return true
+		end
+		sent[target] = os.clock()
+		if other.duoInvites[player] then
+			send(session, { type = "duoNote", text = "You already invited " .. target.DisplayName .. "." })
+			return true
+		end
 		local myLock, myLockName = PlayerData.duoLockedPartner(data)
 		if myLock and myLock ~= target.UserId and refreshLock(player) then
 			myLock, myLockName = nil, nil
@@ -947,6 +1010,8 @@ local function duoAction(session: Session, action: string, value: any): boolean
 			other.duoInvites = {} -- locked now: older invites from anyone else can't be accepted
 			DuoQueue.leave(player)
 			DuoQueue.leave(from)
+			EchoQueue.leave(player) -- paired for Duo now: an Echo match must not pull either of them away
+			EchoQueue.leave(from)
 			task.spawn(DuoBoard.setSeen, player.UserId, from.UserId)
 			task.spawn(DuoBoard.setSeen, from.UserId, player.UserId)
 			sendDuoState(other)
@@ -981,11 +1046,16 @@ local function duoAction(session: Session, action: string, value: any): boolean
 			return true
 		elseif session.duoPartner then
 			send(session, { type = "duoNote", text = "You already have a partner." })
+		elseif session.running then
+			-- A match would teleport them out of the fight.
+			send(session, { type = "duoNote", text = "Finish your fight first, then look for a partner." })
 		else
 			local lockedId, lockedName = PlayerData.duoLockedPartner(data)
 			if lockedId and not refreshLock(player) then
 				send(session, { type = "duoNote", text = "You're locked with " .. (lockedName or "your partner") .. " until the season ends." })
-			else
+			elseif player.Parent and not session.closed and not session.duoPartner and not session.running then
+				-- (refreshLock waits on a save read: they may have left, paired up or started a fight meanwhile.
+				-- Before, a player who left in that moment stayed in the queue as a ghost.)
 				DuoQueue.join(player)
 			end
 		end
@@ -1390,7 +1460,12 @@ Players.PlayerRemoving:Connect(function(player)
 			end
 		end
 		session.choiceSignal:Fire(nil)
-		session.choiceSignal:Destroy()
+		-- Destroy it a moment later: with deferred events, destroying it right away could drop the Fire above,
+		-- and a Duo or Echo fight waiting on this player's choice would never wake up for the partner.
+		local signal = session.choiceSignal
+		task.delay(1, function()
+			signal:Destroy()
+		end)
 		sessions[player] = nil
 		for _, other in sessions do
 			if other.duoInvites[player] then
