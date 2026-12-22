@@ -12,6 +12,7 @@ local Progression = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progr
 local Rules = require(Progression:WaitForChild("Rules"))
 local WelcomeBack = require(Progression:WaitForChild("WelcomeBack"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local HubPopups = require(script.Parent:WaitForChild("HubPopups"))
 local COLORS = UIKit.COLORS
 local make = UIKit.make
 
@@ -64,6 +65,7 @@ later.Parent = card
 gui.Parent = playerGui
 
 local done = false -- shown (or skipped) once per visit
+local enough = false -- the first look found enough waiting: show it at the next free return to the hub
 local fighting = false
 local busy = false
 local claimed = false -- a second tap in the moment before the window closes would claim again
@@ -118,6 +120,9 @@ local function tryShow()
 	if moment.loading or moment.tutorial or moment.fighting or moment.otherWindow then
 		return -- not now; a later check tries again
 	end
+	if enough and not HubPopups.homeFree() then
+		return -- another pop-up had this return to the hub
+	end
 	busy = true
 	local ok, res = pcall(function()
 		return hubRequest:InvokeServer("get")
@@ -127,10 +132,15 @@ local function tryShow()
 		return
 	end
 	local offline = res.view.offline
-	done = true -- one look per visit, whether or not there is enough to show
 	if not WelcomeBack.shouldShow(offline, moment) then
+		done = true -- one look per visit: rewards that pile up later stay on the Rewards button
 		return
 	end
+	enough = true
+	if not HubPopups.takeHome() then
+		return
+	end
+	done = true
 	local lines = WelcomeBack.lines(offline)
 	title.Text = lines.title
 	away.Text = lines.away
@@ -189,11 +199,12 @@ task.spawn(function()
 		player:GetAttributeChangedSignal("Loading"):Wait()
 	end
 	task.wait(3) -- let the daily calendar pop up first; this waits until it is closed
-	for _ = 1, 40 do -- keep looking for two minutes, then leave it to the Rewards button
+	local looks = 0
+	-- Two minutes for the first look, then it is left to the Rewards button. Once there is something to show,
+	-- it waits for its turn (HubPopups).
+	while not done and (enough or looks < 40) do
 		tryShow()
-		if done then
-			break
-		end
+		looks += 1
 		task.wait(3)
 	end
 end)

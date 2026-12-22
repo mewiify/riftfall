@@ -778,6 +778,68 @@ local function drawNoGuild()
 	drawGuildList(s)
 end
 
+-- "2d 5h" until the goals change (never less than "1h").
+local function timeLeft(seconds: number): string
+	local hours = math.max(1, math.ceil(seconds / 3600))
+	return if hours >= 24 then `{hours // 24}d {hours % 24}h` else `{hours}h`
+end
+
+-- This week's goals: the guild fills them together, and everyone who helped collects the coins.
+local function drawGoals(s: ScrollingFrame)
+	local goals = state.goals
+	if not goals or #goals.goals == 0 then
+		return
+	end
+	heading(s, `Weekly goals   •   New ones in {timeLeft(goals.resetIn)}`)
+	for _, goal in goals.goals do
+		local r = row(s, 58)
+		text({ Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -200, 0, 22), Text = goal.text }).Parent = r
+		text({
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -184, 0, 32),
+			Size = UDim2.fromOffset(230, 18),
+			Text = `{goal.progress} / {goal.goal}   •   You: {goal.mine}`,
+			TextColor3 = COLORS.muted,
+			TextSize = 14,
+			TextXAlignment = Enum.TextXAlignment.Right,
+		}).Parent = r
+		local bar = make("Frame", {
+			Position = UDim2.fromOffset(12, 36),
+			Size = UDim2.new(1, -440, 0, 10),
+			BackgroundColor3 = COLORS.bg,
+			BorderSizePixel = 0,
+		}, { corner(5) :: Instance })
+		bar.Parent = r
+		if goal.progress > 0 then
+			make("Frame", {
+				Size = UDim2.fromScale(math.clamp(goal.progress / goal.goal, 0.02, 1), 1),
+				BackgroundColor3 = if goal.done then COLORS.hp else COLORS.active,
+				BorderSizePixel = 0,
+			}, { corner(5) :: Instance }).Parent = bar
+		end
+		if goal.canClaim then
+			local collect = button(`Collect {goal.coins} coins`, COLORS.green, 160)
+			collect.Activated:Connect(function()
+				act("claimGuildGoal", goal.id)
+			end)
+			rowButtons(r, { collect })
+		else
+			text({
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -8, 0.5, 0),
+				Size = UDim2.fromOffset(160, 34),
+				Text = if goal.claimed then "Collected"
+					elseif goal.done then "You didn't help"
+					elseif goal.mine > 0 then `Reward: {goal.coins} coins`
+					else `Help for {goal.coins} coins`,
+				TextColor3 = COLORS.muted,
+				TextSize = 15,
+				TextXAlignment = Enum.TextXAlignment.Center,
+			}).Parent = r
+		end
+	end
+end
+
 local function drawGuild()
 	local g = state.guild
 	if not g then
@@ -815,6 +877,7 @@ local function drawGuild()
 		end)
 		rowButtons(r, { check, leave })
 	end
+	drawGoals(s)
 	if mine == "Leader" then
 		local r = row(s, 50)
 		local about = box("Change the About text", 380, Social.GuildAboutMax)
@@ -1013,7 +1076,7 @@ end
 local function drawShop()
 	local s = scroller(10)
 	heading(s, `Guild coins: {state.coins}`)
-	note(s, `Earn coins by checking in to your guild each day and by playing (1 coin for every {Social.PlayerXpPerPoint} player XP, up to {Social.DailyPointCap} a day). Limits reset every Monday.`)
+	note(s, `Earn coins by checking in to your guild each day, from weekly guild goals and by playing (1 coin for every {Social.PlayerXpPerPoint} player XP, up to {Social.DailyPointCap} a day). Limits reset every Monday.`)
 	if not state.guild then
 		note(s, "Join a guild to use the guild shop.")
 	end
@@ -1047,8 +1110,8 @@ draw = function()
 		local badge = 0
 		if state and name == "Friends" then
 			badge = #state.requests + #(state.partyInvites or {}) + (if state.gifts > 0 then 1 else 0)
-		elseif state and name == "Guild" and state.guild and (Social.RoleRank[state.guild.myRole] or 1) >= 2 then
-			badge = #state.guild.requests
+		elseif state and name == "Guild" and state.guild then
+			badge = (if (Social.RoleRank[state.guild.myRole] or 1) >= 2 then #state.guild.requests else 0) + (if state.goals and state.goals.hasClaim then 1 else 0)
 		end
 		b.Text = if badge > 0 then `{name} •` else name
 		UIKit.tab(b, name == tab)

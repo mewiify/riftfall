@@ -742,8 +742,11 @@ function View.new(player,dispatch,battleGui,legacy)
   deckButton(screen,"GoSocial","","Social",sx+step,toolY,toolWidth,toolH,function() launch("social") end)
   local cw=if portrait then 170 else 171
   local walletX=if portrait then 4 else width-3*cw-23
-  for i,key in {"Gold","Gems","Cores"} do
-   chip(screen,key,num(state[string.lower(key)]),walletX+(i-1)*cw,if portrait then 83 else 10,cw-6)
+  -- Gold and gems only until the player has earned Rift Cores (Earl, 2026-12-22). Two chips keep to the right edge.
+  local money=if state.coresKnown then {"Gold","Gems","Cores"} else {"Gold","Gems"}
+  local chipX=if portrait then walletX else walletX+(3-#money)*cw
+  for i,key in money do
+   chip(screen,key,num(state[string.lower(key)]),chipX+(i-1)*cw,if portrait then 83 else 10,cw-6)
   end
   local xpW=if portrait then 354 else 3*cw-6
   local xp=surface(screen,"Experience",if portrait then 519 else walletX,if portrait then 91 else 79,xpW,44,"252442","11142F",hex("736E9E"),15,3)
