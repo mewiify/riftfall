@@ -292,6 +292,7 @@ function PlayerData.view(player: Player): { [string]: any }?
 		gold = data.gold,
 		gems = data.gems,
 		cores = data.cores,
+		coresKnown = data.cores > 0 or data.tips.cores == true, -- the top bar shows Rift Cores once some were earned
 		level = level,
 		xpInLevel = data.xp - Rules.xpForLevel(level),
 		xpPerLevel = Rules.xpNeeded(level),

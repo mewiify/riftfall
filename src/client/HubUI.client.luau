@@ -2005,6 +2005,9 @@ function redraw()
 		amounts.Gold.Text = compact(view.gold)
 		amounts.Gems.Text = compact(view.gems)
 		amounts.Cores.Text = compact(view.cores)
+		local corePill = amounts.Cores.Parent :: Frame
+		corePill.Visible = view.coresKnown
+		require(script.Parent:WaitForChild("NewCurrency")).check(view)
 		xpFill.Size = UDim2.fromScale(math.clamp(view.xpInLevel / view.xpPerLevel, 0, 1), 1)
 		levelLabel.Text = string.format("Level %d   %d/%d XP", view.level, view.xpInLevel, view.xpPerLevel)
 		local off = view.offline
