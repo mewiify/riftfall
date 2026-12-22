@@ -2781,6 +2781,15 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 				}
 				-- The main reason for the loss, from what the fight reported (LossReason.luau).
 				local tally = require(Shared.Combat.FightTally).get()
+				local strongest, high = nil, -1 -- the team's highest-power hero, by name (fight events use names)
+				for _, row in { team.Front, team.Back } do
+					for _, id in row do
+						local power = if owned[id] and HeroData[id] then Rules.power(id, owned[id]) else -1
+						if power > high then
+							strongest, high = HeroData[id].name, power
+						end
+					end
+				end
 				local _, why = require(Shared.Progression.LossReason).pick({
 					hitLimit = message.hitLimit,
 					stats = message.stats,
@@ -2788,6 +2797,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 					firstFall = tally.firstFall,
 					power = message.help.power,
 					recommended = message.help.recommended,
+					strongest = strongest,
 				})
 				message.help.reason = why
 			end
