@@ -367,4 +367,21 @@ do
 	assert(report and not report.done and #report.failed == 1)
 end
 
+-- Duo partners (audit 2026-12-22): A's name goes from partner B's board rows (an ID row in an old season, a
+-- plain name this season while locked together), and other players' rows stay.
+do
+	local w = filled("Member")
+	w.access.data("RiftfallDuoSeen_v1").rows["u" .. A] = { at = 5, partner = B }
+	w.access.data("RiftfallDuoPartner_S1").rows[tostring(A)] = { id = B, name = "B" }
+	w.access.data("RiftfallDuoPartner_S1").rows[tostring(B)] = { id = A, name = "A" }
+	w.access.data("RiftfallDuoPartner_S2").rows[tostring(B)] = "A"
+	w.access.data("RiftfallDuoPartner_S1").rows[tostring(C)] = { id = B, name = "B" }
+	local report = DataErasure.erase(A, w.access)
+	assert(report and report.done, "erasure failed: " .. table.concat(report and report.failed or {}, "; "))
+	assert(w.data.RiftfallDuoPartner_S1.rows[tostring(B)] == "Deleted player", "old season row with A's ID")
+	assert(w.data.RiftfallDuoPartner_S2.rows[tostring(B)] == "Deleted player", "this season's row while locked")
+	assert(w.data.RiftfallDuoPartner_S0.rows[tostring(B)] == "partner0", "an older plain name can't be matched")
+	assert(type(w.data.RiftfallDuoPartner_S1.rows[tostring(C)]) == "table", "C's row is not about A")
+end
+
 print("Data erasure checks passed")
