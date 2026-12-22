@@ -4,12 +4,13 @@
 -- from the heroes a player owns. Each entry: front row, back row, score (weighted strength, log units).
 -- To regenerate, in the repo folder:
 --   lune run tests/lune/export
---   "dump tools/balance/out.txt" | tools/balance/fast.exe tools/balance/data.txt tools/balance/teams.txt 8
---     (set EXACT=1 first, recommended)
+--   $env:EXACT = '1' (every team in exact mode: random teams or quick mode gave a list that failed the nightly)
+--   "dump tools/balance/out.txt" | tools/balance/fast.exe tools/balance/data.txt tools/balance/every.txt 8
 --   lune run tests/lune/tested_teams tools/balance/out.txt
+--   lune run tests/lune/team_model tools/balance/out.txt
 return {
-	made = "2026-12-20",
-	source = "out_all.txt: 52100 teams read, 50770 unique hero sets, 2921 kept",
+	made = "2026-12-21",
+	source = "out.txt: 52100 teams read, 50770 unique hero sets, 2921 kept",
 	weights = { camp = 0.7, boss = 0.3, pvp = 0 },
 	teams = {
 		{ "Guard,Riftwalker", "FrostKnight,SnowglobeKeeper,Tracker", 1.4566 },

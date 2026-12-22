@@ -1,6 +1,6 @@
 -- Turns a balancer team dump into src/shared/Progression/TestedTeams.luau, the list auto fill picks from.
 --   lune run tests/lune/tested_teams DUMP [camp=0.7 boss=0.3 pvp=0]
--- DUMP comes from `fast.exe ... dump FILE` or `lune run tests/lune/teams`: one "F1,F2|B1,B2,B3 camp pvp boss" per line.
+-- DUMP is the exact dump of every team (every.txt, see tools/balance/README.md), not of random teams: one "F1,F2|B1,B2,B3 camp pvp boss" per line.
 -- Score = weighted sum of the three strengths (log units). The module ships to the client, so we keep a
 -- few thousand teams: the best ones overall, per rarity, per hero, and the best few that random rosters
 -- (any heroes, and heroes summoned at the real odds) could field. Auto fill only uses a team whose 5 heroes
@@ -47,8 +47,11 @@ for line in string.gmatch(fs.readFile(dump), "[^\r\n]+") do
 	if not front then
 		continue
 	end
-	read += 1
 	local heroes = string.split(front .. "," .. back, ",")
+	if #heroes ~= 5 then
+		continue -- smaller teams are for team_model
+	end
+	read += 1
 	local ok = #heroes == 5 and #string.split(front, ",") == 2
 	for _, id in heroes do
 		if not bit[id] then
@@ -196,9 +199,10 @@ local lines = {
 	"-- from the heroes a player owns. Each entry: front row, back row, score (weighted strength, log units).",
 	"-- To regenerate, in the repo folder:",
 	"--   lune run tests/lune/export",
-	'--   "dump tools/balance/out.txt" | tools/balance/fast.exe tools/balance/data.txt tools/balance/teams.txt 8',
-	"--     (set EXACT=1 first, recommended)",
+	"--   $env:EXACT = '1' (every team in exact mode: random teams or quick mode gave a list that failed the nightly)",
+	'--   "dump tools/balance/out.txt" | tools/balance/fast.exe tools/balance/data.txt tools/balance/every.txt 8',
 	"--   lune run tests/lune/tested_teams tools/balance/out.txt",
+	"--   lune run tests/lune/team_model tools/balance/out.txt",
 	"return {",
 	`\tmade = "{made}",`,
 	`\tsource = "{source}",`,

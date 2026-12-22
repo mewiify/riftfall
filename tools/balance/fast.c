@@ -934,10 +934,10 @@ int main(int argc, char **argv) { // fast.exe data.txt teams.txt THREADS
 			nfoes++;
 		}
 	}
-	fclose(f); f = fopen(argv[2], "r"); teams = malloc(sizeof(Team) * 60000);
+	fclose(f); f = fopen(argv[2], "r"); teams = malloc(sizeof(Team) * 200000);
 	while (fgets(line, sizeof line, f)) {
 		Team *T = &teams[nteams]; T->n = 0; char *bar = strchr(line, '|');
-		if (!bar) continue;
+		if (!bar || nteams >= 200000) continue;
 		for (char *s = strtok(line, ",|\r\n"); s; s = strtok(0, ",|\r\n")) { T->d[T->n] = &defs[defOf(s, 1)]; T->row[T->n++] = s < bar ? FRONT : BACK; }
 		nteams++;
 	}
@@ -958,7 +958,7 @@ int main(int argc, char **argv) { // fast.exe data.txt teams.txt THREADS
 		if (!*out) { report(ref); continue; }
 		f = fopen(out, "w");
 		for (int t = 0; t < nteams; t++) {
-			for (int i = 0; i < 5; i++) fprintf(f, "%s%s", teams[t].d[i]->name, i == 4 ? " " : i == 1 ? "|" : ",");
+			for (int i = 0, n = teams[t].n; i < n; i++) fprintf(f, "%s%s", teams[t].d[i]->name, teams[t].row[i] == FRONT && (i + 1 == n || teams[t].row[i + 1] != FRONT) ? (i + 1 == n ? "| " : "|") : i + 1 == n ? " " : ",");
 			fprintf(f, "%.4f %.4f %.4f\n", str[0][t], str[1][t], str[2][t]);
 		}
 		fclose(f); printf("ok %ld\n", overflow); fflush(stdout);
