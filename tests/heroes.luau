@@ -728,6 +728,13 @@ do
 	check("Last Bastion: the Warden takes the hit", took(events, warden) > 0 and took(events, guard) == 0)
 	check("Last Bastion: the Warden takes its Poison and Mark", #warden.poisons > 0 and warden.marked and #guard.poisons == 0 and not guard.marked)
 
+	-- Effects that evolutions add after a whole basic attack go to the Warden as well.
+	b = fight({ Front = { "Guard", "Warden" }, Back = {} }, { Front = { "Lancer" }, Back = {} }, { enemyHeroMult = 1, enemyEvo = { Lancer = "B" } })
+	guard, warden = get(b, "Guard"), get(b, "Warden")
+	warden.evoState.bastionEnd = warden.turnsTaken + 5
+	act(b, get(b, "Lancer", "E"))
+	check("Last Bastion: the Warden takes an evolution's Mark", warden.marked and not guard.marked)
+
 	-- Taunt also draws abilities with their own aim (Earl 2026-12-22).
 	b = fight({ Front = { "Warden" }, Back = { "Herbalist" } }, { Front = { "Grunt" }, Back = { "Sniper" } }, { enemyHeroMult = 1 })
 	warden, herb = get(b, "Warden"), get(b, "Herbalist")

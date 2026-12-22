@@ -1215,7 +1215,8 @@ function BattleEngine.hit(
 end
 
 -- Passives that follow a whole basic attack rather than each single hit.
-function BattleEngine.afterAttack(self: Battle, u: Unit, target: Unit, chilledBefore: boolean, events: { Event })
+-- `struck` is who took the hit (Last Bastion), if not the target.
+function BattleEngine.afterAttack(self: Battle, u: Unit, target: Unit, chilledBefore: boolean, events: { Event }, struck: Unit?)
 	local passive = u.def.passive
 	local value = passive.value or 0
 	local foes = self:hittable(other(u.side))
@@ -1281,7 +1282,7 @@ function BattleEngine.afterAttack(self: Battle, u: Unit, target: Unit, chilledBe
 			self:addChill(foe, u, events)
 		end
 	end
-	Evolutions.afterAttack(self, u, target, chilledBefore, events)
+	Evolutions.afterAttack(self, u, target, chilledBefore, events, struck or target)
 end
 
 -- Passive triggers ------------------------------------------------------------
@@ -2035,9 +2036,9 @@ function BattleEngine.resolveAction(self: Battle, choice: number?): { Event }
 		if target then
 			table.insert(events, { type = "attack", source = u.id, target = target.id })
 			local chilledBefore = target.chill > 0
-			self:hit(u, target, u.atk, false, events)
+			local struck = self:hit(u, target, u.atk, false, events)
 			if u.alive then
-				self:afterAttack(u, target, chilledBefore, events)
+				self:afterAttack(u, target, chilledBefore, events, struck)
 			end
 		end
 	end

@@ -450,8 +450,8 @@ function Evolutions.replacesAttackPassive(u: any): boolean
 	return u.evo == "Herbalist.A" or u.evo == "Brewer.A"
 end
 
--- After a whole basic attack.
-function Evolutions.afterAttack(b: any, u: any, target: any, chilledBefore: boolean, events: { any })
+-- After a whole basic attack. `struck` is who took the hit: the target, or a Last Bastion Warden.
+function Evolutions.afterAttack(b: any, u: any, target: any, chilledBefore: boolean, events: { any }, struck: any)
 	local evo = u.evo
 	if not evo then
 		return
@@ -462,8 +462,8 @@ function Evolutions.afterAttack(b: any, u: any, target: any, chilledBefore: bool
 			b:addRegen(ally, u.id, events)
 		end
 	elseif evo == "Herbalist.B" or evo == "Beekeeper.B" then
-		if target.alive then
-			b:addPoison(target, u, events)
+		if struck.alive then
+			b:addPoison(struck, u, events)
 		end
 	elseif evo == "Brewer.A" then
 		local list = {}
@@ -487,17 +487,17 @@ function Evolutions.afterAttack(b: any, u: any, target: any, chilledBefore: bool
 		end
 	elseif evo == "Lancer.B" then
 		if target.alive and target.row == "Front" then
-			b:addMark(target, u, events)
+			b:addMark(struck, u, events)
 		end
 	elseif evo == "IceFisher.B" then
 		-- The Clock Boss cannot be frozen, or skipping turns would cancel its whole trick.
-		if chilledBefore and target.alive and not target.frozen and not target.skippedLast and target.def.passive.id ~= "WindUp" then
-			target.frozen = true
-			table.insert(events, { type = "frozen", target = target.id, source = u.id })
+		if chilledBefore and struck.alive and not struck.frozen and not struck.skippedLast and struck.def.passive.id ~= "WindUp" then
+			struck.frozen = true
+			table.insert(events, { type = "frozen", target = struck.id, source = u.id })
 		end
-		if target.alive and target.frozen then
+		if struck.alive and struck.frozen then
 			-- Only this freeze counts: it ends on the enemy's next turn, when turnsTaken goes up.
-			target.evoState.deepFreeze = target.turnsTaken
+			struck.evoState.deepFreeze = struck.turnsTaken
 		end
 	end
 end
@@ -612,7 +612,8 @@ function Evolutions.blocked(b: any, u: any, id: string): boolean
 		end
 		return true
 	elseif id == "EvoOvercharge" then
-		for _, foe in foes do
+		local taunting = b:taunter(other(u.side)) -- it would be pulled there: nothing to do if that one has no debuffs
+		for _, foe in if taunting then { taunting } else foes do
 			if badEffects(foe) > 0 then
 				return false
 			end
@@ -691,7 +692,8 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 		note(events, u, u.name .. " stands in front of the team!")
 	elseif id == "EvoOvercharge" then
 		local target, most = nil, 0
-		for _, foe in b:hittable(foeSide) do
+		local taunting = b:taunter(foeSide)
+		for _, foe in if taunting then { taunting } else b:hittable(foeSide) do
 			if badEffects(foe) > most then
 				target, most = foe, badEffects(foe)
 			end
