@@ -1541,9 +1541,10 @@ local function toggleAuto()
 end
 autoButton.Activated:Connect(toggleAuto)
 
--- Keyboard shortcuts (listed on the Controls page of Settings): Space attacks, 1 to 3 use the
--- hero's abilities, A switches Auto, S changes the speed. Only when the matching button could be pressed.
-local ABILITY_KEYS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3 }
+-- Keyboard shortcuts (listed on the Controls page of Settings): Space attacks, 1 to 4 use the
+-- hero's abilities (an evolution can add a 4th), A switches Auto, S changes the speed. Only when the
+-- matching button could be pressed.
+local ABILITY_KEYS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4 }
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed or not fighting or not gui.Enabled or UserInputService:GetFocusedTextBox() then
 		return

@@ -101,7 +101,7 @@ return {
 				local partner = randomTeam(rng, rng:NextInteger(3, 5))
 				b = BattleEngine.new(team, floor.enemies, {
 					heroMult = mults(team, mult), partnerTeam = partner, partnerMult = mults(partner, mult),
-					enemyScale = floor.scale, enemyHpScale = floor.hpScale, enemyHeroMult = floor.heroMult, tieFirst = tie,
+					enemyScale = floor.scale, enemyHpScale = floor.hpScale, enemyHeroMult = floor.heroMult, enemyHeroStars = floor.heroStars, tieFirst = tie,
 				})
 				label = "Duo floor " .. n
 			else

@@ -109,7 +109,7 @@ local LIST: { Path } = {
 	passive("IceFisher", "A", "Big Catch", "Ice Hook deals 40% more damage to a Chilled enemy."),
 	passive("IceFisher", "B", "Deep Freeze", "When I attack a Chilled enemy, it skips its next turn and takes 15% more damage until then. An enemy never skips two turns in a row."),
 	passive("Baker", "A", "Second Batch", "Fresh Bread also gives a 10% Shield to anyone already at full health."),
-	passive("Baker", "B", "Warm Oven", "My starting Regen lasts 5 turns instead of 2.", { turns = 5 }),
+	passive("Baker", "B", "Warm Oven", `My starting Regen lasts 5 turns instead of {HeroData.Baker.passive.turns}.`, { turns = 5 }),
 	passive("Bellringer", "A", "Toll", "Each debuff I clear deals 30% of my attack to the enemy with the least health."),
 	passive("Bellringer", "B", "Sanctuary", "An ally I cleanse also gets a 10% Shield."),
 	passive("Lancer", "A", "Long Reach", "My back-row hit rises to 80% of my attack.", { value = 0.8 }),
@@ -410,6 +410,9 @@ end
 
 -- A hit just defeated its target.
 function Evolutions.onKill(b: any, attacker: any, target: any, events: { any })
+	if target.side == attacker.side then
+		return -- defeating an ally (Puppeteer's Pull Strings) earns nothing
+	end
 	if has(attacker, "Acrobat.A") then
 		for i, a in attacker.def.abilities do
 			if a.id == "RibbonDance" and attacker.cooldowns[i] > 0 then
@@ -447,8 +450,8 @@ function Evolutions.replacesAttackPassive(u: any): boolean
 	return u.evo == "Herbalist.A" or u.evo == "Brewer.A"
 end
 
--- After a whole basic attack.
-function Evolutions.afterAttack(b: any, u: any, target: any, chilledBefore: boolean, events: { any })
+-- After a whole basic attack. `struck` is who took the hit: the target, or a Last Bastion Warden.
+function Evolutions.afterAttack(b: any, u: any, target: any, chilledBefore: boolean, events: { any }, struck: any)
 	local evo = u.evo
 	if not evo then
 		return
@@ -459,8 +462,8 @@ function Evolutions.afterAttack(b: any, u: any, target: any, chilledBefore: bool
 			b:addRegen(ally, u.id, events)
 		end
 	elseif evo == "Herbalist.B" or evo == "Beekeeper.B" then
-		if target.alive then
-			b:addPoison(target, u, events)
+		if struck.alive then
+			b:addPoison(struck, u, events)
 		end
 	elseif evo == "Brewer.A" then
 		local list = {}
@@ -484,17 +487,17 @@ function Evolutions.afterAttack(b: any, u: any, target: any, chilledBefore: bool
 		end
 	elseif evo == "Lancer.B" then
 		if target.alive and target.row == "Front" then
-			b:addMark(target, u, events)
+			b:addMark(struck, u, events)
 		end
 	elseif evo == "IceFisher.B" then
 		-- The Clock Boss cannot be frozen, or skipping turns would cancel its whole trick.
-		if chilledBefore and target.alive and not target.frozen and not target.skippedLast and target.def.passive.id ~= "WindUp" then
-			target.frozen = true
-			table.insert(events, { type = "frozen", target = target.id, source = u.id })
+		if chilledBefore and struck.alive and not struck.frozen and not struck.skippedLast and struck.def.passive.id ~= "WindUp" then
+			struck.frozen = true
+			table.insert(events, { type = "frozen", target = struck.id, source = u.id })
 		end
-		if target.alive and target.frozen then
+		if struck.alive and struck.frozen then
 			-- Only this freeze counts: it ends on the enemy's next turn, when turnsTaken goes up.
-			target.evoState.deepFreeze = target.turnsTaken
+			struck.evoState.deepFreeze = struck.turnsTaken
 		end
 	end
 end
@@ -507,7 +510,7 @@ function Evolutions.onCleanse(b: any, u: any, ally: any, count: number, events: 
 			if #foes == 0 then
 				break
 			end
-			b:hit(u, leastHealth(foes) :: any, u.atk * T.TOLL, true, events) -- fixed rule, so fights stay repeatable
+			b:hit(u, (b:taunter(other(u.side)) or leastHealth(foes)) :: any, u.atk * T.TOLL, true, events) -- fixed rule, so fights stay repeatable
 		end
 	elseif has(u, "Bellringer.B") then
 		b:addShield(ally, math.max(ally.shield, math.floor(ally.maxHp * T.SANCTUARY)), u.id, events)
@@ -609,7 +612,8 @@ function Evolutions.blocked(b: any, u: any, id: string): boolean
 		end
 		return true
 	elseif id == "EvoOvercharge" then
-		for _, foe in foes do
+		local taunting = b:taunter(other(u.side)) -- it would be pulled there: nothing to do if that one has no debuffs
+		for _, foe in if taunting then { taunting } else foes do
 			if badEffects(foe) > 0 then
 				return false
 			end
@@ -688,7 +692,8 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 		note(events, u, u.name .. " stands in front of the team!")
 	elseif id == "EvoOvercharge" then
 		local target, most = nil, 0
-		for _, foe in b:hittable(foeSide) do
+		local taunting = b:taunter(foeSide)
+		for _, foe in if taunting then { taunting } else b:hittable(foeSide) do
 			if badEffects(foe) > most then
 				target, most = foe, badEffects(foe)
 			end
@@ -705,11 +710,13 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 		u.evoState.riposteEnd = u.turnsTaken + T.RIPOSTE_TURNS + b.extraTurns
 		note(events, u, u.name .. " takes a riposte stance!")
 	elseif id == "EvoLunge" then
-		local target = nil
-		for _, foe in b:hittable(foeSide) do
-			if foe.row == "Back" then
-				target = foe
-				break
+		local target = b:taunter(foeSide) -- a Taunt pulls the lunge
+		if not target then
+			for _, foe in b:hittable(foeSide) do
+				if foe.row == "Back" then
+					target = foe
+					break
+				end
 			end
 		end
 		target = target or b:pickTarget(foeSide, u)
@@ -750,7 +757,7 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 			end
 		end
 	elseif id == "EvoExecution" then
-		local target = leastHealth(b:hittable(foeSide))
+		local target = b:taunter(foeSide) or leastHealth(b:hittable(foeSide))
 		if target then
 			b.noRescue = target.id
 			b:hit(u, target, power, true, events)
@@ -816,8 +823,7 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 			front = b:hittable(foeSide)
 		end
 		for _, foe in front do
-			b:hit(u, foe, power, true, events)
-			b:addChill(foe, u, events)
+			b:addChill(b:hit(u, foe, power, true, events), u, events) -- a Last Bastion Warden takes the Chill
 		end
 	elseif id == "EvoPermafrost" then
 		for _, foe in b:hittable(foeSide) do
@@ -848,7 +854,8 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 		for _, foe in b:aliveOn(foeSide) do
 			count += badEffects(foe)
 		end
-		count = math.min(count, u.def.passive.cap or count)
+		-- The cap is Riftwalker's, also when Conductor's Encore repeats it (Conductor has no cap of its own).
+		count = math.min(count, HeroData.Riftwalker.passive.cap or count)
 		if count > 0 then
 			for _, foe in b:hittable(foeSide) do
 				b:hit(u, foe, power * count, true, events)

@@ -855,6 +855,7 @@ local function runDuo(host: Session, guest: Session)
 		enemyScale = floor.scale,
 		enemyHpScale = floor.hpScale,
 		enemyHeroMult = floor.heroMult,
+		enemyHeroStars = floor.heroStars,
 		rules = ruleIds,
 	})
 	-- Pays a player who is here when the fight ends.
