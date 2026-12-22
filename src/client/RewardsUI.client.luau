@@ -737,13 +737,29 @@ gui.Parent = playerGui
 -- Keeps the red dot fresh, and opens the calendar once a day, only when no battle of any mode is
 -- running and never during the guided first battle.
 local battleGui = playerGui:WaitForChild("RiftfallGui")
-local function maybePopUp()
+local waitingForSummon = false
+local maybePopUp: () -> ()
+function maybePopUp()
 	if not state then
 		return
 	end
 	if not state.calReady then
 		poppedToday = false -- claimed: the next new day may pop up again
 	elseif state.tutorialDone and not fighting and battleGui:GetAttribute("Tutorial") ~= true and not poppedToday then
+		-- Not over a summon: wait until its reveal and results have closed (the first 10-pull ends the tutorial).
+		if battleGui:GetAttribute("Summoning") == true or playerGui:FindFirstChild("SummonRewards") then
+			if not waitingForSummon then
+				waitingForSummon = true
+				task.spawn(function()
+					while battleGui:GetAttribute("Summoning") == true or playerGui:FindFirstChild("SummonRewards") do
+						task.wait(0.5)
+					end
+					waitingForSummon = false
+					maybePopUp()
+				end)
+			end
+			return
+		end
 		poppedToday = true
 		open("calendar")
 	end
