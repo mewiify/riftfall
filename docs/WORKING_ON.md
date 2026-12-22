@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Gabr | `xcreativenamex/focus` | Tap an enemy to focus it | `src/shared/Combat/BattleEngine.luau`, `src/client/BattleUI.client.luau`, `src/server/BattleService.server.luau`, `src/server/DuoFight.luau`, `tests/rules.luau` | 2026-12-22 |
