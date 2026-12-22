@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BattleEngine = require(Shared:WaitForChild("Combat"):WaitForChild("BattleEngine"))
 local BattleStats = require(Shared:WaitForChild("Combat"):WaitForChild("BattleStats"))
 local DuoTower = require(Shared:WaitForChild("Progression"):WaitForChild("DuoTower"))
+local Social = require(Shared:WaitForChild("Social"):WaitForChild("Social"))
 local CodexCredit = require(script.Parent:WaitForChild("CodexCredit"))
 
 local DuoFight = {}
@@ -41,7 +42,7 @@ export type Deps = {
 	delays: { start: number, turn: number, action: number },
 }
 
-type Fight = { players: { Session }, seat: (number) -> () }
+type Fight = { players: { Session }, seat: (number) -> (), battle: any }
 local live: { [number]: Fight } = {} -- running fights by UserId
 
 -- info: the floor number, its name and its rule text. Returns the sessions that held the seats at the end.
@@ -86,7 +87,7 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 			auto = s.auto,
 		})
 	end
-	local fight: Fight = { players = players, seat = seat }
+	local fight: Fight = { players = players, seat = seat, battle = battle }
 	for i, s in players do
 		live[s.player.UserId] = fight
 		seat(i)
@@ -219,6 +220,39 @@ function DuoFight.rejoin(session: Session, send: (Session, { [string]: any }) ->
 	fight.seat(i)
 	send(partner, { type = "duoNote", text = session.player.DisplayName .. " is back." })
 	return true
+end
+
+local signalTimes: { [Player]: { number } } = setmetatable({}, { __mode = "k" }) :: any
+
+-- Passes a preset signal to the partner in the running fight. value: { id, target } from the client, so anything.
+function DuoFight.signal(session: Session, value: any, send: (Session, { [string]: any }) -> ())
+	local fight = live[session.player.UserId]
+	if not fight or typeof(value) ~= "table" or not Social.signal(value.id) then
+		return
+	end
+	local seat = table.find(fight.players, session)
+	local partner = if seat then fight.players[3 - seat] else nil
+	if not partner or partner.closed then
+		return
+	end
+	local target: string? = nil
+	if value.id == "focus" then
+		for _, unit in fight.battle.units do
+			if unit.id == value.target and unit.side == "E" and unit.alive then
+				target = unit.id
+			end
+		end
+		if not target then
+			return
+		end
+	end
+	local times = signalTimes[session.player] or {}
+	signalTimes[session.player] = times
+	local now = os.clock()
+	if Social.signalReady(times, now) then
+		table.insert(times, now)
+		send(partner, { type = "duoSignal", id = value.id, target = target })
+	end
 end
 
 return DuoFight

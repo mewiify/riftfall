@@ -1067,6 +1067,8 @@ local function duoAction(session: Session, action: string, value: any): boolean
 			end
 		end
 		sendDuoState(session)
+	elseif action == "duoSignal" then
+		DuoFight.signal(session, value, send :: any)
 	elseif action == "duoRejoin" then
 		task.spawn(duoReturn.answer, session :: any, value == true)
 	elseif action == "duoBoard" then
