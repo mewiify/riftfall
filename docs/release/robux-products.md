@@ -1,7 +1,8 @@
 # Robux products to create (Earl's calendar, Sat Jan 9)
 
 Every Robux item the game sells, from `src/shared/Progression/Shop.luau`. **Real products are only created with
-Earl's OK, at prices Earl sets.** Every price below is still a placeholder, except the Rift Pass.
+Earl's OK, at prices Earl sets.** Gem packs (Dec 22) and the Rift Pass are set; prices not marked
+set or approved are still placeholders.
 
 Until an item has a real ID, the game shows "Not on sale yet" to players and gives a free pretend buy in Studio.
 
@@ -17,13 +18,13 @@ Until an item has a real ID, the game shows "Not on sale yet" to players and giv
    (docs/tests/save-test.md step 8).
 
 ## The list
-| Item | Kind | Field in Shop.luau | What it gives | Placeholder price |
+| Item | Kind | Field in Shop.luau | What it gives | Price |
 |------|------|--------------------|---------------|-------------------|
-| Pouch of Gems | Product | `Shop.Packs` gems200 `productId` | 200 gems | 80 R$ |
-| Bag of Gems | Product | gems1100 `productId` | 1,100 gems | 400 R$ |
-| Chest of Gems | Product | gems2400 `productId` | 2,400 gems | 800 R$ |
-| Crate of Gems | Product | gems5400 `productId` | 5,400 gems | 1,700 R$ |
-| Vault of Gems | Product | gems15000 `productId` | 15,000 gems | 4,500 R$ |
+| Pouch of Gems | Product | `Shop.Packs` gems200 `productId` | 600 gems | 80 R$ (set) |
+| Bag of Gems | Product | gems1100 `productId` | 3,300 gems | 400 R$ (set) |
+| Chest of Gems | Product | gems2400 `productId` | 7,200 gems | 800 R$ (set) |
+| Crate of Gems | Product | gems5400 `productId` | 16,200 gems | 1,700 R$ (set) |
+| Vault of Gems | Product | gems15000 `productId` | 45,000 gems | 4,500 R$ (set) |
 | 2x Gold for 24 hours | Product | `Shop.GoldBoost24h.productId` | double gold from battles and AFK for 24 h | 99 R$ |
 | Rift Pass | Pass | `Shop.Pass.gamePassId` | 3x speed, extra saved teams (not built yet), VIP badge, Gold Frame, +50% gold | 299 R$ (Earl approved) |
 | Gold Booster | Pass | `Shop.GoldBooster.gamePassId` | double gold from battles and AFK, forever | 499 R$ |

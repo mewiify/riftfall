@@ -2,7 +2,7 @@
 -- Everything the shop sells, and the free first-season track.
 -- Earl approved (2026-12-17): A2 convenience pass, B4 free first-season track only (no paid track yet),
 -- C2+C3 hero outfits drawn by Astra plus card frames, name colors and effect colors.
--- PLACEHOLDER: every price and reward number below waits for Earl's OK (shop thread, topics D to G).
+-- PLACEHOLDER: every price and reward number below not marked as set by Earl waits for Earl's OK (shop thread, topics D to G).
 --
 -- Robux products: productId / gamePassId = 0 means "not set up on Roblox yet". Real products are
 -- only created with Earl's OK. Until then Studio can test every purchase with a pretend buy.
@@ -11,13 +11,14 @@ local Shop = {}
 
 -- Gem packs, sold as Roblox Developer Products. Hidden for players whose region restricts paid random
 -- items (gems buy summons), as Roblox requires.
+-- Prices and gems set by Earl, 2026-12-22 (gems tripled). The ids keep their first numbers; `gems` is what a pack gives.
 export type Pack = { id: string, name: string, robux: number, gems: number, productId: number }
 Shop.Packs = {
-	{ id = "gems200", name = "Pouch of Gems", robux = 80, gems = 200, productId = 0 },
-	{ id = "gems1100", name = "Bag of Gems", robux = 400, gems = 1100, productId = 0 },
-	{ id = "gems2400", name = "Chest of Gems", robux = 800, gems = 2400, productId = 0 },
-	{ id = "gems5400", name = "Crate of Gems", robux = 1700, gems = 5400, productId = 0 },
-	{ id = "gems15000", name = "Vault of Gems", robux = 4500, gems = 15000, productId = 0 },
+	{ id = "gems200", name = "Pouch of Gems", robux = 80, gems = 600, productId = 0 },
+	{ id = "gems1100", name = "Bag of Gems", robux = 400, gems = 3300, productId = 0 },
+	{ id = "gems2400", name = "Chest of Gems", robux = 800, gems = 7200, productId = 0 },
+	{ id = "gems5400", name = "Crate of Gems", robux = 1700, gems = 16200, productId = 0 },
+	{ id = "gems15000", name = "Vault of Gems", robux = 4500, gems = 45000, productId = 0 },
 } :: { Pack }
 
 -- The convenience pass (A2), a Roblox Game Pass bought once. Auto, 2x speed, auto replay and auto-next stay free (D-057; Earl 2026-12-18 made auto-next free).
