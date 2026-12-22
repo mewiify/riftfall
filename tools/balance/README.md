@@ -40,6 +40,9 @@ If it says different, the C copy is missing a rule change: update `fast.c` to ma
 - `eval [KEY VALUE ...]` prints one summary line (campaign average, then per hero: value with random teammates,
   value in its best teams, share of the best teams).
 
+Heroes are measured at 1 star. For more stars, set the numbers their `perStar` adds up to; `HeroData.Brewer.passive.power 0.12` is
+the extra strength of the effect a passive gives.
+
 KEY VALUE pairs try a number without changing the game, for example `HeroData.Pyre.hp 820`,
 `HeroData.Lancer.abilities.1.value 1.4`, `HeroData.Baker.passive.value 0.2` or `Effects.BURN_RATIO 0.05`.
 

@@ -146,7 +146,7 @@ function TeamPower.export()
 			local p = d.passive
 			row("unit", kind, id, string.gsub(d.rarity, " ", ""), d.class or "-", d.hp, d.atk, d.spd, front and front.hp or 0, back and back.atk or 0,
 				p.id, p.value or 0, p.team or 0, p.turns or 0, p.ambush and p.ambush.kind or "-", p.ambush and p.ambush.value or 0, #d.abilities,
-				p.triggers and p.triggers[1].value or 0, p.triggers and p.triggers[1].turns or 0, p.cap or 0)
+				p.triggers and p.triggers[1].value or 0, p.triggers and p.triggers[1].turns or 0, p.cap or 0, p.power or 0)
 			for _, a in d.abilities do
 				row("ability", a.id, a.cooldown, a.value or 0, a.bonus or 0)
 			end

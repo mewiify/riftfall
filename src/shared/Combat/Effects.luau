@@ -20,6 +20,11 @@ Effects.RALLY_TICKS = 2 -- how many of the owner's turns a Rally lasts unless th
 Effects.MARK_BONUS = 0.25 -- Marked targets take this much extra damage from all attacks
 Effects.SHIELD_REDUCTION = 0.5 -- a Shield blocks this share of each hit until it breaks
 
+-- Star passives: heroes whose passive gives an effect can make that effect stronger (passive.powers names it,
+-- passive.power is how much). Rally, Mark and Regen add it to the normal share below; Poison and Copy (Puppeteer's
+-- copied Burn and Poison) deal that much more damage.
+Effects.POWER_BASE = { Rally = Effects.RALLY_BONUS, Mark = Effects.MARK_BONUS, Regen = Effects.REGEN_RATIO } :: { [string]: number }
+
 local function percent(share: number): string
 	return string.format("%.0f%%", share * 100)
 end
@@ -99,6 +104,42 @@ function Effects.atStars(data: any, stars: number): any
 		out[name] = if name == "turns" then math.floor(grown) else grown
 	end
 	return out
+end
+
+-- Fills the numbers into a hero text: {v} value, {t} team, {w} bonus, {p} power ({base} at 1 star), {cap}, {a} the ambush, {1} the first
+-- trigger's own value. All but {cap} show as percentages.
+function Effects.fillText(text: string, entry: any): string
+	local function percentOf(token: string, share: number?)
+		if share then
+			text = string.gsub(text, "{" .. token .. "}", tostring(math.floor(share * 100 + 0.5)))
+		end
+	end
+	percentOf("v", entry.value)
+	percentOf("t", entry.team)
+	percentOf("w", entry.bonus)
+	percentOf("p", if entry.power then entry.power + (Effects.POWER_BASE[entry.powers] or 0) else nil)
+	percentOf("base", Effects.POWER_BASE[entry.powers])
+	percentOf("a", entry.ambush and entry.ambush.value)
+	if entry.cap then
+		text = string.gsub(text, "{cap}", tostring(entry.cap))
+	end
+	for i, t in entry.triggers or {} do
+		percentOf(tostring(i), t.value)
+	end
+	return text
+end
+
+-- A hero's passive in words, with the numbers it has at that many stars.
+function Effects.passiveText(passive: any, stars: number?): string
+	if not passive.template or not stars or not (stars > 1) then
+		return passive.text
+	end
+	local grown = Effects.atStars(passive, stars)
+	for key, value in passive.fixed or {} do
+		grown[key] = value
+	end
+	local text = passive.template .. (if passive.starText then " " .. passive.starText else "")
+	return Effects.fillText(text, grown) .. (passive.evolvedText or "")
 end
 
 return Effects

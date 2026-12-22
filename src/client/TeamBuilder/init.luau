@@ -13,6 +13,7 @@ local Rules = require(Shared.Progression.Rules) :: any
 local UnitFilter = require(Shared.Progression.UnitFilter)
 local Heroes = require(Shared.Combat.HeroData) :: { [string]: any }
 local Evolutions = require(Shared.Combat.Evolutions) :: any
+local Effects = require(Shared.Combat.Effects)
 local NewHeroes = require(Shared.Progression.NewHeroes)
 local SavedTeams = require(Shared.Progression.SavedTeams)
 local Campaign = require(Shared.Progression.Campaign) :: any
@@ -615,8 +616,8 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		label.FontFace = Font.new(font.Family, Enum.FontWeight.Bold, font.Style)
 	end
 
-	local function skills(face: Frame, d: any, c: any, accent: Color3)
-		local entries = { d.passive }
+	local function skills(face: Frame, d: any, stars: number, c: any, accent: Color3)
+		local entries: { any } = { { id = d.passive.id, text = Effects.passiveText(d.passive, stars) } }
 		for _, ability in d.abilities do
 			table.insert(entries, ability)
 		end
@@ -750,7 +751,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			ui.label(preview, "Preview", 45, 8, 94, 27, WHITE)
 		end
 		local kit = if h.evo then Evolutions.def(d, id .. "." .. h.evo) else d
-		skills(face, kit, c, accent)
+		skills(face, kit, h.stars, c, accent)
 
 		-- Keep the row bonus in sight when a long kit scrolls underneath the portrait.
 		local footer = panel(face, "RowBonus", 18, 802, 430, 46, 8, 14, navy, accent, 1, 0.45)

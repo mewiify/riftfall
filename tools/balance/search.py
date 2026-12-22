@@ -38,7 +38,7 @@ def read_data():
             ab += 1; k = f'HeroData.{hero}.abilities.{ab}.'; cd = int(t[2])
             value(k + 'value', float(t[3])); value(k + 'bonus', float(t[4])); add(k + 'cooldown', cd, max(2, cd - 1), min(5, cd + 1), 1)
         elif t[0] == 'const':  # hero numbers that live outside HeroData
-            hero = {'Tuning.PROTECT_SHIELD_RATIO': 'Guard', 'Tuning.GUARD_DAMAGE_REDUCTION': 'Guard', 'Tuning.FRONT_SHIELD_RATIO': 'Warden',
+            hero = {'Tuning.PROTECT_SHIELD_RATIO': 'Guard', 
                     'Tuning.BULWARK_SHIELD_RATIO': 'Warden', 'AutoUse.Snowglobe.below': 'SnowglobeKeeper'}.get(t[1])
             if hero: value(t[1], float(t[2]))
             hero = {'Effects.PYRE_ATTACK_BURN_TICKS': 'Pyre', 'Effects.FLARE_BURN_TICKS': 'Pyre'}.get(t[1])

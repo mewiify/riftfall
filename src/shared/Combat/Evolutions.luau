@@ -192,7 +192,9 @@ function Evolutions.def(def: UnitDef, pathId: string?): UnitDef
 	for key, value in path.passive or {} do
 		copy.passive[key] = value
 	end
-	copy.passive.text = def.passive.text .. string.format(" Evolved, %s: %s", path.name, path.text)
+	copy.passive.fixed = path.passive
+	copy.passive.evolvedText = string.format(" Evolved, %s: %s", path.name, path.text)
+	copy.passive.text = def.passive.text .. copy.passive.evolvedText
 	copy.abilities = table.clone(def.abilities)
 	if path.ability then
 		table.insert(copy.abilities, path.ability)
@@ -302,9 +304,9 @@ function Evolutions.damageReduction(b: any, target: any, base: number, kind: str
 	local ratio = base
 	if base > 0 then
 		if has(target, "Guard.A") then
-			ratio = T.BODYGUARD_SELF
+			ratio = math.max(base, T.BODYGUARD_SELF) -- evolving never takes away what his stars gave
 		elseif has(target, "Guard.B") then
-			ratio = if target.shield > 0 then T.HOLD_LINE_SHIELDED else T.HOLD_LINE
+			ratio = math.max(base, if target.shield > 0 then T.HOLD_LINE_SHIELDED else T.HOLD_LINE)
 		end
 	end
 	if target.row == "Back" then
@@ -383,9 +385,9 @@ end
 function Evolutions.markBonus(b: any, target: any): number
 	local source = if target.markSource then b.byId[target.markSource] else nil
 	if target.marked and has(source, "Tracker.A") then
-		return T.HUNTERS_EYE_MARK
+		return math.max(T.HUNTERS_EYE_MARK, Effects.MARK_BONUS + target.markPower)
 	end
-	return Effects.MARK_BONUS
+	return Effects.MARK_BONUS + if target.marked then target.markPower else 0
 end
 
 -- Extra damage multiplier on one hit. counter: a strike back.
@@ -802,7 +804,7 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 		for _, foe in b:hittable(foeSide) do
 			if #foe.burns > 0 and not b:immune(foe, "Poison", events) then
 				for _, burn in foe.burns do
-					table.insert(foe.poisons, { dmg = burn.dmg, ticks = burn.ticks, source = burn.source })
+					table.insert(foe.poisons, { dmg = burn.dmg, ticks = burn.ticks, source = burn.source, boosted = burn.boosted })
 				end
 				foe.burns = {}
 				table.insert(events, { type = "poisonApplied", target = foe.id, source = u.id })
