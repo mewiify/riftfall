@@ -66,6 +66,7 @@ gui.Parent = playerGui
 local done = false -- shown (or skipped) once per visit
 local fighting = false
 local busy = false
+local claimed = false -- a second tap in the moment before the window closes would claim again
 
 -- Screens that are only switched on while open.
 local WHOLE = { "RewardsGui", "RiftfallResults", "SummonRewards", "RiftfallBattleLog" }
@@ -137,11 +138,12 @@ local function tryShow()
 	note.Text = lines.note
 	claim.Text = "Claim"
 	claim.Active = true
+	claimed = false
 	gui.Enabled = true
 end
 
 claim.Activated:Connect(function()
-	if busy then
+	if busy or claimed then
 		return
 	end
 	busy = true
@@ -155,6 +157,8 @@ claim.Activated:Connect(function()
 		earned.Text = string.format("+%d gold and +%d XP", res.result.gold, res.result.xp)
 		local joined = Rules.joinedText(res.result.joined)
 		note.Text = if joined ~= "" then joined else "Collected!"
+		claimed = true
+		claim.Text = "Collected"
 		refreshHub()
 		task.delay(1.4, close)
 	else

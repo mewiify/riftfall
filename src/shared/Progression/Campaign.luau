@@ -18,8 +18,10 @@ local Campaign: { Stage } = {
 	{ name = "1-3", enemies = { Front = { "Grunt", "Brute" }, Back = { "Slinger" } }, scale = 0.85, hpScale = 1.15, rewards = { gold = 140, gems = 330, xp = 80, cores = 0 } },
 	{ name = "1-4", enemies = { Front = { "Brute", "Grunt" }, Back = { "Slinger", "Slinger" } }, scale = 1.15, rewards = { gold = 160, gems = 330, xp = 90, cores = 0 } },
 	{ name = "1-5", enemies = { Front = { "Brute", "Brute" }, Back = { "Slinger" } }, scale = 1.3, rewards = { gold = 180, gems = 330, xp = 100, cores = 0 } },
-	{ name = "1-6", enemies = { Front = { "Brute", "Grunt" }, Back = { "Slinger", "Slinger", "Grunt" } }, scale = 1.4, rewards = { gold = 200, gems = 330, xp = 110, cores = 0 } },
-	{ name = "1-7", enemies = { Front = { "Brute", "Brute" }, Back = { "Slinger", "Slinger" } }, scale = 1.5, rewards = { gold = 230, gems = 330, xp = 120, cores = 0 } },
+	{ name = "1-6", enemies = { Front = { "Brute", "Grunt" }, Back = { "Slinger", "Slinger", "Grunt" } }, scale = 1.15, rewards = { gold = 200, gems = 330, xp = 110, cores = 0 } },
+	{ name = "1-7", enemies = { Front = { "Brute", "Brute" }, Back = { "Slinger", "Slinger" } }, scale = 1.4, rewards = { gold = 230, gems = 330, xp = 120, cores = 0 } },
+	-- 1-6 and 1-7 eased (Earl, 2026-12-22, feedback board 1a): 3 starters need about x1.40 and x1.48, was x1.72 and x1.70,
+	-- so the step after 1-5 (x1.15) is smooth; 1-8 and 1-9 climb as before.
 	-- Chapter 1 is the tutorial: a casual team on Auto gets through, never leveling up hurts (Gabr, 2026-12-17).
 	-- 1-10 is the gate: it needs summons, merged duplicates, upgrades and heroes that work together (Gabr, 2026-12-17).
 	-- firstGold on 1-10 makes up for the gold players no longer farm.

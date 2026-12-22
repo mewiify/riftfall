@@ -212,7 +212,7 @@ local function build(seed)
 		local guest = randomTeam(rng, rng:NextInteger(1, 5))
 		return BattleEngine.new(host, floor.enemies, {
 			heroMult = randomMults(rng, host), partnerTeam = guest, partnerMult = randomMults(rng, guest),
-			enemyScale = floor.scale, enemyHpScale = floor.hpScale, enemyHeroMult = floor.heroMult, rules = ids, tieFirst = tie,
+			enemyScale = floor.scale, enemyHpScale = floor.hpScale, enemyHeroMult = floor.heroMult, enemyHeroStars = floor.heroStars, rules = ids, tieFirst = tie,
 		}), rng, label .. " Duo floor " .. n
 	elseif kind == "pvp" then
 		local a, e = randomTeam(rng, rng:NextInteger(1, 5)), randomTeam(rng, rng:NextInteger(1, 5))
