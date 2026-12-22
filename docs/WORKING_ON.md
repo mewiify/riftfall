@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude, cloud) | earl/audit-saves | Audit fixes: saves, erasure, expeditions, dev reset, Studio test buys | src/server/PlayerData.luau, DataErasure.luau, DuoBoard.luau, DuoSeen.luau, DevService.server.luau, Shop/ShopService.server.luau, BattleService refreshLock | 2026-12-22 |
