@@ -6,6 +6,7 @@ local Skater, Herbalist, Stoker, Warden, Tracker = HeroArt.Skater, HeroArt.Herba
 -- Heroes whose title says more than their suggested row.
 local ROLES = {Pyre="FIRE MAGE", Warden="GUARDIAN", Herbalist="SUPPORT", FrostKnight="EITHER ROW", Riftwalker="EITHER ROW"}
 local Keywords = require(script.Parent.Keywords)
+local Settings = require(script.Parent:WaitForChild("Settings"))
 local function add(parent, item)
 	item.Parent = parent
 	return item
@@ -66,9 +67,14 @@ return function(root,hero)
 	if not actor then
 		label(stage,.08,.18,.84,.6,"Art unavailable. Check Studio Output for the image error.",21,ivory)
 	end
+	if Art.inferno and not Settings.get("reducedEffects") then task.spawn(Art.inferno.preload) end
 	local function play(clip)
 		if actor then
 			actor.play(clip,1)
+			if Art.inferno then
+				Art.inferno.stop(stage)
+				if clip == "Detonate" and not Settings.get("reducedEffects") then Art.inferno.cinema(stage) end
+			end
 			if Art.shortlist then return end
 			if Art == Pyre and (clip == "Flare" or clip == "Detonate") then
 				Pyre.cast(stage,stage,stage,clip,1)

@@ -223,6 +223,7 @@ if book.heroes.Pyre then
 	local dancer = book.heroes.Pyre
 	dancer.cast = spells.cast
 	dancer.impact = spells.impact
+	dancer.inferno = spells.inferno
 	dancer.attackCue = spells.impact("Attack")
 end
 function book.forUnit(u)

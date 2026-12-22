@@ -23,6 +23,13 @@ local IDS: { [string]: { [string]: number } } = {
 	Warden = { Parts = 138840237168591, Icons = 87184163136130 },
 }
 
+-- Sheets that belong together, in order: Battle1, Battle2... from art/HeroSheets/Pyre/Inferno.
+-- An effect stays off until its whole list is filled in.
+local SEQUENCES: { [string]: { number } } = {
+	PyreInfernoBattle = {},
+	PyreInfernoFull = {}, -- 26 sheets, only downloaded when Pyre's hero page opens
+}
+
 -- Start downloading at once so heroes don't pop in late. The first battle's characters go first.
 task.spawn(function()
 	local first, rest = {}, {}
@@ -31,6 +38,9 @@ task.spawn(function()
 		for _, id in sheets do
 			table.insert(list, "rbxassetid://" .. id)
 		end
+	end
+	for _, id in SEQUENCES.PyreInfernoBattle do
+		table.insert(rest, "rbxassetid://" .. id)
 	end
 	local provider = game:GetService("ContentProvider")
 	provider:PreloadAsync(first)
@@ -41,6 +51,14 @@ local ArtImages = {}
 
 function ArtImages.content(hero: string, sheet: string): Content
 	return Content.fromAssetId(IDS[hero][sheet])
+end
+
+function ArtImages.sequence(name: string): { Content }
+	local list = {}
+	for i, id in SEQUENCES[name] do
+		list[i] = Content.fromAssetId(id)
+	end
+	return list
 end
 
 return ArtImages

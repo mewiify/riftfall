@@ -268,6 +268,8 @@ end
 
 local Effects = require(script:WaitForChild("Effects"))
 Effects.setup(images, RATE, GROUND, FIGURE)
+-- The full Detonate clip for the hero page.
+Art.inferno = require(script:WaitForChild("Inferno"))
 
 function Art.cast(field, src, dest, move, speed)
 	if not ok or not src or not dest then return 0 end

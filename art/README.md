@@ -14,6 +14,7 @@ Do not replace or delete another person's art without asking (see `CLAUDE.md`).
 | `Hub/` | Hub screen art | `src/client/HubView` via `Pack.cjs` and `PackMoonfall.cjs` |
 | `Battlefields/` | Chapter backgrounds (`Archive/` keeps the old abbey) | `src/client/Battlefields` via `Pack.cjs` |
 | `HeroSheets/`, `EnemySheets/` | Hero and enemy picture sheets | Uploaded to Roblox; IDs in `src/client/ArtImages.luau` |
+| `HeroSheets/Pyre/Inferno/` | Pyre's Detonate from Gabr's video: `Battle*.png` and `Full*.png`, made by `Pack.py` | Upload, then list the IDs in order in `SEQUENCES` in `src/client/ArtImages.luau` |
 | `LoadingScreen/` | Loading screen pictures | Uploaded; IDs in `src/first/Loading/Art.luau`, see its README |
 | `Shortlists/`, `pyre-handoff/`, `pyre-concept-*` | Concept and review drafts | Not used by the game |
 

@@ -2,6 +2,7 @@
 -- Every picture is worked out from the time since the cast began, so battle speed cannot break the timing.
 -- Distances are artboard pixels. One character is about 1300 tall.
 local run = game:GetService("RunService")
+local Inferno = require(script.Parent:WaitForChild("Inferno"))
 local Effects = {}
 
 local sheets = {}
@@ -376,7 +377,24 @@ local function flareHit(field, speed, info, order)
 	end)
 end
 
+-- Detonate from Gabr's video. The older drawing below still plays until its sheets are uploaded.
+local function inferno(field, speed, info)
+	local HIT = 0.95 / rates.Detonate
+	local draw
+	play(field, Inferno.length(HIT), speed, function(t, behind, front)
+		local u, feet = info.target()
+		local area = field.AbsoluteSize
+		behind:put("shade", area.X * 0.5, area.Y * 0.5, area.X * 1.5, area.Y * 1.9, 0, 0.6 * bell(t, 0, 0.27, HIT, HIT + 0.46), SHADE)
+		draw = draw or Inferno.battle(front.frame, HIT)
+		draw(t, u, feet, front.dy)
+	end)
+end
+
 local function detonate(field, speed, info)
+	if Inferno.available("battle") then
+		inferno(field, speed, info)
+		return
+	end
 	local HIT_AT = 0.95
 	local points = {}
 	play(field, HIT_AT + 1.25, speed * rates.Detonate, function(t, behind, front)
