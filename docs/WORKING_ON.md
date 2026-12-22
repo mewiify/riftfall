@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude) | earl/feedback-1-6-smooth | campaign | Campaign.luau stages 1-6 and 1-7, StagePower.luau, nightly baseline | 2026-12-22 |
