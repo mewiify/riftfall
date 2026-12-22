@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude) | earl/feedback-defeat-screen | battle-ui | src/client/Results.luau, LossReason.luau, Rules.recommendedPower, HubUI defeat help block | 2026-12-22 |
