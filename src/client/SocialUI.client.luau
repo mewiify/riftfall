@@ -808,14 +808,14 @@ local function drawGoals(s: ScrollingFrame)
 			Size = UDim2.new(1, -440, 0, 10),
 			BackgroundColor3 = COLORS.bg,
 			BorderSizePixel = 0,
-		}, { corner(5) })
+		}, { corner(5) :: Instance })
 		bar.Parent = r
 		if goal.progress > 0 then
 			make("Frame", {
 				Size = UDim2.fromScale(math.clamp(goal.progress / goal.goal, 0.02, 1), 1),
 				BackgroundColor3 = if goal.done then COLORS.hp else COLORS.active,
 				BorderSizePixel = 0,
-			}, { corner(5) }).Parent = bar
+			}, { corner(5) :: Instance }).Parent = bar
 		end
 		if goal.canClaim then
 			local collect = button(`Collect {goal.coins} coins`, COLORS.green, 160)
