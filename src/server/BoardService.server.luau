@@ -39,6 +39,12 @@ local function socialRecord(userId: number): any
 	return if type(record) == "table" then record else {}
 end
 
+-- A leaving player's Tower best, read before PlayerData closes the save (its leave handler may run first).
+local leavingScore: { [number]: number } = {}
+PlayerData.beforeLeave(function(player: Player, data: any)
+	leavingScore[player.UserId] = PlayerData.towerSeasonBest(data)
+end)
+
 local boards = SocialBoards.new({
 	season = function(): number
 		return DuoTower.season(os.time())
@@ -54,6 +60,9 @@ local boards = SocialBoards.new({
 		return DataStoreService:GetRequestBudgetForRequestType(Enum.DataStoreRequestType.GetAsync)
 	end,
 	scoreOf = function(userId: number): number?
+		if leavingScore[userId] then
+			return leavingScore[userId] -- read just before the save closed (the player is leaving)
+		end
 		local player = Players:GetPlayerByUserId(userId)
 		local data = if player then PlayerData.get(player) else nil
 		return if data then PlayerData.towerSeasonBest(data) else nil
@@ -138,6 +147,7 @@ end
 
 Players.PlayerRemoving:Connect(function(player)
 	pcall(boards.refresh, player.UserId)
+	leavingScore[player.UserId] = nil
 	boards.forget(player.UserId)
 end)
 

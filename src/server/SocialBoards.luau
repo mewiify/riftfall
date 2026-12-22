@@ -64,6 +64,10 @@ function SocialBoards.new(deps: Deps): Boards
 	local scores: { [string]: { season: number, value: number?, expires: number } } = {}
 	local guildIds: { [number]: string } = {} -- players in this server: their guild, as last read
 	local dirty: { [string]: boolean } = {} -- guilds to sum again
+	-- Guilds that lost a member since their last sum: only these may go down. Member scores never drop within a
+	-- season, so a lower sum for any other guild comes from a stale cached score (another server saw the climb)
+	-- and must not overwrite the higher stored total.
+	local shrank: { [string]: boolean } = {}
 	local guildNames: { [string]: string } = {}
 	local friendLists: { [number]: { ids: { number }, expires: number } } = {}
 	local names: { [number]: string } = {}
@@ -198,6 +202,7 @@ function SocialBoards.new(deps: Deps): Boards
 		end
 		if old and moved then
 			dirty[old] = true -- they left that guild
+			shrank[old] = true
 		end
 	end
 
@@ -246,9 +251,16 @@ function SocialBoards.new(deps: Deps): Boards
 					continue
 				end
 				local saved = true
+				local mayDrop = shrank[id] == true
 				if store then
 					saved = pcall(function()
-						store:SetAsync(id, total)
+						store:UpdateAsync(id, function(stored: any): any
+							if not mayDrop and type(stored) == "number" and stored > total then
+								total = stored -- keep the higher total another server wrote
+								return nil
+							end
+							return total
+						end)
 					end)
 					local nameKeeper = nameStore(season)
 					if saved and nameKeeper and guildNames[id] ~= name then
@@ -261,6 +273,7 @@ function SocialBoards.new(deps: Deps): Boards
 					memoryGuilds[season][id] = total
 				end
 				if saved then
+					shrank[id] = nil
 					totals[season][id] = total
 					guildNames[id] = name
 					dirty[id] = nil

@@ -427,10 +427,28 @@ for _, player in Players:GetPlayers() do
 	task.spawn(onPlayerAdded, player)
 end
 
+-- Other scripts that need the save while a player leaves (guild points, profile card) register here.
+-- Each gets (player, data) before the session ends. They must not yield.
+local leaveHooks: { (Player, any) -> () } = {}
+function PlayerData.beforeLeave(hook: (Player, any) -> ())
+	table.insert(leaveHooks, hook)
+end
+
 Players.PlayerRemoving:Connect(function(player)
 	skipFight(player)
 	fightSince[player] = nil
 	local profile = profiles[player]
+	if profile then
+		for _, hook in leaveHooks do
+			local data = profile.Data
+			local ok, err = pcall(function()
+				hook(player, data)
+			end)
+			if not ok then
+				warn("PlayerData leave hook failed:", err)
+			end
+		end
+	end
 	profiles[player] = nil
 	if profile then
 		profile:EndSession()
