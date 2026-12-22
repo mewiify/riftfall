@@ -413,7 +413,7 @@ do
 		} },
 		{ title = "Keyboard (in battle)", lines = {
 			"Space: Attack",
-			"1, 2, 3: the hero's first, second and third ability, when ready",
+			"1, 2, 3, 4: the hero's first to fourth ability (the 4th comes with an evolution), when ready",
 			"A: switch Auto on or off",
 			"S: change the battle speed",
 		} },

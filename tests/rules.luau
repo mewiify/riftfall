@@ -506,6 +506,13 @@ do
 	end
 	assert((Rules.recommendedPower(#Campaign, 5) :: number) > (Rules.recommendedPower(1, 5) :: number), "the last stage needs more than the first")
 	assert(Rules.recommendedPower(#Campaign + 1, 5) == nil, "no recommendation past the last stage")
+	-- Where a starter-team number exists and is higher, it counts for every slot count (feedback board: 1-6)
+	local StagePower = require(Shared.Progression.StagePower)
+	for i, need in StagePower do
+		if need.starters and need.starters > need.all then
+			assert(Rules.recommendedPower(i, 5) == math.floor(25 * need.starters + 0.5) * 100, "stage " .. i .. " uses the starter number with 5 slots")
+		end
+	end
 end
 
 -- The defeat screen's main reason: the most specific one, with "Under-powered." first when power is well short
@@ -529,6 +536,11 @@ do
 	hit.amount = 100
 	local fall = { name = "Guard", row = "Front", by = "Brute", round = 2, enemiesDown = 0 }
 	assert((LossReason.pick({ stats = stats, bigHit = hit, firstFall = fall })) == "frontLine", "the front line fell before any enemy")
+	-- The strongest hero fell first: no "level up your front heroes" advice
+	key, text = LossReason.pick({ stats = stats, bigHit = hit, firstFall = fall, strongest = "Guard" })
+	assert(key == "frontLine" and string.find(text, "your strongest hero", 1, true) and not string.find(text, "Level up your front heroes", 1, true), "strongest front hero fell: other advice")
+	key, text = LossReason.pick({ stats = stats, bigHit = hit, firstFall = fall, strongest = "Pyre" })
+	assert(key == "frontLine" and string.find(text, "Level up your front heroes", 1, true), "a weaker front hero fell: level the front")
 	fall.enemiesDown = 1
 	-- Under-powered and nothing specific: the general hint after it
 	key, text, under = LossReason.pick({ stats = stats, firstFall = fall, power = 500, recommended = 1000 })

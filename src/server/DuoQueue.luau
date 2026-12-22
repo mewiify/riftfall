@@ -121,6 +121,9 @@ local function claim(player: Player, otherKey: string): boolean
 			if typeof(old) ~= "table" or old.joinJob or os.time() - (old.at or 0) > DuoTower.QUEUE_ENTRY_TTL then
 				return nil -- gone, already matched, or stale
 			end
+			if not player.Parent or not DuoQueue.isQueued(player) then
+				return nil -- our player stopped looking or left while this was on its way: don't call the other one here
+			end
 			taken = true
 			old.joinJob, old.host = game.JobId, player.UserId
 			return old

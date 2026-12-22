@@ -290,13 +290,15 @@ end
 
 -- Recommended team power for campaign stage `stage` with `slots` team slots, or nil for no such stage.
 -- From the balance test (StagePower): the weakest stat multiplier that wins, for every slot, at the power
--- of an average hero (to the nearest 100). With 3 slots it uses the 3-starter number where there is one.
+-- of an average hero (to the nearest 100). Where there is a 3-starter number (chapters 1-2) it is used for
+-- every slot count when it is higher: "all" is what the best possible team needs, so most real teams lost
+-- above it and the defeat screen showed them green (feedback board, 2026-12-21: 1-6 lost at 2,150 / 2,000).
 function Rules.recommendedPower(stage: number, slots: number): number?
 	local need = StagePower[stage]
 	if not need then
 		return nil
 	end
-	local mult = if slots <= 3 and need.starters then need.starters else need.all
+	local mult = math.max(need.all, need.starters or need.all)
 	return math.floor(5 * mult * math.max(1, slots) + 0.5) * 100
 end
 

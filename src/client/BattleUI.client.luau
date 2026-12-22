@@ -814,6 +814,10 @@ local function buildCards(state: { [string]: any })
 			if stage and stage:IsA("GuiObject") then
 				stage.Position = UDim2.fromScale(0.5, 0.5 - (PYRE_BATTLE_SCALE - 1.39) / 2)
 			end
+			if not actor then
+				-- The art couldn't load (a low-memory phone, say): show the plain token so the unit isn't invisible.
+				UIKit.token({ name = u.name, color = def.color }, { Size = UDim2.fromScale(1, 0.98) }).Parent = body
+			end
 		end
 		-- Names, HP bars and effects sit in a layer above every unit, so no art can cover them.
 		local info = make("Frame", {
@@ -1537,9 +1541,10 @@ local function toggleAuto()
 end
 autoButton.Activated:Connect(toggleAuto)
 
--- Keyboard shortcuts (listed on the Controls page of Settings): Space attacks, 1 to 3 use the
--- hero's abilities, A switches Auto, S changes the speed. Only when the matching button could be pressed.
-local ABILITY_KEYS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3 }
+-- Keyboard shortcuts (listed on the Controls page of Settings): Space attacks, 1 to 4 use the
+-- hero's abilities (an evolution can add a 4th), A switches Auto, S changes the speed. Only when the
+-- matching button could be pressed.
+local ABILITY_KEYS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4 }
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed or not fighting or not gui.Enabled or UserInputService:GetFocusedTextBox() then
 		return
@@ -1716,6 +1721,7 @@ applyTopbar()
 
 -- A new server state supersedes a pending impact if the client falls behind.
 local revision = 0
+local stateRevision = 0 -- counts only turn and action messages (the ones that carry a new state)
 local bossName: string? = nil -- this chapter's name for its boss
 battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	if message.type == "auto" then -- auto replay turned Auto on
@@ -1752,7 +1758,6 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		return
 	end
 	revision += 1
-	local currentRevision = revision
 	local kind = message.type
 	if kind == "start" then
 		bossName = if message.mode == "campaign" then Story.bossName(message.fight) else nil
@@ -1815,14 +1820,20 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		for _, u in message.state.units do
 			unitById[u.id] = u
 		end
+		stateRevision += 1
+		local myState = stateRevision
 		local timed = {}
 		local impact = playAnimations(message.events, timed)
 		if impact > 0 then
 			task.wait(impact)
-			if currentRevision ~= revision then return end
 		end
+		-- Only a newer turn or action replaces this one's drawing. Before, any newer message (the "await"
+		-- prompt, or the "end" of the fight) dropped the whole update when an animation ran longer than the
+		-- server's pause: lost log lines, stale health, and a defeated enemy left standing behind Victory.
 		playEvents(message.events, timed)
-		render(message.state)
+		if myState == stateRevision then
+			render(message.state)
+		end
 	elseif kind == "await" then
 		awaitingUnit = message.unit
 		readyList = message.ready

@@ -83,6 +83,29 @@ return {
 		t.equal(#starts(c, "tower"), after, "a fight started after the climb stopped")
 		t.clean(u)
 
+		-- A campaign loss with only Auto next on stops that chain but keeps the switch, so the Tower still climbs
+		-- afterwards (feedback board, 2026-12-21: the loss quietly turned Auto next off).
+		u, c, data = setup("next")
+		strength(data, 1)
+		data.stage = 50
+		c:fire("BattleAction", "start", 50)
+		for _ = 1, 1200 do
+			if #messages(c, "end") > 0 then
+				break
+			end
+			u:advance(0.25)
+		end
+		local lost = messages(c, "end")[1]
+		t.equal(lost and lost.result, "lose", "the campaign fight was lost")
+		t.equal(lost and lost.campaignAuto, "next", "Auto next kept after a campaign loss")
+		u:advance(60)
+		t.equal(#starts(c, "campaign"), 1, "no campaign chain after the loss")
+		strength(data, 500)
+		c:fire("BattleAction", "startTower")
+		waitFor(u, c, "tower", 2, 600)
+		t.equal(list(starts(c, "tower")):sub(1, 4), "{1,2", "the Tower climbs after a campaign loss")
+		t.clean(u)
+
 		-- Tower with Auto next off, and with only Auto retry: one floor.
 		for _, auto in { false, "replay" } :: { any } do
 			u, c = setup(auto)
