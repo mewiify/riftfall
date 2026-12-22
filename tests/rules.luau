@@ -595,4 +595,71 @@ do
 	assert(#times <= 5, "old sends are forgotten")
 end
 
+-- Focus target: a tapped enemy is preferred among the ones the hero could already hit
+do
+	local function fight(duo: boolean?)
+		local b = BattleEngine.new({ Front = { "Guard", "Acrobat" }, Back = { "Sniper" } }, { Front = { "Grunt", "Grunt" }, Back = { "Slinger", "Slinger" } }, {
+			tieFirst = "P", partnerTeam = if duo then { Front = { "Guard" }, Back = {} } else nil,
+		})
+		local found = {}
+		for _, u in b.units do
+			local key = if u.side == "E" then u.row .. u.slot else u.def.id .. u.owner
+			found[key] = u
+		end
+		return b, found
+	end
+
+	local b, u = fight()
+	assert(b:pickTarget("E", u.Guard1) == u.Front1, "no focus: the first enemy of the front row")
+	assert(b:setFocus(1, u.Front2.id) and b:pickTarget("E", u.Guard1) == u.Front2, "the tapped enemy is hit instead")
+	b.current = u.Guard1
+	local hitId
+	for _, e in b:resolveAction(0) do
+		hitId = hitId or (if e.type == "attack" then e.target else nil)
+	end
+	assert(hitId == u.Front2.id, "a real attack goes there")
+	assert(b:pickTarget("P", u.Front1) == u.Guard1, "enemies don't use it")
+	for _, bad in { u.Guard1.id, "nobody", 5, {}, 0 / 0 } :: { any } do
+		assert(not b:setFocus(1, bad), "refused: " .. tostring(bad))
+	end
+	assert(b.focus[1] == u.Front2.id, "a refused tap keeps the old focus")
+
+	u.Front1.taunt = 2
+	assert(b:pickTarget("E", u.Guard1) == u.Front1, "Taunt wins")
+	u.Front1.taunt = 0
+	u.Back1.hp = 1
+	assert(b:pickTarget("E", u.Sniper1) == u.Back1, "a hero that hunts the least health still does")
+	assert(b:pickTarget("E", u.Acrobat1) == u.Back1, "a back row attacker ignores a front row focus")
+
+	b:setFocus(1, u.Back2.id)
+	assert(b:pickTarget("E", u.Guard1) == u.Front1, "the front row protects a focused back row enemy")
+	assert(b:pickTarget("E", u.Acrobat1) == u.Back2, "a back row attacker can reach it")
+	u.Front1.alive, u.Front2.alive = false, false
+	assert(b:pickTarget("E", u.Guard1) == u.Back2, "the focus counts once the front row is gone")
+	u.Back2.trapped = 1
+	assert(b:pickTarget("E", u.Guard1) == u.Back1, "not while it is in a snow globe")
+	u.Back2.trapped = 0
+
+	b:applyDamage(u.Back2, 1e6, u.Guard1.id, "attack", {})
+	assert(not u.Back2.alive and b.focus[1] == nil, "the focus clears when that enemy dies")
+	assert(not b:setFocus(1, u.Back2.id), "a fallen enemy can't be focused")
+	assert(b:setFocus(1, u.Back1.id) and b:setFocus(1, nil) and b.focus[1] == nil, "nil clears it")
+
+	local lunger = BattleEngine.new({ Front = { "Duelist" }, Back = {} }, { Front = { "Grunt" }, Back = { "Slinger", "Slinger" } }, { heroEvo = { Duelist = "B" }, tieFirst = "P" })
+	local duelist, wanted = lunger.units[1], lunger.units[4]
+	lunger.current = duelist
+	lunger:setFocus(1, wanted.id)
+	local slot
+	for i, ability in duelist.def.abilities do
+		slot = if ability.id == "EvoLunge" then i else slot
+	end
+	duelist.cooldowns[slot] = 0
+	lunger:resolveAction(slot)
+	assert(wanted.hp < wanted.maxHp, "Lunge hits the focused back row enemy")
+
+	local d, v = fight(true)
+	d:setFocus(2, v.Front2.id)
+	assert(d:pickTarget("E", v.Guard1) == v.Front1 and d:pickTarget("E", v.Guard2) == v.Front2, "Duo: only your own heroes follow your focus")
+end
+
 print("All rule tests passed")

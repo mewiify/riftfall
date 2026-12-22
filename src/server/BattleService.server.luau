@@ -82,6 +82,7 @@ type Session = {
 	waitToken: {}?, -- the Duo turn timer only ends the wait it was started for
 	duoPartner: Player?, -- the other player of this Duo pair
 	duoHost: boolean, -- the one who sent the invite starts the fights
+	aim: ((any) -> boolean)?, -- sets or clears (nil) the enemy this player focuses in the running fight
 	inDuo: boolean, -- the running fight is the pair's Duo fight, not a solo one
 	duoInvites: { [Player]: boolean }, -- invites this player has not answered yet
 	rejoinAsk: string?, -- see DuoReturn.luau
@@ -102,6 +103,13 @@ local function send(session: Session, message: { [string]: any })
 	if not session.closed then
 		message.codex = Codex.record(session.player, message.events, session.codexUnits) -- new Codex combos, shown as a toast
 		battleEvent:FireClient(session.player, message)
+	end
+end
+
+-- Auto aims by the normal rules, so turning it on (or leaving) drops the focus.
+local function clearFocus(session: Session)
+	if session.aim and session.aim(nil) then
+		send(session, { type = "focus" })
 	end
 end
 
@@ -286,6 +294,11 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 	local length = BATTLE_START_DELAY
 
 	session.running = true
+	if not challenge then
+		session.aim = function(id)
+			return battle:setFocus(1, id)
+		end
+	end
 	PlayerData.setFighting(session.player, true)
 	session.quit = false
 	leaveQueues(session)
@@ -507,6 +520,7 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 		end
 	end
 	session.running = false
+	session.aim = nil
 	PlayerData.setFighting(session.player, false)
 	return final, chainTo
 end
@@ -1283,6 +1297,7 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		session.replay = value
 		if value then
 			session.auto = true
+			clearFocus(session)
 			send(session, { type = "auto", auto = true })
 			if session.waitingFor then
 				session.choiceSignal:Fire(nil)
@@ -1296,10 +1311,15 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		session.campaignAuto = value or nil
 		if value and not session.auto then
 			session.auto = true
+			clearFocus(session)
 			send(session, { type = "auto", auto = true })
 			if session.waitingFor then
 				session.choiceSignal:Fire(nil)
 			end
+		end
+	elseif action == "focus" then
+		if value ~= nil and not session.auto and session.aim and session.aim(value) then
+			send(session, { type = "focus", unit = value })
 		end
 	elseif action == "guideNext" then
 		if typeof(value) == "string" and session.waitingFor == "guide:" .. value then
@@ -1353,6 +1373,9 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 			return
 		end
 		session.auto = value
+		if value then
+			clearFocus(session)
+		end
 		if value and session.waitingFor then
 			session.choiceSignal:Fire(nil) -- auto takes this turn
 		end
@@ -1457,6 +1480,7 @@ Players.PlayerRemoving:Connect(function(player)
 	local session = sessions[player]
 	if session then
 		session.closed = true
+		clearFocus(session)
 		Echo.left(session)
 		-- A partner who leaves mid-fight is played by auto; the pair splits up when the fight ends.
 		if session.duoPartner and not session.inDuo then

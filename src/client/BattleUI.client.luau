@@ -530,6 +530,8 @@ local unitById: { [string]: { [string]: any } } = {}
 local cards: { [string]: { [string]: any } } = {}
 local portraits: { [string]: { [string]: any } } = {}
 local awaitingUnit: string? = nil
+local focusId: string? = nil -- manual play: the enemy our heroes prefer (the server confirms it)
+local canFocus = false
 local readyList: { number } = {}
 local autoOn = false
 local fighting = false
@@ -807,6 +809,15 @@ local function buildCards(state: { [string]: any })
 			Visible = false,
 		})
 		ring.Parent = frame
+		local targetRing = UIKit.icon("Ring", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, FEET),
+			Size = UDim2.fromScale(1.5, 0.32),
+			ScaleType = Enum.ScaleType.Stretch,
+			ImageColor3 = Color3.fromRGB(235, 70, 60),
+			Visible = false,
+		})
+		targetRing.Parent = frame
 		body.Parent = frame
 		local token = if hasArt(u.defId) then nil else UIKit.token({ name = u.name, color = def.color }, { Size = UDim2.fromScale(1, 0.98) })
 		if token then
@@ -849,6 +860,16 @@ local function buildCards(state: { [string]: any })
 			nameLabel.TextColor3 = Looks.nameColor() :: Color3 -- equipped name color
 		end
 		nameLabel.Parent = info
+		local targetLabel = label({
+			Name = "TargetLabel",
+			Position = UDim2.fromScale(0, 0.04),
+			Size = UDim2.fromScale(1, 0.12),
+			Text = "TARGET",
+			TextColor3 = Color3.fromRGB(255, 110, 95),
+			MaxText = 16,
+			Visible = false,
+		})
+		targetLabel.Parent = info
 		local hpBack = make("Frame", {
 			Size = UDim2.fromScale(0.9, 0.075),
 			Position = UDim2.fromScale(0.05, 0.76),
@@ -903,6 +924,11 @@ local function buildCards(state: { [string]: any })
 			if u.side == "E" and signals.pick(u.id) then
 				return
 			end
+			-- The first tap focuses the enemy, the next one opens its card.
+			if u.side == "E" and canFocus and not autoOn and focusId ~= u.id then
+				battleAction:FireServer("focus", u.id)
+				return
+			end
 			showCard(u.defId, unitById[u.id])
 		end)
 		cards[u.id] = {
@@ -925,6 +951,8 @@ local function buildCards(state: { [string]: any })
 			rallyBadge = rallyBadge,
 			badges = badges,
 			info = info,
+			targetRing = targetRing,
+			targetLabel = targetLabel,
 			shieldBadge = shieldBadge,
 			markBadge = markBadge,
 			tauntBadge = tauntBadge,
@@ -942,6 +970,14 @@ root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		end
 	end
 end)
+
+local function setFocus(id: string?)
+	focusId = id
+	for cardId, card in cards do
+		card.targetRing.Visible = cardId == id
+		card.targetLabel.Visible = cardId == id
+	end
+end
 
 -- Bottom bar portraits: face, name, health bar and the ability buttons ------------------------------------------------
 
@@ -1746,6 +1782,10 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	if message.type == "guide" then
 		return -- Tutorial.client.luau draws these
 	end
+	if message.type == "focus" then
+		setFocus(message.unit)
+		return
+	end
 	if message.type == "duoSignal" then
 		signals.show(partnerName, message.id, message.target)
 		return
@@ -1794,6 +1834,8 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		you = if message.mode == "duo" then message.you else nil
 		partnerName = message.partner or ""
 		signals.setOpen(you ~= nil)
+		setFocus(nil)
+		canFocus = message.mode ~= "tutorial" and message.mode ~= "echo" and not message.autoLocked
 		resetEndButton()
 		endButton.Visible = message.mode ~= "tutorial"
 		logLabel.Text = ""
@@ -1834,6 +1876,9 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		attackButton.Visible = false
 		for _, u in message.state.units do
 			unitById[u.id] = u
+		end
+		if focusId and not unitById[focusId].alive then
+			setFocus(nil)
 		end
 		stateRevision += 1
 		local myState = stateRevision
@@ -1889,6 +1934,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			elseif message.result == "draw" then "Draw"
 			else "Defeat"
 		fighting = false
+		canFocus = false
 		signals.setOpen(false)
 		if gui:GetAttribute("Center") == "card" then
 			gui:SetAttribute("Center", "battle")
