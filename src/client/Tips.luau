@@ -237,6 +237,11 @@ function Tips.markSeen(ids: { string })
 	task.spawn(flush)
 end
 
+-- True once the list of seen tips has arrived.
+function Tips.ready(): boolean
+	return loaded
+end
+
 function Tips.seen(id: string): boolean
 	return seen[id] == true
 end
