@@ -6,6 +6,7 @@
 -- Without data store access (Studio with API access off) it keeps scores in memory for this server.
 
 local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserService = game:GetService("UserService")
 
@@ -87,8 +88,14 @@ function DuoBoard.submit(player: Player, partner: string, floor: number, rounds:
 			end)
 		end)
 		if saved and improved and partnerStore then
+			-- The partner's user ID is kept with the name, so erasing the partner's data can find and remove
+			-- their name here too (older entries are a plain name).
+			local partnerPlayer = Players:FindFirstChild(partner)
+			local entry: any = if partnerPlayer and partnerPlayer:IsA("Player")
+				then { id = partnerPlayer.UserId, name = partner }
+				else partner
 			pcall(function()
-				partnerStore:SetAsync(key, partner)
+				partnerStore:SetAsync(key, entry)
 			end)
 		end
 	end
@@ -177,6 +184,8 @@ local function loadPartners(s: number, rows: { Row }): { [string]: string }
 				end)
 				if ok and typeof(partner) == "string" then
 					partners[row.key] = partner
+				elseif ok and typeof(partner) == "table" and typeof(partner.name) == "string" then
+					partners[row.key] = partner.name
 				end
 				left -= 1
 			end)
@@ -258,8 +267,9 @@ function DuoBoard.setSeen(userId: number, partnerId: number)
 	seen:set(userId, partnerId)
 end
 
--- The player's last record, or nil when there is none or it couldn't be read.
-function DuoBoard.getSeen(userId: number): { at: number, partner: number }?
+-- The player's last record, or nil when there is none or it couldn't be read. The second result is true
+-- when the read worked (so nil then means there is no record at all).
+function DuoBoard.getSeen(userId: number): ({ at: number, partner: number }?, boolean)
 	return seen:get(userId)
 end
 

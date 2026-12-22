@@ -913,15 +913,18 @@ local function refreshLock(player: Player): boolean
 	local partnerId, partnerName = PlayerData.duoLockedPartner(data)
 	local ended = false
 	if partnerId and not Players:GetPlayerByUserId(partnerId) then
-		local record = DuoBoard.getSeen(partnerId)
+		local record, known = DuoBoard.getSeen(partnerId)
 		local away = record and os.time() - record.at > DuoTower.LOCK_AWAY_DAYS * 86400
 		local movedOn = record and record.partner ~= player.UserId
-		if away or movedOn then
+		-- No record at all (read fine): the partner's data was erased. Free the lock, and their name with it.
+		local erased = known and record == nil
+		if away or movedOn or erased then
 			data.duoSeason.partnerId, data.duoSeason.partnerName = 0, ""
 			ended = true
 			local session = sessions[player]
 			if session then
-				send(session, { type = "duoNote", text = (partnerName or "Your partner") .. (if away then " hasn't played for a week" else " has a new partner") .. ", so you can pick a new Duo partner." })
+				local why = if erased then " is no longer in the game" elseif away then " hasn't played for a week" else " has a new partner"
+				send(session, { type = "duoNote", text = (if erased then "Your partner" else partnerName or "Your partner") .. why .. ", so you can pick a new Duo partner." })
 				sendDuoState(session)
 			end
 		end
