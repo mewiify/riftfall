@@ -24,8 +24,8 @@ for i = 2, #process.args do
 end
 
 type Size = { index: { [string]: number }, names: { string }, rows: { { number } }, scores: { number }, total: number }
-local sizes: { Size } = {}
-for size = 1, 5 do
+local sizes: { [number]: Size } = {}
+for size = 3, 5 do -- players start with 3 heroes and 3 slots
 	sizes[size] = { index = {}, names = {}, rows = {}, scores = {}, total = 0 }
 end
 
@@ -41,13 +41,13 @@ local function feature(size: Size, name: string): number
 end
 
 for line in string.gmatch(fs.readFile(dump), "[^\r\n]+") do
-	local front, back, camp, pvp, boss = string.match(line, "^([^|%s]+)|(%S*)%s+(%S+)%s+(%S+)%s+(%S+)")
+	local front, back, camp, pvp, boss = string.match(line, "^([^|%s]+)|(%S+)%s+(%S+)%s+(%S+)%s+(%S+)")
 	if not front then
 		continue
 	end
 	local team = {}
 	for r, list in { front, back } do
-		for _, id in if list == "" then {} else string.split(list, ",") do
+		for _, id in string.split(list, ",") do
 			table.insert(team, { id = id, row = if r == 1 then "F" else "B" })
 		end
 	end
@@ -181,7 +181,8 @@ local function solve(number: number, size: Size): string
 end
 
 local parts = {}
-for number, size in sizes do
+for number = 3, 5 do
+	local size = sizes[number]
 	assert(#size.rows > 0, `{dump} has no teams of {number}: dump every.txt`)
 	table.insert(parts, solve(number, size))
 end

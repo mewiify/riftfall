@@ -1,6 +1,6 @@
 -- Writes the files the fast C simulator reads (see tools/balance/README.md), from the game code as it is now:
 --   lune run tests/lune/export [TEAMS] [SEED]      data.txt (heroes, enemies, rules, opponents), teams.txt (TEAMS random
---   teams, default 20000) and every.txt (every team of 1 to 5 heroes in rows that suit them, for auto fill)
+--   teams, default 20000) and every.txt (every team of 3 to 5 heroes in rows that suit them, for auto fill)
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local load = require("./roblox")
@@ -40,8 +40,8 @@ local function groups(row: string, n: number): { { string } }
 	return out
 end
 local every = {}
-for size = 5, 1, -1 do
-	for front = math.max(1, size - 3), math.min(2, size) do
+for size = 5, 3, -1 do
+	for front = math.max(1, size - 3), 2 do
 		local backs = groups("Back", size - front)
 		for _, f in groups("Front", front) do
 			for _, b in backs do

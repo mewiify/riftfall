@@ -77,13 +77,13 @@ python tools/balance/apply.py         # writes the result into src/ and checks t
 ## Auto fill's data
 
 Auto fill (`Rules.autoFill`) searches the player's own heroes for the team and rows with the best predicted score, plus
-a bonus for levels and stars, for 1 to 5 slots. It reads two generated files in `src/shared/Progression/`:
+a bonus for levels and stars, for 3 to 5 slots (players start with 3). It reads two generated files in `src/shared/Progression/`:
 
 - `TeamModel.luau`: for each team size, what each hero is worth in each row and what each pair adds. This is the guess
   for any team.
 - `TestedTeams.luau`: the real scores of the best 5-hero teams. A tested team the player owns all of uses its real score.
 
-Remake both after balance changes, from an exact dump of every team. `export` writes `every.txt`: all 76,575 teams of 1
+Remake both after balance changes, from an exact dump of every team. `export` writes `every.txt`: all 76,334 teams of 3
 to 5 heroes in rows that suit them. Don't use `teams.txt` (random teams) or leave out `EXACT=1`: a list made from the
 20,000 random teams failed the nightly (PR 270). The dump takes under a minute.
 

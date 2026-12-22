@@ -582,7 +582,7 @@ local function searchTeam(ids: { string }, bonus: { [string]: number }, size: nu
 		end
 		return if #out >= Rules.MAX_BACK + Rules.MAX_FRONT then out else ids
 	end
-	local pools = { F = if size == 1 then ids else pool("F"), B = pool("B") } -- a lone hero stands in front
+	local pools = { F = pool("F"), B = pool("B") }
 	local single: { [string]: { [string]: number } } = { F = {}, B = {} }
 	for _, id in ids do
 		for row, other in { F = "B", B = "F" } :: { [string]: string } do
@@ -647,8 +647,8 @@ function Rules.autoFill(owned: { [string]: HeroSave }, slots: number): Layout
 	end
 	table.sort(ids)
 	local size = math.min(slots, #ids, Rules.MAX_FRONT + Rules.MAX_BACK)
-	if size < 1 then
-		return { Front = {}, Back = {} }
+	if size < 3 then -- players start with 3 heroes and 3 slots, so the model has no smaller teams
+		return Rules.powerFill(owned, slots)
 	end
 
 	local tested = getTestedTeams()
