@@ -1,6 +1,6 @@
--- Client-side Guard textures shared by the battle and collection screens.
+-- Client-side Guard textures shared by the battle and collection screens. He moves on a bone rig
+-- (Player, Rig, Clips) cut from the Black Tower atlas; see art/HeroSheets/Guard/Motion.
 local Art = {}
-local run = game:GetService("RunService")
 local tween = game:GetService("TweenService")
 local images = require(script.Parent:WaitForChild("ArtImages"))
 local ok, icons = pcall(function()
@@ -8,6 +8,8 @@ local ok, icons = pcall(function()
 end)
 Art.ready = ok
 local motion = require(script:WaitForChild("Motion"))
+local Player = require(script:WaitForChild("Player"))
+local Fx = require(script:WaitForChild("Fx"))
 local parts, atlas
 local users = 0
 
@@ -27,6 +29,7 @@ local cropRegion = require(script.Parent:WaitForChild("CardRegions"))(towerPixel
 
 local function build()
 	local rgba = towerPixels()
+	Fx.paint(rgba, 896) -- dust, sparks and glints go in the atlas's empty corner
 	local size = Vector2.new(896, 896)
 	local img = assert(require(script.Parent:WaitForChild("ImageMemory")).create(size, "Unit sheet Guard"), "Guard image memory unavailable")
 	img:WritePixelsBuffer(Vector2.zero, size, rgba)
@@ -98,13 +101,8 @@ function Art.icon(parent, number, scale)
 	return view
 end
 
-local seconds = { Idle = 2.4, Attack = 0.72, Protect = 0.96, Hit = 0.48 }
-
-local function interpolate(a, b, t)
-	return a + (b - a) * t
-end
-
-function Art.actor(parent, scale)
+-- The full figure. play(move, speed) runs any clip in Clips; static actors are posed with sample().
+function Art.actor(parent, scale, static)
 	if not ok then return nil end
 	local stage = Instance.new("Frame")
 	stage.Name = "Guard"
@@ -115,106 +113,54 @@ function Art.actor(parent, scale)
 	Instance.new("UIAspectRatioConstraint", stage).AspectRatio = 1
 	if not acquire(stage) then stage:Destroy() return nil end
 	stage.Parent = parent
-
-	local views = {}
-	for layerIndex, pose in motion.Idle[1] do
-		local view = image(stage, parts, 1, UDim2.new(), UDim2.new())
-		view.Name = pose[1]
-		view.ZIndex = layerIndex
-		view.ScaleType = Enum.ScaleType.Stretch
-		views[layerIndex] = view
-	end
-
-	local clip, elapsed, rate = "Idle", 0, 1
-	local previous, blendTime = {}, 0
-	local function draw()
-		local frames = motion[clip]
-		local frame = elapsed / seconds[clip] * #frames
-		local index = math.floor(frame)
-		local current = frames[index + 1]
-		local following = frames[index + 2] or motion.Idle[1]
-		local alpha = frame - index
-		local weight = if blendTime > 0 then math.clamp(elapsed/blendTime,0,1) else 1
-		weight = weight*weight*(3-2*weight)
-		if weight >= 1 then blendTime = 0 end
-		for i, view in views do
-			local pose = current[i]
-			view.Visible = pose ~= nil
-			if not pose then continue end
-			local nextPose = following[i] or pose
-			-- Expressions only switch the atlas rectangle. Keep following the moving head.
-			local rect = motion.regions[pose[1]]
-			view.ImageRectOffset = Vector2.new(rect[1], rect[2])
-			view.ImageRectSize = Vector2.new(rect[3], rect[4])
-			local x = interpolate(pose[2], nextPose[2], alpha)
-			local y = interpolate(pose[3], nextPose[3], alpha)
-			local width = interpolate(pose[4], nextPose[4], alpha)
-			local height = interpolate(pose[5], nextPose[5], alpha)
-			local angle = interpolate(pose[6], nextPose[6], alpha)
-			local from = previous[i]
-			if weight < 1 and from then
-				x = interpolate(from[1],x,weight)
-				y = interpolate(from[2],y,weight)
-				angle = interpolate(from[3],angle,weight)
-			end
-			view.Position = UDim2.fromScale(x / 1440, y / 1440)
-			view.Size = UDim2.fromScale(width / 1440, height / 1440)
-			view.Rotation = angle
-		end
-	end
-	local actor = {}
-	function actor.play(name, speed)
-		-- Ease from the current breathing pose without resetting the neck on frame one.
-		blendTime = if name == "Attack" or name == "Protect" then .095 else .045
-		for i, view in views do
-			previous[i] = {view.Position.X.Scale*1440, view.Position.Y.Scale*1440, view.Rotation}
-		end
-		clip = if seconds[name] then name else "Idle"
-		rate, elapsed = speed or 1, 0
-		draw()
-	end
-	draw()
-	local connection = run.PreRender:Connect(function(dt)
-		if not stage.Parent or not parent.Visible or (parent.Parent and parent.Parent:IsA("GuiObject") and not parent.Parent.Visible) then
-			return
-		end
-		elapsed += dt * rate
-		if elapsed >= seconds[clip] then
-			elapsed %= seconds[clip]
-			clip, rate = "Idle", 1
-		end
-		draw()
-	end)
-	stage.Destroying:Once(function() connection:Disconnect() end)
-	return actor
+	return Player.actor(stage, parts, parent, static)
 end
 
+-- Seconds from the start of a move to its hit.
+Art.impact = Player.impact
+Art.attackCue = Player.impact("Attack")
 
-Art.attackCue = seconds.Attack*7/16
+-- A move with no target, played with its own effects: BattleEnter, Victory, LevelUp and so on.
+function Art.perform(_field, source, move, speed)
+	local actor = Player.find(source)
+	if actor then actor.play(move, speed or 1, true) end
+	return function() end
+end
 
--- Place the effect on the actual recipient from the server's shieldGain or damage event.
+-- Place the effect on the actual recipient from the server's shieldGain or damage event. The bash
+-- carries him to the target; the ward lands on the ally.
 function Art.cast(field,src,dest,move,speed)
+	speed = speed or 1
 	local protect = move == "Protect"
-	local cue = (if protect then seconds.Protect*8/16 else Art.attackCue) / speed
+	local actor = Player.find(src)
+	if actor and not protect and dest ~= src then actor.aim(field, dest) end
+	local cue = Player.impact(if protect then "Protect" else "Attack") / speed
 	task.delay(cue,function()
 		if not field.Parent or not src.Parent or not dest.Parent then return end
 		local finish = dest.AbsolutePosition + dest.AbsoluteSize*.5 - field.AbsolutePosition
 		local size = math.clamp(dest.AbsoluteSize.Y,30,180)*(if protect then 1.35 else .9)
 		local v = Art.icon(field,if protect then 1 else 2)
-		v.ZIndex = 14
-		v.Position = UDim2.fromOffset(finish.X,finish.Y)
-		v.Size = UDim2.fromOffset(size*.55,size*.55)
-		local duration = if protect then .52 else .28
-		tween:Create(v,TweenInfo.new(.125/speed,Enum.EasingStyle.Quad),{Size=UDim2.fromOffset(size,size)}):Play()
-		task.delay(.13/speed,function()
-			if not v.Parent then return end
-			local goal = size*(if protect then 1.12 else 1.38)
-			tween:Create(v,TweenInfo.new((duration-.13)/speed),{ImageTransparency=1,Size=UDim2.fromOffset(goal,goal)}):Play()
-		end)
-		game:GetService("Debris"):AddItem(v,(duration+.04)/speed)
+		if v then
+			v.ZIndex = 14
+			v.Position = UDim2.fromOffset(finish.X,finish.Y)
+			v.Size = UDim2.fromOffset(size*.55,size*.55)
+			local duration = if protect then .52 else .28
+			tween:Create(v,TweenInfo.new(.125/speed,Enum.EasingStyle.Quad),{Size=UDim2.fromOffset(size,size)}):Play()
+			task.delay(.13/speed,function()
+				if not v.Parent then return end
+				local goal = size*(if protect then 1.12 else 1.38)
+				tween:Create(v,TweenInfo.new((duration-.13)/speed),{ImageTransparency=1,Size=UDim2.fromOffset(goal,goal)}):Play()
+			end)
+			game:GetService("Debris"):AddItem(v,(duration+.04)/speed)
+		end
+		if parts then
+			local side = if actor and actor.stage.AbsoluteSize.X > 1 then actor.stage.AbsoluteSize.X else dest.AbsoluteSize.Y * 2
+			local spawns = if protect
+				then { { "ward", 720, 720, { size = 0.9 } }, { "rise", 720, 980, { n = 6, size = 0.8, color = "gold" } } }
+				else { { "impact", 660, 690, { size = 1 } } }
+			Player.burst(field, dest, parts, side, spawns, speed)
+		end
 	end)
 	return cue
 end
 return Art
-
-

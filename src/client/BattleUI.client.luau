@@ -1023,6 +1023,9 @@ local function render(state: { [string]: any })
 		if card then
 			card.frame.Visible = u.alive
 			card.hpFill.Size = UDim2.fromScale(math.clamp(u.hp / u.maxHp, 0, 1), 1)
+			if card.actor and card.actor.condition then -- Guard rests hunched when hurt, reeling when frozen
+				card.actor.condition(u.hp / u.maxHp, u.frozen == true)
+			end
 			card.shieldFill.Size = UDim2.fromScale(math.clamp(u.shield / u.maxHp, 0, 1), 0.5)
 			card.burnBadge.Visible = u.burnCount > 0
 			card.burnBadge.Text = if u.burnCount > 1 then "Burn x" .. u.burnCount else "Burn"
@@ -1195,12 +1198,12 @@ local function describe(e: { [string]: any }): string?
 	return nil
 end
 
--- Riftwalker steps out of a seam in the battlefield when he first appears.
+-- Riftwalker steps out of a seam in the battlefield when he first appears; Guard drops in with a thud.
 local function riftEntrance(ids: { [string]: boolean }?)
-	if not (Riftwalker and Riftwalker.perform) then return end
 	for id, card in cards do
-		if card.art == Riftwalker and card.actor and (ids == nil or ids[id]) then
-			Riftwalker.perform(battlefield, card.body, "BattleEnter", speed)
+		local art = card.art
+		if art and (art == Riftwalker or art == Guard) and art.perform and card.actor and (ids == nil or ids[id]) then
+			art.perform(battlefield, card.body, "BattleEnter", speed)
 		end
 	end
 end
@@ -1830,11 +1833,12 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		attackButton.Visible = false
 		resetEndButton()
 		endButton.Visible = false
-		if message.result == "win" and Riftwalker and Riftwalker.perform then
+		if message.result == "win" then
 			for id, card in cards do
 				local u = unitById[id]
-				if card.art == Riftwalker and card.actor and u and u.side == "P" and u.hp > 0 then
-					Riftwalker.perform(battlefield, card.body, "Victory", 1)
+				local art = card.art
+				if art and (art == Riftwalker or art == Guard) and art.perform and card.actor and u and u.side == "P" and u.hp > 0 then
+					art.perform(battlefield, card.body, "Victory", 1)
 				end
 			end
 		end
