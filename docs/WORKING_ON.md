@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude) | `earl/winter-featured` | Christmas Banner: Ice Fisher and Frost Knight more often | `Events/`, `EventTower.luau`, `Featured.luau`, `summonOne` in `HubService.server.luau`, the event banner in `HubView/` | 2026-12-22 |
