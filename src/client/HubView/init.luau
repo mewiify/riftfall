@@ -572,6 +572,7 @@ function View.new(player,dispatch,battleGui,legacy)
  battleGui:GetAttributeChangedSignal("SurrenderAsk"):Connect(refreshControls)
  battleGui:GetAttributeChangedSignal("CanAttack"):Connect(refreshControls)
  player:GetAttributeChangedSignal("AutoReplay"):Connect(refreshControls) -- campaign auto replay (CampaignAuto.client.luau)
+ player:GetAttributeChangedSignal("RiftPass"):Connect(refreshControls) -- bought: the Units page opens saved teams 2 and 3
  player:GetAttributeChangedSignal("AutoNext"):Connect(refreshControls) -- campaign auto next stage
  local function modal(title,body,confirm,fn,explained,paint)
   dialog={title,body,confirm,fn,nil,explained,paint} -- paint draws its own content
@@ -1046,13 +1047,21 @@ function View.new(player,dispatch,battleGui,legacy)
    end
   end
  end
- local function enemies(p,list,x,y,w,st)
-  local size=math.min(106,(w-14*(#list-1))/#list)
+ -- What an enemy does, in its own words, for the window a tap opens.
+ local function enemySkills(d)
+  local lines={}
+  if d.passive.id~="None" then table.insert(lines,d.passive.text) end
+  for _,ability in d.abilities do table.insert(lines,ability.name..": "..ability.text) end
+  return if #lines>0 then table.concat(lines,"\n") else "No special skills, only normal attacks."
+ end
+ -- at = the campaign stage the enemies belong to. small = no names under the portraits, and that size at most (Units page).
+ local function enemies(p,list,x,y,w,st,at,small)
+  local size=math.min(small or 106,(w-14*(#list-1))/#list)
   for i,id in list do
    local d=Enemies[id]
-   local name=if id=="Boss" and st.name then Story.bossName(stage) or d.name else d.name
-   local b=hit(p,"Enemy"..i,x+(i-1)*(size+14),y,size,size+42,function()
-    modal(name,math.floor(d.hp*(st.hpScale or st.scale)).." HP      "..math.floor(d.atk*st.scale).." ATK      "..d.spd.." SPD")
+   local name=if id=="Boss" and st.name then Story.bossName(at) or d.name else d.name
+   local b=hit(p,"Enemy"..i,x+(i-1)*(size+14),y,size,if small then size else size+42,function()
+    modal(name,math.floor(d.hp*(st.hpScale or st.scale)).." HP      "..math.floor(d.atk*st.scale).." ATK      "..d.spd.." SPD\n\n"..enemySkills(d))
    end)
    if index.Rects["Enemy"..id] then picture(b,"Enemy"..id,0,0,size,size,1)
    else
@@ -1060,7 +1069,7 @@ function View.new(player,dispatch,battleGui,legacy)
     tile.ImageColor3=(d.color or ink):Lerp(white,.55)
     icon(b,({Mender="Heal",Shieldbearer="Shield",Brute="ATK",Lurker="JumpToBack",Spitter="Poison",Boss="BossChallenge"})[id] or "Attack",7,7,size-14)
    end
-   label(b,name,0,size+7,size,24)
+   if not small then label(b,name,0,size+7,size,24) end
   end
  end
  local function chooseStage(i)
@@ -1093,7 +1102,7 @@ function View.new(player,dispatch,battleGui,legacy)
   label(goals,StageStars.goalText(st.roundLimit),96,2,449,24,mist,true)
   arrow(r,"NextStage",575,93,true,function() chooseStage(stage+1) end)
   section(r,"Enemies",94,198,545)
-  enemies(r,rowList(st.enemies),94,249,548,st)
+  enemies(r,rowList(st.enemies),94,249,548,st,stage)
   section(r,"Rewards",94,425,545)
   local first=stage==state.stage and not state.campaignDone
   local items={{"Gold",num(pay.gold+(if first then pay.firstGold or 0 else 0))},{"XP",pay.xp.." XP"}}
@@ -1108,10 +1117,23 @@ function View.new(player,dispatch,battleGui,legacy)
   if stage==#Campaign and state.campaignDone then label(r,"More chapters coming soon",94,713,545,27,gold) end
  end
  -- The Units page lives in TeamBuilder: the practice fight on the left, heroes and their cards on the right.
- local builder=TeamBuilder.new({make=make,frame=frame,label=label,picture=picture,icon=icon,hit=hit,action=action,chip=chip,arrow=arrow,num=num,colors=colors,
+ local builder=TeamBuilder.new({make=make,frame=frame,label=label,picture=picture,icon=icon,hit=hit,action=action,chip=chip,arrow=arrow,num=num,colors=colors,enemies=enemies,rowList=rowList,
   hasPicture=function(id) return index.Rects[id]~=nil end},gui,
   function() return battleGui:GetAttribute("BattleSpeed") or 1 end,
   function(id) selectHero(id,rowList(draft)) end)
+ -- Another of the mode's three saved teams (Rift Pass). Unsaved changes belong to the team going away, so they are
+ -- saved first.
+ local function useTeam(n)
+  local function switch() change("useTeam",{which=which,n=n}) end
+  if dirty then
+   modal("Save this team first?","Your changes to team "..(state.teamNumber[which] or 1).." have not been saved.","Save",function()
+    if change("save",draft) then
+     dirty=false
+     switch()
+    end
+   end)
+  else switch() end
+ end
  local function team(l,r)
   builder.paint(l,r,portrait,{state=state,owned=owned,which=which,draft=draft,dirty=dirty,detail=detail,list=fromList,all=all,filters=filters,scroll=scroll,
    select=selectHero,heading=function(n) heading=n end,place=place,change=change,levelButton=levelButton,evolve=evolve,modal=modal,nav=nav,back=back,
@@ -1119,6 +1141,7 @@ function View.new(player,dispatch,battleGui,legacy)
    toggleAll=function() all=not all scroll=0 draw() end,
    scrolled=function(y) scroll=y end,
    fill=function(t) draft=t dirty=true draw() end,
+   pass=player:GetAttribute("RiftPass")==true,useTeam=useTeam,
    preview=function(id) if not gui:FindFirstChild("PyreShowcase") then preview(gui,Heroes[id]) end end,
    save=function() if change("save",draft) then dirty=false dispatch("back") end end})
  end

@@ -2897,7 +2897,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 end)
 
 do
-	local saves = 0
+	local saves: { [string]: number } = {} -- saves per team key, so a late save knows when it is out of date
 	local function dispatch(key: string, arg: any?): any
 		if key == "fallback" then -- this page broke in the styled hub: it shows on the plain panels until the player moves on
 			if current == "events" then
@@ -2951,7 +2951,7 @@ do
 				open("units")
 			end
 		elseif key == "save" then
-			saves += 1
+			saves[editing] = (saves[editing] or 0) + 1
 			-- A background refresh may be running; wait for it instead of failing.
 			local started = os.clock()
 			while busy and os.clock() - started < 3 do
@@ -2959,11 +2959,11 @@ do
 			end
 			return request(SET_TEAM[editing], arg)
 		elseif key == "saveLate" then -- a party that could not be saved before leaving the page
-			local mine = saves
+			local mine = saves[arg.which]
 			task.spawn(function()
 				for _ = 1, 10 do
 					task.wait(1)
-					if saves ~= mine then
+					if saves[arg.which] ~= mine then
 						return -- a newer party was saved meanwhile
 					end
 					if not busy and request(SET_TEAM[arg.which], arg.team) then
@@ -2971,7 +2971,13 @@ do
 					end
 				end
 			end)
-		elseif key == "levelUp" or key == "starUp" or key == "buyCopy" or key == "evolve" or key == "reset" or key == "claimOffline" or key == "claimChest" then
+		elseif key == "useTeam" then
+			local res = request(key, arg)
+			if res and res.ok then -- a late save of the team going away must not land on the one coming out
+				saves[arg.which] = (saves[arg.which] or 0) + 1
+			end
+			return res
+		elseif key == "favorite" or key == "levelUp" or key == "starUp" or key == "buyCopy" or key == "evolve" or key == "reset" or key == "claimOffline" or key == "claimChest" then
 			return request(key, arg)
 		else
 			open(key)

@@ -6,6 +6,15 @@ export type Entry = { date: string, title: string, lines: { string } }
 
 local LOG: { Entry } = {
 	{
+		date = "December 22, 2026",
+		title = "A handier Units page",
+		lines = {
+			"Tap the heart on a hero's card to keep that hero at the top of your Units list.",
+			"Your campaign party shows the enemies of your next stage. Tap one to read what it does.",
+			"Rift Pass owners can keep 3 saved teams for every mode.",
+		},
+	},
+	{
 		date = "December 20, 2026",
 		title = "Two Mythics reworked",
 		lines = {

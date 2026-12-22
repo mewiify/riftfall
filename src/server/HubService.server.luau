@@ -14,6 +14,7 @@ local GoldBoost = require(script.Parent:WaitForChild("Shop"):WaitForChild("GoldB
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Progression.Config)
 local Rules = require(Shared.Progression.Rules)
+local SavedTeams = require(Shared.Progression.SavedTeams)
 local Featured = require(Shared.Progression.Featured)
 local Summoning = require(Shared.Progression.Summoning)
 local Tower = require(Shared.Progression.Tower)
@@ -239,7 +240,13 @@ handlers.reset = function(player, data, heroId)
 	return true, { gold = gold, cores = cores }
 end
 
-for action, key in { setTeam = "team", setTowerTeam = "towerTeam", setBossTeam = "bossTeam", setDuoTeam = "duoTeam", setWinterTeam = "winterTeam", setWeeklyTeam = "weeklyTeam" } do
+-- The save key of a mode's own team. "winterTeam" is whichever seasonal event is being shown.
+local function teamKey(key: string): string
+	return if key == "winterTeam" then Events.shown(os.time()).save.team else key
+end
+
+local SET_TEAM: { [string]: string } = { setTeam = "team", setTowerTeam = "towerTeam", setBossTeam = "bossTeam", setDuoTeam = "duoTeam", setWinterTeam = "winterTeam", setWeeklyTeam = "weeklyTeam" }
+for action, key in SET_TEAM do
 	handlers[action] = function(_player, data, team)
 		local slots = Config.teamSlots(Rules.playerLevel(data.xp))
 		if not Rules.validTeam(team, data.heroes, slots, true) then
@@ -253,10 +260,57 @@ for action, key in { setTeam = "team", setTowerTeam = "towerTeam", setBossTeam =
 			end
 		end
 		local saved: any = data
-		local saveKey = if key == "winterTeam" then Events.shown(os.time()).save.team else key
-		saved[saveKey] = { Front = table.clone(team.Front), Back = table.clone(team.Back) }
+		saved[teamKey(key)] = { Front = table.clone(team.Front), Back = table.clone(team.Back) }
 		return true, nil
 	end
+end
+
+-- Rift Pass owners keep three teams per mode and switch between them (Earl, 2026-12-22). arg = { which = a team key, n = 1 to 3 }.
+local SWITCHABLE: { [string]: boolean } = {}
+for _, key in SET_TEAM do
+	SWITCHABLE[key] = true
+end
+handlers.useTeam = function(player, data, arg)
+	if typeof(arg) ~= "table" or typeof(arg.which) ~= "string" or not SWITCHABLE[arg.which] or not SavedTeams.valid(arg.n) then
+		return false, "Unknown team"
+	end
+	local n: number = arg.n
+	-- Team 1 is everyone's, so someone without the pass can always get back to it.
+	if n ~= 1 and player:GetAttribute("RiftPass") ~= true then
+		return false, "Extra saved teams come with the Rift Pass"
+	end
+	local key = teamKey(arg.which)
+	if n == SavedTeams.active(data.savedTeams, key) then
+		return true, nil
+	end
+	local slots = Config.teamSlots(Rules.playerLevel(data.xp))
+	local current = PlayerData.modeTeam(data, key)
+	local team = SavedTeams.peek(data.savedTeams, key, n, current, function(saved)
+		return Rules.validTeam(saved, data.heroes, slots, true)
+	end)
+	if key == "towerTeam" then
+		local problem = Tower.saveProblem(Tower.floor(PlayerData.towerSeasonBest(data) + 1), current, if Rules.teamSize(team) > 0 then team else data.team)
+		if problem then
+			return false, problem
+		end
+	end
+	local saves: any = data
+	SavedTeams.switch(data.savedTeams, key, n, saves[key])
+	saves[key] = team
+	return true, nil
+end
+
+-- Pin a hero to the top of the Units page, or unpin it (Earl, 2026-12-22). arg = { id = hero id, on = boolean }.
+handlers.favorite = function(_player, data, arg)
+	if typeof(arg) ~= "table" or typeof(arg.id) ~= "string" or typeof(arg.on) ~= "boolean" then
+		return false, "Unknown hero"
+	end
+	local id: string = arg.id
+	if not data.heroes[id] then
+		return false, "Unknown hero"
+	end
+	data.favorites[id] = if arg.on then true else nil :: any
+	return true, nil
 end
 
 handlers.autoFill = function(player, data)

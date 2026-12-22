@@ -25,7 +25,7 @@ Until an item has a real ID, the game shows "Not on sale yet" to players and giv
 | Crate of Gems | Product | gems5400 `productId` | 16,200 gems | 1,700 R$ (set) |
 | Vault of Gems | Product | gems15000 `productId` | 45,000 gems | 4,500 R$ (set) |
 | 2x Gold for 24 hours | Product | `Shop.GoldBoost24h.productId` | double gold from battles and AFK for 24 h | 49 R$ (set) |
-| Rift Pass | Pass | `Shop.Pass.gamePassId` | 3x speed, extra saved teams (not built yet), VIP badge, Gold Frame, +50% gold | 299 R$ (Earl approved) |
+| Rift Pass | Pass | `Shop.Pass.gamePassId` | 3x speed, 3 saved teams for every mode, VIP badge, Gold Frame, +50% gold | 299 R$ (Earl approved) |
 | Gold Booster | Pass | `Shop.GoldBooster.gamePassId` | double gold from battles and AFK, forever | 399 R$ (set) |
 
 Hero outfits (Robux, Products) come later, one per finished outfit.
@@ -35,6 +35,5 @@ summons. The Rift Pass and boosts stay buyable there.
 
 ## Before you sell
 - [x] Earl set every price (Dec 22, 2026).
-- [ ] "Extra saved teams" is either built or taken off the Rift Pass list. It shows "coming soon" today, and
-      selling a perk that doesn't exist is a problem.
+- [x] The saved teams on the Rift Pass list are built (3 for every mode).
 - [ ] Odds and pity show before every summon.
