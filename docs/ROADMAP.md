@@ -69,7 +69,7 @@ From the team checklist of December 18, 2026 ("Riftfall checklist: now through l
 | Duo Tower | Yes | Built, placeholder numbers | Final tuning (Needs OK) |
 | Weekly Challenge | Yes | Built; shape not confirmed | Confirm shape (Needs OK), final tuning |
 | Expeditions | Yes | Built, placeholder numbers | Final tuning (Needs OK) |
-| Winter Tower (Christmas event) | Yes, keeps Christmas theme | Built, placeholder numbers; pays bells for an event-hero banner | Real event fights, final tuning |
+| Winter Tower (launch event, Jan 10 to 24) | Yes, winter theme without Christmas (Earl, 2026-12-22) | Built, placeholder numbers; pays bells for an event-hero banner | Real event fights, final tuning |
 | Echo Duels (live PvP) | No, Update 2 | Built, switched off | Four decisions (section 9) |
 
 ## 5. Suggested phase dates (Needs OK)

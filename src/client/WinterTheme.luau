@@ -1,6 +1,6 @@
 --!strict
--- Placeholder winter look for the Christmas Banner page, drawn in code until Earl or Astra make the final art:
--- falling snow, a wreath of lights round the summon circle, a bell for the currency, and the page's colors.
+-- Placeholder winter look for the Frostfall Banner page, drawn in code until Earl or Astra make the final art:
+-- falling snow, a ring of ice round the summon circle, a bell for the currency, and the page's colors.
 local TweenService = game:GetService("TweenService")
 local GuiService = game:GetService("GuiService")
 
@@ -8,9 +8,9 @@ local WinterTheme = {}
 
 WinterTheme.colors = {
 	core = Color3.fromRGB(22, 44, 78), -- night blue inside the summon circle
-	wreath = Color3.fromRGB(38, 102, 62), -- pine green
+	ring = Color3.fromRGB(92, 148, 206), -- ice blue
 	bell = Color3.fromRGB(240, 196, 84), -- gold
-	lights = { Color3.fromRGB(226, 72, 72), Color3.fromRGB(246, 206, 86), Color3.fromRGB(110, 170, 240), Color3.fromRGB(240, 240, 255) },
+	lights = { Color3.fromRGB(240, 248, 255), Color3.fromRGB(176, 220, 250), Color3.fromRGB(206, 200, 250) },
 }
 
 local function dot(parent: Instance, x: number, y: number, size: number, color: Color3, z: number): Frame
@@ -48,13 +48,13 @@ function WinterTheme.snow(root: Instance, w: number, h: number, z: number, still
 	end
 end
 
--- A ring of pine and colored lights around the point (cx, cy).
-function WinterTheme.wreath(root: Instance, cx: number, cy: number, radius: number, z: number)
+-- A ring of ice and pale lights around the point (cx, cy).
+function WinterTheme.ring(root: Instance, cx: number, cy: number, radius: number, z: number)
 	local n = 28
 	for i = 1, n do
 		local a = (i - 1) / n * math.pi * 2
 		local x, y = cx + math.cos(a) * radius, cy + math.sin(a) * radius
-		dot(root, x, y, 34, WinterTheme.colors.wreath, z)
+		dot(root, x, y, 34, WinterTheme.colors.ring, z)
 		dot(root, x + math.cos(a) * 6, y + math.sin(a) * 6, 14, WinterTheme.colors.lights[(i - 1) % #WinterTheme.colors.lights + 1], z + 1)
 	end
 end

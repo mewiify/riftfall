@@ -44,8 +44,8 @@ example `{ "FrostKnight", "IceFisher" }`. Each gets the share of its rarity in `
 
 ## Live config (no update needed)
 
-**Before launch:** the winter event's `start` and `finish` are empty on purpose. Set them here or in `Winter.luau`,
-or players never see it run.
+The winter event ships with its dates: January 10 to the end of January 24, 2027, US Eastern time (`Winter.luau`).
+A live config entry moves them without an update.
 
 The team can change an event's dates, banner heroes, pull costs and floor rewards on the Creator Hub, without a game
 update: open the experience's **Configs** page and add an entry named `events`, type JSON. Leave a field out to keep

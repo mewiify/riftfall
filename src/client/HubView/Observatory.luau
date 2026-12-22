@@ -120,7 +120,7 @@ return function(ui, context)
  local coreSize = if small then 302 else 362
  local core = disk(root,"Star compass",cx,cy,coreSize,if banner then banner.theme.colors.core else night,rim,3)
  if banner then
-  banner.theme.wreath(root,cx,cy,coreSize/2+20,3)
+  banner.theme.ring(root,cx,cy,coreSize/2+20,3)
  end
  local symbol = coreSize*.48
  icon(core,"Summon",(coreSize-symbol)/2,coreSize*.13,symbol)

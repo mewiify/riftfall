@@ -5,11 +5,16 @@ local Game = require("./roblox")("tests/lune/Game.luau")
 local Events, EventTower = Game.Events, Game.EventTower
 local Winter = Events.get("Winter")
 local shipped = {
+	start = Winter.start,
+	finish = Winter.finish,
 	heroes = table.clone(Winter.banner.heroes),
 	pullCost = Winter.banner.pullCost,
 	milestones = #(Winter.tower.milestones or {}),
 	afterGems = Winter.tower.everyFloorAfter and Winter.tower.everyFloorAfter.gems,
 }
+
+-- The launch event (Earl 2026-12-22): January 10 to the end of January 24, 2027, US Eastern time.
+assert(Winter.start == Events.parseTime("2027-01-10 05:00") and Winter.finish == Events.parseTime("2027-01-25 05:00"))
 
 -- Dates
 assert(Events.parseTime("2026-12-21") == 1797811200, "midnight UTC")
@@ -39,7 +44,7 @@ problems = Events.setLive({ Winter = {
 assert(#problems == 0, table.concat(problems, "\n"))
 assert(Winter.banner.pullCost == 80 and EventTower.pullCost(Winter, 10) == 800 and Winter.tower.milestones[1].floor == 3)
 assert(Winter.tower.everyFloorAfter.floor == 40 and EventTower.nextMilestone(Winter, 45).gold == 900)
-assert(Winter.start == nil, "a field left out goes back to what shipped")
+assert(Winter.start == shipped.start, "a field left out goes back to what shipped")
 
 -- Wrong entries: refused whole, the event keeps what shipped, and the reason names the field.
 local function refused(live, ...)
@@ -50,7 +55,7 @@ local function refused(live, ...)
 	for _, word in { ... } do
 		assert(string.find(text, word, 1, true), `the problem should mention "{word}": {text}`)
 	end
-	assert(Winter.banner.pullCost == shipped.pullCost and Winter.start == nil, "a refused entry keeps what shipped")
+	assert(Winter.banner.pullCost == shipped.pullCost and Winter.start == shipped.start, "a refused entry keeps what shipped")
 end
 refused({ Winter = { start = "2026-12-21" } }, "events.Winter", "both start and finish")
 refused({ Winter = { start = "2027-01-11", finish = "2026-12-21" } }, "finish must be later")
@@ -66,7 +71,7 @@ refused({ Spring = { pullCost = 5 } }, "events.Spring", "no event with that id")
 
 -- No entry at all: back to what shipped.
 assert(#Events.setLive(nil) == 0)
-assert(Winter.start == nil and Winter.finish == nil and Winter.banner.pullCost == shipped.pullCost)
+assert(Winter.start == shipped.start and Winter.finish == shipped.finish and Winter.banner.pullCost == shipped.pullCost)
 assert(#Winter.banner.heroes == #shipped.heroes and #(Winter.tower.milestones or {}) == shipped.milestones)
 assert((Winter.tower.everyFloorAfter and Winter.tower.everyFloorAfter.gems) == shipped.afterGems)
 print("Live event config checks passed")
