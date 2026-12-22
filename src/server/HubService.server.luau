@@ -36,10 +36,10 @@ local allow = RateLimit.new(20, 1)
 local allowFill = RateLimit.new(1, 1) -- the search is slow with every hero owned
 
 -- One summon, with pity per rarity (D-032). Returns the hero id and whether it was new.
--- featuredAt = the time that decides the featured heroes, or nil for none (the event banner).
-local function summonOne(data: PlayerData.Data, forceAtLeast: string?, featuredAt: number?): (string, string, boolean, number)
+-- featuredAt = the time that decides the featured heroes; an event banner gives its event instead.
+local function summonOne(data: PlayerData.Data, forceAtLeast: string?, featuredAt: number?, event: Events.Event?): (string, string, boolean, number)
 	local rarity, fromPity = Summoning.rollRarity(data.pity, rng, forceAtLeast)
-	local heroId = Featured.pick(rarity, featuredAt, rng, fromPity)
+	local heroId = if event then EventTower.pickNormal(event, rarity, rng) else Featured.pick(rarity, featuredAt, rng, fromPity)
 	local isNew, spare = Rules.grantHero(data.heroes, heroId, data) -- spare: Rift Cores from a spare max-star copy
 	return heroId, rarity, isNew, spare
 end
@@ -127,7 +127,7 @@ handlers.winterSummon = function(player, data, count)
 			local isNew, spare = Rules.grantHero(data.heroes, eventId, data)
 			table.insert(results, { id = eventId, rarity = HeroData[eventId].rarity, new = isNew, event = true, spare = if spare > 0 then spare else nil })
 		else
-			local heroId, rarity, isNew, spare = summonOne(data, nil, nil)
+			local heroId, rarity, isNew, spare = summonOne(data, nil, nil, event)
 			table.insert(results, { id = heroId, rarity = rarity, new = isNew, spare = if spare > 0 then spare else nil })
 		end
 	end

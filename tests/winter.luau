@@ -118,6 +118,32 @@ local function oddsCheck(event: any)
 	return odds
 end
 oddsCheck(Winter)
+-- Ice Fisher and Frost Knight come up more on the normal pulls (Earl 2026-12-22), exactly as often as listed.
+do
+	local Config = require(Shared.Progression.Config)
+	local Featured = require(Shared.Progression.Featured)
+	assert(W.featured(Winter, "Rare") == "IceFisher" and W.featured(Winter, "Legendary") == "FrostKnight" and W.featured(Winter, "Epic") == nil)
+	local rng, PICKS = Random.new(11), 100000
+	for _, rarity in { "Rare", "Epic", "Legendary" } do
+		local got: { [string]: number }, within = {}, 0
+		for _ = 1, PICKS do
+			local id = W.pickNormal(Winter, rarity, rng)
+			got[id] = (got[id] or 0) + 1
+		end
+		for _, hero in W.heroOdds(Winter) do
+			within += if hero.rarity == rarity and not hero.event then hero.chance else 0
+		end
+		for _, hero in W.heroOdds(Winter) do
+			if hero.rarity == rarity and not hero.event then
+				assert(math.abs((got[hero.id] or 0) / PICKS - hero.chance / within) < 0.01, `{hero.id} is pulled as often as listed`)
+			end
+		end
+		local star = W.featured(Winter, rarity)
+		if star then
+			assert(math.abs(got[star] / PICKS - Config.Featured.share) < 0.01 and #Featured.pool(rarity) > 2, `{star} gets the featured share`)
+		end
+	end
+end
 local empty = table.clone(Winter)
 empty.banner = table.clone(Winter.banner)
 empty.banner.heroes = {}

@@ -63,6 +63,16 @@ function Featured.names(heroes: { [string]: string }): string
 	return table.concat(names, ", ")
 end
 
+-- The share of a rarity's summons that gives this hero, with `star` as the featured hero of its pool (nil = none).
+function Featured.part(pool: { string }, star: string?, id: string): number
+	if #pool == 1 then
+		return 1
+	elseif not star then
+		return 1 / #pool
+	end
+	return if id == star then Config.Featured.share else (1 - Config.Featured.share) / (#pool - 1)
+end
+
 -- Every summonable hero with its chance in percent per summon right now, best rarity first. Guarantees come on top.
 function Featured.heroOdds(now: number): { { id: string, rarity: string, chance: number, featured: boolean } }
 	local current = Featured.current(now)
@@ -71,11 +81,7 @@ function Featured.heroOdds(now: number): { { id: string, rarity: string, chance:
 		local entry = Config.RarityOdds[i]
 		local pool, star = Featured.pool(entry.rarity), current[entry.rarity]
 		for _, id in pool do
-			local part = if #pool == 1 then 1
-				elseif not star then 1 / #pool
-				elseif id == star then Config.Featured.share
-				else (1 - Config.Featured.share) / (#pool - 1)
-			table.insert(odds, { id = id, rarity = entry.rarity, chance = entry.chance * part, featured = id == star })
+			table.insert(odds, { id = id, rarity = entry.rarity, chance = entry.chance * Featured.part(pool, star, id), featured = id == star })
 		end
 	end
 	return odds
@@ -84,8 +90,12 @@ end
 -- The hero for a rolled rarity. now = nil means no featured heroes (the event banner's normal pulls).
 -- fromPity = a guarantee gave this rarity, which always gives the featured hero.
 function Featured.pick(rarity: string, now: number?, rng: Random, fromPity: boolean): string
+	return Featured.pickWith(rarity, if now then Featured.current(now)[rarity] else nil, rng, fromPity)
+end
+
+-- The same with the featured hero given (nil = none), for banners that name their own.
+function Featured.pickWith(rarity: string, star: string?, rng: Random, fromPity: boolean): string
 	local pool = Featured.pool(rarity)
-	local star = if now then Featured.current(now)[rarity] else nil
 	if not star or #pool == 1 then
 		return pool[rng:NextInteger(1, #pool)]
 	end
