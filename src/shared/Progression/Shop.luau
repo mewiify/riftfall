@@ -38,9 +38,9 @@ Shop.Pass = {
 }
 
 -- Gold boosts (Earl, 2026-12-18: all three approved, bonuses ADD UP, never more than 4x gold in total).
--- They raise gold from battles and AFK only. PvP stays equalized. PLACEHOLDER prices.
-Shop.GoldBooster = { id = "goldBooster", name = "Gold Booster", robux = 499, gamePassId = 0, bonus = 1.0 } -- forever, 2x
-Shop.GoldBoost24h = { id = "goldBoost24h", name = "2x Gold for 24 hours", robux = 99, productId = 0, bonus = 1.0, hours = 24 }
+-- They raise gold from battles and AFK only. PvP stays equalized. Prices set by Earl, 2026-12-22.
+Shop.GoldBooster = { id = "goldBooster", name = "Gold Booster", robux = 399, gamePassId = 0, bonus = 1.0 } -- forever, 2x
+Shop.GoldBoost24h = { id = "goldBoost24h", name = "2x Gold for 24 hours", robux = 49, productId = 0, bonus = 1.0, hours = 24 }
 Shop.RiftPassGoldBonus = 0.5
 Shop.MaxGoldMultiplier = 4
 
