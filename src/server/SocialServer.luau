@@ -22,6 +22,7 @@ local Stores = require(script.Parent.SocialStores)
 local RateLimit = require(script.Parent.RateLimit)
 local Analytics = require(script.Parent.Analytics)
 local SocialChecks = require(script.Parent.SocialChecks)
+local GuildGoals = require(script.Parent.GuildGoals)
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Social = require(Shared:WaitForChild("Social"):WaitForChild("Social"))
 local Rules = require(Shared:WaitForChild("Progression"):WaitForChild("Rules"))
@@ -559,6 +560,7 @@ local function state(player: Player): any
 		checkedIn = record.checkInDay == today,
 		pointsToday = if record.pointsDay == today then record.points else 0,
 		guild = guildView(player),
+		goals = GuildGoals.viewFor(player), -- guild weekly goals, nil without a guild
 		party = party,
 		partyInvites = partyInvites,
 		shop = shop,
@@ -1540,7 +1542,7 @@ actions.chat = function(player, arg)
 end
 
 -- Guild weekly goals: adds the "guildGoals" and "claimGuildGoal" actions (see GuildGoals.luau).
-require(script.Parent.GuildGoals).attach(actions, { guild = myGuild, updateGuild = updateGuild, updateRecord = updateRecord, pingGuild = pingGuild })
+GuildGoals.attach(actions, { guild = myGuild, updateGuild = updateGuild, updateRecord = updateRecord, pingGuild = pingGuild })
 
 -- Parties ---------------------------------------------------------------------------------------
 -- Earl, 2026-12-19: "Session party, follow leader". Up to Social.PartyMax friends or guildmates.
