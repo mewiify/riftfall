@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Gabr | `xcreativenamex/signals` | Duo partner signals | `src/client/BattleUI.client.luau`, `src/server/BattleService.server.luau`, `src/server/DuoFight.luau`, `src/shared/Social/Social.luau`, `tests/rules.luau` | 2026-12-22 |
