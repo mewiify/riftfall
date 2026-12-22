@@ -67,9 +67,11 @@ local function busy(): boolean
 	if tutorial and (tutorial :: ScreenGui).Enabled then
 		return true
 	end
+	-- "Summoning": a summon is waiting on the server, just before its reveal screen (SummonRewards) opens.
 	return playerGui:FindFirstChild("StoryGui") ~= nil
 		or playerGui:FindFirstChild("FallIn") ~= nil
 		or playerGui:FindFirstChild("SummonRewards") ~= nil
+		or (riftGui ~= nil and riftGui:GetAttribute("Summoning") == true)
 end
 
 local function holdFight(on: boolean)

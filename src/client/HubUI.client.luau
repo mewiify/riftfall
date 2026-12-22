@@ -2395,7 +2395,14 @@ do
 		return res
 	end
 	local function reveal(count: number, featured: { [string]: string }?): any
-		local res = pull(count, featured)
+		-- "Summoning" covers the wait for the server, before the reveal screen (SummonRewards) exists,
+		-- so tips and the daily calendar don't pop up in that gap and then sit over the results.
+		battleGui:SetAttribute("Summoning", true)
+		local pulled, res = pcall(pull, count, featured)
+		if not pulled then
+			battleGui:SetAttribute("Summoning", nil)
+			error(res, 0)
+		end
 		if res and res.ok then
 			local ok, reason = pcall(function()
 				local screen = require(script.Parent:WaitForChild("SummonResults")) :: any
@@ -2403,6 +2410,7 @@ do
 			end)
 			if not ok then warn("Using the standard summon grid", reason) end
 		end
+		battleGui:SetAttribute("Summoning", nil)
 		return res
 	end
 	summonFromHub = reveal
