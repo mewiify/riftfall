@@ -13,6 +13,7 @@ local Rules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Pro
 local HeroData = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Combat"):WaitForChild("HeroData"))
 local EnemyData = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Combat"):WaitForChild("EnemyData"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local HubPopups = require(script.Parent:WaitForChild("HubPopups"))
 local COLORS = UIKit.COLORS
 local make = UIKit.make
 
@@ -739,7 +740,7 @@ gui.Parent = playerGui
 -- Keeps the red dot fresh, and opens the calendar once a day, only when no battle of any mode is
 -- running and never during the guided first battle.
 local battleGui = playerGui:WaitForChild("RiftfallGui")
-local waitingForSummon = false
+local waitingForTurn = false
 local maybePopUp: () -> ()
 function maybePopUp()
 	if not state then
@@ -748,15 +749,15 @@ function maybePopUp()
 	if not state.calReady then
 		poppedToday = false -- claimed: the next new day may pop up again
 	elseif state.tutorialDone and not fighting and battleGui:GetAttribute("Tutorial") ~= true and not poppedToday then
-		-- Not over a summon: wait until its reveal and results have closed (the first 10-pull ends the tutorial).
-		if battleGui:GetAttribute("Summoning") == true or playerGui:FindFirstChild("SummonRewards") then
-			if not waitingForSummon then
-				waitingForSummon = true
+		-- Only on the hub's home page with nothing else open, and one pop-up per return (HubPopups).
+		if not HubPopups.takeHome() then
+			if not waitingForTurn then
+				waitingForTurn = true
 				task.spawn(function()
-					while battleGui:GetAttribute("Summoning") == true or playerGui:FindFirstChild("SummonRewards") do
+					while not HubPopups.homeFree() do
 						task.wait(0.5)
 					end
-					waitingForSummon = false
+					waitingForTurn = false
 					maybePopUp()
 				end)
 			end
