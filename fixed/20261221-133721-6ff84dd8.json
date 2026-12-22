@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-22T04:44:26Z",
+  "note": "Recommended power now never sits below what the starter team needs, and the power line is never green after a loss. Automated tests only, not yet played in Studio.",
+  "post": "20261221-133721-6ff84dd8",
+  "pr": 285,
+  "session": "earl-feedback-board-fixes",
+  "who": "earl"
+}

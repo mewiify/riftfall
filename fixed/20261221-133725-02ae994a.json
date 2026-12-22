@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-22T04:44:27Z",
+  "note": "A campaign loss stops the chain but leaves Auto next on; only End Battle turns it off. Headless check added, not yet played in Studio.",
+  "post": "20261221-133725-02ae994a",
+  "pr": 286,
+  "session": "earl-feedback-board-fixes",
+  "who": "earl"
+}
