@@ -226,7 +226,7 @@ end
 
 hero("Guard")
 do
-	local reduction = HeroData.Guard.passive.value or T.GUARD_DAMAGE_REDUCTION
+	local reduction = HeroData.Guard.passive.value
 	says("Guard", "passive", reduction * 100, "%")
 	says("Guard", "Protect", T.PROTECT_SHIELD_RATIO * 100, "%")
 	local b = fight({ Front = { "Guard" }, Back = { "Herbalist" } })
@@ -445,7 +445,7 @@ do
 
 	-- Poison weakens the poisoned unit's own hits (and does not stack).
 	events = act(b, grunt)
-	check("Poison: a Poisoned unit deals less damage", took(events, get(b, "Guard")) == math.floor(math.floor(ATK * (1 - Effects.POISON_WEAKEN)) * (1 - T.GUARD_DAMAGE_REDUCTION)))
+	check("Poison: a Poisoned unit deals less damage", took(events, get(b, "Guard")) == math.floor(math.floor(ATK * (1 - Effects.POISON_WEAKEN)) * (1 - HeroData.Guard.passive.value)))
 	local guard = get(b, "Guard")
 	local before = guard.hp
 	events = turn(b, grunt)
@@ -694,13 +694,13 @@ end
 
 hero("Warden")
 do
-	says("Warden", "passive", T.FRONT_SHIELD_RATIO * 100, "%")
+	says("Warden", "passive", HeroData.Warden.passive.value * 100, "%")
 	says("Warden", "Taunt", T.TAUNT_TURNS, " turns")
 	says("Warden", "Bulwark", T.BULWARK_SHIELD_RATIO * 100, "%")
 	local b = fight({ Front = { "Guard", "Warden" }, Back = { "Herbalist" } }, nil, nil, true)
 	local guard, warden, herb = get(b, "Guard"), get(b, "Warden"), get(b, "Herbalist")
 	turn(b, herb)
-	check("Warden: the front row starts with a Shield", guard.shield == math.floor(HP * T.FRONT_SHIELD_RATIO) and warden.shield == guard.shield)
+	check("Warden: the front row starts with a Shield", guard.shield == math.floor(HP * HeroData.Warden.passive.value) and warden.shield == guard.shield)
 	check("Warden: the back row gets no start Shield", herb.shield == 0)
 
 	b = fight({ Front = { "Guard", "Warden" }, Back = { "Herbalist" } }, { Front = { "Grunt" }, Back = { "Lurker" } })

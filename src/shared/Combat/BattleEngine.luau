@@ -27,7 +27,7 @@ local Traits = require(script.Parent.Traits) -- Daily Challenge enemy traits (op
 
 type UnitDef = HeroData.UnitDef
 
-export type Burn = { dmg: number, ticks: number, source: string }
+export type Burn = { dmg: number, ticks: number, source: string, boosted: boolean? } -- boosted: Puppeteer already strengthened this copy
 export type Regen = { ratio: number, ticks: number, source: string }
 
 export type Unit = {
@@ -50,6 +50,7 @@ export type Unit = {
 	frozen: boolean, -- skips the next turn
 	skippedLast: boolean, -- skipped the last turn, so it cannot be frozen again yet
 	rally: number, -- own turns left of dealing more damage
+	rallyPower: number, -- extra damage on top while Rallied, from the giver's stars
 	haste: number, -- own turns left of being faster
 	hasteShare: number, -- how much faster (0.4 = +40% speed)
 	counterTurn: number, -- last battle turn this unit struck back in (Duelist)
@@ -57,6 +58,7 @@ export type Unit = {
 	undoUsed: boolean, -- Timekeeper's once-per-battle rescue
 	enraged: boolean, -- below half health on an Enrage floor (only used to announce it)
 	marked: boolean,
+	markPower: number, -- extra Mark damage on top, from the marker's stars
 	markSource: string?, -- who applied the Mark (Combo Codex)
 	chillSource: string?, -- who applied the Chill (Combo Codex)
 	shieldSource: string?, -- who gave the current Shield (Combo Codex)
@@ -64,6 +66,7 @@ export type Unit = {
 	trapSource: string?, -- the unit whose globe holds this one
 	rescued: boolean, -- saved by Timekeeper this battle (Combo Codex: Comeback)
 	taunt: number, -- own turns left of drawing enemy attacks
+	stars: number, -- the hero's star level (1 for creatures), for the text on its card
 	cooldowns: { number },
 	alive: boolean,
 	turnsTaken: number,
@@ -83,10 +86,8 @@ BattleEngine.__index = BattleEngine
 -- Placeholder numbers, tuned in playtests.
 local Tuning = {
 	SAFETY_ROUND_LIMIT = 60, -- D-015: hidden limit far beyond normal fights, counted in rounds
-	GUARD_DAMAGE_REDUCTION = 0.09, -- Guard passive: share of all incoming damage he ignores
 	PROTECT_SHIELD_RATIO = 0.17, -- Guard Protect: share of the receiver's max health
 	BULWARK_SHIELD_RATIO = 0.38, -- Warden Bulwark: share of his own max health
-	FRONT_SHIELD_RATIO = 0.2, -- Warden passive: share of each front-row ally's max health
 	TAUNT_TURNS = 2,
 	MYTHIC_CLASH = 0.25, -- health and attack a Mythic loses for each other Mythic in its team
 	BOSS_SHIELD = 600,
@@ -152,6 +153,12 @@ local function firstWith(self: any, side: string, passiveId: string): Unit?
 	return nil
 end
 
+-- How much stronger this hero's passive makes the effect it gives (grows with stars; see Effects.POWER_BASE).
+local function powerOf(source: Unit?, effect: string): number
+	local passive = if source then source.def.passive else nil
+	return if passive and passive.powers == effect then passive.power or 0 else 0
+end
+
 -- Rows in targeting order: single-target attacks hit the nearest row first (D-012).
 -- "Mid" sits between the two and is only used by the larger Duo Tower enemy groups.
 local ROW_RANK = { Front = 1, Mid = 2, Back = 3 } :: { [string]: number }
@@ -193,6 +200,7 @@ local function makeUnit(def: UnitDef, side: string, row: string, slot: number, i
 		frozen = false,
 		skippedLast = false,
 		rally = 0,
+		rallyPower = 0,
 		haste = 0,
 		hasteShare = 0,
 		counterTurn = -1,
@@ -200,6 +208,7 @@ local function makeUnit(def: UnitDef, side: string, row: string, slot: number, i
 		undoUsed = false,
 		enraged = false,
 		marked = false,
+		markPower = 0,
 		markSource = nil,
 		chillSource = nil,
 		shieldSource = nil,
@@ -207,6 +216,7 @@ local function makeUnit(def: UnitDef, side: string, row: string, slot: number, i
 		trapSource = nil,
 		rescued = false,
 		taunt = 0,
+		stars = 1,
 		cooldowns = cooldowns,
 		alive = true,
 		turnsTaken = 0,
@@ -337,6 +347,7 @@ function BattleEngine.new(
 				count[side] += 1
 				rowUsed[key] = (rowUsed[key] or 0) + 1
 				local unit = makeUnit(def, side, row, rowUsed[key], side .. count[side], owner)
+				unit.stars = math.max(1, stars and stars[defId] or 1)
 				local mult, hpMult = multFor(defId)
 				if mult ~= 1 or hpMult ~= 1 then
 					unit.maxHp = math.floor(unit.maxHp * hpMult)
@@ -835,7 +846,7 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 		amount = math.floor(amount * Traits.damageMult(target.trait, kind, target.chill > 0))
 	end
 	local ignored = 0 -- what Guard's passive (or an evolution) took off this hit
-	local guard = if target.def.passive.id == "DamageReduction" then target.def.passive.value or Tuning.GUARD_DAMAGE_REDUCTION else 0
+	local guard = if target.def.passive.id == "DamageReduction" then target.def.passive.value or 0 else 0
 	local reduction = Evolutions.damageReduction(self, target, guard, kind)
 	if reduction > 0 then
 		local full = math.floor(amount)
@@ -923,20 +934,21 @@ function BattleEngine.addPoison(self: Battle, target: Unit, source: Unit, events
 		return
 	end
 	table.insert(target.poisons, {
-		dmg = math.max(1, math.floor(source.atk * Effects.POISON_RATIO * (1 + teamBonus(self, source.side, "PoisonOnAttack")))),
+		dmg = math.max(1, math.floor(source.atk * Effects.POISON_RATIO * (1 + teamBonus(self, source.side, "PoisonOnAttack")) * (1 + powerOf(source, "Poison")))),
 		ticks = Effects.POISON_TICKS + self.extraTurns + Evolutions.extraTicks(self, source.id, "Poison"),
 		source = source.id,
 	})
 	table.insert(events, { type = "poisonApplied", target = target.id, source = source.id })
 end
 
--- Regen does not stack: a new one replaces the old one.
-function BattleEngine.addRegen(self: Battle, target: Unit, sourceId: string, events: { Event }, ticks: number?)
+-- Regen does not stack: a new one replaces the old one, but never makes it weaker.
+-- power: healed on top each turn (Baker's starting Regen grows with stars).
+function BattleEngine.addRegen(self: Battle, target: Unit, sourceId: string, events: { Event }, ticks: number?, power: number?)
 	if not target.alive then
 		return
 	end
 	target.regen = {
-		ratio = Effects.REGEN_RATIO,
+		ratio = math.max(Effects.REGEN_RATIO + (power or 0), if target.regen then target.regen.ratio else 0),
 		ticks = (ticks or Effects.REGEN_TICKS) + self.extraTurns + Evolutions.extraTicks(self, sourceId, "Regen"),
 		source = sourceId,
 	}
@@ -947,6 +959,7 @@ function BattleEngine.addMark(self: Battle, target: Unit, source: Unit, events: 
 	if not target.alive or (target.trapped > 0 and target.side ~= source.side) then
 		return
 	end
+	target.markPower = math.max(powerOf(source, "Mark"), if target.marked then target.markPower else 0)
 	target.marked = true
 	target.markSource = source.id
 	table.insert(events, { type = "marked", target = target.id, source = source.id })
@@ -978,6 +991,7 @@ function BattleEngine.addRally(self: Battle, target: Unit, sourceId: string, eve
 	if not target.alive then
 		return
 	end
+	target.rallyPower = math.max(powerOf(self.byId[sourceId], "Rally"), if target.rally > 0 then target.rallyPower else 0)
 	target.rally = math.max(target.rally, (ticks or Effects.RALLY_TICKS) + self.extraTurns + Evolutions.extraTicks(self, sourceId, "Rally"))
 	table.insert(events, { type = "rallyGain", target = target.id, source = sourceId })
 end
@@ -1004,16 +1018,24 @@ end
 function BattleEngine.copyEffects(self: Battle, from: Unit, to: Unit, source: Unit, events: { Event })
 	-- Copies follow the same rules as new effects: none into a snow globe, none past a Burn- or Poison-proof floor.
 	local newest = source.def.passive.id == "CopyEffects" -- Puppeteer: only the newest Burn and the newest Poison
+	local function copy(dot: Burn): Burn
+		local new = table.clone(dot)
+		if newest and not new.boosted then -- a copy of a copy does not grow again
+			new.dmg = math.floor(new.dmg * (1 + powerOf(source, "Copy")))
+			new.boosted = true
+		end
+		return new
+	end
 	local shut = not to.alive or (to.trapped > 0 and to.side ~= source.side)
 	if #from.burns > 0 and not shut and not self:immune(to, "Burn", events) then
 		for i = if newest then #from.burns else 1, #from.burns do
-			table.insert(to.burns, table.clone(from.burns[i]))
+			table.insert(to.burns, copy(from.burns[i]))
 		end
 		table.insert(events, { type = "burnApplied", target = to.id, source = source.id })
 	end
 	if #from.poisons > 0 and not shut and not self:immune(to, "Poison", events) then
 		for i = if newest then #from.poisons else 1, #from.poisons do
-			table.insert(to.poisons, table.clone(from.poisons[i]))
+			table.insert(to.poisons, copy(from.poisons[i]))
 		end
 		table.insert(events, { type = "poisonApplied", target = to.id, source = source.id })
 	end
@@ -1104,10 +1126,10 @@ function BattleEngine.hit(
 	if attacker.def.passive.id == "BurnAndDouble" and fromOther(target.burns, attacker.id) then
 		codex(events, "Kindling", attacker, target)
 		dmg *= 1 + (attacker.def.passive.value or 1)
-		table.insert(events, { type = "combo", source = attacker.id, target = target.id, text = "Burning: double damage" })
+		table.insert(events, { type = "combo", source = attacker.id, target = target.id, text = "Burning: extra damage" })
 	end
 	if attacker.rally > 0 then
-		dmg *= 1 + Effects.RALLY_BONUS + teamBonus(self, attacker.side, "RallyTeamAtStart")
+		dmg *= 1 + Effects.RALLY_BONUS + teamBonus(self, attacker.side, "RallyTeamAtStart") + attacker.rallyPower
 	end
 	if attacker.side ~= target.side then
 		if target.chill > 0 then
@@ -1167,7 +1189,8 @@ function BattleEngine.hit(
 	dmg *= Evolutions.hitMult(self, attacker, target, isAbility, counter, events) -- Evolution
 	local wasMarked = target.marked
 	if countsMarked then
-		dmg *= 1 + Traits.markBonus(target.trait, Evolutions.markBonus(self, target))
+		-- Sniper hits Marked enemies harder with stars.
+		dmg *= 1 + Traits.markBonus(target.trait, Evolutions.markBonus(self, target)) + (if own.id == "HuntWeakest" then value else 0)
 		table.insert(events, { type = "combo", source = attacker.id, target = target.id, text = "Marked: extra damage" })
 	end
 	local markedByOther = target.marked and target.markSource ~= attacker.id
@@ -1219,7 +1242,7 @@ function BattleEngine.hit(
 	end
 	local on = struck -- Last Bastion: the Warden who took the hit also takes its effects
 	if passive == "BurnAndDouble" then
-		-- Stoker: the double damage check above runs first, so only later hits benefit from this Burn.
+		-- Stoker: the extra damage check above runs first, so only later hits benefit from this Burn.
 		self:addBurn(on, attacker, events)
 	elseif passive == "PoisonAndMark" then
 		self:addPoison(on, attacker, events)
@@ -1905,7 +1928,7 @@ local function beginTurn(self: Battle): ({ Event }, boolean)
 			if start.id == "RallyFrontAtStart" or start.id == "RallyTeamAtStart" or start.id == "RegenTeamAtStart" then
 				for _, ally in self:aliveOn(owner.side) do
 					if start.id == "RegenTeamAtStart" then
-						self:addRegen(ally, owner.id, events, start.turns)
+						self:addRegen(ally, owner.id, events, start.turns, powerOf(owner, "Regen"))
 					elseif start.id == "RallyTeamAtStart" or ally.row == "Front" then
 						self:addRally(ally, owner.id, events, start.turns)
 					end
@@ -1914,7 +1937,7 @@ local function beginTurn(self: Battle): ({ Event }, boolean)
 			if owner.alive and owner.def.passive.id == "FrontShieldAtStart" then
 				for _, ally in self:aliveOn(owner.side) do
 					if ally.row == "Front" then
-						self:addShield(ally, math.floor(ally.maxHp * (start.value or Tuning.FRONT_SHIELD_RATIO)), owner.id, events)
+						self:addShield(ally, math.floor(ally.maxHp * (start.value or 0)), owner.id, events)
 					end
 				end
 			end
@@ -2184,6 +2207,7 @@ function BattleEngine.snapshot(self: Battle): { [string]: any }
 			alive = u.alive,
 			rowBuffActive = u.rowBuffActive,
 			evo = u.evo,
+			stars = u.stars,
 		})
 	end
 	return {

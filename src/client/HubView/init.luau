@@ -1198,7 +1198,7 @@ function View.new(player,dispatch,battleGui,legacy)
   label(r,"Normal attack: 100% of attack   •   "..d.rowBuffText,50,182,628,26,mint,true)
   -- An evolved hero shows its path: the passive names it, and Epic+ heroes list the new ability.
   local shown=if h and h.evo then Evolutions.def(d,id.."."..h.evo) else d
-  local skills={shown.passive}
+  local skills={{id=shown.passive.id,text=require(Shared.Combat.Effects).passiveText(shown.passive,stars)}}
   for _,a in shown.abilities do table.insert(skills,a) end
   local gap=math.min(100,282/#skills) -- leaves room for the three rows of buttons below
   for i,a in skills do
