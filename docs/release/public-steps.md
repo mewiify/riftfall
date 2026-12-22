@@ -1,6 +1,6 @@
 # Roblox public release steps (plan ids `public-steps`, `tagline`, `teen-trial`)
 
-On Earl's calendar for Thu Jan 7, ahead of release on Sun Jan 10. These are account and game-page steps only a
+On Earl's calendar for Thu Jan 7, ahead of release on Sat Jan 16. These are account and game-page steps only a
 person can do. **Publishing needs an explicit OK from Earl, Gabr or Spencer**, from merged, up-to-date `main`.
 Roblox's rules change often: check each step against the Creator Hub page linked below on the day.
 
@@ -11,9 +11,9 @@ Roblox has two audience tiers (Creator Hub docs, "Roblox Kids and Select",
 https://create.roblox.com/docs/production/publishing/kids-and-select, read Dec 21 2026):
 
 **On release day only the first tier can be open.** The second needs 100 engaged 16+ players first, so players
-under 16 can't join on Jan 10 unless the expedited review is paid for and passed in time.
+under 16 can't join on Jan 16 unless the expedited review is paid for and passed in time.
 
-**Ages 16+ and trusted friends** (what Riftfall can open with on Jan 10):
+**Ages 16+ and trusted friends** (what Riftfall can open with on Jan 16):
 - [ ] Owner account in good standing and at least 2 days old.
 - [ ] Owner age-verified (face estimate or government ID).
 - [ ] Content questionnaire: answer the first age-restricted question. "No" gives "Content May Vary" and opens
