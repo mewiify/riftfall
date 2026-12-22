@@ -1434,9 +1434,10 @@ do
 		cards.Visible = #summonResults == 0
 		local rarities = Config.Featured.rarities
 		for i, rarity in rarities do
+			-- Each "Up next" line spans its own card (not the whole 0.32 step), so two lines never touch.
 			local x = 0.5 - #rarities * 0.16 + (i - 1) * 0.32
 			unitCard(stars[rarity], "Featured", { Position = UDim2.fromScale(x + 0.02, 0.1), Size = UDim2.fromScale(0.28, 0.6), AutoButtonColor = false, ZIndex = 7 }).Parent = cards
-			label({ Position = UDim2.fromScale(x, 0.72), Size = UDim2.fromScale(0.32, 0.07), Text = "Up next: " .. HeroData[coming[rarity]].name, TextColor3 = COLORS.active, MaxText = 20, ZIndex = 7 }).Parent = cards
+			label({ Position = UDim2.fromScale(x + 0.02, 0.72), Size = UDim2.fromScale(0.28, 0.07), Text = "Up next: " .. HeroData[coming[rarity]].name, TextColor3 = COLORS.active, MaxText = 20, ZIndex = 7 }).Parent = cards
 		end
 		clear(list)
 		local odds = Featured.heroOdds(now)
