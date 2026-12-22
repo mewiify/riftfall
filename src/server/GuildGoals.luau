@@ -11,6 +11,7 @@
 --                claimed, canClaim, coins } } }  (mine = what this player added)
 --   SocialRequest:InvokeServer("claimGuildGoal", goalId: string)
 --     ok = true, message = "+50 guild coins" when paid; ok = false and a reason otherwise.
+-- The social state the Guild tab draws has the same "guildGoals" result in state.goals.
 --
 -- Writes: play is added up in memory per guild and written every FLUSH_SECONDS with one UpdateAsync
 -- per guild (through SocialServer's updateGuild). A failed write keeps the batch and tries again
@@ -157,11 +158,12 @@ end
 
 -- Remote actions ------------------------------------------------------------------------------
 
-local function view(player: Player, _arg: any): (boolean, any)
-	local d = deps :: Deps
-	local guild = d.guild(player)
+-- This week's goals as `player` sees them, or nil without a guild. Never yields or writes.
+function GuildGoals.viewFor(player: Player): any
+	local d = deps
+	local guild = if d then d.guild(player) else nil
 	if not guild then
-		return false, "Join a guild first"
+		return nil
 	end
 	local week = Goals.weekNumber(now())
 	local state = Goals.roll(Goals.copy(guild.goals), week, guild.id)
@@ -169,7 +171,15 @@ local function view(player: Player, _arg: any): (boolean, any)
 	if batch and batch.week == week then
 		Goals.applyBatch(state, batch.by, guild.members) -- show this server's unwritten play too
 	end
-	return true, Goals.view(state, tostring(player.UserId), now())
+	return Goals.view(state, tostring(player.UserId), now())
+end
+
+local function view(player: Player, _arg: any): (boolean, any)
+	local goals = GuildGoals.viewFor(player)
+	if not goals then
+		return false, "Join a guild first"
+	end
+	return true, goals
 end
 
 local function claim(player: Player, arg: any): (boolean, any)
