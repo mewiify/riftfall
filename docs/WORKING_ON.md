@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude) | earl/feedback-auto-next | modes | BattleService campaign Auto next branch in runBattle, tests/headless/scenarios/13_tower_auto_next.luau | 2026-12-22 |

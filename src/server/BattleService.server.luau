@@ -443,9 +443,12 @@ local function runBattle(session: Session, mode: string, index: number, again: b
 					chainTo = index + 1
 				elseif (result == "win" or result == "lose") and retry and not session.quit then
 					chainTo = index
-				else
-					session.campaignAuto = nil -- End Battle, or nothing left to go on to
+				elseif session.quit then
+					session.campaignAuto = nil -- End Battle turns the switches off
 				end
+				-- Otherwise (a loss without Auto retry, or nothing left to go on to) only this chain stops. The
+				-- switches stay as the player set them: clearing them here quietly stopped the next Tower climb
+				-- too (feedback board, 2026-12-21).
 			elseif (tower or winter) and result == "win" then
 				local after: number? = if winter then session.winterRun and session.winterRun.floor else index + 1
 				chainTo = if after and floorOpen(session, mode, after) then after else nil
