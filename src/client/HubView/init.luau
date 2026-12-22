@@ -939,7 +939,8 @@ function View.new(player,dispatch,battleGui,legacy)
      label(p,Heroes[o.id].name,x,y,136,step*.8,if o.event then gold else colors[o.rarity],true)
      label(p,string.format("%.3f%%",o.chance),x+140,y,76,step*.8,if o.event then gold else white)
     end
-    label(p,"Chance per pull, rounded. Together exactly 100%. Normal pulls count toward your guarantees.",40,421,696,22,mist)
+    local more=EventTower.featuredNames(event)
+    label(p,"Chance per pull, rounded. Together exactly 100%. "..(if more then "Normal pulls favor "..more.." and count" else "Normal pulls count").." toward your guarantees.",40,421,696,22,mist)
    end)
   end
   local function purchase(count,cost)
@@ -977,7 +978,7 @@ function View.new(player,dispatch,battleGui,legacy)
    last=function() showLast=true; draw() end,
    back=function() if showLast then showLast=false; draw() else back() end end,
    banner={title=event.banner.name,heading="W I N T E R   E V E N T",money=w.bells,costs={[1]=w.pullCost,[10]=w.tenCost},
-    normal=100-chips[1].chance,theme=require(script.Parent:WaitForChild("WinterTheme"))},
+    normal=100-chips[1].chance,featured=EventTower.featuredNames(event),theme=require(script.Parent:WaitForChild("WinterTheme"))},
   })
   if countdown then
    local left=math.max(0,(w.ends or 0)-workspace:GetServerTimeNow())

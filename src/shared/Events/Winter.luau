@@ -79,5 +79,7 @@ return {
 		-- Event heroes (event = true in HeroData, so they never come from normal summons). Ids not in
 		-- HeroData yet are skipped, so listing a hero before it is built is safe.
 		heroes = { "SnowglobeKeeper" },
+		-- Normal heroes the banner's other pulls give more often, one per rarity (Earl, 2026-12-22).
+		featured = { "FrostKnight", "IceFisher" },
 	},
 }

@@ -82,6 +82,10 @@ fails(function() local e = copy(Winter) e.id = "Nowhere" Events.check("Nowhere",
 broken(function(e) e.banner.pullCost = 0 end, "banner.pullCost")
 broken(function(e) e.banner.heros = {} end, "unknown field banner.heros")
 broken(function(e) e.banner.heroes = { "Guard" } end, "Guard needs event = true")
+broken(function(e) e.banner.featured = { "Frosty" } end, "Frosty", "not a hero")
+broken(function(e) e.banner.featured = { "SnowglobeKeeper" } end, "SnowglobeKeeper never comes from normal summons")
+broken(function(e) e.banner.featured = { "Timekeeper" } end, "Timekeeper never comes from normal summons")
+broken(function(e) e.banner.featured = { "Guard", "Herbalist" } end, "two Common heroes")
 broken(function(e) e.start = 5 end, "both start and finish")
 broken(function(e) e.start, e.finish = 5, 5 end, "finish must be later")
 broken(function(e) e.id = "Winer" end, "id must be")
@@ -104,7 +108,7 @@ fails(function() Events.check("Spring", blank) end, "src/shared/Events/Spring.lu
 local function sameFields(a, b, path)
 	for k, v in a do
 		assert(b[k] ~= nil, `docs/event-template.luau and Events/Winter.luau differ at {path}{k}`)
-		if type(v) == "table" and k ~= "heroes" and k ~= "rules" and k ~= "milestones" then -- lists, not fields
+		if type(v) == "table" and k ~= "heroes" and k ~= "featured" and k ~= "rules" and k ~= "milestones" then -- lists, not fields
 			sameFields(v, b[k], path .. k .. ".")
 		end
 	end

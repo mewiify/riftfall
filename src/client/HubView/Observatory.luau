@@ -169,6 +169,7 @@ return function(ui, context)
   text(badge,"COMMON TO MYTHIC",10,12,244,28,ivory)
   text(b,"Normal summon",-10,d+40,d+20,if small then 52 else 67,ivory,true)
   text(b,string.format("%g",banner.normal).."% per pull",0,d+(if small then 111 else 124),d,31,mist)
+  if banner.featured then text(b,"More often: "..banner.featured,-40,d+(if small then 146 else 159),d+80,26,gold) end
  end
 
  local meterY = if small then 1392 else 896

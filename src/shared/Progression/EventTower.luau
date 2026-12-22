@@ -203,9 +203,34 @@ function EventTower.roll(event: Event, rng: Random): string?
 	return nil
 end
 
+-- The hero the banner's normal pulls give more often in this rarity, or nil (banner.featured in the event file).
+-- It gets the same share of its rarity as a featured hero on the Rift banner (Config.Featured.share).
+function EventTower.featured(event: Event, rarity: string): string?
+	for _, id in event.banner.featured or {} :: { string } do
+		if (HeroData :: any)[id].rarity == rarity then
+			return id
+		end
+	end
+	return nil
+end
+
+-- "Ice Fisher and Frost Knight", or nil when the banner features nobody.
+function EventTower.featuredNames(event: Event): string?
+	local names = {}
+	for _, id in event.banner.featured or {} :: { string } do
+		table.insert(names, (HeroData :: any)[id].name)
+	end
+	return if #names > 0 then table.concat(names, " and ") else nil
+end
+
+-- The hero of one normal pull that rolled this rarity. A guarantee gives the rarity, not the featured hero.
+function EventTower.pickNormal(event: Event, rarity: string, rng: Random): string
+	return Featured.pickWith(rarity, EventTower.featured(event, rarity), rng, false)
+end
+
 -- The chance of every hero on one pull of this event's banner, in percent, together exactly 100 (for the odds list
 -- players see before they spend; Roblox paid random items rules). Event heroes share the banner's Event chance
--- (SummonTable.luau) evenly; the rest is a normal summon with the Rift odds and no featured heroes, as in
+-- (SummonTable.luau) evenly; the rest is a normal summon with the Rift odds and the banner's own featured heroes, as in
 -- HubService's winterSummon. Guarantees (pity) on the normal part come on top, as on the Rift banner.
 function EventTower.heroOdds(event: Event): { { id: string, rarity: string, chance: number, event: boolean } }
 	local odds = {}
@@ -217,9 +242,9 @@ function EventTower.heroOdds(event: Event): { { id: string, rarity: string, chan
 	local normal = (100 - eventShare) / 100
 	for i = #Config.RarityOdds, 1, -1 do
 		local entry = Config.RarityOdds[i]
-		local rarityPool = Featured.pool(entry.rarity)
+		local rarityPool, star = Featured.pool(entry.rarity), EventTower.featured(event, entry.rarity)
 		for _, id in rarityPool do
-			table.insert(odds, { id = id, rarity = entry.rarity, chance = normal * entry.chance / #rarityPool, event = false })
+			table.insert(odds, { id = id, rarity = entry.rarity, chance = normal * entry.chance * Featured.part(rarityPool, star, id), event = false })
 		end
 	end
 	return odds

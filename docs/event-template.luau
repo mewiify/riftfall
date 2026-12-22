@@ -49,5 +49,6 @@ return {
 		tenPullCost = -1,
 		-- The chance of an event hero goes in Progression/SummonTable.luau.
 		heroes = {} :: { string }, -- HeroData ids with event = true
+		featured = {} :: { string }?, -- normal heroes the other pulls give more often, one per rarity; may be left out
 	},
 }
