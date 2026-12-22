@@ -33,6 +33,7 @@ hubRequest.Parent = remotes
 
 local rng = Random.new()
 local allow = RateLimit.new(20, 1)
+local allowFill = RateLimit.new(1, 1) -- the search is slow with every hero owned
 
 -- One summon, with pity per rarity (D-032). Returns the hero id and whether it was new.
 -- featuredAt = the time that decides the featured heroes, or nil for none (the event banner).
@@ -258,7 +259,10 @@ for action, key in { setTeam = "team", setTowerTeam = "towerTeam", setBossTeam =
 	end
 end
 
-handlers.autoFill = function(_player, data)
+handlers.autoFill = function(player, data)
+	if not allowFill(player) then
+		return false, "Slow down a little"
+	end
 	data.team = Rules.autoFill(data.heroes, Config.teamSlots(Rules.playerLevel(data.xp)))
 	return true, nil
 end
