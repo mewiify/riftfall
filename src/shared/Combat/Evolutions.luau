@@ -109,7 +109,7 @@ local LIST: { Path } = {
 	passive("IceFisher", "A", "Big Catch", "Ice Hook deals 40% more damage to a Chilled enemy."),
 	passive("IceFisher", "B", "Deep Freeze", "When I attack a Chilled enemy, it skips its next turn and takes 15% more damage until then. An enemy never skips two turns in a row."),
 	passive("Baker", "A", "Second Batch", "Fresh Bread also gives a 10% Shield to anyone already at full health."),
-	passive("Baker", "B", "Warm Oven", "My starting Regen lasts 5 turns instead of 2.", { turns = 5 }),
+	passive("Baker", "B", "Warm Oven", `My starting Regen lasts 5 turns instead of {HeroData.Baker.passive.turns}.`, { turns = 5 }),
 	passive("Bellringer", "A", "Toll", "Each debuff I clear deals 30% of my attack to the enemy with the least health."),
 	passive("Bellringer", "B", "Sanctuary", "An ally I cleanse also gets a 10% Shield."),
 	passive("Lancer", "A", "Long Reach", "My back-row hit rises to 80% of my attack.", { value = 0.8 }),
@@ -410,6 +410,9 @@ end
 
 -- A hit just defeated its target.
 function Evolutions.onKill(b: any, attacker: any, target: any, events: { any })
+	if target.side == attacker.side then
+		return -- defeating an ally (Puppeteer's Pull Strings) earns nothing
+	end
 	if has(attacker, "Acrobat.A") then
 		for i, a in attacker.def.abilities do
 			if a.id == "RibbonDance" and attacker.cooldowns[i] > 0 then
@@ -848,7 +851,8 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 		for _, foe in b:aliveOn(foeSide) do
 			count += badEffects(foe)
 		end
-		count = math.min(count, u.def.passive.cap or count)
+		-- The cap is Riftwalker's, also when Conductor's Encore repeats it (Conductor has no cap of its own).
+		count = math.min(count, HeroData.Riftwalker.passive.cap or count)
 		if count > 0 then
 			for _, foe in b:hittable(foeSide) do
 				b:hit(u, foe, power * count, true, events)

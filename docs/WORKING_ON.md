@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude, cloud) | earl/audit-combat | Audit fixes: combat rules | src/shared/Combat/BattleEngine.luau, Evolutions.luau, BattleStats.luau, tests/replays.json; BattleUI ability keys, SettingsUI controls text | 2026-12-22 |

@@ -119,6 +119,8 @@ export type Battle = typeof(setmetatable(
 		roundLimit: number,
 		lastStandDone: boolean,
 		loopedBy: string?, -- the Timekeeper whose time loop has not been announced yet
+		globeSkipped: Unit?, -- the unit whose turn a snow globe just skipped: endTurn ticks nothing for it
+		lastStruck: Unit?, -- who the last applyDamage really hit (Warden's Last Bastion can take a hit for an ally)
 		allRarities: { [string]: boolean }, -- per side: has a hero of every rarity (Timekeeper)
 		pvp: PvpOptions?, -- Echo Duels: side E is another player's heroes
 		suddenDeathShown: number, -- last round whose sudden-death notice was sent
@@ -271,6 +273,9 @@ export type Options = {
 	enemyEvo: { [string]: string }?,
 }
 
+-- The five hero rarities (Timekeeper's time loop needs one of each).
+local HERO_RARITIES = { Common = true, Rare = true, Epic = true, Legendary = true, Mythic = true }
+
 function BattleEngine.new(
 	team: { Front: { string }, Back: { string } },
 	enemies: { Front: { string }, Back: { string }, Mid: { string }? },
@@ -293,6 +298,8 @@ function BattleEngine.new(
 		lastStandDone = false,
 		allRarities = {},
 		loopedBy = nil :: string?,
+		globeSkipped = nil :: Unit?,
+		lastStruck = nil :: Unit?,
 		pvp = if opts then opts.pvp else nil,
 		suddenDeathShown = 0,
 		usingAbility = nil,
@@ -371,7 +378,9 @@ function BattleEngine.new(
 		local rarities, others = {}, 0
 		for _, ally in self.units do
 			if ally.side == u.side then
-				rarities[ally.def.rarity] = true
+				if HERO_RARITIES[ally.def.rarity] then -- the time loop wants a hero of every rarity; creatures and bosses don't count
+					rarities[ally.def.rarity] = true
+				end
 				others += if ally ~= u and ally.owner == u.owner and ally.def.rarity == "Mythic" then 1 else 0
 			end
 		end
@@ -706,7 +715,7 @@ function BattleEngine.readyAbilities(self: Battle, unit: Unit): { number }
 				blocked = blocked and ally.hp >= ally.maxHp
 			end
 		elseif id == "FastForward" then
-			blocked = #self:aliveOn(unit.side) < 2
+			blocked = #self:hittable(unit.side) < 2 -- an ally inside a snow globe can't take the extra turn
 		elseif id == "PullStrings" then
 			blocked = #self:hittable(other(unit.side)) < 2 -- the puppet needs an ally of its own to hit
 		elseif id == "Snowglobe" then
@@ -766,6 +775,7 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 		amount = math.floor(amount * (1 + bonus))
 	end
 	target, amount = Evolutions.redirect(self, target, amount, kind) -- Evolution: Last Bastion
+	self.lastStruck = target
 	if target.trait then
 		amount = math.floor(amount * Traits.damageMult(target.trait, kind, target.chill > 0))
 	end
@@ -1101,6 +1111,11 @@ function BattleEngine.hit(
 	local markedByOther = target.marked and target.markSource ~= attacker.id
 	local hpBefore = target.hp
 	self:applyDamage(target, math.floor(dmg), attacker.id, if isAbility then "ability" else "attack", events)
+	local struck = self.lastStruck
+	if struck and struck ~= target and not struck.alive then
+		-- Last Bastion took the hit and the Warden fell: it still counts as this attacker's kill.
+		Evolutions.onKill(self, attacker, struck, events)
+	end
 	if self.rules.Thorns and target.side == "E" and attacker.side == "P" then
 		-- Only the health the enemy lost counts, and it is plain damage: no effects, no Thorns back.
 		local back = math.floor((hpBefore - target.hp) * Tuning.RULE_THORNS)
@@ -1117,7 +1132,8 @@ function BattleEngine.hit(
 	local passive = attacker.def.passive.id
 	if not target.alive then
 		Evolutions.onKill(self, attacker, target, events)
-		if passive == "HuntWeakest" and wasMarked and attacker.extraRound ~= self.round then
+		-- (Only for defeating an enemy: Puppeteer's Pull Strings can make a Sniper hit its own ally.)
+		if passive == "HuntWeakest" and wasMarked and target.side ~= attacker.side and attacker.extraRound ~= self.round then
 			if markedByOther then
 				codex(events, "One More", attacker, target)
 			end
@@ -1671,7 +1687,8 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 			self:addChill(foe, unit, events)
 		end)
 	elseif id == "FastForward" then
-		local ally = bestAttacker(self:aliveOn(unit.side), unit)
+		-- Not an ally inside a snow globe: the extra turn would be skipped and break the globe early.
+		local ally = bestAttacker(self:hittable(unit.side), unit)
 		if ally then
 			table.insert(self.queue, 1, ally.id)
 			table.insert(events, { type = "extraTurn", target = ally.id, source = unit.id })
@@ -1736,9 +1753,12 @@ function BattleEngine.buildRound(self: Battle)
 		table.insert(self.queue, u.id)
 	end
 	-- Timekeeper's time loop: with a hero of every rarity, the team acts a second time every few rounds.
+	-- One loop per side: two Timekeepers on a team (Duo Tower) still make it act twice, not three times.
+	local looped: { [string]: boolean } = {}
 	for _, keeper in list do
 		local passive = keeper.def.passive
-		if passive.id == "UndoDefeat" and self.allRarities[keeper.side] and self.round % (passive.turns or math.huge) == 0 then
+		if passive.id == "UndoDefeat" and not looped[keeper.side] and self.allRarities[keeper.side] and self.round % (passive.turns or math.huge) == 0 then
+			looped[keeper.side] = true
 			self.loopedBy = keeper.id
 			for _, u in list do
 				if u.side == keeper.side then
@@ -1842,6 +1862,7 @@ local function beginTurn(self: Battle): ({ Event }, boolean)
 	if u.trapped > 0 then
 		-- Inside a snow globe: nothing ticks, the turn is skipped, and the last one breaks it.
 		u.trapped -= 1
+		self.globeSkipped = u -- endTurn must not tick its Rally or Haste (nor a Rally Thaw gives as it breaks out)
 		u.skippedLast = true -- so Ice Fisher can't freeze it straight after: never two skipped turns in a row
 		table.insert(events, { type = "skipped", target = u.id, reason = "globe" })
 		if u.trapped == 0 then
@@ -2038,10 +2059,12 @@ end
 -- "win" and "lose" are from side P's point of view.
 function BattleEngine.endTurn(self: Battle): string?
 	local u = self.current
-	if u and u.rally > 0 then
+	local globed = u ~= nil and self.globeSkipped == u
+	self.globeSkipped = nil
+	if u and not globed and u.rally > 0 then
 		u.rally -= 1
 	end
-	if u and u.haste > 0 then
+	if u and not globed and u.haste > 0 then
 		u.haste -= 1
 	end
 	if self.pvp then
