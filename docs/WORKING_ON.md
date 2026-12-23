@@ -6,4 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude) | `earl/studio-pass-fixes` | Fixes from the Studio test pass | `default.project.json` (screen orientation), `PyreShowcase.luau`, `HubUI` (openPreview), `HubView/init.luau` (preview calls, enemy pictures, pop-up size), `HubView/Observatory.luau`, `DialogueUI.luau`, `BattleUI` (unit taps, effect labels, ability icons), `TeamBuilder/PracticeFight.luau` | 2026-12-23 |
+| Earl (Claude, Guard and Skater motion) | `earl/guard-skater-motion` | Full motion sets for Guard and the Slingshot Skater, and the battle calls that play them. Separate from the unfinished `earl/guard-motion` | new `src/client/MotionPlayer.luau`, `src/client/GuardArt/`, new `src/client/SkaterMotion/`, the Skater lines in `src/client/ShortlistArt/init.luau`, `src/client/BattleUI.client.luau` (entrance, hit, defeat and victory only, none of #309's lines), `art/HeroSheets/Guard/Motion/`, `art/HeroSheets/Skater/Motion/` | 2026-12-22 |

@@ -8,6 +8,7 @@
 --     "known": [ "Summon sounds ignore the volume slider. A fix is coming." ] }
 -- starts and ends are UTC days and both optional; an event shows from its first day through its last.
 -- Up to MAX_EVENTS events and MAX_KNOWN problems show; longer text is cut. Anything malformed is skipped.
+-- The seasonal event that is running (Shared/Events) is listed first by itself, so it needs no entry here.
 -- Pure rules, so tests can check them. LiveConfigService.server.luau sends the config, NewsUI cleans and shows it.
 -- Player-facing text written here needs the same OK as any other text.
 
@@ -89,6 +90,29 @@ function LiveNews.clean(raw: any, now: number): News
 		end
 	end
 	return out
+end
+
+-- Puts the running seasonal event first, in the words its own screens use. If the team wrote an entry that names its
+-- tower or banner in the title, that one is shown instead. The end day is the player's own (local time).
+function LiveNews.withRunning(news: News, event: any): News -- event: an Events.Event, or nil
+	if not event then
+		return news
+	end
+	for _, e in news.events do
+		if string.find(e.title, event.tower.name, 1, true) or string.find(e.title, event.banner.name, 1, true) then
+			return news
+		end
+	end
+	local events = table.clone(news.events)
+	table.insert(events, 1, {
+		title = `{event.tower.name} and {event.banner.name}`,
+		text = `{event.tower.text} {event.banner.text}`,
+		ends = if event.finish then os.date("%Y-%m-%d", event.finish - 1) :: string else nil,
+	})
+	if #events > LiveNews.MAX_EVENTS then
+		table.remove(events)
+	end
+	return { events = events, known = news.known }
 end
 
 local MONTHS = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" }
