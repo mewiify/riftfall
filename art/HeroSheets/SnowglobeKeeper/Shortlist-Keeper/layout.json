@@ -1,0 +1,485 @@
+{
+  "unit": "SnowglobeKeeper",
+  "size": 1440,
+  "ground": [
+    720,
+    1315
+  ],
+  "layers": [
+    {
+      "name": "Body",
+      "parent": "Root",
+      "file": "Parts/Body.png",
+      "left": 120,
+      "top": 135,
+      "width": 1177,
+      "height": 1215,
+      "hinge": [
+        741,
+        1008
+      ],
+      "pivot": [
+        621,
+        873
+      ],
+      "z": 0,
+      "auxiliary": false
+    },
+    {
+      "name": "BootR",
+      "parent": "Root",
+      "file": "Parts/BootR.png",
+      "left": 796,
+      "top": 1044,
+      "width": 200,
+      "height": 276,
+      "hinge": [
+        857,
+        1037
+      ],
+      "pivot": [
+        61,
+        -7
+      ],
+      "z": 1,
+      "auxiliary": false
+    },
+    {
+      "name": "BootL",
+      "parent": "Root",
+      "file": "Parts/BootL.png",
+      "left": 546,
+      "top": 1025,
+      "width": 213,
+      "height": 293,
+      "hinge": [
+        720,
+        1029
+      ],
+      "pivot": [
+        174,
+        4
+      ],
+      "z": 2,
+      "auxiliary": false
+    },
+    {
+      "name": "Bow",
+      "parent": "Body",
+      "file": "Parts/Bow.png",
+      "left": 618,
+      "top": 787,
+      "width": 198,
+      "height": 167,
+      "hinge": [
+        712,
+        807
+      ],
+      "pivot": [
+        94,
+        20
+      ],
+      "z": 3,
+      "auxiliary": false
+    },
+    {
+      "name": "Shelf",
+      "parent": "Body",
+      "file": "Parts/Shelf.png",
+      "left": 265,
+      "top": 386,
+      "width": 366,
+      "height": 578,
+      "hinge": [
+        546,
+        676
+      ],
+      "pivot": [
+        281,
+        290
+      ],
+      "z": 4,
+      "auxiliary": false
+    },
+    {
+      "name": "SleeveR",
+      "parent": "Body",
+      "file": "Parts/SleeveR.png",
+      "left": 903,
+      "top": 791,
+      "width": 143,
+      "height": 90,
+      "hinge": [
+        860,
+        720
+      ],
+      "pivot": [
+        -43,
+        -71
+      ],
+      "z": 5,
+      "auxiliary": false
+    },
+    {
+      "name": "Head",
+      "parent": "Body",
+      "file": "Parts/Head.png",
+      "left": 302,
+      "top": 70,
+      "width": 715,
+      "height": 636,
+      "hinge": [
+        736,
+        539
+      ],
+      "pivot": [
+        434,
+        469
+      ],
+      "z": 6,
+      "auxiliary": false
+    },
+    {
+      "name": "Curl",
+      "parent": "Head",
+      "file": "Parts/Curl.png",
+      "left": 786,
+      "top": 136,
+      "width": 193,
+      "height": 116,
+      "hinge": [
+        785,
+        224
+      ],
+      "pivot": [
+        -1,
+        88
+      ],
+      "z": 7,
+      "auxiliary": false
+    },
+    {
+      "name": "Pom",
+      "parent": "Head",
+      "file": "Parts/Pom.png",
+      "left": 425,
+      "top": 434,
+      "width": 81,
+      "height": 99,
+      "hinge": [
+        476,
+        452
+      ],
+      "pivot": [
+        51,
+        18
+      ],
+      "z": 8,
+      "auxiliary": false
+    },
+    {
+      "name": "Chalet",
+      "parent": "Shelf",
+      "file": "Parts/Chalet.png",
+      "left": 374,
+      "top": 670,
+      "width": 135,
+      "height": 101,
+      "hinge": [
+        440,
+        729
+      ],
+      "pivot": [
+        66,
+        59
+      ],
+      "z": 9,
+      "auxiliary": false
+    },
+    {
+      "name": "Cabin",
+      "parent": "Shelf",
+      "file": "Parts/Cabin.png",
+      "left": 343,
+      "top": 545,
+      "width": 133,
+      "height": 111,
+      "hinge": [
+        410,
+        607
+      ],
+      "pivot": [
+        67,
+        62
+      ],
+      "z": 10,
+      "auxiliary": false
+    },
+    {
+      "name": "Pine",
+      "parent": "Shelf",
+      "file": "Parts/Pine.png",
+      "left": 291,
+      "top": 405,
+      "width": 138,
+      "height": 112,
+      "hinge": [
+        361,
+        465
+      ],
+      "pivot": [
+        70,
+        60
+      ],
+      "z": 11,
+      "auxiliary": false
+    },
+    {
+      "name": "Globe",
+      "parent": "Arm",
+      "file": "Parts/Globe.png",
+      "left": 848,
+      "top": 504,
+      "width": 264,
+      "height": 291,
+      "hinge": [
+        978,
+        646
+      ],
+      "pivot": [
+        130,
+        142
+      ],
+      "z": 12,
+      "auxiliary": false
+    },
+    {
+      "name": "Arm",
+      "parent": "Body",
+      "file": "Parts/Arm.png",
+      "left": 667,
+      "top": 708,
+      "width": 325,
+      "height": 165,
+      "hinge": [
+        690,
+        698
+      ],
+      "pivot": [
+        23,
+        -10
+      ],
+      "z": 13,
+      "auxiliary": false
+    },
+    {
+      "name": "Fingers",
+      "parent": "SleeveR",
+      "file": "Parts/Fingers.png",
+      "left": 1054,
+      "top": 686,
+      "width": 54,
+      "height": 76,
+      "hinge": [
+        1033,
+        787
+      ],
+      "pivot": [
+        -21,
+        101
+      ],
+      "z": 14,
+      "auxiliary": false
+    },
+    {
+      "name": "Backing",
+      "parent": "Root",
+      "file": "Parts/Backing.png",
+      "left": 486,
+      "top": 158,
+      "width": 450,
+      "height": 787,
+      "hinge": [
+        741,
+        1008
+      ],
+      "pivot": [
+        255,
+        850
+      ],
+      "z": 15,
+      "auxiliary": true
+    },
+    {
+      "name": "Plinth",
+      "parent": "Arm",
+      "file": "Parts/Plinth.png",
+      "left": 860,
+      "top": 686,
+      "width": 223,
+      "height": 111,
+      "hinge": [
+        978,
+        646
+      ],
+      "pivot": [
+        118,
+        -40
+      ],
+      "z": 16,
+      "auxiliary": true
+    },
+    {
+      "name": "Grip",
+      "parent": "Body",
+      "file": "Parts/Grip.png",
+      "left": 918,
+      "top": 698,
+      "width": 164,
+      "height": 121,
+      "hinge": [
+        860,
+        720
+      ],
+      "pivot": [
+        -58,
+        22
+      ],
+      "z": 17,
+      "auxiliary": true
+    },
+    {
+      "name": "Lining",
+      "parent": "Root",
+      "file": "Parts/Lining.png",
+      "left": 520,
+      "top": 904,
+      "width": 422,
+      "height": 176,
+      "hinge": [
+        741,
+        1008
+      ],
+      "pivot": [
+        221,
+        104
+      ],
+      "z": 18,
+      "auxiliary": true
+    },
+    {
+      "name": "Braid",
+      "parent": "Root",
+      "file": "Parts/Braid.png",
+      "left": 821,
+      "top": 518,
+      "width": 153,
+      "height": 215,
+      "hinge": [
+        741,
+        1008
+      ],
+      "pivot": [
+        -80,
+        490
+      ],
+      "z": 19,
+      "auxiliary": true
+    },
+    {
+      "name": "Spark",
+      "parent": "Root",
+      "file": "Parts/Spark.png",
+      "left": 788,
+      "top": 584,
+      "width": 62,
+      "height": 72,
+      "hinge": [
+        741,
+        1008
+      ],
+      "pivot": [
+        -47,
+        424
+      ],
+      "z": 20,
+      "auxiliary": true
+    },
+    {
+      "name": "EyesClosed",
+      "parent": "Body",
+      "file": "Parts/EyesClosed.png",
+      "left": 684,
+      "top": 382,
+      "width": 193,
+      "height": 120,
+      "hinge": [
+        736,
+        539
+      ],
+      "pivot": [
+        52,
+        157
+      ],
+      "z": 21,
+      "auxiliary": true
+    },
+    {
+      "name": "PineFoot",
+      "parent": "Shelf",
+      "file": "Parts/PineFoot.png",
+      "left": 293,
+      "top": 398,
+      "width": 140,
+      "height": 142,
+      "hinge": [
+        361,
+        465
+      ],
+      "pivot": [
+        68,
+        67
+      ],
+      "z": 22,
+      "auxiliary": true
+    },
+    {
+      "name": "CabinFoot",
+      "parent": "Shelf",
+      "file": "Parts/CabinFoot.png",
+      "left": 344,
+      "top": 543,
+      "width": 138,
+      "height": 139,
+      "hinge": [
+        410,
+        607
+      ],
+      "pivot": [
+        66,
+        64
+      ],
+      "z": 23,
+      "auxiliary": true
+    },
+    {
+      "name": "ChaletFoot",
+      "parent": "Shelf",
+      "file": "Parts/ChaletFoot.png",
+      "left": 373,
+      "top": 670,
+      "width": 139,
+      "height": 134,
+      "hinge": [
+        440,
+        729
+      ],
+      "pivot": [
+        67,
+        59
+      ],
+      "z": 24,
+      "auxiliary": true
+    }
+  ]
+}
