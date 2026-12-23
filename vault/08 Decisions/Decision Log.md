@@ -186,6 +186,7 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-176 | 2026-12-18 | Paid gold boosts in PvE: a 2x Gold Booster pass, +50% gold in the Rift Pass and repeatable 24-hour 2x boosts. | [[D-176 Paid Gold Boosts]] |
 | D-177 | 2026-12-19 | Proposed (Gabr, Earl to confirm): levels 10-19 cost 2x gold, 20-29 cost 3x; chapter 4 enemies +3%, chapter 5 +6%. Replaces D-158. | [[D-177 Steeper Levels and Harder Chapters 4-5]] |
 | D-178 | 2026-12-20 | Snowglobe Keeper and Riftwalker reworked with capped effects; the balancer set every number. | [[D-178 Snowglobe Keeper and Riftwalker Reworks]] |
+| D-179 | 2026-12-23 | Auto-fill in every mode, within the next floor's team rules (replaces campaign only in D-065); the Daily Challenge fills the normal strong team. Weekly combo goal 100 to 300, gems unchanged. Hero card and Coming soon tiles stay as they are. | [[D-179 Auto-fill Everywhere and Weekly Combo Goal]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |

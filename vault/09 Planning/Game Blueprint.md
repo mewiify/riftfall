@@ -412,7 +412,7 @@ Every mode must ask a different question about the same heroes. A mode that only
 
 **What it is.** A story path of 50 stages across 5 chapters. It is the main source of first-time gems and unlocks every other mode.
 
-**How it works.** The player sees the next stage from the hub, scouts the enemies and presses Battle. Auto-fill is available here only (D-064). Cleared stages can be replayed for gold, XP and Rift Cores, and the furthest stage sets the offline rate.
+**How it works.** The player sees the next stage from the hub, scouts the enemies and presses Battle. Auto-fill works here and in every other mode ([[D-179 Auto-fill Everywhere and Weekly Combo Goal]]). Cleared stages can be replayed for gold, XP and Rift Cores, and the furthest stage sets the offline rate.
 
 **Unique mechanics.** Each stage from 5 onward introduces or tests one idea. Stages 5 and 10 of each chapter have one optional **star goal**, such as "win with no Legendary heroes". Goals pay a few gems once and encourage a second look without blocking progress.
 

@@ -32,3 +32,6 @@ tags: [decision, modes, boss, shards]
 Code: `BossChallenge.luau`, `Rejoin.luau`, commit 5d88779. See [[Game Modes]].
 
 ![[05 Art and Audio/Assets/Interface/Previews/Phone-boss.jpg]]
+
+
+> Update 2026-12-23: the Boss challenge gets auto-fill too. See [[D-179 Auto-fill Everywhere and Weekly Combo Goal]].
