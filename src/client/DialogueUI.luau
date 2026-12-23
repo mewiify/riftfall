@@ -169,7 +169,7 @@ local function highlighted(text, key)
 end
 
 function Dialogue.new(stage, onSkip, tutorial)
-	local self = {history={}, modal=nil, burst=nil, box=nil}
+	local self = {history={}, modal=nil, burst=nil, box=nil, last=nil :: any}
 	local card = frame(stage,"Dialogue",0,0,1,1,6)
 	-- A caller that knows where its speakers stand can give the box its own spot, so they never
 	-- cover each other: {x = width, y = height, top = top edge}, as shares of the stage, centred.
@@ -254,6 +254,22 @@ function Dialogue.new(stage, onSkip, tutorial)
 		title.Position, title.Size = pos(.016, y), if tall then pos(.56, .055) else pos(.205, .081)
 		log.Position, log.Size = if tall then pos(.6, y) else pos(.809, top), if tall then pos(.18, .05) else pos(.081, .073)
 		skip.Position, skip.Size = if tall then pos(.8, y) else pos(.902, top), if tall then pos(.184, .05) else pos(.082, .073)
+		if tutorial and self.last and self.last.low then
+			-- The Summon page is behind these lines: the buttons sit in its gap between the titles and the gem
+			-- count, or on a phone held upright between Back and the gem count. Sizes are the hub page's own.
+			local upright = size.X < size.Y
+			local inset = if upright then math.clamp(game:GetService("GuiService").TopbarInset.Max.Y, 0, 80) else 0
+			local pageW, pageH = if upright then 880 else 2080, if upright then 2050 else 1200
+			local k = math.min(size.X / pageW, (size.Y - inset) / pageH)
+			local left = (size.X - pageW * k) / 2
+			local pageTop = inset + (size.Y - inset - pageH * k) / 2 + (if upright then 42 else 116) * k
+			local width, gap = if upright then 152 else 180, 10
+			local x = if upright then 300 else 1400
+			for i, b in { log, skip } do
+				b.Position = pos((left + (x + (i - 1) * (width + gap)) * k) / size.X, pageTop / size.Y)
+				b.Size = pos(width * k / size.X, 78 * k / size.Y)
+			end
+		end
 	end
 	stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitTop)
 	fitTop()

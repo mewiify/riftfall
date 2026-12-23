@@ -9,7 +9,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local player = Players.LocalPlayer
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
-local visuals = require(script.Parent:WaitForChild("HeroArt"))
+local visuals = table.clone(require(script.Parent:WaitForChild("HeroArt")))
+-- The enemies' battle art, for their cards on the Tower, Duo Tower and event pages.
+for id, art in (require(script.Parent:WaitForChild("ShortlistArt")) :: any).enemies do
+	visuals[id] = art
+end
+visuals.Grunt = require(script.Parent:WaitForChild("GruntArt"))
 local function hasArt(id: string): boolean
 	return visuals[id] ~= nil and visuals[id].ready
 end
@@ -257,7 +262,7 @@ local function openPreview(id: string)
 	if gui:FindFirstChild("PyreShowcase") then
 		return
 	end
-	showPyre(gui, HeroData[id])
+	showPyre(gui, HeroData[id], heroView(id))
 end
 
 local function panel(): Frame
