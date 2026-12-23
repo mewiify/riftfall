@@ -267,22 +267,23 @@ end
 
 -- The progress line sits under the hero, lower and shorter on portrait screens.
 -- ReplicatedFirst loads before the battle atlas is available. Keep only a small, flat copy.
-function Stage:prepareStoker()
+function Stage:preparePortrait(id)
 	local img
 	local ok = pcall(function()
 		local enc = game:GetService("EncodingService")
-		local data = require(script.Parent.Stoker1) .. require(script.Parent.Stoker2)
+		local data = require(script.Parent[id .. "1"]) .. require(script.Parent[id .. "2"])
 		local rgba = enc:DecompressBuffer(enc:Base64Decode(buffer.fromstring(data)), (Enum :: any).CompressionAlgorithm.Zstd)
 		local size = Vector2.new(280, 300)
-		assert(buffer.len(rgba) == size.X * size.Y * 4, "Unexpected Stoker spotlight size")
-		img = assert(game:GetService("AssetService"):CreateEditableImage({Size = size}), "Stoker image unavailable")
+		assert(buffer.len(rgba) == size.X * size.Y * 4, "Unexpected " .. id .. " spotlight size")
+		img = assert(game:GetService("AssetService"):CreateEditableImage({Size = size}), id .. " image unavailable")
 		img:WritePixelsBuffer(Vector2.zero, size, rgba)
 	end)
 	if not ok or not self.gui.Parent then
 		if img then img:Destroy() end
 		return false
 	end
-	self.stoker = img
+	self.portraits = self.portraits or {}
+	self.portraits[id] = img
 	self.gui.Destroying:Once(function() img:Destroy() end)
 	return true
 end
@@ -511,9 +512,9 @@ function Stage:drawHold(s, drift)
 	if i and self.heroOn ~= i then
 		self.heroOn = i
 		local hero = Heroes[i]
-		if hero.id == "Stoker" then
+		if self.portraits and self.portraits[hero.id] then
 			self.hero.ImageRectSize = Vector2.zero
-			self.hero.ImageContent = Content.fromObject(self.stoker)
+			self.hero.ImageContent = Content.fromObject(self.portraits[hero.id])
 		else
 			self.hero.ImageRectSize = Vector2.new(784, 840)
 			self.hero.Image = Art.uri(Art.Heroes[hero.id])
