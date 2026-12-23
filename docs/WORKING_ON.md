@@ -6,4 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude) | `earl/studio-pass-fixes` | Fixes from the Studio test pass | `PyreShowcase.luau`, `HubUI` (openPreview), `HubView/init.luau` (preview calls, enemy pictures, pop-up size), `HubView/Observatory.luau`, `DialogueUI.luau`, `BattleUI` (unit taps, effect labels, ability icons), `TeamBuilder/PracticeFight.luau` | 2026-12-23 |
+| Earl (Claude) | `earl/studio-pass-fixes` | Fixes from the Studio test pass | `default.project.json` (screen orientation), `PyreShowcase.luau`, `HubUI` (openPreview), `HubView/init.luau` (preview calls, enemy pictures, pop-up size), `HubView/Observatory.luau`, `DialogueUI.luau`, `BattleUI` (unit taps, effect labels, ability icons), `TeamBuilder/PracticeFight.luau` | 2026-12-23 |
