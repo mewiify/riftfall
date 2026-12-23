@@ -30,3 +30,6 @@ tags: [decision, modes, tower]
 Update: 13 more rules were added in [[D-112 Tower Floor Rules]], with a new balance test.
 
 Code: `Riftfall Game/src/shared/Progression/Tower.luau`, commit bd162d1. See [[Game Modes]].
+
+
+> Update 2026-12-23: the Tower gets auto-fill too. See [[D-179 Auto-fill Everywhere and Weekly Combo Goal]].
