@@ -301,13 +301,19 @@ assert(Effects.passiveText(EnemyData.ClockBoss.passive, 5) == EnemyData.ClockBos
 local evolvedText = Effects.passiveText(Evolutions.def(HeroData.Guard, "Guard.A").passive, 5)
 assert(string.find(evolvedText, "17%", 1, true) and string.find(evolvedText, "Bodyguard", 1, true), evolvedText)
 
-for path, want in { ["Falconer.A"] = "60%", ["Brawler.B"] = "150%", ["Lancer.A"] = "80%" } do
+for path, want in { ["Falconer.A"] = "80%", ["Brawler.B"] = "150%", ["Lancer.A"] = "80%" } do
 	local hero = string.split(path, ".")[1]
 	local def = Evolutions.def(HeroData[hero], path)
 	local text = string.split(Effects.passiveText(def.passive, 5), " Evolved")[1]
 	assert(string.find(text, want, 1, true), "a number the evolution sets does not grow in the text: " .. text)
 	local b = fight({ heroStars = { [hero] = 5 }, heroEvo = { [hero] = string.sub(path, -1) } }, { Front = { hero }, Back = {} })
 	assert(string.format("%d%%", math.round(b.units[1].def.passive.value * 100)) == want, path .. " in the fight")
+end
+-- An evolution needs 5 stars, so the number it sets has to beat what the 5-star passive already has.
+do
+	local own = HeroData.Falconer.passive :: any
+	local best = own.value + 4 * own.perStar.value
+	assert((Evolutions.def(HeroData.Falconer, "Falconer.A").passive :: any).value > best + 0.01, "Falconer A adds something at 5 stars")
 end
 
 local function duel(hero: string, stars: number, evo: string?): (any, any, any)
