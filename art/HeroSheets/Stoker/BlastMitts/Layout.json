@@ -351,6 +351,19 @@
       574,
       82,
       85
+    ],
+    "Furnace": [
+      400,
+      572,
+      148,
+      182
+    ],
+    "Apron": [
+      590,
+      572,
+      161,
+      160
     ]
-  }
+  },
+  "added": "Furnace and Apron (December 22, 2026) come from the earlier hammer Stoker sheet. Both follow Torso: see their frames in src/client/StokerArt/Motion.luau. The shoulder strap is painted on Torso and the soot on the faces and arms."
 }
