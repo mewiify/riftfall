@@ -40,6 +40,7 @@ example `{ "FrostKnight", "IceFisher" }`. Each gets the share of its rarity in `
 - Both `nil` = not scheduled: only Studio can play it.
 - The running event is on the Events screen. When none runs, the last one in `LIST` is shown as "Not running now", and
   Studio plays that one. So a name in `LIST` is visible to players as soon as it ships.
+- News lists the running event by itself. A `news` entry whose title names its tower or banner replaces that line.
 - A run that is still going when the date changes pays its own event.
 
 ## Live config (no update needed)
