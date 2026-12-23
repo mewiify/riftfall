@@ -348,7 +348,7 @@ function Rules.validTeam(team: any, owned: { [string]: HeroSave }, slots: number
 	return true
 end
 
--- Auto-fill (D-064/D-065, campaign only) ----------------------------------------------
+-- Auto-fill (D-064/D-065; every mode since Earl, 2026-12-23. Tower.autoFill adds a floor's team rules) --------
 -- Builds 2 DPS, 2 tanks and a support from the strongest heroes that also work well together.
 
 -- The order in which team slots are filled, for players who have fewer than 5.

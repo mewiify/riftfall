@@ -1201,7 +1201,7 @@ local function drawUnits()
 	local team = view[editing]
 	local count = #team.Front + #team.Back
 	indexButton.Visible = not index
-	autoFillButton.Visible = not index and editing == "team" -- D-065: auto-fill is campaign only
+	autoFillButton.Visible = not index -- every mode (Earl, 2026-12-23; it was campaign only)
 	teamText.Text = string.format(
 		"<b>%s team %d/%d</b>  (%s)\n%s",
 		TEAM_NAMES[editing],
@@ -1513,9 +1513,11 @@ local function buildExpeditions()
 	local pickGrid = scroller(expeditionsPanel, UDim2.fromScale(0.41, 0.49), UDim2.fromScale(0.57, 0.34))
 	make("UIGridLayout", { CellSize = UDim2.new(0.18, 0, 0, 120), CellPadding = UDim2.new(0.02, 0, 0, 8), SortOrder = Enum.SortOrder.LayoutOrder }).Parent = pickGrid
 	make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 6) }).Parent = pickGrid
-	local sendButton = button({ Position = UDim2.fromScale(0.41, 0.85), Size = UDim2.fromScale(0.25, 0.12), Text = "Send", Icon = "Campaign", IconSide = "Left", BackgroundColor3 = COLORS.green, ZIndex = 6 })
+	local sendButton = button({ Position = UDim2.fromScale(0.41, 0.85), Size = UDim2.fromScale(0.17, 0.12), Text = "Send", Icon = "Campaign", IconSide = "Left", BackgroundColor3 = COLORS.green, ZIndex = 6 })
 	sendButton.Parent = expeditionsPanel
-	local expeditionNote = label({ Position = UDim2.fromScale(0.68, 0.85), Size = UDim2.fromScale(0.3, 0.12), Text = "", TextColor3 = COLORS.ready, TextWrapped = true, MaxText = 16, ZIndex = 6 })
+	local fillButton = button({ Name = "ExpeditionFill", Position = UDim2.fromScale(0.595, 0.85), Size = UDim2.fromScale(0.17, 0.12), Text = "Auto-fill", Icon = "AutoFill", IconSide = "Left", BackgroundColor3 = COLORS.blue, ZIndex = 6 })
+	fillButton.Parent = expeditionsPanel
+	local expeditionNote = label({ Position = UDim2.fromScale(0.78, 0.85), Size = UDim2.fromScale(0.2, 0.12), Text = "", TextColor3 = COLORS.ready, TextWrapped = true, MaxText = 16, ZIndex = 6 })
 	expeditionNote.Parent = expeditionsPanel
 
 	local selectedMission = 1
@@ -1722,6 +1724,23 @@ local function buildExpeditions()
 	end
 	sendButton.Activated:Connect(function()
 		Exp.send()
+	end)
+	fillButton.Activated:Connect(function()
+		if not view or not view.expeditions then
+			return
+		elseif table.find(view.expeditions.sent, selectedMission) then
+			showToast("That mission already went out today. New missions come when daily tasks reset.")
+			return
+		end
+		local owned = {}
+		for _, h in view.heroes do
+			owned[h.id] = h
+		end
+		picked = Expeditions.autoFill(view.expeditions.board[selectedMission], owned, view.expeditions.away, view.team)
+		if #picked == 0 then
+			showToast("All your heroes are away")
+		end
+		drawExpeditions()
 	end)
 
 end
@@ -2148,7 +2167,7 @@ local function goBack()
 	end
 end
 
--- Team editing (D-064 saved team per mode, D-065 auto-fill for the campaign)
+-- Team editing (D-064 saved team per mode, auto-fill)
 local function placeSelected(row: string?)
 	if not view or not selectedHero then
 		return
@@ -2173,6 +2192,18 @@ local function placeSelected(row: string?)
 		table.insert(team[row], selectedHero)
 	end
 	request(SET_TEAM[editing], team)
+end
+
+-- Auto-fill for the team being edited: the strongest team that may fight the mode's next floor. `owned` = heroes by id.
+function Exp.autoTeam(owned: { [string]: any }): any
+	local v = view :: any
+	local ev = Exp.ev
+	local floor: any = if editing == "towerTeam" then Tower.floor(v.towerBest + 1)
+		elseif editing == "duoTeam" then DuoTower.floor(duoNextFloor())
+		elseif editing == "winterTeam" then ev.EventTower.floor(ev.event, ev.run or 1)
+		elseif editing == "weeklyTeam" then ev.WeeklyChallenge.week(v.weekly.week)
+		else nil
+	return if floor then Tower.autoFill(floor, owned, v.slots) else require(Shared.Progression.Rules).autoFill(owned, v.slots)
 end
 
 -- Buttons ------------------------------------------------------------------------------
@@ -2368,7 +2399,15 @@ fightButton.Activated:Connect(function()
 	end
 end)
 autoFillButton.Activated:Connect(function()
-	request("autoFill")
+	if editing == "team" then
+		request("autoFill")
+	elseif view then
+		local owned = {}
+		for _, h in view.heroes do
+			owned[h.id] = h
+		end
+		request(SET_TEAM[editing], Exp.autoTeam(owned))
+	end
 end)
 levelButton.Activated:Connect(function()
 	request("levelUp", selectedHero)
@@ -2955,6 +2994,8 @@ do
 				editing = "team"
 				open("units")
 			end
+		elseif key == "autoTeam" then
+			return Exp.autoTeam(arg)
 		elseif key == "save" then
 			saves[editing] = (saves[editing] or 0) + 1
 			-- A background refresh may be running; wait for it instead of failing.

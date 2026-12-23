@@ -6,6 +6,7 @@
 -- All numbers are placeholders to tune in playtests.
 
 local HeroData = require(script.Parent.Parent.Combat.HeroData)
+local Rules = require(script.Parent.Rules)
 
 local Tower = {}
 
@@ -252,6 +253,18 @@ function Tower.teamProblem(floor: Floor, team: Layout): string?
 		return SEALED_TEXT
 	end
 	return nil
+end
+
+-- Auto-fill for a floor: the strongest team its rules let in (Humble, Sealed). Works for every mode whose
+-- fights carry Tower rules. An empty team means none of the player's heroes may fight here.
+function Tower.autoFill(floor: Floor, owned: { [string]: any }, slots: number): Layout
+	local allowed = {}
+	for id, hero in owned do
+		if HeroData[id] and heroAllowed(floor, id) then
+			allowed[id] = hero
+		end
+	end
+	return Rules.autoFill(allowed, if hasRuleId(floor, "Sealed") then math.min(slots, Tower.SEALED_SLOTS) else slots)
 end
 
 -- Why this change to the saved team is refused, or nil. Only adding a hero can be refused, so a team

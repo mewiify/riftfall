@@ -50,7 +50,7 @@ Dailies.POOL = {
 -- The same 5 goals every week. "dailyTask" counts each daily task the player collects.
 Dailies.WEEKLY = {
 	{ id = "weekWin", text = "Win 40 battles", stat = "win", goal = 40 },
-	{ id = "weekCombo", text = "Land 100 combos", stat = "combo", goal = 100 },
+	{ id = "weekCombo", text = "Land 300 combos", stat = "combo", goal = 300 }, -- was 100, done in one session (Earl, 2026-12-23)
 	{ id = "weekLevel", text = "Level up heroes 20 times", stat = "levelUp", goal = 20 },
 	{ id = "weekTasks", text = "Collect 15 daily tasks", stat = "dailyTask", goal = 15 },
 	{ id = "weekCollect", text = "Collect offline rewards 7 times", stat = "collect", goal = 7 },
