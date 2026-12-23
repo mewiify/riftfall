@@ -87,12 +87,26 @@ local function portrait(parent, scale)
 	return frame
 end
 
--- 0 portrait, 1 Protect, 2 impact, 3 kite shield
+-- The Black Tower's own shield, cut from the atlas. It stands for Protect and the shield bash.
+local function shield(parent, scale)
+	local rect = motion.regions.Shield
+	local loaded, content, release = pcall(cropRegion, "Tower", "GuardShield", {"Tower", rect[1], rect[2], rect[3], rect[4]})
+	if not loaded then
+		warn(content)
+		return nil
+	end
+	local view = image(parent, content, 0, UDim2.fromScale(.5,.5), UDim2.fromScale(scale or 1,scale or 1))
+	view.ImageRectSize = Vector2.zero -- the crop is the whole image
+	view.Destroying:Once(release)
+	return view
+end
+
+-- 0 portrait, 1 Protect (the tower shield), 2 impact, 3 shield bash (the tower shield)
 function Art.icon(parent, number, scale)
 	if not ok then return nil end
 	if number == 0 then return portrait(parent, scale) end
+	if number == 1 or number == 3 then return shield(parent, scale) end
 
-	if number == 3 then number = 0 end
 	local view = image(parent, icons, 256, UDim2.fromScale(.5,.5), UDim2.fromScale(scale or 1,scale or 1))
 	view.ImageRectOffset = Vector2.new(number % 2 * 256, math.floor(number / 2) * 256)
 	return view

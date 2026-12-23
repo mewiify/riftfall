@@ -2,8 +2,8 @@
 -- Nudge moves a hero sideways so its body, not its weapon, sits in the middle.
 
 return {
-	{ id = "Pyre", name = "Pyre", nudge = -4, tip = "Flare Burns every enemy. Detonate ends those Burns on one target and deals the damage at once." },
-	{ id = "Warden", name = "Warden", nudge = 10, tip = "Opens the battle by shielding the front row, then Taunts enemies to keep the team safe." },
+	{ id = "Pyre", name = "Pyre", nudge = 0, tip = "Flare Burns every enemy. Detonate ends those Burns on one target and deals the damage at once." },
+	{ id = "Warden", name = "Warden", nudge = 0, tip = "Opens the battle by shielding the front row, then Taunts enemies to keep the team safe." },
 	{ id = "FrostKnight", name = "Frost Knight", nudge = -10, tip = "In front, double damage to Chilled enemies. In back, every attack Chills them all." },
 	{ id = "Tracker", name = "Tracker", nudge = 0, tip = "Every hit Poisons and Marks the target. Volley strikes all enemies together." },
 	{ id = "Guard", name = "Guard", nudge = 0, tip = "Shrugs off part of every hit. Protect gives your weakest ally a Shield." },

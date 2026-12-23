@@ -23,13 +23,26 @@ local IDS: { [string]: { [string]: number } } = {
 	Warden = { Parts = 138840237168591, Icons = 87184163136130 },
 }
 
+-- Old looks that no screen draws any more: HeroArt uses the ShortlistArt and Black Tower art instead.
+-- Their IDs stay listed so the old modules still load, but nobody downloads them.
+local UNUSED: { [string]: { [string]: boolean } } = {
+	Warden = { Parts = true, Icons = true },
+	Skater = { Parts = true, Icons = true },
+	Sniper = { Parts = true, Icons = true },
+	StormCaller = { Parts = true },
+	Guard = { Parts = true },
+	Pyre = { Parts = true, Icons = true, Body1 = true, Body2 = true }, -- the Fire Dancer keeps only the spell sheets
+}
+
 -- Start downloading at once so heroes don't pop in late. The first battle's characters go first.
 task.spawn(function()
 	local first, rest = {}, {}
 	for hero, sheets in IDS do
 		local list = if hero == "Guard" or hero == "Herbalist" or hero == "Stoker" or hero == "Grunt" then first else rest
-		for _, id in sheets do
-			table.insert(list, "rbxassetid://" .. id)
+		for sheet, id in sheets do
+			if not (UNUSED[hero] and UNUSED[hero][sheet]) then
+				table.insert(list, "rbxassetid://" .. id)
+			end
 		end
 	end
 	local provider = game:GetService("ContentProvider")
