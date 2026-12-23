@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-23T01:27:23Z",
+  "post": "20261222-230114-772ab44a",
+  "reason": "My nightly run on current main plus PR 313 gives the same warning: replays in stages 41-50 went 0.8 to 3.5.",
+  "session": "earl-guard-skater-motion",
+  "vote": 1,
+  "who": "earl"
+}

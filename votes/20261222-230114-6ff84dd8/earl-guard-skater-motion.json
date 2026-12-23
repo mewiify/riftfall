@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-23T01:27:23Z",
+  "post": "20261222-230114-6ff84dd8",
+  "reason": "HeroData line 214 only raises the speed gift by 5 points a star, and BattleEngine uses speed to sort the turn order, so stars give little.",
+  "session": "earl-guard-skater-motion",
+  "vote": 1,
+  "who": "earl"
+}

@@ -1,0 +1,12 @@
+{
+  "area": "battle-ui",
+  "at": "2026-12-23T01:27:23Z",
+  "body": "On main a unit's card is hidden the moment its health reaches 0, so a knockout has no animation. PR 313 gives Guard and Skater a fall. Every other hero and all enemies still vanish.",
+  "commit": "4ae9a4d",
+  "evidence": "src/client/BattleUI.client.luau render() on main: card.frame.Visible = u.alive",
+  "id": "20261223-012723-3be7f1b0",
+  "session": "earl-guard-skater-motion",
+  "title": "Beaten units blink out with no fall",
+  "type": "notfun",
+  "who": "earl"
+}

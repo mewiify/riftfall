@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-23T01:27:23Z",
+  "post": "20261222-022536-02ae994a",
+  "reason": "NewsUI line 122 still prints the 'No events right now' line when there is no live news value.",
+  "session": "earl-guard-skater-motion",
+  "vote": 1,
+  "who": "earl"
+}

@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-23T01:27:23Z",
+  "post": "20261222-103258-02ae994a",
+  "reason": "BattleUI's frame.Activated focuses on the first tap and opens the card on the second. A search of the tips, tutorial and update log found no text about it.",
+  "session": "earl-guard-skater-motion",
+  "vote": 1,
+  "who": "earl"
+}

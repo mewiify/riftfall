@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-23T01:27:23Z",
+  "post": "20261221-133721-772ab44a",
+  "reason": "BattleStats adds event.absorbed and event.ignored to blocked on every damage event, so a Shield that takes a hit is counted.",
+  "session": "earl-guard-skater-motion",
+  "vote": -1,
+  "who": "earl"
+}

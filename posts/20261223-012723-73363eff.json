@@ -1,0 +1,12 @@
+{
+  "area": "art",
+  "at": "2026-12-23T01:27:23Z",
+  "body": "Guard (26 moves) and Skater (25 moves) each play every move from one packed 1024 sheet inside the game files. If a device can't make the sheet, the hero falls back to its first four moves.",
+  "commit": "4ae9a4d",
+  "evidence": "PR 313: src/client/MotionPlayer.luau. Stand-in engine test played every move at 1x, 2x and 3x with cleanup and fallback (78 Guard plays, 75 Skater plays). Not played in Studio yet.",
+  "id": "20261223-012723-73363eff",
+  "session": "earl-guard-skater-motion",
+  "title": "Full hero motion sets run from one embedded sheet, with no Roblox uploads",
+  "type": "works",
+  "who": "earl"
+}

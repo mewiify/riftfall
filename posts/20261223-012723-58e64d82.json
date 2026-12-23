@@ -1,0 +1,12 @@
+{
+  "area": "performance",
+  "at": "2026-12-23T01:27:23Z",
+  "body": "Each full set on screen holds a 1024 x 1024 picture in memory, about 4 MB, and adds 1 to 2 MB to the game files. Two sets are fine on paper. A whole roster needs measuring on a weak phone first.",
+  "commit": "4ae9a4d",
+  "evidence": "src/client/SkaterMotion is 1.2 MB and src/client/GuardArt is 2.2 MB (du, includes the older sheets). Rig.edge = 1024 at 4 bytes a pixel.",
+  "id": "20261223-012723-58e64d82",
+  "session": "earl-guard-skater-motion",
+  "title": "Full motion sets need a memory and join-time check on a phone",
+  "type": "needswork",
+  "who": "earl"
+}

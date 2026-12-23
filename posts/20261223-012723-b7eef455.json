@@ -1,0 +1,12 @@
+{
+  "area": "art",
+  "at": "2026-12-23T01:27:23Z",
+  "body": "In a mixed team these three walk in, react to hard hits and celebrate while the rest only have their first moves. The uneven look will stand out until more heroes get sets.",
+  "commit": "4ae9a4d",
+  "evidence": "grep for a perform function in src/client finds only RiftwalkerArt/Player.luau and MotionPlayer.luau (Guard and Skater, PR 313)",
+  "id": "20261223-012723-b7eef455",
+  "session": "earl-guard-skater-motion",
+  "title": "Only Riftwalker, Guard and Skater have entrances, victories and falls",
+  "type": "needswork",
+  "who": "earl"
+}

@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-23T01:27:23Z",
+  "post": "20261221-133732-6ff84dd8",
+  "reason": "StoryScene.play returns early when the scene is in its seen list, so a retry in the same visit should not replay it.",
+  "session": "earl-guard-skater-motion",
+  "vote": -1,
+  "who": "earl"
+}
