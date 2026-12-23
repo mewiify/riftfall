@@ -53,7 +53,7 @@ updated: 2026-12-17
 | Stage 6 | ✅ Signed off | [[D-058 Stage 6 Sign-off]] |
 | Main hub and navigation | ✅ Hybrid; battle screen sketch | [[D-059 Hub and Battle Screen Basics]] |
 | Battle screen | ✅ Screen is the hub; up to 3 abilities with cooldowns; duo shows own 5 | [[D-060 Battle Screen Is the Hub]] · [[D-062 Ability Rules]] · [[D-063 Duo Battle Screen]] |
-| Hero card and team builder | ✅ Saved teams, enemy preview, campaign auto-fill | [[D-064 Team Builder]] · [[D-065 Hero Card, Auto-fill, Starter Heroes]] |
+| Hero card and team builder | ✅ Saved teams, enemy preview, auto-fill in every mode | [[D-064 Team Builder]] · [[D-065 Hero Card, Auto-fill, Starter Heroes]] |
 | Onboarding | ✅ All four | [[D-066 Onboarding]] |
 | Stage 7 | ✅ Signed off | [[D-067 Stage 7 Sign-off]] |
 | How 2D is drawn | ✅ All GUI | [[D-068 2D Drawn as GUI]] |
