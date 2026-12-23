@@ -927,9 +927,9 @@ local function buildCards(state: { [string]: any })
 		fitInfo()
 		frame.Parent = battlefield
 		info.Parent = battlefield
-		-- The art stands taller than the card, so taps on the head and chest count too. Less of it in
-		-- Duo Tower, where the units stand closer together.
-		local reach = if compact then 0.3 else 0.5
+		-- The art stands taller than the card, so taps on the head and chest count too, up to the
+		-- top of the face. In Duo Tower the units stand closer: the one in front gets the tap, as it is drawn.
+		local reach = 0.55
 		local head = make("TextButton", {
 			Name = "Head",
 			Text = "",
@@ -1142,13 +1142,26 @@ end
 
 -- Drawing state -----------------------------------------------------------------------
 
+local goDown: (card: any) -> boolean -- set below, once the effect layer and the speed exist
+
 local function render(state: { [string]: any })
 	snapshot = state
 	for _, u in state.units do
 		unitById[u.id] = u
 		local card = cards[u.id]
 		if card then
-			card.frame.Visible = u.alive
+			if u.alive then
+				card.frame.Visible = true
+				card.info.Visible = true
+				card.stood, card.fallen = true, false
+			elseif not card.fallen then
+				card.fallen = true
+				card.frame.Visible = card.stood == true and goDown(card)
+				card.info.Visible = false
+			end
+			if u.alive and card.actor and card.actor.condition then -- hunched when badly hurt, reeling when frozen
+				card.actor.condition(u.hp / u.maxHp, u.frozen == true)
+			end
 			card.hpFill.Size = UDim2.fromScale(math.clamp(u.hp / u.maxHp, 0, 1), 1)
 			card.shieldFill.Size = UDim2.fromScale(math.clamp(u.shield / u.maxHp, 0, 1), 0.5)
 			card.burnBadge.Visible = u.burnCount > 0
@@ -1325,13 +1338,37 @@ local function describe(e: { [string]: any }): string?
 	return nil
 end
 
--- Riftwalker steps out of a seam in the battlefield when he first appears.
+-- Heroes with a full motion set make an entrance: Riftwalker steps out of a seam, Guard marches on, Skater glides in.
 local function riftEntrance(ids: { [string]: boolean }?)
-	if not (Riftwalker and Riftwalker.perform) then return end
 	for id, card in cards do
-		if card.art == Riftwalker and card.actor and (ids == nil or ids[id]) then
-			Riftwalker.perform(battlefield, card.body, "BattleEnter", speed)
+		if card.actor and card.art and card.art.perform and (ids == nil or ids[id]) then
+			card.art.perform(fx(), card.body, "BattleEnter", speed)
 		end
+	end
+end
+
+-- A hero with a full motion set falls before the card disappears. False: hide it right away.
+goDown = function(card: any): boolean
+	local fall = card.actor and card.art.fall and card.art.fall(card.body)
+	if not fall then
+		return false
+	end
+	card.art.perform(fx(), card.body, "Defeat", speed)
+	task.delay(fall / speed, function()
+		if card.fallen and card.frame.Parent then
+			card.frame.Visible = false
+		end
+	end)
+	return true
+end
+
+-- Most heroes have one hit. Guard and Skater answer to how hard it was, and Guard blocks while he has a Shield.
+local function takeHit(card: any, event: any, rate: number)
+	local move = if card.art and card.art.reaction then card.art.reaction(card.body, event, unitById[event.target]) else "Hit"
+	if move == "Hit" then
+		card.actor.play("Hit", rate)
+	else
+		card.art.perform(fx(), card.body, move, rate)
 	end
 end
 
@@ -1466,7 +1503,7 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 						end)
 					end
 				end)
-			elseif event.amount > 0 and target and target.actor then
+			elseif target and target.actor and (event.amount > 0 or (event.absorbed > 0 and target.art.reaction)) then
 				local art = if source and event.source == source then cards[source].art else nil
 				-- Guard and Warden only have a cue for their normal attack.
 				if art and (art.impact or move == "Attack") then
@@ -1474,10 +1511,10 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 					local cue = if art == Duelist then Duelist.impact(move,flurryHit) elseif art.impact then art.impact(if isChain then "ChainLightning" else move) else art.attackCue
 					local hitSpeed = speed
 					task.delay(cue/hitSpeed,function()
-						if cards[event.target] == target and target.body.Parent then target.actor.play("Hit",hitSpeed) end
+						if cards[event.target] == target and target.body.Parent then takeHit(target,event,hitSpeed) end
 					end)
 				else
-					target.actor.play("Hit",speed)
+					takeHit(target,event,speed)
 				end
 			end
 		end
@@ -1492,6 +1529,8 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 				Alchemist.heal(fx(),cards[event.target].body,speed)
 			elseif cards[source].art == Skater and event.type == "chillApplied" then
 				Skater.chill(fx(),cards[event.target].body,move,speed)
+			elseif cards[source].art == Skater and event.type == "hasteGain" and Skater.boost then
+				Skater.boost(fx(),cards[event.target].body,move,speed)
 			elseif cards[source].art == Herbalist and event.type == "regenGain" then
 				Herbalist.regen(fx(), cards[event.target].body, speed)
 			elseif (move == "Protect" and event.type == "shieldGain")
@@ -1952,11 +1991,11 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		attackButton.Visible = false
 		resetEndButton()
 		endButton.Visible = false
-		if message.result == "win" and Riftwalker and Riftwalker.perform then
+		if message.result == "win" then
 			for id, card in cards do
 				local u = unitById[id]
-				if card.art == Riftwalker and card.actor and u and u.side == "P" and u.hp > 0 then
-					Riftwalker.perform(battlefield, card.body, "Victory", 1)
+				if card.actor and card.art and card.art.perform and u and u.side == "P" and u.hp > 0 then
+					card.art.perform(fx(), card.body, "Victory", 1)
 				end
 			end
 		end

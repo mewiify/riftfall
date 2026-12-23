@@ -257,17 +257,19 @@ function Dialogue.new(stage, onSkip, tutorial)
 		if tutorial and self.last and self.last.low then
 			-- The Summon page is behind these lines: the buttons sit in its gap between the titles and the gem
 			-- count, or on a phone held upright between Back and the gem count. Sizes are the hub page's own.
-			local upright = size.X < size.Y
-			local inset = if upright then math.clamp(game:GetService("GuiService").TopbarInset.Max.Y, 0, 80) else 0
-			local pageW, pageH = if upright then 880 else 2080, if upright then 2050 else 1200
-			local k = math.min(size.X / pageW, (size.Y - inset) / pageH)
-			local left = (size.X - pageW * k) / 2
-			local pageTop = inset + (size.Y - inset - pageH * k) / 2 + (if upright then 42 else 116) * k
-			local width, gap = if upright then 152 else 180, 10
-			local x = if upright then 300 else 1400
-			for i, b in { log, skip } do
-				b.Position = pos((left + (x + (i - 1) * (width + gap)) * k) / size.X, pageTop / size.Y)
-				b.Size = pos(width * k / size.X, 78 * k / size.Y)
+			-- The page's own place on the screen counts notches, Roblox's top bar and the home bar.
+			local hub = game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("RiftfallHubView")
+			local page = hub and hub:FindFirstChild("Content")
+			if page and page.AbsoluteSize.X > 1 then
+				local upright = page.Size.X.Offset < 1000
+				local k = page.AbsoluteSize.X / page.Size.X.Offset
+				local at = page.AbsolutePosition - stage.AbsolutePosition
+				local width, gap = if upright then 152 else 180, 10
+				local fromLeft, fromTop = if upright then 300 else 1400, if upright then 42 else 116
+				for i, b in { log, skip } do
+					b.Position = pos((at.X + (fromLeft + (i - 1) * (width + gap)) * k) / size.X, (at.Y + fromTop * k) / size.Y)
+					b.Size = pos(width * k / size.X, 78 * k / size.Y)
+				end
 			end
 		end
 	end
