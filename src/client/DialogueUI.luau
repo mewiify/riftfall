@@ -265,9 +265,9 @@ function Dialogue.new(stage, onSkip, tutorial)
 				local k = page.AbsoluteSize.X / page.Size.X.Offset
 				local at = page.AbsolutePosition - stage.AbsolutePosition
 				local width, gap = if upright then 152 else 180, 10
-				local x, y = if upright then 300 else 1400, if upright then 42 else 116
+				local fromLeft, fromTop = if upright then 300 else 1400, if upright then 42 else 116
 				for i, b in { log, skip } do
-					b.Position = pos((at.X + (x + (i - 1) * (width + gap)) * k) / size.X, (at.Y + y * k) / size.Y)
+					b.Position = pos((at.X + (fromLeft + (i - 1) * (width + gap)) * k) / size.X, (at.Y + fromTop * k) / size.Y)
 					b.Size = pos(width * k / size.X, 78 * k / size.Y)
 				end
 			end
