@@ -7,3 +7,4 @@ that person first.
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
 | Earl (Claude) | `earl/studio-pass-fixes` | Fixes from the Studio test pass | `PyreShowcase.luau`, `HubUI` (openPreview), `HubView/init.luau` (preview calls, enemy pictures, pop-up size), `HubView/Observatory.luau`, `DialogueUI.luau`, `BattleUI` (unit taps, effect labels, ability icons), `TeamBuilder/PracticeFight.luau` | 2026-12-23 |
+| Earl (Claude) | `earl/news-event` | News lists the running event | `NewsUI.client.luau`, `LiveNews.luau`, `live_events.luau` (test) | 2026-12-23 |

@@ -16,6 +16,24 @@ local shipped = {
 -- The launch event (Earl 2026-12-22): January 10 to the end of January 24, 2027, US Eastern time.
 assert(Winter.start == Events.parseTime("2027-01-10 05:00") and Winter.finish == Events.parseTime("2027-01-25 05:00"))
 
+-- News lists the running event by itself, first, and only while it runs.
+local LiveNews = require("../../src/shared/Progression/LiveNews")
+local function news(raw, now)
+	return LiveNews.withRunning(LiveNews.clean(raw, now), Events.active(now)).events
+end
+local first, last = Winter.start :: number, Winter.finish :: number
+assert(#news(nil, first - 1) == 0 and #news(nil, first) == 1 and #news(nil, last - 1) == 1 and #news(nil, last) == 0)
+local shown = news({ events = { { title = "Double gold" } } }, first)
+assert(#shown == 2 and shown[1].title == "Winter Tower and Frostfall Banner" and shown[2].title == "Double gold")
+assert(shown[1].ends == os.date("%Y-%m-%d", last - 1), "the last day, in the player's time")
+local own = news({ events = { { title = "Frostfall Banner is here" } } }, first)
+assert(#own == 1 and own[1].title == "Frostfall Banner is here", "the team's own entry replaces it")
+local many = {}
+for i = 1, LiveNews.MAX_EVENTS do
+	many[i] = { title = `Event {i}` }
+end
+assert(#news({ events = many }, first) == LiveNews.MAX_EVENTS and news({ events = many }, first)[1].ends)
+
 -- Dates
 assert(Events.parseTime("2026-12-21") == 1797811200, "midnight UTC")
 assert(Events.parseTime("2026-12-21 18:30") == 1797811200 + 18 * 3600 + 30 * 60)
