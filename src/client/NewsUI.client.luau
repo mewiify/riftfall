@@ -9,6 +9,7 @@ local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("Config"))
 local UpdateLog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UpdateLog"))
 local LiveNews = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("LiveNews"))
+local Events = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Events"))
 local HttpService = game:GetService("HttpService")
 
 local COLORS = UIKit.COLORS
@@ -86,7 +87,8 @@ for _, entry in UpdateLog do
 	end
 	line(" ", 0.02, COLORS.text, Enum.Font.BuilderSansMedium)
 end
--- Now: events and known problems from the live config (LiveNews.luau), so they change without an update.
+-- Now: events and known problems from the live config (LiveNews.luau), so they change without an update,
+-- plus the seasonal event that is running.
 
 local nowPage = log:Clone()
 nowPage.Name = "Now"
@@ -105,7 +107,7 @@ local function currentNews(): LiveNews.News
 		local ok, decoded = pcall(HttpService.JSONDecode, HttpService, text)
 		raw = if ok then decoded else nil
 	end
-	return LiveNews.clean(raw, os.time())
+	return LiveNews.withRunning(LiveNews.clean(raw, os.time()), Events.active(os.time()))
 end
 
 local fit: () -> ()
