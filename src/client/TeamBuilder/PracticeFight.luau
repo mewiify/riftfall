@@ -20,6 +20,7 @@ local Client = script.Parent.Parent
 local UIKit = require(Client:WaitForChild("UIKit"))
 local FloatText = require(Client:WaitForChild("FloatText"))
 local Shortlist = require(Client:WaitForChild("ShortlistArt"))
+local Grunt = require(Client:WaitForChild("GruntArt")) :: any
 local HeroArt = require(Client:WaitForChild("HeroArt")) :: { [string]: any }
 local Fields = require(Client:WaitForChild("Battlefields")) :: any
 
@@ -450,9 +451,13 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 			drawDummy(body)
 		elseif u.side == "E" then -- a stage enemy: its picture, standing still, and a lunge when it acts
 			art = nil
-			local view = Shortlist.forUnit(u)
-			if view and view.actor then
-				view.actor(body, ACTOR_SCALE)
+			local view = if u.defId == "Grunt" then Grunt else Shortlist.forUnit(u)
+			local figure: any = nil
+			if view and view.actor and view.actor(body, ACTOR_SCALE) then
+				figure = body:FindFirstChildWhichIsA("Frame")
+			end
+			if figure then -- grows upward, like the heroes
+				figure.Position = UDim2.fromScale(0.5, 0.5 - (ACTOR_SCALE - 1.39) / 2)
 			else
 				UIKit.token(EnemyData[u.defId] or { name = u.name, color = COLORS.hpEnemy }, { Size = UDim2.fromScale(1, 0.98) }).Parent = body
 			end
