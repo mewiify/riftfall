@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude) | `earl/falconer-evolution` | Falconer's evolution A goes to 80% | one line in `Evolutions.luau`, `tests/passives.luau`, `UpdateLog.luau` | 2026-12-23 |
