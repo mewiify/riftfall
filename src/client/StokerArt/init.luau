@@ -14,7 +14,7 @@ local users = 0
 local function mittPixels()
 	local enc = game:GetService("EncodingService")
 	local chunks = {}
-	for i = 1, 7 do
+	for i = 1, 9 do
 		chunks[i] = require(script:WaitForChild("Mitts" .. i, 8))
 	end
 	local packed = enc:Base64Decode(buffer.fromstring(table.concat(chunks)))

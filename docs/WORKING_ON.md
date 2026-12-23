@@ -6,7 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-<<<<<<< HEAD
-=======
-| Earl (Claude) | `earl/winter-launch-event` | Winter event: Jan 10 to 24, no Christmas | `Events/Winter.luau`, `Tips.luau`, `WinterTheme.luau`, event banner text | 2026-12-22 |
->>>>>>> origin/main
