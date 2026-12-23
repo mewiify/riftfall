@@ -8,6 +8,6 @@ Builds the full motion sets that `src/client/MotionPlayer.luau` plays. Each hero
 | `rig.js` | The joints, and the hair, cloth and bag that swing on top |
 | `clips.js` | Every move and its effects, written as a few key poses each. This is the file to edit |
 
-Then run `node art/MotionKit/export.js Guard` (or `Skater`, `Mason` or `Falconer`) (Node 22.15 or newer, plus Python with Pillow).
-It rewrites `Rig`, `Sheet1..`, `Clips1..` and `Effects1..` in `src/client/GuardArt`, `src/client/SkaterMotion`, `src/client/MasonMotion` or `src/client/FalconerMotion`.
+Then run `node art/MotionKit/export.js Guard` (or `Skater`, `Mason`, `Falconer` or `Brewer`) (Node 22.15 or newer, plus Python with Pillow).
+It rewrites `Rig`, `Sheet1..`, `Clips1..` and `Effects1..` in `src/client/GuardArt`, `src/client/SkaterMotion`, `src/client/MasonMotion`, `src/client/FalconerMotion` or `src/client/BrewerMotion`.
 Each hero uses one 1024 px sheet embedded in the code, so nothing has to be uploaded.

@@ -1422,6 +1422,12 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 							if prior.id==event.target and prior.chill then move="Glide" break end
 						end
 					end
+					if card.art == HeroArt.Brewer and card.art.cheers and move == "Attack" then -- a yawn, then a potion, in turns
+						if card.tossNext then
+							move = "PotionToss"
+						end
+						card.tossNext = not card.tossNext
+					end
 					if card.art == HeroArt.Falconer and card.art.mark and move == "Attack" and snapshot then
 						for _, prior in snapshot.units do -- Grumble dives on a target that is already Marked
 							if prior.id == event.target and prior.marked then
@@ -1540,6 +1546,8 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 				Skater.chill(fx(),cards[event.target].body,move,speed)
 			elseif cards[source].art == Skater and event.type == "hasteGain" and Skater.boost then
 				Skater.boost(fx(),cards[event.target].body,move,speed)
+			elseif event.type == "rallyGain" and cards[source].art == HeroArt.Brewer and HeroArt.Brewer.cheers then
+				HeroArt.Brewer.cheers(fx(), cards[event.target].body, move, speed)
 			elseif event.type == "marked" and cards[source].art == HeroArt.Falconer and HeroArt.Falconer.mark then
 				HeroArt.Falconer.mark(fx(), cards[event.target].body, move, speed)
 			elseif event.type == "shieldGain" and cards[source].art == HeroArt.Mason and HeroArt.Mason.wall then

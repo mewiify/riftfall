@@ -271,6 +271,21 @@ if whistler then
 		end
 	end
 end
+-- Brewer's full motion set: 25 moves on one embedded sheet (art/HeroSheets/Brewer/Motion).
+local sleeper: any = (book.heroes :: any).Brewer
+if sleeper then
+	local brewer = require(script.Parent:WaitForChild("MotionPlayer")).dress(sleeper, script.Parent:WaitForChild("BrewerMotion"), "Brewer")
+	if brewer.motion then
+		-- A flask of her brew comes down to the ally who gets Rally, as the hit lands.
+		function brewer.cheers(field, body, move, speed)
+			local cue = brewer.impact(move) / speed
+			task.delay(cue, function()
+				if field.Parent and body.Parent then brewer.effect(field, body, "Cheers", speed) end
+			end)
+			return cue
+		end
+	end
+end
 function book.forUnit(u)
 	if u.defId=="Brute" and (u.slot or 1)%2==0 then return book.enemies.BruteBreaker end
 	return book.enemies[u.defId] or book.heroes[u.defId]
@@ -278,6 +293,7 @@ end
 function book.support(event,actor,target,field,move,speed)
 	if not actor or not actor.art or not actor.art.shortlist or not target then return 0 end
 	local k=event.type
+	if k=="rallyGain" and actor.art.cheers then return 0 end -- Brewer: the battle screen hands over the flask instead
 	if k=="shieldGain" and actor.art.wall then return 0 end -- Mason: the battle screen puts up the wall instead
 	if k=="heal" or k=="extraTurn" or k=="shieldGain" or k=="rallyGain" or k=="cleanse" or k=="rescue" or k=="taunt"
 		or (move=="Tangle" and (k=="burnApplied" or k=="poisonApplied" or k=="chillApplied" or k=="marked")) then
