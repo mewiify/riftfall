@@ -28,7 +28,7 @@ updated: 2026-12-14
 
 - Team builder: saved teams per mode, enemy preview, auto-fill; no live combo preview. ([[D-064 Team Builder]])
 
-- Hero card contents set; auto-fill is campaign only; tutorial gives 3 Common heroes you keep. ([[D-065 Hero Card, Auto-fill, Starter Heroes]])
+- Hero card contents set; auto-fill works in every mode ([[D-179 Auto-fill Everywhere and Weekly Combo Goal]]); tutorial gives 3 Common heroes you keep. ([[D-065 Hero Card, Auto-fill, Starter Heroes]])
 
 - Onboarding: guided first battles, guaranteed early summon, gradual unlocks. ([[D-066 Onboarding]]) The 7-day rewards became a 28-day login calendar. ([[D-141 Daily Tasks and Login Calendar]])
 - Guard guides the first battle from the bottom right. ([[D-108 Guided First Battle]])

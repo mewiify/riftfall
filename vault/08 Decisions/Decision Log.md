@@ -165,7 +165,7 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-155 | 2026-12-18 | Grunts are human sellswords hired by the Grey Men, paid in grey coins. They run away when beaten. Guard calls them hired swords in the tutorial. | [[D-155 Grunts Are Hired Swords]] |
 | D-156 | 2026-12-18 | "The Mess" is renamed "the Strays". | [[D-156 The Mess Renamed the Strays]] |
 | D-157 | 2026-12-17 | Earl approved the Duelist design for animation and game integration. | [[D-157 Duelist v1]] |
-| D-158 | 2026-12-18 | Campaign length stays as it is: hero level costs are unchanged. | [[D-158 Campaign Length Unchanged]] |
+| D-158 | 2026-12-18 | Campaign length stays as it is: hero level costs are unchanged. Replaced by D-177. | [[D-158 Campaign Length Unchanged]] |
 | D-159 | 2026-12-18 | Rift Cores can buy copies of heroes a player already owns, for stars. Prices are 100, 300, 1,000, 3,000 and 6,000 by rarity. | [[D-159 Rift Cores Buy Hero Copies]] |
 | D-160 | 2026-12-18 | Guild chat uses preset messages only at launch, with no free typing, to follow Roblox's chat age-check rules. | [[D-160 Preset Guild Chat]] |
 | D-161 | 2026-12-18 | Earl approved all 16 shortlisted hero and enemy designs. | [[D-161 Shortlist 16 artwork]] |
@@ -184,8 +184,9 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-174 | 2026-12-18 | The Clock Boss stays as it is: only wins pay. | [[D-174 Clock Boss Pays Only on Wins]] |
 | D-175 | 2026-12-18 | On hold: new enemies, Echo Duels PvP picks. Loot-box-restricted regions stay as they are. | [[D-175 Later Work on Hold]] |
 | D-176 | 2026-12-18 | Paid gold boosts in PvE: a 2x Gold Booster pass, +50% gold in the Rift Pass and repeatable 24-hour 2x boosts. | [[D-176 Paid Gold Boosts]] |
-| D-177 | 2026-12-19 | Proposed (Gabr, Earl to confirm): levels 10-19 cost 2x gold, 20-29 cost 3x; chapter 4 enemies +3%, chapter 5 +6%. Replaces D-158. | [[D-177 Steeper Levels and Harder Chapters 4-5]] |
+| D-177 | 2026-12-19 | Gabr's pick, confirmed by Earl: levels 10-19 cost 2x gold, 20-29 cost 3x; chapter 4 enemies +3%, chapter 5 +6%. Replaces D-158. | [[D-177 Steeper Levels and Harder Chapters 4-5]] |
 | D-178 | 2026-12-20 | Snowglobe Keeper and Riftwalker reworked with capped effects; the balancer set every number. | [[D-178 Snowglobe Keeper and Riftwalker Reworks]] |
+| D-179 | 2026-12-23 | Auto-fill in every mode, within the next floor's team rules (replaces campaign only in D-065); the Daily Challenge fills the normal strong team. Weekly combo goal 100 to 300, gems unchanged. Hero card and Coming soon tiles stay as they are. | [[D-179 Auto-fill Everywhere and Weekly Combo Goal]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |
