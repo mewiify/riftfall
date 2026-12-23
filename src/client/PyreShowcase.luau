@@ -6,6 +6,9 @@ local Skater, Herbalist, Stoker, Warden, Tracker = HeroArt.Skater, HeroArt.Herba
 -- Heroes whose title says more than their suggested row.
 local ROLES = {Pyre="FIRE MAGE", Warden="GUARDIAN", Herbalist="SUPPORT", FrostKnight="EITHER ROW", Riftwalker="EITHER ROW"}
 local Keywords = require(script.Parent.Keywords)
+local Combat = game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Combat")
+local Effects = require(Combat:WaitForChild("Effects"))
+local Evolutions = require(Combat:WaitForChild("Evolutions"))
 local function add(parent, item)
 	item.Parent = parent
 	return item
@@ -27,7 +30,11 @@ local function btn(parent,x,y,w,h,str,c)
 		BackgroundColor3=c,TextColor3=ivory,TextWrapped=true,
 	}))
 end
-return function(root,hero)
+-- `owned` is the player's copy of the hero (mult, stars, evo). Without it the level 1 numbers show.
+return function(root,hero,owned)
+	local mult = owned and owned.mult or 1
+	local shown = if owned and owned.evo then Evolutions.def(hero, hero.id.."."..owned.evo) else hero
+	local passiveText = Effects.passiveText(shown.passive, owned and owned.stars)
 	local sniper = hero.id == "Sniper"
 	local duelist = hero.id == "Duelist"
 	local rift = hero.id == "Riftwalker"
@@ -95,7 +102,7 @@ return function(root,hero)
 	label(right,0,0,.99,.06,"RIFTFALL     /     "..string.upper(hero.rarity).."     /     "..role,15,gold)
 	local title = label(right,0,.065,.43,.145,hero.name,if storm or rift then 41 else 54,ivory)
 	title.Font = Enum.Font.Antique
-	label(right,.42,.075,.57,.1,string.format("%d HP    %d ATK    %d SPD",hero.hp,hero.atk,hero.spd),18,light)
+	label(right,.42,.075,.57,.1,string.format("%d HP    %d ATK    %d SPD",math.floor(hero.hp*mult),math.floor(hero.atk*mult),hero.spd),18,light)
 	if Art.shortlist or duelist or rift or storm or drummer or keeper or frost or acrobat then
 		local box = add(right,UI.make("Frame",{BackgroundTransparency=1,Position=UDim2.fromScale(.01,.195),Size=UDim2.fromScale(.1,.11)}))
 		Art.icon(box,Art.passiveIndex or (if rift then 4 else 3))
@@ -104,7 +111,7 @@ return function(root,hero)
 			trigger.Activated:Connect(function() play(hero.passive.id) end)
 		end
 	end
-	local passive = label(right,if Art.shortlist or duelist or rift or storm or drummer or keeper or frost or acrobat then .125 else 0,.205,if Art.shortlist or duelist or rift or storm or drummer or keeper or frost or acrobat then .87 else 1,.09,Keywords.mark(hero.passive.text),18,ivory)
+	local passive = label(right,if Art.shortlist or duelist or rift or storm or drummer or keeper or frost or acrobat then .125 else 0,.205,if Art.shortlist or duelist or rift or storm or drummer or keeper or frost or acrobat then .87 else 1,.09,Keywords.mark(passiveText),18,ivory)
 	passive.RichText = true
 	Keywords.attach(passive)
 	for i,ability in hero.abilities do

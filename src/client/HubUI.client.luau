@@ -257,7 +257,7 @@ local function openPreview(id: string)
 	if gui:FindFirstChild("PyreShowcase") then
 		return
 	end
-	showPyre(gui, HeroData[id])
+	showPyre(gui, HeroData[id], heroView(id))
 end
 
 local function panel(): Frame

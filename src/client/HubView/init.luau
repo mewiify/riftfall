@@ -1143,7 +1143,7 @@ function View.new(player,dispatch,battleGui,legacy)
    scrolled=function(y) scroll=y end,
    fill=function(t) draft=t dirty=true draw() end,
    pass=player:GetAttribute("RiftPass")==true,useTeam=useTeam,
-   preview=function(id) if not gui:FindFirstChild("PyreShowcase") then preview(gui,Heroes[id]) end end,
+   preview=function(id) if not gui:FindFirstChild("PyreShowcase") then preview(gui,Heroes[id],owned[id]) end end,
    save=function() if change("save",draft) then dirty=false dispatch("back") end end})
  end
  local function hero(l,r)
@@ -1174,7 +1174,7 @@ function View.new(player,dispatch,battleGui,legacy)
   local under={}
   if index.Rects["Card"..id] then
    table.insert(under,{"Showcase","Preview","Preview",function()
-    if not gui:FindFirstChild("PyreShowcase") then preview(gui,d) end
+    if not gui:FindFirstChild("PyreShowcase") then preview(gui,d,h) end
    end})
   end
   if id=="Pyre" then
