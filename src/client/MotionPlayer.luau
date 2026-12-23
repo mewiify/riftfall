@@ -6,6 +6,7 @@ local enc = game:GetService("EncodingService")
 
 local MotionPlayer = {}
 local WHITE = Color3.new(1, 1, 1)
+local USUAL_GROUND = 1306 -- where most heroes' feet stand on the 1440 px artboard, which the screens count on
 
 function MotionPlayer.new(folder, hero)
 	local Rig = require(folder:WaitForChild("Rig"))
@@ -136,6 +137,7 @@ function MotionPlayer.new(folder, hero)
 		local group, spread = nil, 1 -- a CanvasGroup while fading, so the layers fade as one figure
 		local actor = { shift = 0, stage = stage }
 		local rest = "Idle" -- what plays between moves
+		local raised = false
 
 		local function mount(faded)
 			if faded and not group then
@@ -192,7 +194,13 @@ function MotionPlayer.new(folder, hero)
 				shift = way * math.max(0, math.abs(to - from) - gap) * (a + (info.dash[index + 2] - a) * alpha)
 			end
 			-- Only the run moves the figure here: a screen may have raised it so that its feet meet the shadow.
-			stage.Position = UDim2.new(0.5, shift, stage.Position.Y.Scale, stage.Position.Y.Offset)
+			-- A hero whose feet stand higher or lower on the artboard gets that difference on top, once.
+			local high = stage.Position.Y.Scale
+			if high < 0.5 and not raised then
+				raised = true
+				high -= (Rig.ground - USUAL_GROUND) / 1440 * stage.Size.Y.Scale
+			end
+			stage.Position = UDim2.new(0.5, shift, high, 0)
 			actor.shift = shift
 
 			local solid = now[PIECES * 5 + 1]
