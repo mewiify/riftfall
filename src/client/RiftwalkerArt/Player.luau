@@ -546,6 +546,11 @@ function Player.perform(field, source, move, speed)
 	return playEffect(field, move, speed or 1, { source = source, targets = {}, loop = move == "Empowered" })
 end
 
+-- Seconds he takes to fall, or nil for a body the full set didn't draw.
+function Player.fall(source)
+	return if actors[source] then load("Defeat").length else nil
+end
+
 -- The full card-tearing summon, then the looping pose. Returns a function that ends it.
 function Player.summon(field, speed, clock)
 	if not Player.ready then return function() end end

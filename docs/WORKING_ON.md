@@ -6,4 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude) | `earl/feet-on-ground` | Heroes with full motion stand on their shadows, Grunt in Practice | `MotionPlayer.luau`, `RiftwalkerArt/Player.luau`, `TeamBuilder/PracticeFight.luau` | 2026-12-23 |
+| Earl (Claude) | `earl/riftwalker-falls` | Riftwalker falls when defeated | `RiftwalkerArt/Player.luau`, `RiftwalkerArt/init.luau` | 2026-12-23 |
