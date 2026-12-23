@@ -14,12 +14,12 @@ local function mults(t)
 	for _, l in { t[1], t[2] } do for _, r in { l.Front, l.Back } do for _, id in r do m[id] = P end end end
 	return m
 end
-local function rate(layout, scale, hero)
+local function rate(layout, scale, hero, stars)
 	local w = 0
 	for _, t in teams do
 		math.randomseed(t[3])
 		local m = mults(t)
-		local b = BattleEngine.new(t[1], layout, { heroMult = m, partnerTeam = t[2], partnerMult = m, enemyScale = scale, enemyHpScale = scale, enemyHeroMult = hero })
+		local b = BattleEngine.new(t[1], layout, { heroMult = m, partnerTeam = t[2], partnerMult = m, enemyScale = scale, enemyHpScale = scale, enemyHeroMult = hero, enemyHeroStars = stars })
 		while true do
 			local _, c = b:startTurn()
 			if c then b:resolveAction(nil) end
@@ -36,7 +36,7 @@ for n in string.gmatch(which, "%d+") do
 	local lo, hi = 0.2, 5
 	for _ = 1, 12 do
 		local mid = math.sqrt(lo * hi)
-		if rate(f.enemies, f.scale * mid, f.heroMult * mid) > 0.5 then lo = mid else hi = mid end
+		if rate(f.enemies, f.scale * mid, f.heroMult * mid, f.heroStars) > 0.5 then lo = mid else hi = mid end
 	end
 	print(string.format("%d %.3f", n, math.sqrt(lo * hi)))
 end
