@@ -1398,6 +1398,14 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 							if prior.id==event.target and prior.chill then move="Glide" break end
 						end
 					end
+					if card.art == HeroArt.Mason and card.art.wall and move == "Attack" and snapshot then
+						for _, prior in snapshot.units do -- the big swing, while Mason has a Shield
+							if prior.id == event.source and prior.shield > 0 then
+								move = "WallSlam"
+								break
+							end
+						end
+					end
 					card.actor.play(move,speed,true)
 					if move=="Rewind" then impact=card.art.cast(fx(),card.body,card.body,move,speed) end
 				elseif card.art == Pyre then
@@ -1500,6 +1508,8 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 				Skater.chill(fx(),cards[event.target].body,move,speed)
 			elseif cards[source].art == Skater and event.type == "hasteGain" and Skater.boost then
 				Skater.boost(fx(),cards[event.target].body,move,speed)
+			elseif event.type == "shieldGain" and cards[source].art == HeroArt.Mason and HeroArt.Mason.wall then
+				HeroArt.Mason.wall(fx(), cards[event.target].body, move, speed)
 			elseif cards[source].art == Herbalist and event.type == "regenGain" then
 				Herbalist.regen(fx(), cards[event.target].body, speed)
 			elseif (move == "Protect" and event.type == "shieldGain")

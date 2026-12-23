@@ -241,6 +241,21 @@ if slingshot then
 		function skater.boost(field, body, move, speed) return later(field, body, "Boost", move, speed) end
 	end
 end
+-- Mason's full motion set: 26 moves on one embedded sheet (art/HeroSheets/Mason/Motion).
+local carver: any = (book.heroes :: any).Mason
+if carver then
+	local mason = require(script.Parent:WaitForChild("MotionPlayer")).dress(carver, script.Parent:WaitForChild("MasonMotion"), "Mason")
+	if mason.motion then
+		-- A small wall goes up in front of the ally who gets Mason's Shield, as the hit lands.
+		function mason.wall(field, body, move, speed)
+			local cue = mason.impact(move) / speed
+			task.delay(cue, function()
+				if field.Parent and body.Parent then mason.effect(field, body, "Wall", speed) end
+			end)
+			return cue
+		end
+	end
+end
 function book.forUnit(u)
 	if u.defId=="Brute" and (u.slot or 1)%2==0 then return book.enemies.BruteBreaker end
 	return book.enemies[u.defId] or book.heroes[u.defId]
@@ -248,6 +263,7 @@ end
 function book.support(event,actor,target,field,move,speed)
 	if not actor or not actor.art or not actor.art.shortlist or not target then return 0 end
 	local k=event.type
+	if k=="shieldGain" and actor.art.wall then return 0 end -- Mason: the battle screen puts up the wall instead
 	if k=="heal" or k=="extraTurn" or k=="shieldGain" or k=="rallyGain" or k=="cleanse" or k=="rescue" or k=="taunt"
 		or (move=="Tangle" and (k=="burnApplied" or k=="poisonApplied" or k=="chillApplied" or k=="marked")) then
 		local passive=if k=="rescue" then "UndoDefeat" elseif k=="cleanse" then "CleanseOnTurn" elseif k=="shieldGain" then "WindUp" else "Attack"
