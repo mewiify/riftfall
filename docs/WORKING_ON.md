@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude) | `earl/phone-leftovers` | Phone leftovers from #318 | `BattleUI` (banner place only), `HubView/init.luau` (layout), `SummonResults/init.luau` (rarity label), `RewardsUI` (calendar) | 2026-12-23 |
