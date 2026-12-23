@@ -247,7 +247,7 @@ do
 	w.weekly[2] = { id = "weekCombo", progress = 9999, claimed = false }
 	table.insert(w.weekly, { id = "gone", progress = 1, claimed = false })
 	Dailies.refreshWeek(w, week + 1)
-	check("mended list clamps progress and drops old goals", #w.weekly == 5 and w.weekly[2].progress == 100)
+	check("mended list clamps progress and drops old goals", #w.weekly == 5 and w.weekly[2].progress == Dailies.weeklyById.weekCombo.goal)
 
 	-- Claim all, red dot and the view
 	local c = Dailies.new()

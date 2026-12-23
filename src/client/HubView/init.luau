@@ -1142,6 +1142,7 @@ function View.new(player,dispatch,battleGui,legacy)
    toggleAll=function() all=not all scroll=0 draw() end,
    scrolled=function(y) scroll=y end,
    fill=function(t) draft=t dirty=true draw() end,
+   autoFill=function() return dispatch("autoTeam",owned) end,
    pass=player:GetAttribute("RiftPass")==true,useTeam=useTeam,
    preview=function(id) if not gui:FindFirstChild("PyreShowcase") then preview(gui,Heroes[id]) end end,
    save=function() if change("save",draft) then dirty=false dispatch("back") end end})
