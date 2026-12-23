@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude, Falconer motion) | `earl/falconer-motion` | Full motion set for Falconer and Grumble, and the battle calls that play it | new `src/client/FalconerMotion/`, the Falconer lines in `src/client/ShortlistArt/init.luau` and `src/client/BattleUI.client.luau`, `art/HeroSheets/Falconer/Motion/` | 2026-12-22 |

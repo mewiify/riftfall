@@ -256,6 +256,21 @@ if carver then
 		end
 	end
 end
+-- Falconer's full motion set: 25 moves on one embedded sheet (art/HeroSheets/Falconer/Motion).
+local whistler: any = (book.heroes :: any).Falconer
+if whistler then
+	local falconer = require(script.Parent:WaitForChild("MotionPlayer")).dress(whistler, script.Parent:WaitForChild("FalconerMotion"), "Falconer")
+	if falconer.motion then
+		-- The Mark closes in on the target as Grumble hits.
+		function falconer.mark(field, body, move, speed)
+			local cue = falconer.impact(move) / speed
+			task.delay(cue, function()
+				if field.Parent and body.Parent then falconer.effect(field, body, "Mark", speed) end
+			end)
+			return cue
+		end
+	end
+end
 function book.forUnit(u)
 	if u.defId=="Brute" and (u.slot or 1)%2==0 then return book.enemies.BruteBreaker end
 	return book.enemies[u.defId] or book.heroes[u.defId]
