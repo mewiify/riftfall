@@ -20,3 +20,6 @@ The team builder has **saved teams per mode**, an **enemy preview** before fight
 ## Open (answered in [[D-065 Hero Card, Auto-fill, Starter Heroes]])
 - Auto-fill in every mode, or campaign only?
 - Hero card contents (proposed): name, rarity, stats, passive in plain words, abilities with cooldowns, effects used, suggested row and its buff.
+
+
+> Update 2026-12-23: auto-fill now goes in every mode. See [[D-179 Auto-fill Everywhere and Weekly Combo Goal]].
