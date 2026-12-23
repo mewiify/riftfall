@@ -1,0 +1,12 @@
+{
+  "area": "modes",
+  "at": "2026-12-23T06:16:10Z",
+  "body": "When your opponents are heroes, as on the higher Duo Tower floors, they are drawn facing the same way as your own team, so they fight with their backs to you. Fixing it means mirroring each hero's art pieces, not only the frame.",
+  "commit": "a42793e",
+  "evidence": "Studio, 2026-12-23: heroes placed on the enemy side of stage 5-8 in a test copy. Not seen in Duo Tower itself.",
+  "id": "20261223-061610-7638a355",
+  "session": "earl-riftwalker-falls",
+  "title": "Heroes on the enemy side face away from your team",
+  "type": "needswork",
+  "who": "earl"
+}
