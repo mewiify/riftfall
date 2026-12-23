@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude) | `earl/riftwalker-falls` | Riftwalker falls when defeated | `RiftwalkerArt/Player.luau`, `RiftwalkerArt/init.luau` | 2026-12-23 |
