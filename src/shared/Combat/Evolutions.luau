@@ -93,7 +93,7 @@ local LIST: { Path } = {
 	passive("Skater", "B", "Snow Drift", "My Chill also hits the enemy behind my target."),
 	passive("Drummer", "A", "Full Band", "My starting Rally reaches the whole team, for 2 turns.", { id = "RallyTeamAtStart", turns = 2 }),
 	passive("Drummer", "B", "Encore Beat", "Every 3rd turn I give the front row Rally again."),
-	passive("Falconer", "A", "Keen Talons", "My bonus against Marked enemies rises to 60%.", { value = 0.6 }),
+	passive("Falconer", "A", "Keen Talons", "My bonus against Marked enemies rises to 80%.", { value = 0.8 }),
 	passive("Falconer", "B", "Spotter", "My Mark also lands on an enemy next to my target."),
 	passive("Mason", "A", "Cornerstone", "I start every battle with a 15% Shield."),
 	passive("Mason", "B", "Mortar", "While I have a Shield, my attacks also hit the enemy behind my target for 40% of my attack."),

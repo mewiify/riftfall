@@ -11,6 +11,7 @@ local LOG: { Entry } = {
 		lines = {
 			"Every star now also makes that hero's passive stronger. Read the new numbers on their page in Units.",
 			"Enemy heroes in Duo Tower get this too, from floor 21.",
+			"Falconer's Keen Talons evolution now gives 80% bonus damage against Marked enemies, up from 60%.",
 		},
 	},
 	{
