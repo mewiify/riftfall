@@ -1,0 +1,1 @@
+{"id":"SnowglobeKeeper","dir":"SnowglobeKeeper","hero":true,"enemy":false,"keys":["Snowfall","Snowglobe","FlurryShake","Keepsake"],"cues":{"Idle":-1,"Attack":10,"Snowglobe":15,"FlurryShake":16,"Keepsake":14,"Hit":3,"Victory":-1,"Snowfall":10},"chunks":7,"color":"#cfe4ff","kind":"snow"}
