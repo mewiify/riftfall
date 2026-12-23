@@ -570,6 +570,10 @@ function View.new(player,dispatch,battleGui,legacy)
   screen.Position=UDim2.new(.5,0,.5,if narrow then 0 else -extra/2)
   scale.Scale=k
   local left=if narrow then 0 else math.clamp(math.ceil((bar.Min.X+9-(v.X-width*k)/2)/k),30,590)
+  -- Where Social ends and the gold chip starts, on the screen: BattleUI fits its turn order between them on phones.
+  local from=gui.AbsolutePosition.X+(v.X-width*k)/2
+  battleGui:SetAttribute("TopRowFrom",if phone then from+(left+270)*k else nil)
+  battleGui:SetAttribute("TopRowTo",if phone then from+(width-536)*k else nil)
   if narrow~=portrait or offset~=left or dense~=phone then
    portrait,offset,dense=narrow,left,phone
    if gui.Enabled and draw then task.defer(function() if gui.Enabled then draw() end end) end

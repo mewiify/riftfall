@@ -206,10 +206,27 @@ do
 	fit()
 end
 
+-- Phones: the hub's top row is wider there, so the banner fits between Social and the gold (HubView measures them).
+local function placeBanner()
+	local left, right = 0.255, 0.745
+	local from, to = gui:GetAttribute("TopRowFrom"), gui:GetAttribute("TopRowTo")
+	local width = root.AbsoluteSize.X
+	if UIKit.isPhone() and from and to and width > 0 then
+		left = math.max(left, (from - root.AbsolutePosition.X) / width + 0.004)
+		right = math.min(right, (to - root.AbsolutePosition.X) / width - 0.004)
+	end
+	banner.Position = UDim2.fromScale(left, 0.006)
+	banner.Size = UDim2.fromScale(math.max(0.2, right - left), banner.Size.Y.Scale)
+end
+gui:GetAttributeChangedSignal("TopRowFrom"):Connect(placeBanner)
+gui:GetAttributeChangedSignal("TopRowTo"):Connect(placeBanner)
+root:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeBanner)
+placeBanner()
+
 local function setRound(round: number)
 	banner.Visible = true
 	local hasRule = fightNote ~= ""
-	banner.Size = UDim2.fromScale(0.49, if hasRule then 0.149 else 0.129)
+	banner.Size = UDim2.fromScale(banner.Size.X.Scale, if hasRule then 0.149 else 0.129)
 	crown.Size = UDim2.fromScale(1, if hasRule then 0.469 else 0.55)
 	stageInfo.Text = string.format("Round %d", math.max(1, round))
 	modifier.Text, modifier.Visible = fightNote, hasRule

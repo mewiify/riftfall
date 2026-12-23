@@ -9,7 +9,11 @@ local SKIP_TEXT = { Shieldbearer = true, X = true }
 return {
 	name = "phone: text can be read and buttons can be tapped on every main screen",
 	run = function(t)
-		local u = t.universe({ device = "phone" })
+		local u = t.universe({
+			device = "phone",
+			-- As the default phone, but Roblox shows more of its own buttons, which push the hub's top row right.
+			screen = { width = 852, height = 393, notch = 59, home = 21, topbar = 58, menus = 160 },
+		})
 		local server = u:server()
 		u:advance(5)
 		local client = server:join(u:account(1601, "Uma"))
@@ -130,6 +134,8 @@ return {
 		press("GoRewards")
 		press("Daily")
 		measure("Rewards", { "RewardsGui" })
+		press(if find("Calendar !") then "Calendar !" else "Calendar")
+		measure("Login calendar", { "RewardsGui" })
 		if rewards then
 			rewards.Enabled = false
 		end
@@ -143,6 +149,16 @@ return {
 			rewards.Enabled = false
 		end
 		measure("Fight", { "RiftfallGui", "RiftfallHubView.Content" })
+		-- The turn order starts after Social and ends before the gold.
+		local social, strip = nil, nil
+		for _, e in Layout.read(client.gui) do
+			if e.path == "RiftfallHubView.Content.GoSocial" then
+				social = e
+			elseif e.name == "Turn1" then
+				strip = e
+			end
+		end
+		t.check(social and strip and strip.x >= social.x + social.w, "Social covers the start of the turn order")
 		t.check(find("Convergence") ~= nil, "The evolved hero's fourth ability button is missing")
 		t.clean(u)
 	end,
