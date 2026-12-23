@@ -1064,7 +1064,14 @@ function View.new(player,dispatch,battleGui,legacy)
    local b=hit(p,"Enemy"..i,x+(i-1)*(size+14),y,size,if small then size else size+42,function()
     modal(name,math.floor(d.hp*(st.hpScale or st.scale)).." HP      "..math.floor(d.atk*st.scale).." ATK      "..d.spd.." SPD\n\n"..enemySkills(d))
    end)
+   local face=Shortlist.enemies[id]
    if index.Rects["Enemy"..id] then picture(b,"Enemy"..id,0,0,size,size,1)
+   elseif face and face.ready then
+    -- Its battle art, on the same kind of tile the pictures above have.
+    local tile=picture(b,if id=="Boss" then "TokenLegendary" else "TokenCommon",0,0,size,size,1)
+    tile.ImageColor3=(d.color or ink):Lerp(white,.55)
+    local art=frame(b,"Face",0,0,size,size,2)
+    face.icon(art,0,.86)
    else
     local tile=picture(b,if id=="Boss" then "TokenLegendary" else "TokenCommon",0,0,size,size,1)
     tile.ImageColor3=(d.color or ink):Lerp(white,.55)
