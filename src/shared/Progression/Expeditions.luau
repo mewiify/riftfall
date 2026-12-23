@@ -141,6 +141,44 @@ function Expeditions.pay(mission: Mission, heroes: { string }, team: { Front: { 
 	}
 end
 
+-- Auto-fill: the heroes that earn the most on this mission. More asks met comes first, then heroes outside the
+-- campaign team (the bench bonus), then the fewest heroes, so the rest stay free for the other missions.
+-- `owned` = the player's heroes, by id; `away` = missions already out (their heroes can't go).
+function Expeditions.autoFill(mission: Mission, owned: { [string]: any }, away: { Away }, team: { Front: { string }, Back: { string } }): { string }
+	local ids = {}
+	for id in owned do
+		local free = HeroData[id] ~= nil
+		for _, trip in away do
+			free = free and not table.find(trip.heroes, id)
+		end
+		if free then
+			table.insert(ids, id)
+		end
+	end
+	table.sort(ids) -- the same heroes every time
+	local best: { string }, bestScore = {}, -1
+	local picked: { string } = {}
+	local function try(from: number)
+		if #picked > 0 then
+			local pay = Expeditions.pay(mission, picked, team)
+			local score = pay.met * 100 + (if pay.bench then 10 else 0) - #picked
+			if score > bestScore then
+				best, bestScore = table.clone(picked), score
+			end
+		end
+		if #picked == Expeditions.TEAM_SIZE then
+			return
+		end
+		for i = from, #ids do
+			table.insert(picked, ids[i])
+			try(i + 1)
+			table.remove(picked)
+		end
+	end
+	try(1)
+	return best
+end
+
 function Expeditions.unlocked(stage: number, campaignDone: boolean): boolean
 	return campaignDone or stage > Expeditions.UNLOCK_STAGE
 end

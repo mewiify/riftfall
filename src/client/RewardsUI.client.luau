@@ -598,9 +598,26 @@ local function drawChallenge()
 
 	-- Fight: only with exactly 2 in front and 3 in back.
 	local ready = full and #layout.Front == Rules.MAX_FRONT and #layout.Back == Rules.MAX_BACK
-	label({ Position = UDim2.fromScale(0, 0.75), Size = UDim2.fromScale(0.58, 0.1), ZIndex = 3, MaxText = 17, TextColor3 = COLORS.muted, Outline = false, TextWrapped = true,
+	label({ Position = UDim2.fromScale(0, 0.75), Size = UDim2.fromScale(0.36, 0.1), ZIndex = 3, MaxText = 17, TextColor3 = COLORS.muted, Outline = false, TextWrapped = true,
 		Text = "The fight plays itself with Smart Auto. Your choice is the team." }).Parent = body
-	local fight = button({ Position = UDim2.fromScale(0.62, 0.74), Size = UDim2.fromScale(0.38, 0.12), ZIndex = 3, MaxText = 24,
+	-- The same Auto-fill as every other mode (Earl, 2026-12-23): the strongest team in general, not this puzzle's
+	-- answer. Every challenge is built to beat that team (tests/challenge.luau), so it is only a starting point.
+	local fill = button({ Name = "ChallengeFill", Position = UDim2.fromScale(0.38, 0.74), Size = UDim2.fromScale(0.22, 0.12), ZIndex = 3, MaxText = 24,
+		Text = "Auto-fill", BackgroundColor3 = COLORS.blue })
+	fill.Parent = body
+	fill.Activated:Connect(function()
+		local owned = {} -- pool heroes all fight at the same power, whatever the player owns
+		for _, id in c.pool do
+			owned[id] = Rules.newHero()
+		end
+		local team = Rules.autoFill(owned, TEAM_SIZE)
+		chosen = table.clone(team.Front)
+		table.move(team.Back, 1, #team.Back, #chosen + 1, chosen)
+		relayout()
+		layout = team -- its own rows, not the ones relayout guesses
+		redraw()
+	end)
+	local fight = button({ Name = "ChallengeFight", Position = UDim2.fromScale(0.62, 0.74), Size = UDim2.fromScale(0.38, 0.12), ZIndex = 3, MaxText = 24,
 		Text = "Fight (auto)", BackgroundColor3 = if ready then COLORS.green else COLORS.cooling, AutoButtonColor = ready })
 	fight.Parent = body
 	fight.Activated:Connect(function()
