@@ -1,6 +1,8 @@
--- Does the new auto fill (Rules.autoFill, tested teams) pick teams that win more than the old one (Rules.powerFill)?
--- Plays both picks with the real fight code on random rosters, the way players collect heroes. No Studio needed.
---   lune run tests/lune/autofill_check [ROSTERS] [SEED]        (defaults 200 and 1; WORKERS=4 cores by default)
+-- Does auto fill (Rules.autoFill) pick teams that win more than the two older fills: by power (Rules.powerFill), and
+-- the best fully owned tested team or else by power (autoFill until 2026-12-21)? Plays every campaign stage with the
+-- real fight code on random rosters, the way players collect heroes. No Studio needed.
+--   lune run tests/lune/autofill_check [ROSTERS] [SEED] [SLOTS]
+-- Defaults 200, 1 and 5. Settings: WORKERS=4 cores, SUMMONS=120 (25 = small rosters only), SHOW=1 lists the worst picks.
 local process = require("@lune/process")
 local serde = require("@lune/serde")
 local task = require("@lune/task")
@@ -14,11 +16,32 @@ local Config = load("src/shared/Progression/Config.luau")
 local Rules = load("src/shared/Progression/Rules.luau")
 
 local WORKERS = tonumber(process.env.WORKERS) or 4
-local STAGES = { 10, 20, 30, 40, 50 } -- the five boss stages
-local SEEDS = 5 -- fights per team on each of those stages
-local REACH_SEEDS = 2 -- for "how far": a stage counts as beaten if the team wins at least one of these
-local oldFill = Rules.powerFill
+local TestedTeams = load("src/shared/Progression/TestedTeams.luau")
+local SUMMONS = tonumber(process.env.SUMMONS) or 120 -- 25 gives small rosters only
+local SEEDS = 2 -- fights per team on each campaign stage
+local GROUPS = { { name = "up to 10 heroes", most = 10 }, { name = "11 to 16 heroes", most = 16 }, { name = "17 or more", most = math.huge } }
 local args = process.args
+
+local function listFill(owned, slots: number)
+	local best, bestScore = nil, -math.huge
+	if slots == 5 then
+		for _, entry in TestedTeams.teams do
+			local team = { Front = string.split(entry[1], ","), Back = string.split(entry[2], ",") }
+			local total, fits = 0, true
+			for _, row in { team.Front, team.Back } do
+				for _, id in row do
+					fits = fits and owned[id] ~= nil
+					total += if owned[id] then math.log(Rules.multiplier(owned[id])) else 0
+				end
+			end
+			if fits and entry[3] + total / 5 > bestScore then
+				best, bestScore = team, entry[3] + total / 5
+			end
+		end
+	end
+	return best or Rules.powerFill(owned, slots)
+end
+local FILLS = { { name = "power", pick = Rules.powerFill }, { name = "list", pick = listFill }, { name = "new", pick = Rules.autoFill } }
 
 -- One random roster: the 3 starters plus `n` summons, with levels and stars that grow with n.
 local function roster(n: number)
@@ -86,77 +109,57 @@ local function fight(team, owned, where: number, seed: number): boolean
 	end
 end
 
--- The last stage beaten when playing the campaign in order, stopping at the first stage the team can't beat.
-local function reach(team, owned): number
-	for where = 1, #Campaign do
-		local won = false
-		for s = 1, REACH_SEEDS do
-			won = won or fight(team, owned, where, where * 100 + s)
-		end
-		if not won then
-			return where - 1
-		end
-	end
-	return #Campaign
-end
-
 local function key(team): string
 	local f, b = table.clone(team.Front), table.clone(team.Back)
 	table.sort(f)
 	table.sort(b)
 	return table.concat(f, ",") .. "|" .. table.concat(b, ",")
 end
-local function show(team, owned): string
-	local function row(ids)
-		local out = {}
-		for _, id in ids do
-			table.insert(out, string.format("%s L%d*%d", id, owned[id].level, owned[id].stars))
-		end
-		return table.concat(out, ", ")
-	end
-	return row(team.Front) .. " | " .. row(team.Back)
-end
 
 -- Plays roster number i. The roster depends only on i and the seed, so any worker makes the same one.
-local function check(i: number, seed: number)
+local function check(i: number, seed: number, slots: number)
 	math.randomseed(seed * 100003 + i)
-	local n = 5 + (i - 1) % 116 -- 5..120 summons, spread evenly
-	local owned = roster(n)
-	local a, b = oldFill(owned, 5), Rules.autoFill(owned, 5)
-	local out = { i = i, n = n, same = key(a) == key(b), winsA = {}, winsB = {} }
-	if out.same then
-		return out
+	local owned = roster(5 + (i - 1) % (SUMMONS - 4)) -- 5 to SUMMONS summons, spread evenly
+	local heroes = 0
+	for _ in owned do
+		heroes += 1
 	end
-	for _, where in STAGES do
-		local wa, wb = 0, 0
-		for s = 1, SEEDS do
-			wa += if fight(a, owned, where, s) then 1 else 0
-			wb += if fight(b, owned, where, s) then 1 else 0
+	local out, played = { i = i, heroes = heroes, wins = {}, teams = {} }, {}
+	for _, fill in FILLS do
+		local team = fill.pick(owned, slots)
+		local id = key(team)
+		if not played[id] then
+			local wins = 0
+			for where = 1, #Campaign do
+				for s = 1, SEEDS do
+					wins += if fight(team, owned, where, where * 100 + s) then 1 else 0
+				end
+			end
+			played[id] = wins
 		end
-		out.winsA[tostring(where)], out.winsB[tostring(where)] = wa, wb
+		out.wins[fill.name], out.teams[fill.name] = played[id], id
 	end
-	out.reachA, out.reachB = reach(a, owned), reach(b, owned)
-	out.teamA, out.teamB = show(a, owned), show(b, owned)
 	return out
 end
 
 if args[1] == "worker" then -- one core's share: rosters w, w + W, w + 2W, ...
-	local total, seed, w, count = tonumber(args[2]) :: number, tonumber(args[3]) :: number, tonumber(args[4]) :: number, tonumber(args[5]) :: number
+	local total, seed, slots = tonumber(args[2]) :: number, tonumber(args[3]) :: number, tonumber(args[4]) :: number
 	local results = {}
-	for i = w, total, count do
-		table.insert(results, check(i, seed))
+	for i = tonumber(args[5]) :: number, total, tonumber(args[6]) :: number do
+		table.insert(results, check(i, seed, slots))
 	end
 	print(serde.encode("json", results))
 	return
 end
 
-local total, seed = tonumber(args[1]) or 200, tonumber(args[2]) or 1
+local total, seed, slots = tonumber(args[1]) or 200, tonumber(args[2]) or 1, tonumber(args[3]) or 5
 local all, left = {}, WORKERS
 for w = 1, WORKERS do
 	task.spawn(function()
-		local res = process.exec("lune", { "run", "tests/lune/autofill_check", "worker", tostring(total), tostring(seed), tostring(w), tostring(WORKERS) })
+		local res = process.exec("lune", { "run", "tests/lune/autofill_check", "worker", tostring(total), tostring(seed), tostring(slots), tostring(w), tostring(WORKERS) })
 		if not res.ok then
-			error(res.stderr)
+			print(res.stderr)
+			process.exit(1)
 		end
 		for _, r in serde.decode("json", res.stdout) do
 			table.insert(all, r)
@@ -168,58 +171,50 @@ local t0 = os.time()
 while left > 0 do
 	task.wait(0.1)
 end
-table.sort(all, function(x, y)
-	return x.i < y.i
-end)
 
--- Summary
-local differ, sumA, sumB, worse, better, shorter, longer, lostB = 0, 0, 0, 0, 0, 0, 0, {}
-local winsA, winsB = {}, {}
-for _, r in all do
-	if not r.same then
-		differ += 1
-		sumA += r.reachA
-		sumB += r.reachB
-		shorter += if r.reachB < r.reachA then 1 else 0
-		longer += if r.reachB > r.reachA then 1 else 0
-		local wa, wb = 0, 0
-		for _, where in STAGES do
-			local k = tostring(where)
-			winsA[k] = (winsA[k] or 0) + r.winsA[k]
-			winsB[k] = (winsB[k] or 0) + r.winsB[k]
-			wa += r.winsA[k]
-			wb += r.winsB[k]
-		end
-		-- B is worse when it reaches less far, or reaches as far but wins fewer boss fights.
-		if r.reachB < r.reachA or (r.reachB == r.reachA and wb < wa) then
-			worse += 1
-		elseif r.reachB > r.reachA or wb > wa then
-			better += 1
-		end
-		if wb < wa and #lostB < 3 then
-			for _, where in STAGES do
-				local k = tostring(where)
-				if r.winsB[k] < r.winsA[k] and r.winsB[k] == 0 then
-					table.insert(lostB, string.format("  roster %d (%d summons), stage %s: old %d/%d, new %d/%d; reach old %d, new %d\n    old: %s\n    new: %s",
-						r.i, r.n, Campaign[where].name, r.winsA[k], SEEDS, r.winsB[k], SEEDS, r.reachA, r.reachB, r.teamA, r.teamB))
-					break
-				end
+print(string.format("%d rosters, %d slots, seed %d: fights won, and rosters where the new pick wins more / fewer than each old one", #all, slots, seed))
+local function line(name: string, fits: (any) -> boolean)
+	local count, wins, versus = 0, {}, {}
+	for _, r in all do
+		if fits(r) then
+			count += 1
+			for _, fill in FILLS do
+				wins[fill.name] = (wins[fill.name] or 0) + r.wins[fill.name]
+				local v = versus[fill.name] or { 0, 0 }
+				v[1] += if r.wins.new > r.wins[fill.name] then 1 else 0
+				v[2] += if r.wins.new < r.wins[fill.name] then 1 else 0
+				versus[fill.name] = v
 			end
 		end
 	end
-end
-print(string.format("Rosters: %d (5..120 summons), seed %d, %s", #all, seed, "old = Rules.powerFill"))
-print(string.format("Teams differ: %d (%.0f%%); same team (tie): %d", differ, 100 * differ / math.max(1, #all), #all - differ))
-if differ > 0 then
-	print(string.format("Boss stage wins on rosters where teams differ (out of %d each, old vs new):", differ * SEEDS))
-	for _, where in STAGES do
-		local k = tostring(where)
-		print(string.format("  %-15s old %4d  new %4d", Campaign[where].name, winsA[k], winsB[k]))
+	if count == 0 then
+		return
 	end
-	print(string.format("Average highest stage beaten (in order, %d tries): old %.2f  new %.2f", REACH_SEEDS, sumA / differ, sumB / differ))
-	print(string.format("New pick reaches less far: %d, further: %d, the same: %d", shorter, longer, differ - shorter - longer))
-	print(string.format("New pick worse: %d (%.0f%% of differing), better: %d, even: %d", worse, 100 * worse / differ, better, differ - worse - better))
-	print("Examples where the new pick lost a boss stage the old pick won:")
-	print(if #lostB > 0 then table.concat(lostB, "\n") else "  none")
+	local fights, parts = count * #Campaign * SEEDS, {}
+	for _, fill in FILLS do
+		local text = string.format("%s %.1f%%", fill.name, 100 * wins[fill.name] / fights)
+		table.insert(parts, if fill.name == "new" then text else string.format("%s (%d / %d)", text, versus[fill.name][1], versus[fill.name][2]))
+	end
+	print(string.format("  %-16s %4d rosters  %s", name, count, table.concat(parts, "   ")))
+end
+local least = 0
+for _, group in GROUPS do
+	local low = least
+	line(group.name, function(r)
+		return r.heroes > low and r.heroes <= group.most
+	end)
+	least = group.most
+end
+line("all", function()
+	return true
+end)
+if process.env.SHOW then -- rosters where the new pick loses most
+	table.sort(all, function(x, y)
+		return x.wins.new - math.max(x.wins.power, x.wins.list) < y.wins.new - math.max(y.wins.power, y.wins.list)
+	end)
+	for n = 1, math.min(8, #all) do
+		local r = all[n]
+		print(string.format("  roster %d: power %d %s, list %d %s, new %d %s", r.i, r.wins.power, r.teams.power, r.wins.list, r.teams.list, r.wins.new, r.teams.new))
+	end
 end
 print(string.format("Runtime: %d s, %d workers", os.time() - t0, WORKERS))

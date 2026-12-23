@@ -46,7 +46,7 @@ From the team checklist of December 18, 2026 ("Riftfall checklist: now through l
   - Healer: heal amount, or overheal becomes a shield.
 - All 19 heroes with old passive designs get new passives. Draft options are in the "Riftfall new hero passives" doc (https://claude.ai/artifact/WiLgJxowqCm6Fth3faTV2c). Earl picks one passive per hero.
 - Mythic checkpoint: Gabr's nightly balancer runs each night. If Snowglobe Keeper and Riftwalker are still weaker than Timekeeper after the run on Friday night, December 18, 2026, Snowglobe Keeper gets reworked.
-- Every one of the 29 heroes needs battle art before launch. About half have it now. Guard, Stoker, Sniper, Tracker, Pyre and Warden are getting new art. Concept art goes through the team Discord. 15 heroes have battle art in the repo (`src/client/HeroArt.luau`). These 14 still show the pencil-sketch stand-in (`SketchCard`) instead: Mason, Falconer, Brewer, Lancer, Bellringer, Ice Fisher, Baker, Duelist, Puppeteer, Lamplighter, Conductor, Riftwalker, Snowglobe Keeper and Timekeeper. Riftwalker's art is in open PR #95.
+- Every one of the 29 heroes needs battle art before launch. About half have it now. Stoker now uses Blast Mitts. Guard, Sniper, Tracker, Pyre and Warden are getting new art. Concept art goes through the team Discord. 15 heroes have battle art in the repo (`src/client/HeroArt.luau`). These 14 still show the pencil-sketch stand-in (`SketchCard`) instead: Mason, Falconer, Brewer, Lancer, Bellringer, Ice Fisher, Baker, Duelist, Puppeteer, Lamplighter, Conductor, Riftwalker, Snowglobe Keeper and Timekeeper. Riftwalker's art is in open PR #95.
 - Closed beta: friends and family, 10 to 20 people.
 - At launch all progress is wiped. Beta players get an exclusive title and an exclusive profile border.
 - Launch modes and their status are in section 4.
@@ -86,9 +86,9 @@ From the team checklist of December 18, 2026 ("Riftfall checklist: now through l
 ### Now
 - [x] Merge Smart Auto (PR #96)
 - [ ] Earl picks one new passive for each of the 19 heroes from the passives doc (Needs OK)
-- [ ] Friday night, December 18: read the balancer result; rework Snowglobe Keeper if it and Riftwalker still trail Timekeeper (Needs OK)
-- [ ] Decide Riftwalker: buff, rework or nothing (Needs OK)
-- [ ] Agree how star scaling works for passives, and whether it differs by rarity; the testing software sets the amounts (Needs OK)
+- [x] Friday night, December 18: read the balancer result; rework Snowglobe Keeper if it and Riftwalker still trail Timekeeper (Gabr: both reworked, D-178)
+- [x] Decide Riftwalker: buff, rework or nothing (Gabr: rework, D-178)
+- [x] Agree how star scaling works for passives, and whether it differs by rarity; the testing software sets the amounts (Earl, December 22: every star adds the same amount, same goal for every rarity)
 - [ ] Agree the role evolution options listed in section 3 (Needs OK)
 - [ ] Agree how much summoning the first 3 hours should allow, as a goal for the testing software (Needs OK)
 - [ ] Confirm the launch mode list in section 4 and the Weekly Challenge shape (Needs OK)
@@ -97,11 +97,11 @@ From the team checklist of December 18, 2026 ("Riftfall checklist: now through l
 - [ ] Review PR #95 (Riftwalker art and motion) and PR #76 (AGENTS.md change), then merge or close
 
 ### Before beta: hero systems (BE)
-- [ ] Star scaling: each star boosts the hero's passive, data-driven per hero
+- [x] Star scaling: each star boosts the hero's passive, data-driven per hero
 - [ ] Role-based evolution system replacing paths A and B
 - [ ] Plan for heroes already evolved on A or B in dev and beta saves (Needs OK, save data)
 - [ ] Implement the 19 new passives, with a Lune rule test for each
-- [ ] Rework Snowglobe Keeper if the Friday checkpoint calls for it
+- [x] Rework Snowglobe Keeper if the Friday checkpoint calls for it (D-178)
 - [ ] Rerun the balancer after passives, stars and evolutions land
 
 ### Before beta: difficulty and economy (BE)
@@ -127,11 +127,13 @@ From the team checklist of December 18, 2026 ("Riftfall checklist: now through l
 - [ ] Battle speed: 2x free, 3x in the convenience pass
 - [ ] Finish Expeditions, Duo Tower, Weekly Challenge and Winter Tower screens
 - [ ] Beta title and profile border on profiles
+- [ ] Team Power (proposed, Needs OK; FE and BE): show a rough power number for your team and the enemy team in battle, the team builder and stage select, with no win chance. Plan: [docs/design/team-power.md](design/team-power.md)
 - [ ] Check every screen on phone, tablet and PC
 
 ### Before beta: art (FE)
 - [ ] Battle art for the 14 heroes that still show the sketch stand-in: Mason, Falconer, Brewer, Lancer, Bellringer, Ice Fisher, Baker, Duelist, Puppeteer, Lamplighter, Conductor, Riftwalker, Snowglobe Keeper and Timekeeper
-- [ ] Finish new art for Guard, Stoker, Sniper, Tracker, Pyre and Warden
+- [x] Finish Stoker’s Blast Mitts redesign for battle, loading, roster, party and summons
+- [ ] Finish new art for Guard, Sniper, Tracker, Pyre and Warden
 - [ ] Agree the art order, most-seen heroes first, for example the starters, then Epics and Legendaries (Needs OK)
 
 ### Before beta: content

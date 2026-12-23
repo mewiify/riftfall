@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BattleEngine = require(Shared:WaitForChild("Combat"):WaitForChild("BattleEngine"))
 local BattleStats = require(Shared:WaitForChild("Combat"):WaitForChild("BattleStats"))
 local DuoTower = require(Shared:WaitForChild("Progression"):WaitForChild("DuoTower"))
+local Social = require(Shared:WaitForChild("Social"):WaitForChild("Social"))
 local CodexCredit = require(script.Parent:WaitForChild("CodexCredit"))
 
 local DuoFight = {}
@@ -29,6 +30,7 @@ export type Session = {
 	duoPartner: Player?,
 	duoHost: boolean,
 	inDuo: boolean,
+	aim: ((any) -> boolean)?,
 	codexUnits: { [string]: boolean }?, -- this player's own heroes, so only their combos pay them
 }
 
@@ -36,11 +38,12 @@ export type Deps = {
 	send: (Session, { [string]: any }) -> (),
 	setFighting: (Player, boolean) -> (),
 	-- Called once for each player who is here when the fight ends. Pays a win; returns the rewards and first clear.
-	finish: (Session, partnerName: string, result: string, rounds: number) -> ({ [string]: any }?, boolean),
+	-- summary: this player's own hero rows (for combo goals); flawless: none of their heroes fell.
+	finish: (Session, partnerName: string, result: string, rounds: number, summary: { any }, flawless: boolean) -> ({ [string]: any }?, boolean),
 	delays: { start: number, turn: number, action: number },
 }
 
-type Fight = { players: { Session }, seat: (number) -> () }
+type Fight = { players: { Session }, seat: (number) -> (), battle: any }
 local live: { [number]: Fight } = {} -- running fights by UserId
 
 -- info: the floor number, its name and its rule text. Returns the sessions that held the seats at the end.
@@ -48,6 +51,11 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 	local send, delays = deps.send, deps.delays
 	local stats = BattleStats.new(battle)
 	local players = { host, guest } -- index = the owner number of their heroes. A rejoin swaps in the new session.
+	-- The host's speed, but never 3x: that is a Rift Pass perk and the partner shares the fight.
+	-- (Setting 3x is blocked in Duo, but a speed set before the fight used to carry in.)
+	local function duoSpeed(): number
+		return math.clamp(players[1].speed, 1, 2)
+	end
 	local function both(message: { [string]: any })
 		for _, s in players do
 			send(s, message)
@@ -66,6 +74,9 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 		s.running = true
 		s.inDuo = true
 		s.quit = false
+		s.aim = function(id)
+			return battle:setFocus(i, id)
+		end
 		s.codexUnits = CodexCredit.unitsOf(battle, "P", i)
 		deps.setFighting(s.player, true)
 		send(s, {
@@ -80,7 +91,7 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 			auto = s.auto,
 		})
 	end
-	local fight: Fight = { players = players, seat = seat }
+	local fight: Fight = { players = players, seat = seat, battle = battle }
 	for i, s in players do
 		live[s.player.UserId] = fight
 		seat(i)
@@ -92,7 +103,7 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 		local events, canAct = battle:startTurn()
 		stats:record(events)
 		both({ type = "turn", events = events, state = battle:snapshot() })
-		task.wait(delays.turn / players[1].speed)
+		task.wait(delays.turn / duoSpeed())
 
 		if canAct and not quit() then
 			local choice: number? = nil
@@ -119,7 +130,7 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 				local actionEvents = battle:resolveAction(choice)
 				stats:record(actionEvents)
 				both({ type = "action", events = actionEvents, state = battle:snapshot() })
-				task.wait(delays.action / players[1].speed)
+				task.wait(delays.action / duoSpeed())
 			end
 		end
 
@@ -143,7 +154,19 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 		if s.closed then
 			continue -- not here at the end: no rewards
 		end
-		local rewards, firstClear = deps.finish(s, players[3 - i].player.Name, final, battle.round)
+		local mine = {}
+		for _, row in stats:summary() do
+			if row.side == "P" and row.owner == i then
+				table.insert(mine, row)
+			end
+		end
+		local flawless = true
+		for _, u in battle.units do
+			if u.side == "P" and u.owner == i and not u.alive then
+				flawless = false
+			end
+		end
+		local rewards, firstClear = deps.finish(s, players[3 - i].player.Name, final, battle.round, mine, flawless)
 		send(s, {
 			type = "end",
 			result = final,
@@ -158,6 +181,7 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 		})
 		s.running = false
 		s.inDuo = false
+		s.aim = nil
 		s.codexUnits = nil
 		deps.setFighting(s.player, false)
 	end
@@ -201,6 +225,39 @@ function DuoFight.rejoin(session: Session, send: (Session, { [string]: any }) ->
 	fight.seat(i)
 	send(partner, { type = "duoNote", text = session.player.DisplayName .. " is back." })
 	return true
+end
+
+local signalTimes: { [Player]: { number } } = setmetatable({}, { __mode = "k" }) :: any
+
+-- Passes a preset signal to the partner in the running fight. value: { id, target } from the client, so anything.
+function DuoFight.signal(session: Session, value: any, send: (Session, { [string]: any }) -> ())
+	local fight = live[session.player.UserId]
+	if not fight or typeof(value) ~= "table" or not Social.signal(value.id) then
+		return
+	end
+	local seat = table.find(fight.players, session)
+	local partner = if seat then fight.players[3 - seat] else nil
+	if not partner or partner.closed then
+		return
+	end
+	local target: string? = nil
+	if value.id == "focus" then
+		for _, unit in fight.battle.units do
+			if unit.id == value.target and unit.side == "E" and unit.alive then
+				target = unit.id
+			end
+		end
+		if not target then
+			return
+		end
+	end
+	local times = signalTimes[session.player] or {}
+	signalTimes[session.player] = times
+	local now = os.clock()
+	if Social.signalReady(times, now) then
+		table.insert(times, now)
+		send(partner, { type = "duoSignal", id = value.id, target = target })
+	end
 end
 
 return DuoFight

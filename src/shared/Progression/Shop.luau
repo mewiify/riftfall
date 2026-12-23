@@ -2,7 +2,7 @@
 -- Everything the shop sells, and the free first-season track.
 -- Earl approved (2026-12-17): A2 convenience pass, B4 free first-season track only (no paid track yet),
 -- C2+C3 hero outfits drawn by Astra plus card frames, name colors and effect colors.
--- PLACEHOLDER: every price and reward number below waits for Earl's OK (shop thread, topics D to G).
+-- PLACEHOLDER: every price and reward number below not marked as set by Earl waits for Earl's OK (shop thread, topics D to G).
 --
 -- Robux products: productId / gamePassId = 0 means "not set up on Roblox yet". Real products are
 -- only created with Earl's OK. Until then Studio can test every purchase with a pretend buy.
@@ -11,13 +11,14 @@ local Shop = {}
 
 -- Gem packs, sold as Roblox Developer Products. Hidden for players whose region restricts paid random
 -- items (gems buy summons), as Roblox requires.
+-- Prices and gems set by Earl, 2026-12-22 (gems tripled). The ids keep their first numbers; `gems` is what a pack gives.
 export type Pack = { id: string, name: string, robux: number, gems: number, productId: number }
 Shop.Packs = {
-	{ id = "gems200", name = "Pouch of Gems", robux = 80, gems = 200, productId = 0 },
-	{ id = "gems1100", name = "Bag of Gems", robux = 400, gems = 1100, productId = 0 },
-	{ id = "gems2400", name = "Chest of Gems", robux = 800, gems = 2400, productId = 0 },
-	{ id = "gems5400", name = "Crate of Gems", robux = 1700, gems = 5400, productId = 0 },
-	{ id = "gems15000", name = "Vault of Gems", robux = 4500, gems = 15000, productId = 0 },
+	{ id = "gems200", name = "Pouch of Gems", robux = 80, gems = 600, productId = 0 },
+	{ id = "gems1100", name = "Bag of Gems", robux = 400, gems = 3300, productId = 0 },
+	{ id = "gems2400", name = "Chest of Gems", robux = 800, gems = 7200, productId = 0 },
+	{ id = "gems5400", name = "Crate of Gems", robux = 1700, gems = 16200, productId = 0 },
+	{ id = "gems15000", name = "Vault of Gems", robux = 4500, gems = 45000, productId = 0 },
 } :: { Pack }
 
 -- The convenience pass (A2), a Roblox Game Pass bought once. Auto, 2x speed, auto replay and auto-next stay free (D-057; Earl 2026-12-18 made auto-next free).
@@ -28,7 +29,7 @@ Shop.Pass = {
 	gamePassId = 0,
 	perks = {
 		"3x battle speed",
-		"Extra saved teams",
+		"3 saved teams for every mode",
 		"VIP name badge",
 		"Gold card frame",
 		"+50% gold from battles and AFK",
@@ -37,9 +38,9 @@ Shop.Pass = {
 }
 
 -- Gold boosts (Earl, 2026-12-18: all three approved, bonuses ADD UP, never more than 4x gold in total).
--- They raise gold from battles and AFK only. PvP stays equalized. PLACEHOLDER prices.
-Shop.GoldBooster = { id = "goldBooster", name = "Gold Booster", robux = 499, gamePassId = 0, bonus = 1.0 } -- forever, 2x
-Shop.GoldBoost24h = { id = "goldBoost24h", name = "2x Gold for 24 hours", robux = 99, productId = 0, bonus = 1.0, hours = 24 }
+-- They raise gold from battles and AFK only. PvP stays equalized. Prices set by Earl, 2026-12-22.
+Shop.GoldBooster = { id = "goldBooster", name = "Gold Booster", robux = 399, gamePassId = 0, bonus = 1.0 } -- forever, 2x
+Shop.GoldBoost24h = { id = "goldBoost24h", name = "2x Gold for 24 hours", robux = 49, productId = 0, bonus = 1.0, hours = 24 }
 Shop.RiftPassGoldBonus = 0.5
 Shop.MaxGoldMultiplier = 4
 
@@ -119,6 +120,22 @@ end
 -- Tiers reached with this many points.
 function Shop.tierFor(points: number): number
 	return math.clamp(points // Shop.Track.pointsPerTier, 0, Shop.Track.tiers)
+end
+
+-- The Robux price a shop button shows. Roblox charges what the product's own page on Roblox says, so once a
+-- product exists its real price (`real`, read from Roblox by the shop screen) wins over the number written in
+-- this file (`listed`), which is only shown until the real one loads, or while the product isn't set up yet.
+function Shop.robuxText(listed: number?, real: number?): string
+	local n = if typeof(real) == "number" and real > 0 then real else listed
+	if typeof(n) == "number" and n > 0 then
+		return string.format("%d Robux", n)
+	end
+	return "Robux"
+end
+
+-- True when Roblox's real price is known and isn't the one written in this file, so a dev can fix the file.
+function Shop.priceDiffers(listed: number?, real: number?): boolean
+	return typeof(real) == "number" and real > 0 and real ~= listed
 end
 
 local byId: { [string]: Cosmetic } = {}

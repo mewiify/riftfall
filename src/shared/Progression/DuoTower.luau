@@ -36,6 +36,7 @@ export type Floor = {
 	scale: number,
 	hpScale: number,
 	heroMult: number, -- strength of the enemy heroes on this floor
+	heroStars: number, -- star level of the enemy heroes' passives on this floor
 	rules: { Tower.Rule },
 	boss: boolean,
 	rewards: Tower.Rewards,
@@ -129,6 +130,19 @@ function DuoTower.heroMult(n: number): number
 	return if n % Tower.BOSS_EVERY == 0 then mult * DuoTower.BOSS_HERO_MULT else mult
 end
 
+-- Enemy heroes use star passives too (Earl, 2026-12-22). The star level goes by floor, so every pair meets
+-- the same enemies on a floor: 2 stars from HEROES_FROM, then one more every 10 floors, up to 5.
+DuoTower.HERO_STARS_START = 2
+DuoTower.HERO_STARS_EVERY = 10
+DuoTower.HERO_STARS_MAX = 5
+function DuoTower.heroStars(n: number): number
+	if n < DuoTower.HEROES_FROM then
+		return 1
+	end
+	local stars = DuoTower.HERO_STARS_START + (n - DuoTower.HEROES_FROM) // DuoTower.HERO_STARS_EVERY
+	return math.min(stars, DuoTower.HERO_STARS_MAX)
+end
+
 function DuoTower.gems(n: number): number
 	return DuoTower.FIRST_GEMS + DuoTower.GEMS_PER_FLOOR * (n - 1)
 end
@@ -143,6 +157,7 @@ function DuoTower.floor(n: number): Floor
 		scale = solo.scale * DuoTower.SCALE_MULT * adj,
 		hpScale = solo.hpScale * DuoTower.SCALE_MULT * adj,
 		heroMult = DuoTower.heroMult(n) * adj,
+		heroStars = DuoTower.heroStars(n),
 		rules = solo.rules,
 		boss = solo.boss,
 		rewards = {

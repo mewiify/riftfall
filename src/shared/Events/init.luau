@@ -3,6 +3,7 @@
 -- A missing or broken file stops with an error that names the file and the field.
 
 local HeroData = require(script.Parent.Combat.HeroData)
+local Config = require(script.Parent.Progression.Config)
 local Tower = require(script.Parent.Progression.Tower)
 local SummonTable = require(script.Parent.Progression.SummonTable)
 
@@ -28,9 +29,9 @@ export type Event = {
 		firstScale: number,
 		growth: number,
 		bossScale: number,
-		payFirst: number,
 		payPerFloor: number,
-		bossPayMult: number,
+		bonusEvery: number,
+		bonusPer: number,
 		rules: { string }?, -- rule ids for this tower's rule floors, in order; nil = the normal Tower's rules
 		milestones: { Milestone }?,
 		everyFloorAfter: Milestone?, -- every floor above `floor` pays this once per event
@@ -47,6 +48,7 @@ export type Event = {
 		tenPullCost: number,
 		chance: nil, -- moved to SummonTable.luau; PlayerData.view still copies this empty field
 		heroes: { string },
+		featured: { string }?, -- normal heroes the other pulls give more often, one per rarity
 	},
 }
 
@@ -60,13 +62,13 @@ local FIELDS: { [string]: any } = {
 	tower = {
 		name = "string", floorName = "string", text = "string", color = "Color3", icon = "string",
 		unlockStage = "number", firstScale = "number", growth = "number", bossScale = "number",
-		payFirst = "number", payPerFloor = "number", bossPayMult = "number",
+		payPerFloor = "number", bonusEvery = "number", bonusPer = "number",
 		rules = "table?", milestones = "table?", everyFloorAfter = "table?",
 	},
 	banner = {
 		name = "string", text = "string", color = "Color3", icon = "string",
 		heroKind = "string", heroCaption = "string", noHero = "string",
-		pullCost = "number", tenPullCost = "number", heroes = "table",
+		pullCost = "number", tenPullCost = "number", heroes = "table", featured = "table?",
 	},
 }
 
@@ -164,6 +166,18 @@ function Events.check(name: string, data: any)
 		if hero and not hero.event then
 			error(`{where}: {id} needs event = true in HeroData, or normal summons give it too`, 0)
 		end
+	end
+	local rarities = {}
+	for _, id in data.banner.featured or {} do
+		local hero = (HeroData :: any)[id]
+		if not hero then
+			error(`{where}: banner.featured "{tostring(id)}" is not a hero in HeroData.luau`, 0)
+		elseif hero.event or Config.ShardHeroes[id] then
+			error(`{where}: banner.featured {id} never comes from normal summons`, 0)
+		elseif rarities[hero.rarity] then
+			error(`{where}: banner.featured has two {hero.rarity} heroes; one per rarity`, 0)
+		end
+		rarities[hero.rarity] = true
 	end
 end
 

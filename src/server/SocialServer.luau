@@ -22,6 +22,7 @@ local Stores = require(script.Parent.SocialStores)
 local RateLimit = require(script.Parent.RateLimit)
 local Analytics = require(script.Parent.Analytics)
 local SocialChecks = require(script.Parent.SocialChecks)
+local GuildGoals = require(script.Parent.GuildGoals)
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Social = require(Shared:WaitForChild("Social"):WaitForChild("Social"))
 local Rules = require(Shared:WaitForChild("Progression"):WaitForChild("Rules"))
@@ -103,6 +104,20 @@ local function myRecord(player: Player): Record
 	return records[player] or fill(nil)
 end
 
+-- Cuts text to at most maxChars characters without splitting a letter (the client counts characters, not
+-- bytes; a byte cut could leave half a letter that the filter or the store then refuses).
+local function cutText(text: string, maxChars: number): string
+	local length = utf8.len(text)
+	if not length then
+		return string.sub(text, 1, maxChars) -- not valid UTF-8: the filter decides
+	end
+	if length <= maxChars then
+		return text
+	end
+	local stop = utf8.offset(text, maxChars + 1) :: number
+	return string.sub(text, 1, stop - 1)
+end
+
 -- Tells a player's server (any server) that their social data changed.
 local function ping(userId: number)
 	Stores.broadcast({ k = "user", u = userId })
@@ -115,8 +130,8 @@ end
 -- Profile card ------------------------------------------------------------------------------
 
 -- A small public picture of the player, saved so friends in other servers can see it.
-local function card(player: Player): any
-	local data = PlayerData.get(player)
+local function card(player: Player, leavingData: any?): any
+	local data = leavingData or PlayerData.get(player)
 	if not data then
 		return nil
 	end
@@ -238,14 +253,15 @@ local function fixLeader(guild: Guild): boolean
 	return true
 end
 
--- Reads a guild into this server's cache. Returns nil if it no longer exists.
-local function loadGuild(id: string): Guild?
+-- Reads a guild into this server's cache. Returns nil if it no longer exists (or couldn't be read and
+-- isn't cached). The second result is false when the read failed, so nil then means "don't know".
+local function loadGuild(id: string): (Guild?, boolean)
 	local ok, guild = pcall(Stores.getGuild, id)
 	if not ok then
-		return guilds[id] -- keep what we had if the store hiccups
+		return guilds[id], false -- keep what we had if the store hiccups
 	end
 	guilds[id] = guild
-	return guild
+	return guild, true
 end
 
 local function updateGuild(id: string, change: (Guild) -> Guild?): Guild?
@@ -280,8 +296,23 @@ local function checkMembership(player: Player)
 	if not record.guild then
 		return
 	end
-	local guild = loadGuild(record.guild)
+	local guild, read = loadGuild(record.guild)
 	if guild and guild.members[key(player.UserId)] then
+		return
+	end
+	if not read then
+		-- The store didn't answer. Before, this counted as "kicked": the player lost their guild on their
+		-- side while the guild still listed them. The next check (or ping) tries again.
+		return
+	end
+	-- Roblox can answer a read from a copy up to 4 seconds old, so a player who just joined may not be in it
+	-- yet. Look once more after that before deciding they were removed.
+	task.wait(5)
+	if myRecord(player).guild ~= record.guild then
+		return -- changed meanwhile (they left, or joined another guild)
+	end
+	guild, read = loadGuild(record.guild)
+	if not read or (guild and guild.members[key(player.UserId)]) then
 		return
 	end
 	-- Removed (kicked, or the guild is gone): forget the guild on our side.
@@ -351,8 +382,8 @@ local function addPoints(player: Player, points: number, flat: boolean?)
 end
 
 -- Writes points earned from play (player XP) since the last flush.
-local function flushPoints(player: Player)
-	local data = PlayerData.get(player)
+local function flushPoints(player: Player, leavingData: any?)
+	local data = leavingData or PlayerData.get(player)
 	if not data then
 		return
 	end
@@ -559,6 +590,7 @@ local function state(player: Player): any
 		checkedIn = record.checkInDay == today,
 		pointsToday = if record.pointsDay == today then record.points else 0,
 		guild = guildView(player),
+		goals = GuildGoals.viewFor(player), -- guild weekly goals, nil without a guild
 		party = party,
 		partyInvites = partyInvites,
 		shop = shop,
@@ -747,12 +779,39 @@ actions.accept = function(player, arg)
 	if not ok then
 		return false, "That request is gone"
 	end
+	-- The sender's list has the same cap. Before, only the accepting side was checked, so a player could
+	-- send many requests near the cap and end with far more friends than allowed.
+	local theirsFull = false
 	updateRecord(from, function(r)
+		theirsFull = false
+		if not r.friends[key(player.UserId)] then
+			local count = 0
+			for _ in r.friends do
+				count += 1
+			end
+			if count >= Social.MaxFriends then
+				theirsFull = true
+				r.outgoing[key(player.UserId)] = nil
+				return r
+			end
+		end
 		r.outgoing[key(player.UserId)] = nil
 		r.incoming[key(player.UserId)] = nil
 		r.friends[key(player.UserId)] = now()
 		return r
 	end)
+	if theirsFull then
+		updateRecord(player.UserId, function(r)
+			if not r.friends[key(from)] then
+				return nil
+			end
+			r.friends[key(from)] = nil -- take the half-made friendship back
+			return r
+		end)
+		lastList[player] = nil
+		ping(from)
+		return false, `{nameOf(from)}'s friend list is full`
+	end
 	lastList[player] = nil
 	ping(from)
 	return true, `You and {nameOf(from)} are friends`
@@ -793,12 +852,13 @@ actions.unfriend = function(player, arg)
 	end
 	local had = false
 	updateRecord(player.UserId, function(r)
-		had = r.friends[key(other)] ~= nil or r.sent[key(other)] ~= nil
+		had = r.friends[key(other)] ~= nil
 		if not had then
 			return nil
 		end
 		r.friends[key(other)] = nil
-		r.sent[key(other)] = nil
+		-- Today's gift mark stays (it is cleared tomorrow anyway). Before, removing it let a player gift,
+		-- unfriend and gift again, many times a day.
 		return r
 	end)
 	if not had then
@@ -903,8 +963,10 @@ actions.claimGifts = function(player)
 	local today = Social.day(now())
 	local oldest = today - Social.GiftKeepDays + 1
 	local opened = 0
+	local openedIds: { [string]: number } = {}
 	updateRecord(player.UserId, function(r)
 		opened = 0
+		openedIds = {}
 		if r.claimDay ~= today then
 			r.claimDay = today
 			r.claimed = 0
@@ -916,12 +978,27 @@ actions.claimGifts = function(player)
 				r.giftsIn[id] = nil
 				r.claimed += 1
 				opened += 1
+				openedIds[id] = day
 			end
 		end
 		return r
 	end)
 	if opened == 0 then
 		return false, "No gifts to open"
+	end
+	if PlayerData.get(player) ~= data then
+		-- They left (or the save closed) while the gifts were being opened: put the gifts back for next time,
+		-- instead of adding the gold to a save that is no longer kept.
+		pcall(updateRecord, player.UserId, function(r: any): any
+			for id, day in openedIds do
+				r.giftsIn[id] = day
+			end
+			if r.claimDay == today then
+				r.claimed = math.max(0, r.claimed - opened)
+			end
+			return r
+		end)
+		return false, "Still loading"
 	end
 	data.gold += opened * Social.GiftGold
 	Analytics:earned(player, data, "gold", opened * Social.GiftGold, "Gameplay", "friendGift")
@@ -1120,7 +1197,7 @@ actions.createGuild = function(player, arg)
 	end
 	local about = ""
 	if type(arg.about) == "string" and arg.about ~= "" then
-		about = filterText(string.sub(arg.about, 1, Social.GuildAboutMax), player.UserId) or ""
+		about = filterText(cutText(arg.about, Social.GuildAboutMax), player.UserId) or ""
 	end
 	local id = string.sub(string.gsub(HttpService:GenerateGUID(false), "-", ""), 1, 16)
 	if not Stores.claimName(name, id) then
@@ -1200,6 +1277,13 @@ actions.joinGuild = function(player, arg)
 	return true, `Asked to join {guild.name}`
 end
 
+-- True if the member holds at least this role in the guild as given (use it on the stored copy inside a
+-- write, or on a fresh read: this server's cached copy can be out of date).
+local function hasRank(g: Guild, userId: number, minimum: string): boolean
+	local m = g.members[key(userId)]
+	return m ~= nil and (Social.RoleRank[m.role or ""] or 0) >= Social.RoleRank[minimum]
+end
+
 local function needRole(player: Player, minimum: string): (Guild?, string?)
 	local guild = myGuild(player)
 	if not guild then
@@ -1217,6 +1301,15 @@ actions.acceptMember = function(player, arg)
 	local target = userIdArg(arg)
 	if not guild or not target then
 		return false, problem or "Pick a request"
+	end
+	-- Check the role on a fresh read: a demotion on another server may not have reached this one yet.
+	local stored, read = loadGuild(guild.id)
+	if not read or not stored then
+		return false, "Couldn't reach the guild, try again"
+	end
+	guild = stored
+	if not hasRank(stored, player.UserId, "Officer") then
+		return false, "Only the leader and officers can do that"
 	end
 	local request = guild.requests and guild.requests[key(target)]
 	if not request then
@@ -1243,12 +1336,20 @@ actions.declineMember = function(player, arg)
 	if not guild or not target then
 		return false, problem or "Pick a request"
 	end
+	local allowed = true
 	updateGuild(guild.id, function(g)
+		allowed = hasRank(g, player.UserId, "Officer") -- checked on the stored copy
+		if not allowed then
+			return nil
+		end
 		if g.requests then
 			g.requests[key(target)] = nil
 		end
 		return g
 	end)
+	if not allowed then
+		return false, "Only the leader and officers can do that"
+	end
 	pcall(updateRecord, target, function(r: any): any
 		if r.applied ~= guild.id then
 			return nil
@@ -1361,6 +1462,11 @@ local function setRole(player: Player, target: number?, newRole: string): (boole
 	end
 	local problemText: string? = nil
 	updateGuild(guild.id, function(g)
+		problemText = nil
+		if not hasRank(g, player.UserId, "Leader") then
+			problemText = "Only the leader can do that" -- this server's copy was out of date
+			return nil
+		end
 		local member = g.members[key(target)]
 		if not member then
 			problemText = "They're not in the guild"
@@ -1410,12 +1516,17 @@ actions.editGuild = function(player, arg)
 	end
 	local about: string? = nil
 	if type(arg.about) == "string" then
-		about = if arg.about == "" then "" else filterText(string.sub(arg.about, 1, Social.GuildAboutMax), player.UserId)
+		about = if arg.about == "" then "" else filterText(cutText(arg.about, Social.GuildAboutMax), player.UserId)
 		if not about then
 			return false, "Couldn't check that text, try again"
 		end
 	end
+	local allowed = true
 	updateGuild(guild.id, function(g)
+		allowed = hasRank(g, player.UserId, "Leader") -- checked on the stored copy
+		if not allowed then
+			return nil
+		end
 		if about then
 			g.about = about
 		end
@@ -1424,14 +1535,19 @@ actions.editGuild = function(player, arg)
 		end
 		return g
 	end)
+	if not allowed then
+		return false, "Only the leader can do that"
+	end
 	pingGuild(guild.id)
 	return true, nil
 end
 
 actions.checkIn = function(player)
-	if not myGuild(player) then
+	local myGuildNow = myGuild(player)
+	if not myGuildNow then
 		return false, "Join a guild first"
 	end
+	local guildId = myGuildNow.id -- read before the write below yields: a kick meanwhile would make myGuild nil
 	local today = Social.day(now())
 	local fresh = false
 	updateRecord(player.UserId, function(r)
@@ -1446,7 +1562,6 @@ actions.checkIn = function(player)
 	if not fresh then
 		return false, "Already checked in today"
 	end
-	local guildId = (myGuild(player) :: Guild).id
 	addPoints(player, Social.CheckInXp, true)
 	-- Not myGuild(player) again: addPoints yields, and a kick on another server meanwhile made it nil.
 	pingGuild(guildId)
@@ -1540,7 +1655,7 @@ actions.chat = function(player, arg)
 end
 
 -- Guild weekly goals: adds the "guildGoals" and "claimGuildGoal" actions (see GuildGoals.luau).
-require(script.Parent.GuildGoals).attach(actions, { guild = myGuild, updateGuild = updateGuild, updateRecord = updateRecord, pingGuild = pingGuild })
+GuildGoals.attach(actions, { guild = myGuild, updateGuild = updateGuild, updateRecord = updateRecord, pingGuild = pingGuild })
 
 -- Parties ---------------------------------------------------------------------------------------
 -- Earl, 2026-12-19: "Session party, follow leader". Up to Social.PartyMax friends or guildmates.
@@ -2141,10 +2256,19 @@ for _, player in Players:GetPlayers() do
 	task.spawn(onPlayerAdded, player)
 end
 
+-- The save is read just before PlayerData closes it. Before, this ran after PlayerData's own leave handler
+-- (or after flushPoints yielded), found no save, and lost the last guild points and the profile card.
+local leavingSave: { [Player]: any } = {}
+PlayerData.beforeLeave(function(player: Player, data: any)
+	leavingSave[player] = data
+end)
+
 Players.PlayerRemoving:Connect(function(player)
+	local data = leavingSave[player] or PlayerData.get(player)
+	leavingSave[player] = nil
 	if records[player] then
-		pcall(flushPoints, player)
-		local c = card(player)
+		local c = if data then card(player, data) else nil
+		pcall(flushPoints, player, data)
 		if c then
 			pcall(updateRecord, player.UserId, function(r)
 				r.card = c
@@ -2207,6 +2331,11 @@ end)
 function SocialServer.goldBonus(player: Player): number
 	local guild = myGuild(player)
 	return if guild then Social.goldBonus(Social.guildLevel(guild.xp)) else 0
+end
+
+-- The player's guild id, or nil for no guild. Errors while their record isn't loaded.
+function SocialServer.guildId(player: Player): string?
+	return assert(records[player], "Social record not loaded").guild
 end
 
 -- "Friend" or "Guild" for someone the player knows, else nil. Friend wins when both.

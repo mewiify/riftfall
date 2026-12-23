@@ -76,7 +76,8 @@ local weak = { Bellringer = Rules.newHero(), IceFisher = Rules.newHero(), FrostK
 weak.Bellringer.level = 12
 assert(table.find(Rules.autoFill(weak, 3).Back, "Bellringer"), "a synergy never beats a much stronger hero")
 weak.Bellringer.level = 1
-assert(table.find(Rules.autoFill(weak, 3).Back, "IceFisher"), "between equals, the one that fits the team wins")
+local trio = Rules.autoFill(weak, 3) -- the best trio of the four in the exact dump (0.51, next 0.47)
+assert(trio.Front[1] == "FrostKnight" and table.find(trio.Back, "Bellringer") and table.find(trio.Back, "Skater"), "between equals, the ones that fit the team win")
 
 -- AFK pay
 local save = { stage = 1, clear = 30, bonus = 0 }
@@ -98,7 +99,7 @@ assert(Effects.Info.Poison.text == "Deals 15% of the applying unit's attack as d
 assert(Effects.Info.Chill.text:sub(1, 26) == "40% less speed for 2 turns")
 
 -- Every move shows its number, and Expeditions still finds the same effects in the texts
-assert(HeroData.Tracker.abilities[1].text == "Hit every enemy for 45% of my attack.")
+assert(HeroData.Tracker.abilities[1].text == `Hit every enemy for {math.floor(HeroData.Tracker.abilities[1].value * 100 + 0.5)}% of my attack.`)
 for id, def in HeroData do
 	local texts = { def.passive.text }
 	for _, ability in def.abilities do
@@ -193,7 +194,7 @@ assert(result == "win" and turns > 0, "five heroes must beat stage 1")
 -- The guided first battle starts mid-fight, and following Guard (or only attacking) still wins
 do
 	local Tutorial = require(Shared.Progression.Tutorial)
-	local lost, ticked = 0, 0
+	local lost = 0
 	for run = 1, 300 do
 		local battle = BattleEngine.new(Tutorial.TEAM, Tutorial.ENEMIES, { enemyScale = Tutorial.ENEMY_SCALE, enemyHpScale = Tutorial.ENEMY_HP_SCALE })
 		Tutorial.setScene(battle)
@@ -208,10 +209,13 @@ do
 		for _, u in battle.units do
 			herbalist = if u.def.id == "Herbalist" then u else herbalist
 		end
+		for _, poison in herbalist.poisons do
+			-- The fight now ends in round 3 (on Pyre's Detonate), so the length is checked here as well.
+			assert(poison.ticks <= 3, "the starting Poison on Herbalist must wear off by round 4")
+		end
 		while not over do
 			if battle.round == 4 and not taught.ticked then
 				taught.ticked = true -- the effects she arrived with run out like any others
-				ticked += 1
 				assert(#herbalist.poisons == 0, "the starting Poison wore off")
 			end
 			if battle.round == 1 and #battle.queue == 0 and not taught.guest then
@@ -237,7 +241,55 @@ do
 		end
 	end
 	assert(lost == 0, lost .. " of 300 guided first battles were lost")
-	assert(ticked > 0, "no guided first battle reached round 4")
+
+	-- Played the way BattleService.runTutorial plays it (each lesson's move is the one used), the fight
+	-- always ends on Pyre's Detonate killing the last enemy, and the moves before it never finish the fight.
+	local ended = 0
+	for _ = 1, 1000 do
+		local battle = BattleEngine.new(Tutorial.TEAM, Tutorial.ENEMIES, { enemyScale = Tutorial.ENEMY_SCALE, enemyHpScale = Tutorial.ENEMY_HP_SCALE })
+		Tutorial.setScene(battle)
+		local taught, over, finisher = {}, nil, nil
+		while not over do
+			if battle.round == 1 and #battle.queue == 0 and not taught.guest then
+				taught.guest = true
+				battle:addHero(Tutorial.GUEST.hero, Tutorial.GUEST.row)
+			end
+			local _, canAct = battle:startTurn()
+			local unit = battle.current
+			if canAct and unit then
+				local choice = nil
+				if battle:needsChoice(false) then
+					choice = 0
+					local ready = battle:readyAbilities(unit)
+					for _, move in Tutorial.MOVES do
+						if not taught[move.step] and move.hero == unit.def.id and (move.ability == 0 or table.find(ready, move.ability)) then
+							taught[move.step] = true
+							choice = move.ability
+							break
+						end
+					end
+				end
+				local alive = 0
+				for _, u in battle.units do
+					alive += if u.side == "E" and u.hp > 0 then 1 else 0
+				end
+				battle:resolveAction(choice)
+				local left = 0
+				for _, u in battle.units do
+					left += if u.side == "E" and u.hp > 0 then 1 else 0
+				end
+				if alive > 0 and left == 0 then
+					finisher = unit.def.id .. ":" .. tostring(choice)
+				end
+			end
+			over = battle:endTurn()
+		end
+		assert(over == "win", "a guided first battle was lost")
+		assert(finisher == Tutorial.GUEST.hero .. ":2", "the guided first battle must end on Pyre's Detonate, not " .. tostring(finisher))
+		assert(taught.detonate, "Pyre never got to Detonate")
+		ended += 1
+	end
+	assert(ended == 1000)
 end
 
 -- Codes: each works once, until its last day
@@ -322,9 +374,9 @@ do
 	assert(Shop.markPaid(s, "r60") == false, "the newest receipt is still remembered")
 end
 
--- Buying one hero copy with Rift Cores (Earl's "Steep" prices).
+-- Buying one hero copy with Rift Cores (Gabr's 10x cheaper prices).
 do
-	local expect = { Common = 100, Rare = 300, Epic = 1000, Legendary = 3000, Mythic = 6000 }
+	local expect = { Common = 10, Rare = 30, Epic = 100, Legendary = 300, Mythic = 600 }
 	local checked = 0
 	for id, def in HeroData do
 		if typeof(def) == "table" and def.rarity then
@@ -338,12 +390,15 @@ do
 		end
 	end
 	assert(checked > 10, "copy prices checked for every hero")
+	for rarity, cost in Config.CoreCopyCost do
+		assert(Config.CoreSpareCopy[rarity] <= cost, rarity .. " copies must not pay back more than they cost")
+	end
 	assert(Rules.copyCost("Timekeeper") == nil, "the shard hero can't be bought")
 	assert(Rules.copyCost("SnowglobeKeeper") == nil, "event heroes can't be bought")
 	local mine = { Guard = Rules.newHero() }
 	assert(Rules.copyProblem(mine, "Pyre", 99999) == "Not owned", "only owned heroes")
-	assert(Rules.copyProblem(mine, "Guard", 99) ~= nil, "not enough cores")
-	assert(Rules.copyProblem(mine, "Guard", 100) == nil, "exactly enough cores works")
+	assert(Rules.copyProblem(mine, "Guard", 9) ~= nil, "not enough cores")
+	assert(Rules.copyProblem(mine, "Guard", 10) == nil, "exactly enough cores works")
 end
 
 -- Star-ups cost copies, and gold from 4 stars on (2,500 x the new star)
@@ -389,7 +444,7 @@ do
 	assert(#(Rules.starUpAll(mine, 1e9)) == 1 and mine[legend].stars == 5, "one more star for the one with copies")
 end
 
--- Spare copies of a max-star hero turn into Rift Cores (10% of the copy price), after the Evolution copies
+-- Spare copies of a max-star hero turn into Rift Cores, after the Evolution copies
 do
 	local plain
 	for id, def in HeroData do
@@ -451,6 +506,13 @@ do
 	end
 	assert((Rules.recommendedPower(#Campaign, 5) :: number) > (Rules.recommendedPower(1, 5) :: number), "the last stage needs more than the first")
 	assert(Rules.recommendedPower(#Campaign + 1, 5) == nil, "no recommendation past the last stage")
+	-- Where a starter-team number exists and is higher, it counts for every slot count (feedback board: 1-6)
+	local StagePower = require(Shared.Progression.StagePower)
+	for i, need in StagePower do
+		if need.starters and need.starters > need.all then
+			assert(Rules.recommendedPower(i, 5) == math.floor(25 * need.starters + 0.5) * 100, "stage " .. i .. " uses the starter number with 5 slots")
+		end
+	end
 end
 
 -- The defeat screen's main reason: the most specific one, with "Under-powered." first when power is well short
@@ -474,6 +536,11 @@ do
 	hit.amount = 100
 	local fall = { name = "Guard", row = "Front", by = "Brute", round = 2, enemiesDown = 0 }
 	assert((LossReason.pick({ stats = stats, bigHit = hit, firstFall = fall })) == "frontLine", "the front line fell before any enemy")
+	-- The strongest hero fell first: no "level up your front heroes" advice
+	key, text = LossReason.pick({ stats = stats, bigHit = hit, firstFall = fall, strongest = "Guard" })
+	assert(key == "frontLine" and string.find(text, "your strongest hero", 1, true) and not string.find(text, "Level up your front heroes", 1, true), "strongest front hero fell: other advice")
+	key, text = LossReason.pick({ stats = stats, bigHit = hit, firstFall = fall, strongest = "Pyre" })
+	assert(key == "frontLine" and string.find(text, "Level up your front heroes", 1, true), "a weaker front hero fell: level the front")
 	fall.enemiesDown = 1
 	-- Under-powered and nothing specific: the general hint after it
 	key, text, under = LossReason.pick({ stats = stats, firstFall = fall, power = 500, recommended = 1000 })
@@ -507,6 +574,92 @@ do
 	assert(tally.firstFall and tally.firstFall.name == "Stoker" and tally.firstFall.by == "Brute" and tally.firstFall.enemiesDown == 0, "the first hero lost")
 	FightTally.track({ type = "start", state = { round = 1, units = units } })
 	assert(FightTally.comboText(FightTally.get().combos) == nil, "a new fight starts a new tally")
+end
+
+-- Duo signals: one every 2 seconds and at most 5 in any 20, and only the six presets
+do
+	local Social = require(Shared.Social.Social)
+	assert(#Social.Signals == 6)
+	for _, signal in Social.Signals do
+		assert(Social.signal(signal.id) == signal.text)
+	end
+	assert(Social.signal("gg") == nil and Social.signal(nil) == nil and Social.signal({}) == nil, "not a signal")
+	local times, passed = {}, {}
+	for now = 0, 40 do
+		if Social.signalReady(times, now) then
+			table.insert(times, now)
+			table.insert(passed, now)
+		end
+	end
+	assert(table.concat(passed, " ") == "0 2 4 6 8 20 22 24 26 28 40", table.concat(passed, " "))
+	assert(#times <= 5, "old sends are forgotten")
+end
+
+-- Focus target: a tapped enemy is preferred among the ones the hero could already hit
+do
+	local function fight(duo: boolean?)
+		local b = BattleEngine.new({ Front = { "Guard", "Acrobat" }, Back = { "Sniper" } }, { Front = { "Grunt", "Grunt" }, Back = { "Slinger", "Slinger" } }, {
+			tieFirst = "P", partnerTeam = if duo then { Front = { "Guard" }, Back = {} } else nil,
+		})
+		local found = {}
+		for _, u in b.units do
+			local key = if u.side == "E" then u.row .. u.slot else u.def.id .. u.owner
+			found[key] = u
+		end
+		return b, found
+	end
+
+	local b, u = fight()
+	assert(b:pickTarget("E", u.Guard1) == u.Front1, "no focus: the first enemy of the front row")
+	assert(b:setFocus(1, u.Front2.id) and b:pickTarget("E", u.Guard1) == u.Front2, "the tapped enemy is hit instead")
+	b.current = u.Guard1
+	local hitId
+	for _, e in b:resolveAction(0) do
+		hitId = hitId or (if e.type == "attack" then e.target else nil)
+	end
+	assert(hitId == u.Front2.id, "a real attack goes there")
+	assert(b:pickTarget("P", u.Front1) == u.Guard1, "enemies don't use it")
+	for _, bad in { u.Guard1.id, "nobody", 5, {}, 0 / 0 } :: { any } do
+		assert(not b:setFocus(1, bad), "refused: " .. tostring(bad))
+	end
+	assert(b.focus[1] == u.Front2.id, "a refused tap keeps the old focus")
+
+	u.Front1.taunt = 2
+	assert(b:pickTarget("E", u.Guard1) == u.Front1, "Taunt wins")
+	u.Front1.taunt = 0
+	u.Back1.hp = 1
+	assert(b:pickTarget("E", u.Sniper1) == u.Back1, "a hero that hunts the least health still does")
+	assert(b:pickTarget("E", u.Acrobat1) == u.Back1, "a back row attacker ignores a front row focus")
+
+	b:setFocus(1, u.Back2.id)
+	assert(b:pickTarget("E", u.Guard1) == u.Front1, "the front row protects a focused back row enemy")
+	assert(b:pickTarget("E", u.Acrobat1) == u.Back2, "a back row attacker can reach it")
+	u.Front1.alive, u.Front2.alive = false, false
+	assert(b:pickTarget("E", u.Guard1) == u.Back2, "the focus counts once the front row is gone")
+	u.Back2.trapped = 1
+	assert(b:pickTarget("E", u.Guard1) == u.Back1, "not while it is in a snow globe")
+	u.Back2.trapped = 0
+
+	b:applyDamage(u.Back2, 1e6, u.Guard1.id, "attack", {})
+	assert(not u.Back2.alive and b.focus[1] == nil, "the focus clears when that enemy dies")
+	assert(not b:setFocus(1, u.Back2.id), "a fallen enemy can't be focused")
+	assert(b:setFocus(1, u.Back1.id) and b:setFocus(1, nil) and b.focus[1] == nil, "nil clears it")
+
+	local lunger = BattleEngine.new({ Front = { "Duelist" }, Back = {} }, { Front = { "Grunt" }, Back = { "Slinger", "Slinger" } }, { heroEvo = { Duelist = "B" }, tieFirst = "P" })
+	local duelist, wanted = lunger.units[1], lunger.units[4]
+	lunger.current = duelist
+	lunger:setFocus(1, wanted.id)
+	local slot
+	for i, ability in duelist.def.abilities do
+		slot = if ability.id == "EvoLunge" then i else slot
+	end
+	duelist.cooldowns[slot] = 0
+	lunger:resolveAction(slot)
+	assert(wanted.hp < wanted.maxHp, "Lunge hits the focused back row enemy")
+
+	local d, v = fight(true)
+	d:setFocus(2, v.Front2.id)
+	assert(d:pickTarget("E", v.Guard1) == v.Front1 and d:pickTarget("E", v.Guard2) == v.Front2, "Duo: only your own heroes follow your focus")
 end
 
 print("All rule tests passed")

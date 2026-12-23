@@ -26,9 +26,9 @@ return {
 		growth = -1, -- 1.025 = every floor 2.5% stronger
 		bossScale = -1, -- strength factor for boss floors
 
-		payFirst = -1, -- currency for floor 1
-		payPerFloor = -1, -- extra for each floor above 1
-		bossPayMult = -1, -- boss floors pay this many times as much
+		payPerFloor = -1, -- currency for every floor won
+		bonusEvery = -1, -- every this many floors pays a bonus too
+		bonusPer = -1, -- bonus = (floor / bonusEvery) x bonusPer: 5 and 500 make floor 10 pay 1,000 extra
 
 		-- Optional: delete these three to keep the normal Tower's floor rules and pay no floor rewards.
 		rules = { "TODO" } :: { string }?, -- rule ids from Progression/Tower.luau, used in turn on the rule floors
@@ -49,5 +49,6 @@ return {
 		tenPullCost = -1,
 		-- The chance of an event hero goes in Progression/SummonTable.luau.
 		heroes = {} :: { string }, -- HeroData ids with event = true
+		featured = {} :: { string }?, -- normal heroes the other pulls give more often, one per rarity; may be left out
 	},
 }

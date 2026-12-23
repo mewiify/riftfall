@@ -1,6 +1,6 @@
 --!strict
--- Roblox disconnects a player after 20 minutes without input. While auto replay is farming, the
--- player is sent to a fresh server of the same place first, and the farming carries on there.
+-- Roblox disconnects a player after 20 minutes without input. Before that, a farming
+-- player or one waiting in the hub is sent to a fresh server of the same place, and carries on there.
 -- Roblox may pick a server that still runs an older published version, which would put the player
 -- back on an old game (old UI and all). So the teleport carries the version it came from, and a
 -- server that is older sends the player on again (see Rejoin.outdated).
@@ -10,7 +10,7 @@ local TeleportService = game:GetService("TeleportService")
 
 local Rejoin = {}
 
--- wins counts boss replay wins. stage and chain are set for campaign auto replay ("replay") or auto next stage ("next").
+-- wins counts boss replay wins; 0 wins and no stage means the player was only waiting in the hub. stage and chain are set for campaign Auto retry ("replay"), Auto next ("next") or both ("both").
 -- version is the newest place version the player has been on; hops counts moves made to escape older servers.
 export type Farm = { speed: number, wins: number, stage: number?, chain: string?, version: number?, hops: number? }
 
@@ -65,7 +65,7 @@ function Rejoin.arrived(player: Player): Farm?
 	end
 	local wins = if typeof(farm.wins) == "number" and farm.wins == farm.wins then math.clamp(math.floor(farm.wins), 0, 1e6) else 0
 	local stage = if typeof(farm.stage) == "number" and farm.stage == farm.stage then math.clamp(math.floor(farm.stage), 1, 1e6) else nil
-	local chain = if farm.chain == "replay" or farm.chain == "next" then farm.chain else nil
+	local chain = if farm.chain == "replay" or farm.chain == "next" or farm.chain == "both" then farm.chain else nil
 	local version = if typeof(farm.version) == "number" and farm.version == farm.version then math.clamp(math.floor(farm.version), 0, 1e9) else nil
 	local hops = if typeof(farm.hops) == "number" and farm.hops == farm.hops then math.clamp(math.floor(farm.hops), 0, MAX_HOPS) else 0
 	return {

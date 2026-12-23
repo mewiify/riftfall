@@ -116,6 +116,10 @@ check("equipped first", join(UnitFilter.list(heroes, owned, false, F(), party)) 
 check("equipped first by power", join(UnitFilter.list(heroes, owned, false, F({ sort = "Power" }), party)) == "A,C,B,E")
 check("equipped first by level", join(UnitFilter.list(heroes, owned, false, F({ sort = "Level" }), party)) == "A,C,E,B")
 check("equipped hidden by a filter stays hidden", join(UnitFilter.list(heroes, owned, false, F({ classes = { DPS = true } }), party)) == "C,B")
+-- Favorites sit under the party and above the rest, each part still sorted
+check("favorites first", join(UnitFilter.list(heroes, owned, false, F(), nil, { E = true })):sub(1, 1) == "E")
+check("party, then favorites", join(UnitFilter.list(heroes, owned, false, F(), party, { E = true })) == "A,C,E,B")
+check("a favorite in the party stays in party order", join(UnitFilter.list(heroes, owned, false, F(), party, { C = true })) == "A,C,B,E")
 check("no party", next(UnitFilter.equipped(nil)) == nil and next(UnitFilter.equipped({ Front = {}, Back = {} })) == nil)
 
 -- Same result as the real roster with no filters: every hero once

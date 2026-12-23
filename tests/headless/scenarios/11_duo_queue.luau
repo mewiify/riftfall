@@ -80,5 +80,31 @@ return {
 			end
 		end
 		t.clean(u2)
+
+		-- Same server: the host leaves before the guest answers. The guest is told and the invite goes away.
+		local u3 = t.universe()
+		local e = u3:server()
+		u3:advance(5)
+		local erin, finn = e:join(u3:account(3001, "Erin")), e:join(u3:account(3002, "Finn"))
+		u3:advance(5)
+		if ready(t, e, erin) and ready(t, e, finn) then
+			erin:fire("BattleAction", "duoInvite", 3002)
+			u3:advance(1)
+			local function invites(): number?
+				local count = nil
+				for _, args in finn:received("BattleEvent") do
+					if typeof(args[1]) == "table" and args[1].type == "duo" then
+						count = #args[1].invites
+					end
+				end
+				return count
+			end
+			t.equal(invites(), 1, "Finn has Erin's invite")
+			erin:leave()
+			u3:advance(2)
+			t.equal(invites(), 0, "Finn's Join button goes away when Erin leaves")
+			t.check(saw(finn, "left the game"), "Finn wasn't told Erin had left")
+		end
+		t.clean(u3)
 	end,
 }

@@ -58,6 +58,37 @@ function Social.chatPreset(id: any): string?
 	return nil
 end
 
+-- Preset signals between Duo partners during a fight (Gabr, 2026-12-22). "focus" also marks an enemy.
+Social.Signals = {
+	{ id = "wait", text = "Wait" },
+	{ id = "go", text = "Go" },
+	{ id = "focus", text = "Focus this one" },
+	{ id = "heal", text = "Heal me" },
+	{ id = "save", text = "Save your skill" },
+	{ id = "nice", text = "Nice!" },
+}
+Social.SignalGap = 2 -- seconds between a player's signals
+Social.SignalMax = 5 -- and at most this many
+Social.SignalWindow = 20 -- in this many seconds
+
+function Social.signal(id: any): string?
+	for _, signal in Social.Signals do
+		if signal.id == id then
+			return signal.text
+		end
+	end
+	return nil
+end
+
+-- times: when this player's last signals were sent, oldest first. Drops the ones that no longer count.
+function Social.signalReady(times: { number }, now: number): boolean
+	while times[1] and now - times[1] >= Social.SignalWindow do
+		table.remove(times, 1)
+	end
+	local last = times[#times]
+	return #times < Social.SignalMax and (last == nil or now - last >= Social.SignalGap)
+end
+
 -- Guild activity: a daily check-in, plus a share of the player XP members earn.
 Social.CheckInXp = 20 -- guild XP for a member's daily check-in
 Social.CheckInCoins = 20 -- guild coins for the same check-in

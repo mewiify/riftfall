@@ -134,13 +134,12 @@ if hasTrim then
 	crest.Size = UDim2.fromScale(0.24, 0.47)
 	crest.ScaleType = Enum.ScaleType.Fit
 else
-	crown.BackgroundTransparency = 0
 	corner(0.15).Parent = crown
 	UIKit.panel(crown)
 end
 
 local stageName = label({
-	Name = "StageName", Text = "Riftfall", Font = Enum.Font.Merriweather, Outline = false,
+	Name = "StageName", Text = "Riftfall", FontFace = UIKit.TITLE_FONT, Outline = false,
 	Position = UDim2.fromScale(0.237, 0.435), Size = UDim2.fromScale(0.526, 0.455),
 	TextColor3 = COLORS.text, MaxText = 29, ZIndex = 3,
 })
@@ -148,7 +147,7 @@ stageName.Parent = crown
 local stageInfo = label({
 	Name = "Round", Text = "", TextColor3 = COLORS.active, Outline = false,
 	Position = UDim2.fromScale(0.792, 0.5), Size = UDim2.fromScale(0.155, 0.364),
-	Font = Enum.Font.Merriweather, MaxText = 21, ZIndex = 3,
+	FontFace = UIKit.TITLE_FONT, MaxText = 21, ZIndex = 3,
 })
 stageInfo.Parent = crown
 local modifier = label({
@@ -414,16 +413,14 @@ gui:GetAttributeChangedSignal("Toast"):Connect(function()
 	end
 end)
 
--- Bottom bar: Units + Abilities
+-- Bottom bar: Units + Abilities. A little taller than the side buttons so each portrait fits a health
+-- bar and big ability buttons (Gabr). It ends where the side buttons end.
+local BAR_Y, BAR_H = 0.77, 0.215
 local bottomBar = make("Frame", {
-	Position = UDim2.fromScale(0.13, 0.795),
-	Size = UDim2.fromScale(0.62, 0.19),
-	BackgroundColor3 = COLORS.panel,
-	BackgroundTransparency = 0.15,
+	Position = UDim2.fromScale(0.13, BAR_Y),
+	Size = UDim2.fromScale(0.62, BAR_H),
 }, {
-	corner(0.12),
-	UIKit.outline(3),
-	UIKit.shade(0.7),
+	corner(0.085),
 	make("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
@@ -431,6 +428,7 @@ local bottomBar = make("Frame", {
 		Padding = UDim.new(0.015, 0),
 	}),
 })
+UIKit.plate(bottomBar) -- the hub's sidebar look
 bottomBar.Parent = root
 
 local attackButton = button({
@@ -451,6 +449,23 @@ speedButton.Parent = root
 local endButton = button({ Position = UDim2.fromScale(0.88, 0.795), Size = UDim2.fromScale(0.105, 0.085), Text = "Surrender", Icon = "End", IconSide = "Left", Visible = false })
 endButton.Parent = root
 
+-- The old side buttons and fight controls. The hub draws its own frame over a fight (HubView, "battle" page)
+-- and sets HubChrome; these show only if that frame could not be drawn.
+local oldChrome = make("Frame", { Name = "OldChrome", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 2 })
+oldChrome.Parent = root
+for _, o in { settingsButton, shopTop, socialTop, leftColumn, menuButton, eventsButton, attackButton, autoButton, speedButton, endButton, root:FindFirstChild("LeftRibbon"), root:FindFirstChild("RightRibbon") } :: { any } do
+	o.Parent = oldChrome
+end
+gui:GetAttributeChangedSignal("HubChrome"):Connect(function()
+	oldChrome.Visible = gui:GetAttribute("HubChrome") ~= true
+end)
+endButton:GetPropertyChangedSignal("Visible"):Connect(function()
+	gui:SetAttribute("CanSurrender", endButton.Visible) -- the hub's Surrender button follows this one
+end)
+attackButton:GetPropertyChangedSignal("Visible"):Connect(function()
+	gui:SetAttribute("CanAttack", attackButton.Visible) -- and its Attack button this one
+end)
+
 -- In the guided first battle (Tutorial.client.luau) Guard fills the right side, so the side buttons
 -- go away and the fight's controls move left.
 gui:GetAttributeChangedSignal("Tutorial"):Connect(function()
@@ -462,8 +477,8 @@ gui:GetAttributeChangedSignal("Tutorial"):Connect(function()
 	socialTop.Visible = not guided
 	logLabel.Visible = not guided
 	eventsButton.Visible = not guided
-	bottomBar.Position = UDim2.fromScale(if guided then 0.02 else 0.13, 0.795)
-	bottomBar.Size = UDim2.fromScale(if guided then 0.5 else 0.62, 0.19)
+	bottomBar.Position = UDim2.fromScale(if guided then 0.02 else 0.13, BAR_Y)
+	bottomBar.Size = UDim2.fromScale(if guided then 0.5 else 0.62, BAR_H)
 	attackButton.Position = UDim2.fromScale(if guided then 0.535 else 0.765, 0.795)
 end)
 -- While the tutorial shows a line to read, the team bar slides below the screen so the speech box has
@@ -471,7 +486,7 @@ end)
 gui:GetAttributeChangedSignal("TutorialTalk"):Connect(function()
 	local away = gui:GetAttribute("TutorialTalk") == true
 	local x = bottomBar.Position.X.Scale
-	TweenService:Create(bottomBar, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { Position = UDim2.fromScale(x, if away then 1.08 else 0.795) }):Play()
+	TweenService:Create(bottomBar, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { Position = UDim2.fromScale(x, if away then 1.08 else BAR_Y) }):Play()
 end)
 
 -- Hero card (D-065). It takes the battlefield's place while it is open.
@@ -494,7 +509,7 @@ local cardText = make("TextLabel", {
 	Size = UDim2.fromScale(0.9, 0.82),
 	BackgroundTransparency = 1,
 	TextColor3 = COLORS.text,
-	Font = Enum.Font.Gotham,
+	Font = Enum.Font.BuilderSans,
 	RichText = true,
 	TextWrapped = true,
 	TextXAlignment = Enum.TextXAlignment.Left,
@@ -504,9 +519,7 @@ local cardText = make("TextLabel", {
 }, { UIKit.textCap(24) })
 cardText.Parent = cardPopup
 Keywords.attach(cardText)
-local closeCard = button({ Position = UDim2.fromScale(0.35, 0.88), Size = UDim2.fromScale(0.3, 0.09), Text = "Close", Icon = "Close", IconSide = "Left", BackgroundColor3 = COLORS.blue, ZIndex = 31 })
-closeCard.Parent = cardPopup
-closeCard.Activated:Connect(function()
+UIKit.closeButton(cardPopup, function()
 	gui:SetAttribute("Center", "battle")
 end)
 
@@ -517,6 +530,8 @@ local unitById: { [string]: { [string]: any } } = {}
 local cards: { [string]: { [string]: any } } = {}
 local portraits: { [string]: { [string]: any } } = {}
 local awaitingUnit: string? = nil
+local focusId: string? = nil -- manual play: the enemy our heroes prefer (the server confirms it)
+local canFocus = false
 local readyList: { number } = {}
 local autoOn = false
 local fighting = false
@@ -574,6 +589,12 @@ local function showCard(defId: string, unit: { [string]: any }?)
 	if not def or not fighting then
 		return
 	end
+	-- In the guided first battle the tutorial's covers sit above this screen and would hide the
+	-- card's Close button, so a stray tap on a portrait or an ability that isn't ready yet would
+	-- leave the player stuck behind an open card.
+	if gui:GetAttribute("Tutorial") == true then
+		return
+	end
 	local lines = {}
 	local rarityColor = RARITY_COLORS[def.rarity] or COLORS.muted
 	table.insert(
@@ -593,7 +614,7 @@ local function showCard(defId: string, unit: { [string]: any }?)
 	end
 	table.insert(lines, "")
 	table.insert(lines, "<b>Attack:</b> Hit an enemy for 100% of my attack.")
-	table.insert(lines, "<b>Passive:</b> " .. Keywords.mark(def.passive.text))
+	table.insert(lines, "<b>Passive:</b> " .. Keywords.mark(Effects.passiveText(def.passive, unit and unit.stars)))
 	for i, ability in def.abilities do
 		local cd = if unit and unit.cooldowns[i] and unit.cooldowns[i] > 0 then string.format(" (ready in %d)", unit.cooldowns[i]) elseif unit and unit.blocked and unit.blocked[i] then " (no use right now)" else " (ready)"
 		table.insert(lines, string.format("<b>%s</b> [cooldown %d]%s: %s", ability.name, ability.cooldown, if unit then cd else "", Keywords.mark(ability.text)))
@@ -615,7 +636,7 @@ local function showCard(defId: string, unit: { [string]: any }?)
 	end
 	cardArt.Visible = withArt
 	cardText.Position = UDim2.fromScale(if withArt then 0.36 else 0.05, 0.04)
-	cardText.Size = UDim2.fromScale(if withArt then 0.6 else 0.9, 0.82)
+	cardText.Size = UDim2.fromScale(if withArt then 0.56 else 0.87, 0.82) -- clear of the X
 	cardText.Text = table.concat(lines, "\n")
 	UIKit.skillStrip(cardPopup, if HeroData[defId] then def else nil, UDim2.fromScale(0.02, 0.87), UDim2.fromScale(0.30, 0.10), 32)
 	local strip=cardPopup:FindFirstChild("SkillStrip")
@@ -733,6 +754,12 @@ local function badge(parent: Instance, name: string, color: Color3, order: numbe
 	return b
 end
 
+local signals = require(script.Parent:WaitForChild("DuoSignals")).new(root, function(id: string): Frame?
+	return cards[id] and cards[id].info
+end, function(id: string, target: string?)
+	battleAction:FireServer("duoSignal", { id = id, target = target })
+end)
+
 local function buildCards(state: { [string]: any })
 	for _, card in cards do
 		card.frame:Destroy()
@@ -782,6 +809,15 @@ local function buildCards(state: { [string]: any })
 			Visible = false,
 		})
 		ring.Parent = frame
+		local targetRing = UIKit.icon("Ring", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, FEET),
+			Size = UDim2.fromScale(1.5, 0.32),
+			ScaleType = Enum.ScaleType.Stretch,
+			ImageColor3 = Color3.fromRGB(235, 70, 60),
+			Visible = false,
+		})
+		targetRing.Parent = frame
 		body.Parent = frame
 		local token = if hasArt(u.defId) then nil else UIKit.token({ name = u.name, color = def.color }, { Size = UDim2.fromScale(1, 0.98) })
 		if token then
@@ -794,6 +830,10 @@ local function buildCards(state: { [string]: any })
 			local stage = body:FindFirstChild(u.defId)
 			if stage and stage:IsA("GuiObject") then
 				stage.Position = UDim2.fromScale(0.5, 0.5 - (PYRE_BATTLE_SCALE - 1.39) / 2)
+			end
+			if not actor then
+				-- The art couldn't load (a low-memory phone, say): show the plain token so the unit isn't invisible.
+				UIKit.token({ name = u.name, color = def.color }, { Size = UDim2.fromScale(1, 0.98) }).Parent = body
 			end
 		end
 		-- Names, HP bars and effects sit in a layer above every unit, so no art can cover them.
@@ -820,6 +860,16 @@ local function buildCards(state: { [string]: any })
 			nameLabel.TextColor3 = Looks.nameColor() :: Color3 -- equipped name color
 		end
 		nameLabel.Parent = info
+		local targetLabel = label({
+			Name = "TargetLabel",
+			Position = UDim2.fromScale(0, 0.04),
+			Size = UDim2.fromScale(1, 0.12),
+			Text = "TARGET",
+			TextColor3 = Color3.fromRGB(255, 110, 95),
+			MaxText = 16,
+			Visible = false,
+		})
+		targetLabel.Parent = info
 		local hpBack = make("Frame", {
 			Size = UDim2.fromScale(0.9, 0.075),
 			Position = UDim2.fromScale(0.05, 0.76),
@@ -871,6 +921,14 @@ local function buildCards(state: { [string]: any })
 		frame.Parent = battlefield
 		info.Parent = battlefield
 		frame.Activated:Connect(function()
+			if u.side == "E" and signals.pick(u.id) then
+				return
+			end
+			-- The first tap focuses the enemy, the next one opens its card.
+			if u.side == "E" and canFocus and not autoOn and focusId ~= u.id then
+				battleAction:FireServer("focus", u.id)
+				return
+			end
 			showCard(u.defId, unitById[u.id])
 		end)
 		cards[u.id] = {
@@ -892,6 +950,9 @@ local function buildCards(state: { [string]: any })
 			chillBadge = chillBadge,
 			rallyBadge = rallyBadge,
 			badges = badges,
+			info = info,
+			targetRing = targetRing,
+			targetLabel = targetLabel,
 			shieldBadge = shieldBadge,
 			markBadge = markBadge,
 			tauntBadge = tauntBadge,
@@ -910,7 +971,15 @@ root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 	end
 end)
 
--- Bottom bar portraits with ability dots ------------------------------------------------
+local function setFocus(id: string?)
+	focusId = id
+	for cardId, card in cards do
+		card.targetRing.Visible = cardId == id
+		card.targetLabel.Visible = cardId == id
+	end
+end
+
+-- Bottom bar portraits: face, name, health bar and the ability buttons ------------------------------------------------
 
 local function choose(choice: number)
 	if awaitingUnit then
@@ -938,16 +1007,16 @@ local function buildPortraits(state: { [string]: any })
 			Text = "",
 			AutoButtonColor = false,
 			LayoutOrder = order,
-			Size = UDim2.fromScale(0.17, 0.85),
-			BackgroundColor3 = (RARITY_COLORS[def.rarity] or COLORS.panelLight):Lerp(COLORS.panel, 0.45),
+			Size = UDim2.fromScale(0.185, 0.9),
+			BackgroundColor3 = (RARITY_COLORS[def.rarity] or COLORS.panelLight):Lerp(COLORS.panel, 0.7),
 		}, {
 			corner(0.12),
 			UIKit.outline(3),
 			UIKit.shade(0.68),
 		})
 		local face = make("Frame", {
-			Size = UDim2.fromScale(0.5, 0.42),
-			Position = UDim2.fromScale(0.25, 0.04),
+			Size = UDim2.fromScale(0.4, 0.3),
+			Position = UDim2.fromScale(0.3, 0.03),
 			BackgroundTransparency = 1,
 		})
 		face.Parent = frame
@@ -957,18 +1026,33 @@ local function buildPortraits(state: { [string]: any })
 		else
 			UIKit.token({ name = u.name, color = def.color }).Parent = face
 		end
-		local nameLabel = label({ Size = UDim2.fromScale(1, 0.17), Position = UDim2.fromScale(0, 0.47), Text = u.name, MaxText = 18 })
+		local nameLabel = label({ Size = UDim2.fromScale(0.96, 0.13), Position = UDim2.fromScale(0.02, 0.33), Text = u.name, MaxText = 18 })
 		nameLabel.Parent = frame
+		-- Health bar, like the one under each unit on the battlefield.
+		local hpBack = make("Frame", {
+			Name = "Health",
+			Position = UDim2.fromScale(0.08, 0.48),
+			Size = UDim2.fromScale(0.84, 0.065),
+			BackgroundColor3 = COLORS.outline,
+		}, { corner(0.5) :: Instance })
+		hpBack.Parent = frame
+		local hpFill = make("Frame", {
+			Name = "Fill",
+			Size = UDim2.fromScale(math.clamp(u.hp / math.max(1, u.maxHp), 0, 1), 1),
+			BackgroundColor3 = COLORS.hp,
+		}, { corner(0.5) :: Instance })
+		hpFill.Parent = hpBack
 		local dotsRow = make("Frame", {
-			Size = UDim2.fromScale(0.95, 0.3),
-			Position = UDim2.fromScale(0.025, 0.66),
+			Size = UDim2.fromScale(0.98, 0.4),
+			Position = UDim2.fromScale(0.01, 0.57),
 			BackgroundTransparency = 1,
 		}, {
 			make("UIListLayout", {
 				FillDirection = Enum.FillDirection.Horizontal,
 				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
 				SortOrder = Enum.SortOrder.LayoutOrder,
-				Padding = UDim.new(0.04, 0),
+				Padding = UDim.new(0.02, 0),
 			}),
 		})
 		dotsRow.Parent = frame
@@ -977,7 +1061,7 @@ local function buildPortraits(state: { [string]: any })
 			local dot = button({
 				Name = ability.name,
 				LayoutOrder = i,
-				Size = UDim2.fromScale(0.3, 1),
+				Size = UDim2.fromScale(0.32, 1),
 				Text = string.sub(ability.name, 1, 1),
 				BackgroundColor3 = COLORS.ready,
 				MaxText = 24,
@@ -1003,13 +1087,25 @@ local function buildPortraits(state: { [string]: any })
 					showCard(u.defId, unitById[u.id])
 				end
 			end)
+			-- After use: the icon stays, dimmed, with the turns left on top of it.
+			local cooldown = label({
+				Name = "Cooldown",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(0.8, 0.8),
+				Text = "",
+				MaxText = 30,
+				Visible = false,
+				ZIndex = 6,
+			})
+			cooldown.Parent = dot
 			dots[i] = dot
 		end
 		frame.Parent = bottomBar
 		frame.Activated:Connect(function()
 			showCard(u.defId, unitById[u.id])
 		end)
-		portraits[u.id] = { frame = frame, dots = dots }
+		portraits[u.id] = { frame = frame, dots = dots, hpFill = hpFill }
 	end
 end
 
@@ -1066,17 +1162,20 @@ local function render(state: { [string]: any })
 			local lit = awaitingUnit == u.id or state.current == u.id
 			stroke.Color = if lit then COLORS.active else COLORS.outline
 			stroke.Thickness = UIKit.px(if awaitingUnit == u.id then 5 else 3)
+			portrait.hpFill.Size = UDim2.fromScale(math.clamp(u.hp / math.max(1, u.maxHp), 0, 1), 1)
 			for i, dot in portrait.dots do
 				local cd = u.cooldowns[i] or 0
 				local ability = defFor(u.defId, u.evo).abilities[i]
 				local icon = dot:FindFirstChild("SpellIcon") :: ImageLabel?
-				if icon then icon.Visible = cd == 0 end
+				local turns = dot:FindFirstChild("Cooldown") :: TextLabel
+				turns.Visible = cd > 0
+				turns.Text = if cd > 0 then tostring(cd) else ""
 				local blocked = u.blocked ~= nil and u.blocked[i] == true
-				if icon then icon.ImageTransparency = if blocked then 0.65 else 0 end
+				if icon then icon.ImageTransparency = if cd > 0 then 0.7 elseif blocked then 0.65 else 0 end
 				if cd > 0 then
 					dot.BackgroundColor3 = COLORS.cooling
 					dot.TextColor3 = COLORS.muted
-					dot.Text = tostring(cd)
+					dot.Text = "" -- the Cooldown label shows the turns left
 				elseif blocked and not icon then
 					dot.BackgroundColor3 = COLORS.cooling
 					dot.TextColor3 = COLORS.muted
@@ -1297,7 +1396,7 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 					-- Follow the actual combat result, even if this hit defeated the target.
 					for _, feedback in events do
 						if feedback.type == "combo" and feedback.source == source
-							and feedback.target == event.target and feedback.text == "Burning: double damage" then
+							and feedback.target == event.target and feedback.text == "Burning: extra damage" then
 							move = "Empowered"
 							break
 						end
@@ -1421,6 +1520,8 @@ local function playEvents(events: { any }, timed: { [any]: boolean })
 			floatText(e.target, "Skips turn", effectColor("Chill"))
 		elseif e.type == "rallyGain" then
 			floatText(e.target, "Rally!", effectColor("Rally"))
+		elseif e.type == "hasteGain" then
+			floatText(e.target, "Faster!", COLORS.ready)
 		elseif e.type == "rule" then
 			floatText(e.target, e.text, COLORS.ready)
 		elseif e.type == "cleanse" then
@@ -1486,9 +1587,10 @@ local function toggleAuto()
 end
 autoButton.Activated:Connect(toggleAuto)
 
--- Keyboard shortcuts (listed on the Controls page of Settings): Space attacks, 1 to 3 use the
--- hero's abilities, A switches Auto, S changes the speed. Only when the matching button could be pressed.
-local ABILITY_KEYS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3 }
+-- Keyboard shortcuts (listed on the Controls page of Settings): Space attacks, 1 to 4 use the
+-- hero's abilities (an evolution can add a 4th), A switches Auto, S changes the speed. Only when the
+-- matching button could be pressed.
+local ABILITY_KEYS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4 }
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed or not fighting or not gui.Enabled or UserInputService:GetFocusedTextBox() then
 		return
@@ -1515,12 +1617,15 @@ UserInputService.InputBegan:Connect(function(input, processed)
 end)
 
 -- Both sets of controls use the same battle state and server requests.
+local tapSurrender: () -> () -- below: the old Surrender button and the hub's both call it
 do
 	local controls = Instance.new("BindableEvent")
 	controls.Name = "HubControls"
 	controls.Event:Connect(function(command)
 		if command == "Speed" then toggleSpeed()
-		elseif command == "Auto" then toggleAuto() end
+		elseif command == "Auto" then toggleAuto()
+		elseif command == "Surrender" and endButton.Visible then tapSurrender()
+		elseif command == "Attack" and attackButton.Visible then choose(0) end
 	end)
 	controls.Parent = gui
 	showSpeed()
@@ -1566,45 +1671,7 @@ do
 	end
 end
 
--- Campaign fights: one button steps through Repeat off -> auto replay -> auto next stage. The switches are
--- the player attributes AutoReplay / AutoNext (CampaignAuto.client.luau tells the server).
--- It shares the Attack button's spot and steps aside whenever Attack shows (a turn chosen by hand), so the
--- two never overlap at any screen size. No other spot is free: the log line and, on phones, Codex sit above.
-do
-	local repeatButton = button({ Name = "RepeatButton", Position = attackButton.Position, Size = attackButton.Size, Text = "Repeat: OFF", Icon = "Replay", IconSide = "Left", Visible = false })
-	repeatButton.Parent = root
-	local campaignFight = false
-	local function place()
-		repeatButton.Visible = campaignFight and not attackButton.Visible
-	end
-	attackButton:GetPropertyChangedSignal("Visible"):Connect(place)
-	local function showRepeat()
-		local again, onward = player:GetAttribute("AutoReplay") == true, player:GetAttribute("AutoNext") == true
-		repeatButton.Text = if again then "Replay: ON" elseif onward then "Next: ON" else "Repeat: OFF"
-		repeatButton.BackgroundColor3 = if again or onward then Color3.fromRGB(60, 130, 80) else COLORS.panelLight
-	end
-	repeatButton.Activated:Connect(function()
-		if player:GetAttribute("AutoReplay") == true then
-			player:SetAttribute("AutoNext", true) -- turns replay off
-		elseif player:GetAttribute("AutoNext") == true then
-			player:SetAttribute("AutoNext", false)
-		else
-			player:SetAttribute("AutoReplay", true)
-		end
-	end)
-	player:GetAttributeChangedSignal("AutoReplay"):Connect(showRepeat)
-	player:GetAttributeChangedSignal("AutoNext"):Connect(showRepeat)
-	battleEvent.OnClientEvent:Connect(function(message)
-		if message.type == "start" then
-			campaignFight = message.mode == "campaign"
-			place()
-		elseif (message.type == "end" and not message.replay) or message.type == "replayStopped" then
-			campaignFight = false
-			place()
-		end
-	end)
-	showRepeat()
-end
+-- Campaign Auto retry and Auto next have no button in a fight: they live only in Settings (Gabr).
 
 -- Surrender asks for a second tap, so a stray tap never throws a fight away.
 local endConfirm = 0 -- 0 = not asking; otherwise the id of the current question
@@ -1613,14 +1680,16 @@ local function resetEndButton()
 	endConfirm = 0
 	endButton.Text = "Surrender"
 	endButton.BackgroundColor3 = COLORS.panelLight
+	gui:SetAttribute("SurrenderAsk", false)
 end
-endButton.Activated:Connect(function()
+function tapSurrender()
 	if endConfirm == 0 then
 		endAsked += 1
 		local id = endAsked
 		endConfirm = id
 		endButton.Text = "Tap to confirm"
 		endButton.BackgroundColor3 = COLORS.red
+		gui:SetAttribute("SurrenderAsk", true)
 		task.delay(3, function()
 			if endConfirm == id then
 				resetEndButton()
@@ -1634,7 +1703,8 @@ endButton.Activated:Connect(function()
 		logLabel.Text = "Surrendering..."
 		battleAction:FireServer("endBattle")
 	end
-end)
+end
+endButton.Activated:Connect(tapSurrender)
 
 -- Phone layout: collapse the left column into one Menu button (D-060).
 local menuTop: number? = nil -- pixels: set by applyTopbar when Settings, Shop and Social stack down the left edge
@@ -1668,7 +1738,8 @@ local function applyTopbar()
 	local edge = root.AbsolutePosition.X - gui.AbsolutePosition.X -- Roblox measures from the screen's edge
 	local left = math.max(width * 0.01, if free.Width > 0 then free.Min.X + 4 - edge else 0)
 	local gap = width * 0.006
-	local w = math.min(width * 0.07, (width * 0.265 - left - 2 * gap) / 3)
+	-- The row ends before the banner (starts at 0.255), so the two never overlap.
+	local w = math.min(width * 0.07, (width * 0.248 - left - 2 * gap) / 3)
 	if w >= width * 0.04 then
 		menuTop = nil
 		for i, b in { settingsButton, shopTop, socialTop } do
@@ -1696,6 +1767,7 @@ applyTopbar()
 
 -- A new server state supersedes a pending impact if the client falls behind.
 local revision = 0
+local stateRevision = 0 -- counts only turn and action messages (the ones that carry a new state)
 local bossName: string? = nil -- this chapter's name for its boss
 battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	if message.type == "auto" then -- auto replay turned Auto on
@@ -1709,6 +1781,14 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	end
 	if message.type == "guide" then
 		return -- Tutorial.client.luau draws these
+	end
+	if message.type == "focus" then
+		setFocus(message.unit)
+		return
+	end
+	if message.type == "duoSignal" then
+		signals.show(partnerName, message.id, message.target)
+		return
 	end
 	if string.sub(message.type, 1, 3) == "duo" then
 		return -- the hub's Duo Tower screen handles these
@@ -1732,7 +1812,6 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		return
 	end
 	revision += 1
-	local currentRevision = revision
 	local kind = message.type
 	if kind == "start" then
 		bossName = if message.mode == "campaign" then Story.bossName(message.fight) else nil
@@ -1754,6 +1833,9 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		fightNote = message.info or ""
 		you = if message.mode == "duo" then message.you else nil
 		partnerName = message.partner or ""
+		signals.setOpen(you ~= nil)
+		setFocus(nil)
+		canFocus = message.mode ~= "tutorial" and message.mode ~= "echo" and not message.autoLocked
 		resetEndButton()
 		endButton.Visible = message.mode ~= "tutorial"
 		logLabel.Text = ""
@@ -1795,14 +1877,23 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		for _, u in message.state.units do
 			unitById[u.id] = u
 		end
+		if focusId and not unitById[focusId].alive then
+			setFocus(nil)
+		end
+		stateRevision += 1
+		local myState = stateRevision
 		local timed = {}
 		local impact = playAnimations(message.events, timed)
 		if impact > 0 then
 			task.wait(impact)
-			if currentRevision ~= revision then return end
 		end
+		-- Only a newer turn or action replaces this one's drawing. Before, any newer message (the "await"
+		-- prompt, or the "end" of the fight) dropped the whole update when an animation ran longer than the
+		-- server's pause: lost log lines, stale health, and a defeated enemy left standing behind Victory.
 		playEvents(message.events, timed)
-		render(message.state)
+		if myState == stateRevision then
+			render(message.state)
+		end
 	elseif kind == "await" then
 		awaitingUnit = message.unit
 		readyList = message.ready
@@ -1843,6 +1934,8 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			elseif message.result == "draw" then "Draw"
 			else "Defeat"
 		fighting = false
+		canFocus = false
+		signals.setOpen(false)
 		if gui:GetAttribute("Center") == "card" then
 			gui:SetAttribute("Center", "battle")
 		end

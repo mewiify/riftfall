@@ -58,20 +58,12 @@ function Backstory.open(heroId: string, stars: number)
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	})
 	openGui = gui
-	local shade = make("TextButton", {
-		Text = "",
-		AutoButtonColor = false,
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 0.45,
-	})
-	shade.Parent = gui
-	shade.Activated:Connect(Backstory.close)
+	UIKit.dim(gui, Color3.new(0, 0, 0), 0.45)
 	local stage = UIKit.stage(gui)
 	local panel = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.62, 0.84),
+		Size = UIKit.WINDOW_BIG,
 		BackgroundColor3 = COLORS.panel,
 		Active = true,
 		ZIndex = 2,
@@ -86,19 +78,11 @@ function Backstory.open(heroId: string, stars: number)
 		MaxText = 30,
 		ZIndex = 3,
 	}).Parent = panel
-	local closeButton = UIKit.button({
-		Position = UDim2.fromScale(0.82, 0.025),
-		Size = UDim2.fromScale(0.15, 0.08),
-		Text = "Close",
-		BackgroundColor3 = COLORS.red,
-		ZIndex = 3,
-	})
-	closeButton.Parent = panel
-	closeButton.Activated:Connect(Backstory.close)
+	UIKit.closeButton(panel, Backstory.close)
 
 	local list = make("ScrollingFrame", {
-		Position = UDim2.fromScale(0.04, 0.13),
-		Size = UDim2.fromScale(0.92, 0.84),
+		Position = UDim2.fromScale(0.04, 0.16),
+		Size = UDim2.fromScale(0.92, 0.81),
 		BackgroundColor3 = COLORS.inset,
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.new(),
@@ -132,16 +116,16 @@ function Backstory.open(heroId: string, stars: number)
 			TextYAlignment = Enum.TextYAlignment.Top,
 			TextSize = UIKit.px(size),
 			TextColor3 = color or COLORS.text,
-			Font = font or Enum.Font.Gotham,
+			Font = font or Enum.Font.BuilderSans,
 			LayoutOrder = order,
 			ZIndex = 4,
 		}).Parent = list
 	end
 
-	text("<i>\"" .. bio.card .. "\"</i>", 20, COLORS.active, Enum.Font.GothamBold)
+	text("<i>\"" .. bio.card .. "\"</i>", 20, COLORS.active, Enum.Font.BuilderSansBold)
 	local open = Backstory.unlocked(stars)
 	for i, entry in bio.entries do
-		text(string.format("%d. %s", i, entry.title), 21, COLORS.text, Enum.Font.FredokaOne)
+		text(string.format("%d. %s", i, entry.title), 21, COLORS.text, Enum.Font.BuilderSansExtraBold)
 		if i <= open then
 			text(entry.text, 17)
 		else

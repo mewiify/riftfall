@@ -35,7 +35,6 @@ local Exp: { [string]: any } = {} -- the Expeditions tab's parts, kept in one ta
 Exp.joinedText = require(Shared.Progression:WaitForChild("Rules")).joinedText
 local Featured = require(Shared.Progression:WaitForChild("Featured"))
 Exp.seasonText = require(Shared.Progression:WaitForChild("SeasonClock")).text -- Update 1: tower season countdown
-Exp.summonChance = require(Shared.Progression:WaitForChild("Summoning")).chance
 
 local remotes = ReplicatedStorage:WaitForChild("RiftfallRemotes")
 local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
@@ -75,7 +74,7 @@ local function textBlock(props: { [string]: any }): TextLabel
 	props.TextWrapped = true
 	props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 	props.TextYAlignment = props.TextYAlignment or Enum.TextYAlignment.Top
-	props.Font = props.Font or Enum.Font.Gotham
+	props.Font = props.Font or Enum.Font.BuilderSans
 	props.MaxText = props.MaxText or 18
 	props.Outline = props.Outline == true
 	return label(props)
@@ -300,7 +299,7 @@ local resultLabel = textBlock({
 	Position = UDim2.fromScale(0.6, 0.02),
 	Size = UDim2.fromScale(0.38, 0.09),
 	TextColor3 = COLORS.ready,
-	Font = Enum.Font.FredokaOne,
+	Font = Enum.Font.BuilderSansExtraBold,
 	TextXAlignment = Enum.TextXAlignment.Right,
 	Outline = true,
 	ZIndex = 6,
@@ -600,7 +599,7 @@ local ruleLabel = textBlock({
 	Size = UDim2.fromScale(0.51, 0.055),
 	BackgroundTransparency = 0,
 	BackgroundColor3 = COLORS.purple:Lerp(COLORS.inset, 0.35),
-	Font = Enum.Font.GothamMedium,
+	Font = Enum.Font.BuilderSansMedium,
 	TextXAlignment = Enum.TextXAlignment.Center,
 	TextYAlignment = Enum.TextYAlignment.Center,
 	MaxText = 17,
@@ -788,8 +787,10 @@ local function drawBoss()
 	local pay = if first then BossChallenge.FIRST_WIN else BossChallenge.REWARDS
 	rewardChip(1, "Gold", tostring(pay.gold), bossRewardRow)
 	rewardChip(2, "XP", pay.xp .. " XP", bossRewardRow)
+	if pay.cores > 0 then
+		rewardChip(3, "Cores", pay.cores .. (if first then " first" else ""), bossRewardRow)
+	end
 	if first then
-		rewardChip(3, "Cores", pay.cores .. " first", bossRewardRow)
 		rewardChip(4, "Gems", pay.gems .. " first", bossRewardRow)
 	end
 	replayButton.Text = if replayOn then "Replay: ON" else "Replay: OFF"
@@ -839,7 +840,7 @@ local duoRuleLabel = textBlock({
 	Size = UDim2.fromScale(0.51, 0.055),
 	BackgroundTransparency = 0,
 	BackgroundColor3 = COLORS.purple:Lerp(COLORS.inset, 0.35),
-	Font = Enum.Font.GothamMedium,
+	Font = Enum.Font.BuilderSansMedium,
 	TextXAlignment = Enum.TextXAlignment.Center,
 	TextYAlignment = Enum.TextYAlignment.Center,
 	MaxText = 17,
@@ -866,8 +867,6 @@ local boardFrame = make("Frame", { Position = UDim2.fromScale(0.32, 0.175), Size
 boardFrame.Parent = duoPanel
 local boardTitle = label({ Position = UDim2.fromScale(0.03, 0.02), Size = UDim2.fromScale(0.7, 0.1), Text = "", TextXAlignment = Enum.TextXAlignment.Left, MaxText = 24, ZIndex = 10 })
 boardTitle.Parent = boardFrame
-local boardClose = button({ Position = UDim2.fromScale(0.78, 0.02), Size = UDim2.fromScale(0.2, 0.1), Text = "Close", Icon = "Back", IconSide = "Left", ZIndex = 10 })
-boardClose.Parent = boardFrame
 -- One row per player (Earl, 2026-12-17): their best floor and the partner they climbed it with.
 local boardList = scroller(boardFrame, UDim2.fromScale(0.03, 0.14), UDim2.fromScale(0.94, 0.72))
 boardList.ZIndex = 10
@@ -1321,7 +1320,7 @@ local function drawUnits()
 	statLabels[3].Text = string.format("%d SPD", def.spd)
 	local lines = {
 		"<b>Attack:</b> Hit an enemy for 100% of my attack.",
-		"<b>Passive:</b> " .. Keywords.mark(def.passive.text),
+		"<b>Passive:</b> " .. Keywords.mark(require(Shared.Combat.Effects).passiveText(def.passive, not index and h.stars or 1)),
 	}
 	for _, a in def.abilities do
 		table.insert(lines, string.format("<b>%s</b> (cooldown %d): %s", a.name, a.cooldown, Keywords.mark(a.text)))
@@ -1435,9 +1434,10 @@ do
 		cards.Visible = #summonResults == 0
 		local rarities = Config.Featured.rarities
 		for i, rarity in rarities do
+			-- Each "Up next" line spans its own card (not the whole 0.32 step), so two lines never touch.
 			local x = 0.5 - #rarities * 0.16 + (i - 1) * 0.32
 			unitCard(stars[rarity], "Featured", { Position = UDim2.fromScale(x + 0.02, 0.1), Size = UDim2.fromScale(0.28, 0.6), AutoButtonColor = false, ZIndex = 7 }).Parent = cards
-			label({ Position = UDim2.fromScale(x, 0.72), Size = UDim2.fromScale(0.32, 0.07), Text = "Up next: " .. HeroData[coming[rarity]].name, TextColor3 = COLORS.active, MaxText = 20, ZIndex = 7 }).Parent = cards
+			label({ Position = UDim2.fromScale(x + 0.02, 0.72), Size = UDim2.fromScale(0.28, 0.07), Text = "Up next: " .. HeroData[coming[rarity]].name, TextColor3 = COLORS.active, MaxText = 20, ZIndex = 7 }).Parent = cards
 		end
 		clear(list)
 		local odds = Featured.heroOdds(now)
@@ -1781,6 +1781,9 @@ Exp.buildEvents = function()
 		card.Parent = eventsPanel
 		cards[slot] = { card = card, status = status, color = info[3], name = name, text = text, icon = icon }
 	end
+	-- The Weekly Challenge lives in Modes now (Gabr): its card stays built but hidden, and the two event cards share the row.
+	cards[3].card.Visible = false
+	cards[1].card.Position, cards[2].card.Position = UDim2.fromScale(0.18, 0.14), UDim2.fromScale(0.51, 0.14)
 
 	-- Event tower
 	local winterPanel = panel()
@@ -1864,75 +1867,6 @@ Exp.buildEvents = function()
 		cards[1].status.Text = string.format("%s %d  ·  Best %d", money.label, w.bells, w.best)
 	end
 
-	-- Event banner
-	local bannerPanel = panel()
-	local bannerHeading = heading(bannerPanel, first.banner.name, UDim2.fromScale(0.02, 0.02), UDim2.fromScale(0.4, 0.09), COLORS.active)
-	local bannerBack = back(bannerPanel)
-	local bannerInfo = textBlock({ Position = UDim2.fromScale(0.02, 0.13), Size = UDim2.fromScale(0.4, 0.5), Text = "", MaxText = 18, ZIndex = 6 })
-	bannerInfo.Parent = bannerPanel
-	local featured = make("Frame", { Position = UDim2.fromScale(0.45, 0.13), Size = UDim2.fromScale(0.53, 0.4), BackgroundTransparency = 1, ZIndex = 6 }, {
-		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0.02, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
-	})
-	featured.Parent = bannerPanel
-	local pullRow = make("Frame", { Position = UDim2.fromScale(0.02, 0.56), Size = UDim2.fromScale(0.96, 0.22), BackgroundTransparency = 1, ZIndex = 6 }, {
-		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0.008, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
-	})
-	pullRow.Parent = bannerPanel
-	local pullOne = button({ Position = UDim2.fromScale(0.33, 0.8), Size = UDim2.fromScale(0.31, 0.15), Text = "", Icon = "Summon", BackgroundColor3 = COLORS.purple, MaxText = 24, ZIndex = 6 })
-	pullOne.Parent = bannerPanel
-	local pullTen = button({ Position = UDim2.fromScale(0.67, 0.8), Size = UDim2.fromScale(0.31, 0.15), Text = "", Icon = "Summon", BackgroundColor3 = COLORS.purple, MaxText = 24, ZIndex = 6 })
-	pullTen.Parent = bannerPanel
-	-- The chance of every hero on one pull, shown before players spend (like "Odds for each hero" on Summon).
-	Ev.oddsButton = button({ Position = UDim2.fromScale(0.62, 0.02), Size = UDim2.fromScale(0.2, 0.08), Text = "Odds for each hero", MaxText = 18, ZIndex = 6 })
-	Ev.oddsButton.Parent = bannerPanel
-	Ev.oddsList = make("Frame", { Position = UDim2.fromScale(0.45, 0.13), Size = UDim2.fromScale(0.53, 0.64), BackgroundColor3 = COLORS.inset, Visible = false, ZIndex = 20 }, { corner(0.03) :: Instance, UIKit.outline(3) :: Instance })
-	Ev.oddsList.Parent = bannerPanel
-	Ev.oddsButton.Activated:Connect(function()
-		Ev.oddsList.Visible = not Ev.oddsList.Visible
-		Ev.oddsButton.Text = if Ev.oddsList.Visible then "Close odds" else "Odds for each hero"
-	end)
-
-	local function drawBanner()
-		if not view then
-			return
-		end
-		local w = view.winter
-		local money, banner = Ev.event.currency, Ev.event.banner
-		bannerInfo.Text = string.format(
-			"<b>%s:</b> %d\n\nEach pull has a %s%% chance at %s. Otherwise it is a normal summon.\n\nNo guarantee: there is no pity on this banner.%s",
-			money.label,
-			w.bells,
-			tostring(Exp.summonChance(Ev.event.id, "Event")),
-			banner.heroKind,
-			if #w.heroes == 0 then "\n\n" .. banner.noHero .. ", so pulls are normal summons for now." else ""
-		)
-		clear(featured)
-		for i, id in w.heroes do
-			unitCard(id, banner.heroCaption, { Size = UDim2.fromScale(0.3, 1), LayoutOrder = i, AutoButtonColor = false, ZIndex = 7 }).Parent = featured
-		end
-		clear(pullRow)
-		for i, pull in Ev.pulls do
-			if HeroData[pull.id] then
-				unitCard(pull.id, if pull.event then "EVENT!" elseif pull.new then "New!" else pull.rarity, { Size = UDim2.fromScale(0.092, 1), LayoutOrder = i, AutoButtonColor = false, ZIndex = 7 }).Parent = pullRow
-			end
-		end
-		pullOne.Text = string.format("Pull x1  (%d %s)", w.pullCost, money.many)
-		pullTen.Text = string.format("Pull x10  (%d %s)", w.tenCost, money.many)
-		pullOne.BackgroundColor3 = if w.bells >= w.pullCost then COLORS.purple else COLORS.cooling
-		pullTen.BackgroundColor3 = if w.bells >= w.tenCost then COLORS.purple else COLORS.cooling
-		cards[2].status.Text = string.format("%s %d", money.label, w.bells)
-		clear(Ev.oddsList)
-		local odds = EventTower.heroOdds(Ev.event)
-		local rows = math.ceil(#odds / 2)
-		for i, hero in odds do
-			label({
-				Position = UDim2.fromScale(0.03 + (i - 1) // rows * 0.49, 0.02 + (i - 1) % rows * 0.88 / rows), Size = UDim2.fromScale(0.46, 0.84 / rows), MaxText = 18, ZIndex = 21,
-				Text = string.format("%s%s  %.3f%%", HeroData[hero.id].name, if hero.event then " (event)" else "", hero.chance), TextColor3 = RARITY_COLORS[hero.rarity], TextXAlignment = Enum.TextXAlignment.Left,
-			}).Parent = Ev.oddsList
-		end
-		label({ Position = UDim2.fromScale(0.03, 0.92), Size = UDim2.fromScale(0.94, 0.06), Text = "Chance per pull, rounded. Together exactly 100%. No guarantee on event heroes.", TextColor3 = COLORS.muted, MaxText = 16, ZIndex = 21 }).Parent = Ev.oddsList
-	end
-
 	-- Weekly challenge
 	local weeklyPanel = panel()
 	local weeklyHeading = heading(weeklyPanel, "Weekly Challenge", UDim2.fromScale(0.02, 0.02), UDim2.fromScale(0.4, 0.09), COLORS.active)
@@ -2013,8 +1947,9 @@ Exp.buildEvents = function()
 		cards[1].card.BackgroundColor3 = if view.winterOpen then cards[1].color else COLORS.cooling
 		cards[2].card.BackgroundColor3 = if view.winterOpen then cards[2].color else COLORS.cooling
 		cards[3].card.BackgroundColor3 = if view.weeklyOpen then cards[3].color else COLORS.cooling
-		cards[1].status.Text = if view.winterOpen then string.format("%s %d  ·  Best %d", money, view.winter.bells, view.winter.best) else "Not running now"
-		cards[2].status.Text = if view.winterOpen then string.format("%s %d", money, view.winter.bells) else "Not running now"
+		local shut = if EventTower.unlocked(Ev.event, view.stage, view.campaignDone) then "Not running now" else EventTower.lockText(Ev.event)
+		cards[1].status.Text = if view.winterOpen then string.format("%s %d  ·  Best %d", money, view.winter.bells, view.winter.best) else shut
+		cards[2].status.Text = if view.winterOpen then string.format("%s %d", money, view.winter.bells) else shut
 		cards[3].status.Text = if view.weeklyOpen then "Ends in " .. timeLeft(view.weekly.endsIn) else "Clear stage " .. Campaign[WeeklyChallenge.UNLOCK_STAGE].name
 	end
 
@@ -2027,7 +1962,6 @@ Exp.buildEvents = function()
 		Ev.event, Ev.run, Ev.result, Ev.pulls = event, nil, "", {}
 		TEAM_NAMES.winterTeam = event.tower.name
 		winterHeading.Text = event.tower.name
-		bannerHeading.Text = event.banner.name
 		for slot, info in { event.tower, event.banner } :: { any } do
 			local card = cards[slot]
 			card.name.Text, card.text.Text, card.color = info.name, info.text, info.color
@@ -2039,16 +1973,14 @@ Exp.buildEvents = function()
 	end
 	Ev.show(first.id)
 
-	Ev.panels = { events = eventsPanel, winter = winterPanel, banner = bannerPanel, weekly = weeklyPanel }
-	Ev.backs = { eventsBack, winterBack, bannerBack, weeklyBack }
-	Ev.draw = { events = drawEvents, winter = drawWinter, banner = drawBanner, weekly = drawWeekly }
+	Ev.panels = { events = eventsPanel, winter = winterPanel, weekly = weeklyPanel }
+	Ev.backs = { eventsBack, winterBack, weeklyBack }
+	Ev.draw = { events = drawEvents, winter = drawWinter, weekly = drawWeekly }
 	Ev.cards = cards
 	Ev.buttons = {
 		winterTeam = winterTeamButton,
 		startOne = startOne,
 		startSkip = startSkip,
-		pullOne = pullOne,
-		pullTen = pullTen,
 		weeklyTeam = weeklyTeamButton,
 		boardToggle = boardToggle,
 		weeklyFight = weeklyFight,
@@ -2073,6 +2005,9 @@ function redraw()
 		amounts.Gold.Text = compact(view.gold)
 		amounts.Gems.Text = compact(view.gems)
 		amounts.Cores.Text = compact(view.cores)
+		local corePill = amounts.Cores.Parent :: Frame
+		corePill.Visible = view.coresKnown
+		require(script.Parent:WaitForChild("NewCurrency")).check(view)
 		xpFill.Size = UDim2.fromScale(math.clamp(view.xpInLevel / view.xpPerLevel, 0, 1), 1)
 		levelLabel.Text = string.format("Level %d   %d/%d XP", view.level, view.xpInLevel, view.xpPerLevel)
 		local off = view.offline
@@ -2081,7 +2016,8 @@ function redraw()
 	local isOpen = panelOpen()
 	battleGui:SetAttribute("Panel", if isOpen then current else nil) -- TipsWatcher: first-time tips per screen
 	if styled then
-		local ok, reason = pcall(styled.render, isOpen and battleGui:GetAttribute("Tutorial") ~= true, view, current, editing, selectedStage, lastResult, inBattle)
+		local frame = not isOpen and inBattle and battleGui:GetAttribute("Tutorial") ~= true
+		local ok, reason = pcall(styled.render, isOpen or frame, view, if frame then "battle" else current, editing, selectedStage, lastResult, inBattle)
 		if not ok then
 			-- Plain panels for now only: the next redraw tries the styled hub again, so one error can't
 			-- leave the player on the old-looking hub for the rest of the session.
@@ -2090,7 +2026,7 @@ function redraw()
 				lastHubError = reason
 				warn("Using standard hub panels", reason)
 			end
-			if current == "events" then current = "campaign" end
+			if current == "events" or current == "banner" then current = "campaign" end -- the banner page is styled-only
 		else
 			lastHubError = nil
 		end
@@ -2134,6 +2070,15 @@ function redraw()
 end
 
 battleGui:GetAttributeChangedSignal("Center"):Connect(redraw)
+battleGui:GetAttributeChangedSignal("Tutorial"):Connect(redraw)
+-- With the styled frame over a fight, the old currency bar and side buttons step aside.
+battleGui:GetAttributeChangedSignal("HubChrome"):Connect(function()
+	local old = battleGui:GetAttribute("HubChrome") ~= true
+	currencyBar.Visible = old
+	for _, side in { campaignButton, summonButton, rewardsButton } do
+		side.Visible = old and battleGui:GetAttribute("Tutorial") ~= true
+	end
+end)
 
 local busy = false
 local function request(action: string, arg: any?): { [string]: any }?
@@ -2189,9 +2134,9 @@ local function goBack()
 		open("winter")
 	elseif current == "units" and editing == "weeklyTeam" then
 		open("weekly")
-	elseif current == "winter" or current == "banner" or current == "weekly" then
+	elseif current == "winter" or current == "banner" then
 		open("events")
-	elseif current == "tower" or current == "boss" or current == "duo" or current == "expeditions" then
+	elseif current == "tower" or current == "boss" or current == "duo" or current == "expeditions" or current == "weekly" then
 		open("modes")
 	else
 		open("campaign")
@@ -2283,10 +2228,10 @@ boardButton.Activated:Connect(function()
 	drawDuo()
 	battleAction:FireServer("duoBoard")
 end)
-boardClose.Activated:Connect(function()
+UIKit.closeButton(boardFrame, function()
 	showBoard = false
 	drawDuo()
-end)
+end).Size = UDim2.fromScale(0.1, 0.1) -- the hub shrinks this page on phones, so the X starts bigger
 duoClimb.Activated:Connect(function()
 	if not view then
 		return
@@ -2454,7 +2399,14 @@ do
 		return res
 	end
 	local function reveal(count: number, featured: { [string]: string }?): any
-		local res = pull(count, featured)
+		-- "Summoning" covers the wait for the server, before the reveal screen (SummonRewards) exists,
+		-- so tips and the daily calendar don't pop up in that gap and then sit over the results.
+		battleGui:SetAttribute("Summoning", true)
+		local pulled, res = pcall(pull, count, featured)
+		if not pulled then
+			battleGui:SetAttribute("Summoning", nil)
+			error(res, 0)
+		end
 		if res and res.ok then
 			local ok, reason = pcall(function()
 				local screen = require(script.Parent:WaitForChild("SummonResults")) :: any
@@ -2462,6 +2414,7 @@ do
 			end)
 			if not ok then warn("Using the standard summon grid", reason) end
 		end
+		battleGui:SetAttribute("Summoning", nil)
 		return res
 	end
 	summonFromHub = reveal
@@ -2521,8 +2474,14 @@ Exp.wireEvents = function()
 	local function openEvent(name: string)
 		if not view then
 			return
+		elseif (name == "winter" or name == "banner") and not EventTower.unlocked(ev.event, view.stage, view.campaignDone) then
+			showToast(EventTower.lockText(ev.event) .. " to open the " .. ev.event.tower.name .. ".")
+			return
 		elseif (name == "winter" or name == "banner") and not view.winterOpen then
 			showToast("The " .. ev.event.tower.name .. " event is not running right now.")
+			return
+		elseif name == "banner" and not styled then
+			showToast("The " .. ev.event.banner.name .. " can't open right now. Please try again in a moment.")
 			return
 		elseif name == "weekly" and not view.weeklyOpen then
 			showToast("Clear stage " .. Campaign[WeeklyChallenge.UNLOCK_STAGE].name .. " to open the Weekly Challenge.")
@@ -2535,7 +2494,7 @@ Exp.wireEvents = function()
 	end
 	ev.cards[1].card.Activated:Connect(function() openEvent("winter") end)
 	ev.cards[2].card.Activated:Connect(function() openEvent("banner") end)
-	ev.cards[3].card.Activated:Connect(function() openEvent("weekly") end)
+	ev.open = openEvent -- the Modes page opens the Weekly Challenge here
 	for _, back in ev.backs do
 		back.Activated:Connect(goBack)
 	end
@@ -2572,20 +2531,27 @@ Exp.wireEvents = function()
 	b.startSkip.Activated:Connect(function()
 		startWinter(if ev.run then "one" else "skip")
 	end)
-	local function pull(count: number)
+	-- The Christmas Banner page (HubView) confirms first, then this shows the same reveal screen (SummonResults),
+	-- with no Repeat there because its Repeat is priced in gems.
+	function ev.pull(count: number): any
 		local res = request("winterSummon", count)
 		if res and res.ok then
 			ev.pulls = res.result
-			for _, p in res.result do
-				if p.event then
-					showToast("You got " .. HeroData[p.id].name .. "!")
+			redraw()
+			local shown = pcall(function()
+				local screen = require(script.Parent:WaitForChild("SummonResults")) :: any
+				assert(screen.show(res.result, nil))
+			end)
+			if not shown then
+				for _, p in res.result do
+					if p.event then
+						showToast("You got " .. HeroData[p.id].name .. "!")
+					end
 				end
 			end
-			redraw()
 		end
+		return res
 	end
-	b.pullOne.Activated:Connect(function() pull(1) end)
-	b.pullTen.Activated:Connect(function() pull(10) end)
 	b.boardToggle.Activated:Connect(function()
 		ev.showBoard = not ev.showBoard
 		if ev.showBoard then
@@ -2632,6 +2598,13 @@ Exp.wireEvents = function()
 		else
 			ev.weeklyResult = text
 		end
+		if message.replay then -- Auto next: the next floor is about to start
+			if message.rewards and message.rewards.milestone then
+				showToast(text)
+			end
+			request("get")
+			return
+		end
 		if panelOpen() then
 			showToast(text)
 		else
@@ -2654,11 +2627,11 @@ Exp.wireEvents()
 -- Battles ----------------------------------------------------------------------------
 
 -- Roblox disconnects after 20 minutes without input. Well before that, tell the server, which
--- moves a farming player to a fresh server between two fights.
+-- moves the player to a fresh server: a farming player between two fights, anyone else from the hub.
 local IDLE_REJOIN = 13 * 60
 local idleSent = false
 player.Idled:Connect(function(seconds)
-	if (replayOn or player:GetAttribute("AutoReplay") == true or player:GetAttribute("AutoNext") == true) and seconds >= IDLE_REJOIN then
+	if seconds >= IDLE_REJOIN then
 		idleSent = true
 		battleAction:FireServer("idle", true)
 	end
@@ -2712,7 +2685,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	elseif message.type == "replayStopped" then
 		inBattle = false
 		if not panelOpen() then
-			current = if message.mode == "campaign" then "campaign" else "boss"
+			current = if message.mode == "campaign" or message.mode == "tower" or message.mode == "winter" then message.mode else "boss"
 			setCenter("panel")
 		end
 		redraw()
@@ -2732,6 +2705,20 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		redraw()
 	elseif message.type == "end" and (message.mode == "winter" or message.mode == "weekly") then
 		Exp.onEventEnd(message)
+	elseif message.type == "end" and message.mode == "dailyChallenge" then
+		-- The Daily Challenge pays once a day, so the result is a short note, then back to the Modes page.
+		local r = message.rewards
+		task.wait(1.6)
+		inBattle = false
+		showToast(if message.result == "win" and r and r.gems
+			then string.format("Challenge beaten! +%d %s, +%d %s", r.gems, NAMES.gems, r.gold, NAMES.gold)
+			elseif message.result == "win" then "Done for today. A new Daily Challenge comes tomorrow."
+			else "Not this time. Try a different team.")
+		if not panelOpen() then
+			current = "modes"
+			setCenter("panel")
+		end
+		redraw()
 	elseif message.type == "end" and message.mode == "echo" then
 		-- Echo Duels: EchoDuelsUI.client.luau shows the result; just go back to the hub.
 		task.wait(1.6)
@@ -2797,6 +2784,15 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 				}
 				-- The main reason for the loss, from what the fight reported (LossReason.luau).
 				local tally = require(Shared.Combat.FightTally).get()
+				local strongest, high = nil, -1 -- the team's highest-power hero, by name (fight events use names)
+				for _, row in { team.Front, team.Back } do
+					for _, id in row do
+						local power = if owned[id] and HeroData[id] then Rules.power(id, owned[id]) else -1
+						if power > high then
+							strongest, high = HeroData[id].name, power
+						end
+					end
+				end
 				local _, why = require(Shared.Progression.LossReason).pick({
 					hitLimit = message.hitLimit,
 					stats = message.stats,
@@ -2804,6 +2800,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 					firstFall = tally.firstFall,
 					power = message.help.power,
 					recommended = message.help.recommended,
+					strongest = strongest,
 				})
 				message.help.reason = why
 			end
@@ -2843,14 +2840,20 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			request("get")
 			return
 		end
+		local ResultsScreen = require(script.Parent:WaitForChild("Results"))
+		local jump = nil -- a button: the weakest hero, the party, or a stage to fight
 		if panelOpen() then
 			showToast(text) -- the player is in a tab, so tell them there
 		elseif message.result == "quit" then
 			task.wait(0.4)
-		elseif not require(script.Parent:WaitForChild("Results")).show(message, text, 1.2) then
+		elseif not ResultsScreen.show(message, text, 1.2) then
 			return -- the next fight already started (the Duo partner was faster)
+		else
+			jump = ResultsScreen.jump
 		end
-		local jump = require(script.Parent:WaitForChild("Results")).jump -- a button: the weakest hero, the party, or a stage to fight
+		-- Use a button press once. Before, the Retry or Next stage press was kept, so a later Surrender (or a fight
+		-- that ended while a tab was open, with no results screen) started that stage again.
+		ResultsScreen.jump = nil
 		if message.mode == "campaign" and message.firstClear and view then
 			while busy do
 				task.wait() -- a summon may be on screen
@@ -2875,6 +2878,10 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 			else
 				selectNewestStage()
 			end
+		elseif res and view and tower and message.fight ~= selectedFloor then
+			-- Auto next climbed past the floor the player picked (its wins skip this part), then lost or quit:
+			-- select the floor to try next, not the old one.
+			selectedFloor = view.towerBest + 1
 		end
 		redraw()
 		if jump and jump.hero and styled and styled.focus then
@@ -2890,7 +2897,7 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 end)
 
 do
-	local saves = 0
+	local saves: { [string]: number } = {} -- saves per team key, so a late save knows when it is out of date
 	local function dispatch(key: string, arg: any?): any
 		if key == "fallback" then -- this page broke in the styled hub: it shows on the plain panels until the player moves on
 			if current == "events" then
@@ -2913,10 +2920,22 @@ do
 			openDuo()
 		elseif key == "expeditions" then
 			Exp.open()
+		elseif key == "weekly" then
+			Exp.ev.open("weekly")
+		elseif key == "dailyChallenge" then -- the challenge window (RewardsUI), on its own without the Rewards tabs
+			local rewards = player.PlayerGui:FindFirstChild("RewardsGui")
+			local openRewards = rewards and rewards:FindFirstChild("OpenRewards")
+			if openRewards and openRewards:IsA("BindableFunction") then
+				task.spawn(function() openRewards:Invoke("challenge") end)
+			end
 		elseif key == "summonPull" then
 			return summonFromHub((arg :: any).count, (arg :: any).featured)
 		elseif key == "lastPull" then
 			return summonResults
+		elseif key == "winterPull" then
+			return Exp.ev.pull(arg)
+		elseif key == "winterLastPull" then
+			return Exp.ev.pulls
 		elseif key == "stage" then
 			selectedStage = arg
 			redraw()
@@ -2932,7 +2951,7 @@ do
 				open("units")
 			end
 		elseif key == "save" then
-			saves += 1
+			saves[editing] = (saves[editing] or 0) + 1
 			-- A background refresh may be running; wait for it instead of failing.
 			local started = os.clock()
 			while busy and os.clock() - started < 3 do
@@ -2940,11 +2959,11 @@ do
 			end
 			return request(SET_TEAM[editing], arg)
 		elseif key == "saveLate" then -- a party that could not be saved before leaving the page
-			local mine = saves
+			local mine = saves[arg.which]
 			task.spawn(function()
 				for _ = 1, 10 do
 					task.wait(1)
-					if saves ~= mine then
+					if saves[arg.which] ~= mine then
 						return -- a newer party was saved meanwhile
 					end
 					if not busy and request(SET_TEAM[arg.which], arg.team) then
@@ -2952,7 +2971,13 @@ do
 					end
 				end
 			end)
-		elseif key == "levelUp" or key == "starUp" or key == "buyCopy" or key == "evolve" or key == "reset" or key == "claimOffline" or key == "claimChest" then
+		elseif key == "useTeam" then
+			local res = request(key, arg)
+			if res and res.ok then -- a late save of the team going away must not land on the one coming out
+				saves[arg.which] = (saves[arg.which] or 0) + 1
+			end
+			return res
+		elseif key == "favorite" or key == "levelUp" or key == "starUp" or key == "buyCopy" or key == "evolve" or key == "reset" or key == "claimOffline" or key == "claimChest" then
 			return request(key, arg)
 		else
 			open(key)
@@ -2960,10 +2985,9 @@ do
 		return nil
 	end
 	local ok, screen = pcall(function()
-		return (require(script.Parent:WaitForChild("HubView")) :: any).new(player, dispatch, battleGui, {tower = towerPanel, boss = bossPanel, duo = duoPanel, expeditions = Exp.panel, events = Exp.ev.panels.events, winter = Exp.ev.panels.winter, banner = Exp.ev.panels.banner, weekly = Exp.ev.panels.weekly})
+		return (require(script.Parent:WaitForChild("HubView")) :: any).new(player, dispatch, battleGui, {tower = towerPanel, boss = bossPanel, duo = duoPanel, expeditions = Exp.panel, events = Exp.ev.panels.events, winter = Exp.ev.panels.winter, weekly = Exp.ev.panels.weekly})
 	end)
 	if ok then styled = screen else warn("Using standard hub panels", screen) end
-	battleGui:GetAttributeChangedSignal("Tutorial"):Connect(redraw)
 end
 -- The dev panel (DevUI.client.luau) asks for a normal summon or fresh data here.
 do

@@ -10,6 +10,7 @@ local ProfileStore = require(script.Parent.Packages.ProfileStore)
 local Progression = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression")
 local Config = require(Progression:WaitForChild("Config"))
 local Rules = require(Progression:WaitForChild("Rules"))
+local SavedTeams = require(Progression:WaitForChild("SavedTeams"))
 local Campaign = require(Progression:WaitForChild("Campaign"))
 local Tower = require(Progression:WaitForChild("Tower"))
 local DuoTower = require(Progression:WaitForChild("DuoTower"))
@@ -72,7 +73,8 @@ local TEMPLATE = {
 	codes = {} :: { string }, -- codes already redeemed, so each works once (Earl OK'd this save entry 2026-12-17)
 	-- Expeditions.Save: day = the board's day, sent = board missions already sent that day,
 	-- away = missions out now or done but not collected.
-	expeditions = { day = 0, sent = {} :: { number }, away = {} :: { any } },
+	-- board: the day's missions, made once a day (audit 2026-12-22; nil until the first look of the day)
+	expeditions = { day = 0, sent = {} :: { number }, away = {} :: { any }, board = nil :: { any }? },
 	-- Winter Tower event (Earl OK'd this save entry 2026-12-17): best = highest floor ever cleared,
 	-- bells = Christmas bells to spend on the winter banner. Bells are kept when a run is lost.
 	winter = { best = 0, bells = 0 },
@@ -87,6 +89,10 @@ local TEMPLATE = {
 	-- First-time tips already shown, by tip id from Shared/Progression/Tips (TipsService). Old saves start empty.
 	-- Earl OK'd this save entry 2026-12-18.
 	tips = {} :: { [string]: boolean },
+	favorites = {} :: { [string]: boolean }, -- hero ids pinned on the Units page (Earl OK'd this save entry 2026-12-22)
+	-- The teams a Rift Pass owner has put away, per mode (Progression/SavedTeams). The team in use stays in `team`,
+	-- `towerTeam` and so on. Earl OK'd this save entry 2026-12-22.
+	savedTeams = {} :: SavedTeams.Save,
 }
 
 local store = ProfileStore.New("RiftfallPlayers_v1", TEMPLATE)
@@ -141,8 +147,10 @@ end
 -- Waits up to `timeout` seconds for the player's data.
 function PlayerData.wait(player: Player, timeout: number?): Data?
 	local deadline = os.clock() + (timeout or 15)
+	-- Short sleeps rather than loaded.Event:Wait(), which only woke when some save loaded or a player left,
+	-- so the timeout was ignored on a quiet server (a caller could wait forever).
 	while not profiles[player] and player.Parent and os.clock() < deadline do
-		loaded.Event:Wait()
+		task.wait(0.1)
 	end
 	return PlayerData.get(player)
 end
@@ -200,11 +208,19 @@ end
 -- Today's expedition board. A new day clears the list of missions already sent.
 function PlayerData.expeditionBoard(player: Player, data: Data): { Expeditions.Mission }
 	local day = Expeditions.today(os.time())
-	if data.expeditions.day ~= day then
-		data.expeditions.day = day
-		data.expeditions.sent = {}
+	local save = data.expeditions :: any
+	if save.day ~= day then
+		save.day = day
+		save.sent = {}
+		save.board = nil
 	end
-	return Expeditions.board(player.UserId, day, PlayerData.highestCleared(data), data.heroes)
+	-- The day's board is kept in the save the first time it is made. Before, it was made again on every look,
+	-- and it depends on the heroes owned: a new hero mid-day changed the missions under the player (a sent
+	-- slot could show a different mission, and players could re-roll asks).
+	if typeof(save.board) ~= "table" or #save.board ~= Expeditions.BOARD_SIZE then
+		save.board = Expeditions.board(player.UserId, day, PlayerData.highestCleared(data), data.heroes)
+	end
+	return save.board
 end
 
 -- What the client sees: everything it needs to draw the hub screens.
@@ -281,12 +297,22 @@ function PlayerData.view(player: Player): { [string]: any }?
 		gold = data.gold,
 		gems = data.gems,
 		cores = data.cores,
+		coresKnown = data.cores > 0 or data.tips.cores == true, -- the top bar shows Rift Cores once some were earned
 		level = level,
 		xpInLevel = data.xp - Rules.xpForLevel(level),
 		xpPerLevel = Rules.xpNeeded(level),
 		slots = Config.teamSlots(level),
 		heroes = heroes,
 		team = data.team,
+		favorites = data.favorites,
+		teamNumber = { -- which of the three saved teams each mode has out
+			team = SavedTeams.active(data.savedTeams, "team"),
+			towerTeam = SavedTeams.active(data.savedTeams, "towerTeam"),
+			bossTeam = SavedTeams.active(data.savedTeams, "bossTeam"),
+			duoTeam = SavedTeams.active(data.savedTeams, "duoTeam"),
+			winterTeam = SavedTeams.active(data.savedTeams, event.save.team),
+			weeklyTeam = SavedTeams.active(data.savedTeams, "weeklyTeam"),
+		},
 		stage = data.stage,
 		campaignDone = data.campaignDone,
 		stageCount = #Campaign,
@@ -355,6 +381,9 @@ local function updateRoster(data: any)
 		table.insert(rows, data[event.save.team].Front)
 		table.insert(rows, data[event.save.team].Back)
 	end
+	for _, row in SavedTeams.rows(data.savedTeams) do
+		table.insert(rows, row)
+	end
 	for _, row in rows do
 		for i = #row, 1, -1 do
 			if not HeroData[row[i]] then
@@ -376,6 +405,8 @@ local function updateCampaign(data: any)
 	end
 end
 
+local starting: { [Player]: { profile: any, original: any } } = {}
+
 local function onPlayerAdded(player: Player)
 	local profile = store:StartSessionAsync(keyOf(player.UserId), {
 		Cancel = function()
@@ -386,6 +417,9 @@ local function onPlayerAdded(player: Player)
 		player:Kick("Your data could not be loaded. Please rejoin.")
 		return
 	end
+	-- Kept until setup finishes: if a step below errors, safePlayerAdded puts the save back exactly as it was
+	-- loaded (so a half-run migration is never written) and closes the session.
+	starting[player] = { profile = profile, original = deepCopy(profile.Data) }
 	profile:AddUserId(player.UserId)
 	profile:Reconcile()
 	if SaveMigrations.run(profile.Data) == "newer" then
@@ -400,6 +434,7 @@ local function onPlayerAdded(player: Player)
 		end
 	end)
 	if player.Parent ~= Players then
+		starting[player] = nil
 		profile:EndSession()
 		return
 	end
@@ -407,6 +442,7 @@ local function onPlayerAdded(player: Player)
 		profile.Data.lastOfflineClaim = os.time()
 		profile.Data.afk.bonus = Config.AfkWelcomeSeconds -- brand new players only
 	end
+	starting[player] = nil
 	profiles[player] = profile
 	loaded:Fire()
 end
@@ -422,15 +458,57 @@ function PlayerData.freshSave(): any
 	return deepCopy(TEMPLATE)
 end
 
-Players.PlayerAdded:Connect(onPlayerAdded)
+-- A save that errors while it is set up (a bad value a migration trips on, say) used to leave the player on the
+-- loading screen for good. Now they are told and sent back, and the session is closed so the next join can try.
+local function safePlayerAdded(player: Player)
+	local ok, err = pcall(function()
+		onPlayerAdded(player)
+	end)
+	if not ok then
+		warn("Save for " .. player.UserId .. " failed to load:", err)
+		local start = starting[player]
+		starting[player] = nil
+		profiles[player] = nil
+		if start then
+			pcall(function()
+				start.profile.Data = start.original -- unchanged: nothing from the failed setup is saved
+				start.profile:EndSession()
+			end)
+		end
+		pcall(function()
+			player:Kick("Your data could not be loaded. Please rejoin.")
+		end)
+		loaded:Fire()
+	end
+end
+
+Players.PlayerAdded:Connect(safePlayerAdded)
 for _, player in Players:GetPlayers() do
-	task.spawn(onPlayerAdded, player)
+	task.spawn(safePlayerAdded, player)
+end
+
+-- Other scripts that need the save while a player leaves (guild points, profile card) register here.
+-- Each gets (player, data) before the session ends. They must not yield.
+local leaveHooks: { (Player, any) -> () } = {}
+function PlayerData.beforeLeave(hook: (Player, any) -> ())
+	table.insert(leaveHooks, hook)
 end
 
 Players.PlayerRemoving:Connect(function(player)
 	skipFight(player)
 	fightSince[player] = nil
 	local profile = profiles[player]
+	if profile then
+		for _, hook in leaveHooks do
+			local data = profile.Data
+			local ok, err = pcall(function()
+				hook(player, data)
+			end)
+			if not ok then
+				warn("PlayerData leave hook failed:", err)
+			end
+		end
+	end
 	profiles[player] = nil
 	if profile then
 		profile:EndSession()

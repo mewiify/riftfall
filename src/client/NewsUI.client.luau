@@ -1,6 +1,6 @@
 --!strict
 -- The News window: what changed in recent updates (src/shared/UpdateLog.luau), and a box to enter codes.
--- Its button sits under the hub's left side menu. It is hidden in battle and during the tutorial.
+-- The hub's News icon (side menu) opens it through the OpenNews event in PlayerGui.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("Config"))
 local UpdateLog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UpdateLog"))
+local LiveNews = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("LiveNews"))
+local HttpService = game:GetService("HttpService")
 
 local COLORS = UIKit.COLORS
 local make = UIKit.make
@@ -25,22 +27,14 @@ local stage = UIKit.stage(gui)
 
 -- Window --------------------------------------------------------------------------------
 
-local shade = make("TextButton", {
-	Name = "Shade",
-	Size = UDim2.fromScale(1, 1),
-	BackgroundColor3 = COLORS.bg,
-	BackgroundTransparency = 0.35,
-	Text = "",
-	AutoButtonColor = false,
-	Visible = false,
-})
-shade.Parent = gui
+local shade = UIKit.dim(gui, COLORS.bg, 0.35)
+shade.Visible = false
 stage.ZIndex = 2
 local window = make("Frame", {
 	Name = "News",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromScale(0.6, 0.8),
+	Size = UIKit.WINDOW_BIG,
 	BackgroundColor3 = COLORS.panel,
 	Active = true,
 	Visible = false,
@@ -49,15 +43,6 @@ UIKit.panel(window)
 UIKit.heading(window, "Events", "News", 0.13)
 window.Parent = stage
 
-local closeButton = UIKit.button({
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.fromScale(0.975, 0.025),
-	Size = UDim2.fromScale(0.16, 0.08),
-	Text = "Close",
-	MaxText = 20,
-	ZIndex = 3,
-})
-closeButton.Parent = window
 
 -- Update log ------------------------------------------------------------------------------
 
@@ -75,35 +60,95 @@ local log = make("ScrollingFrame", {
 log.Parent = window
 
 local texts: { [TextLabel]: number } = {}
-local function line(text: string, size: number, color: Color3, font: Enum.Font)
+local function line(text: string, size: number, color: Color3, font: Enum.Font | Font, parent: Instance?)
+	local into = parent or log
 	local t = make("TextLabel", {
 		Size = UDim2.new(1, -14, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
-		Font = font,
+		Font = if typeof(font) == "EnumItem" then font else nil,
+		FontFace = if typeof(font) == "Font" then font else nil,
 		Text = text,
 		TextColor3 = color,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		LayoutOrder = #log:GetChildren(),
+		LayoutOrder = #into:GetChildren(),
 	})
 	texts[t] = size
-	t.Parent = log
+	t.Parent = into
+	return t
 end
 for _, entry in UpdateLog do
-	line(entry.date, 0.024, COLORS.muted, Enum.Font.GothamMedium)
-	line(entry.title, 0.036, COLORS.active, Enum.Font.Merriweather)
+	line(entry.date, 0.024, COLORS.muted, Enum.Font.BuilderSansMedium)
+	line(entry.title, 0.036, COLORS.active, UIKit.TITLE_FONT)
 	for _, text in entry.lines do
-		line("•  " .. text, 0.027, COLORS.text, Enum.Font.GothamMedium)
+		line("•  " .. text, 0.027, COLORS.text, Enum.Font.BuilderSansMedium)
 	end
-	line(" ", 0.02, COLORS.text, Enum.Font.GothamMedium)
+	line(" ", 0.02, COLORS.text, Enum.Font.BuilderSansMedium)
 end
+-- Now: events and known problems from the live config (LiveNews.luau), so they change without an update.
+
+local nowPage = log:Clone()
+nowPage.Name = "Now"
+for _, child in nowPage:GetChildren() do
+	if not child:IsA("UIListLayout") then
+		child:Destroy()
+	end
+end
+nowPage.Parent = window
+
+local liveFolder = ReplicatedStorage:WaitForChild("LiveValues", 30)
+local function currentNews(): LiveNews.News
+	local text = liveFolder and liveFolder:GetAttribute(LiveNews.KEY)
+	local raw = nil
+	if typeof(text) == "string" then
+		local ok, decoded = pcall(HttpService.JSONDecode, HttpService, text)
+		raw = if ok then decoded else nil
+	end
+	return LiveNews.clean(raw, os.time())
+end
+
+local fit: () -> ()
+local function drawNow()
+	for _, child in nowPage:GetChildren() do
+		if child:IsA("TextLabel") then
+			texts[child] = nil
+			child:Destroy()
+		end
+	end
+	local news = currentNews()
+	line("Events", 0.036, COLORS.active, UIKit.TITLE_FONT, nowPage)
+	if #news.events == 0 then
+		line("No events right now. Check back soon!", 0.027, COLORS.muted, Enum.Font.BuilderSansMedium, nowPage)
+	end
+	for _, event in news.events do
+		local ends = LiveNews.endsText(event.ends)
+		line(event.title .. (if ends then "   ·   " .. ends else ""), 0.03, COLORS.text, Enum.Font.BuilderSansBold, nowPage)
+		if event.text ~= "" then
+			line(event.text, 0.027, COLORS.text, Enum.Font.BuilderSansMedium, nowPage)
+		end
+	end
+	line(" ", 0.02, COLORS.text, Enum.Font.BuilderSansMedium, nowPage)
+	line("Known problems", 0.036, COLORS.active, UIKit.TITLE_FONT, nowPage)
+	if #news.known == 0 then
+		line("None we know of. Thanks for playing!", 0.027, COLORS.muted, Enum.Font.BuilderSansMedium, nowPage)
+	end
+	for _, text in news.known do
+		line("•  " .. text, 0.027, COLORS.text, Enum.Font.BuilderSansMedium, nowPage)
+	end
+	if fit then
+		fit()
+	end
+end
+drawNow()
+if liveFolder then
+	liveFolder:GetAttributeChangedSignal(LiveNews.KEY):Connect(drawNow)
+end
+
 -- Text grows with the screen, but stays readable on phones.
-local function fit()
-	local portrait = stage.AbsoluteSize.X < stage.AbsoluteSize.Y
-	window.Size = if portrait then UDim2.fromScale(0.94, 0.5) else UDim2.fromScale(0.6, 0.8)
+function fit()
 	for t, size in texts do
-		t.TextSize = math.max(13, math.round(stage.AbsoluteSize.Y * size * (if portrait then 0.72 else 1)))
+		t.TextSize = math.max(13, math.round(stage.AbsoluteSize.Y * size))
 	end
 end
 stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
@@ -132,7 +177,7 @@ local box = make("TextBox", {
 	Size = UDim2.fromScale(0.7, 0.16),
 	BackgroundColor3 = COLORS.inset,
 	BorderSizePixel = 0,
-	Font = Enum.Font.GothamBold,
+	Font = Enum.Font.BuilderSansBold,
 	PlaceholderText = "Type your code",
 	PlaceholderColor3 = COLORS.muted,
 	Text = "",
@@ -213,7 +258,7 @@ box.FocusLost:Connect(function(enter)
 end)
 
 -- The two tabs
-local pages: { [string]: GuiObject } = { Updates = log, Codes = codePage }
+local pages: { [string]: GuiObject } = { Now = nowPage, Updates = log, Codes = codePage }
 local tabs: { [string]: TextButton } = {}
 local function openPage(name: string)
 	for page, object in pages do
@@ -221,7 +266,7 @@ local function openPage(name: string)
 		UIKit.tab(tabs[page], page == name)
 	end
 end
-for i, name in { "Updates", "Codes" } do
+for i, name in { "Now", "Updates", "Codes" } do
 	local b = UIKit.button({
 		Name = name .. "Tab",
 		Position = UDim2.fromScale(0.04 + (i - 1) * 0.25, 0.155),
@@ -235,18 +280,18 @@ for i, name in { "Updates", "Codes" } do
 		openPage(name)
 	end)
 end
-openPage("Updates")
+openPage("Now")
 
 -- Opening and closing -----------------------------------------------------------------------
 
 local function setOpen(open: boolean)
+	if open and not window.Visible then
+		drawNow() -- events start and end by date, so check again on every open
+	end
 	window.Visible = open
 	shade.Visible = open
 end
-closeButton.Activated:Connect(function()
-	setOpen(false)
-end)
-shade.Activated:Connect(function()
+UIKit.closeButton(window, function()
 	setOpen(false)
 end)
 battleGui:GetAttributeChangedSignal("Center"):Connect(function()
@@ -255,44 +300,11 @@ battleGui:GetAttributeChangedSignal("Center"):Connect(function()
 	end
 end)
 
--- The button follows the hub's side menu wherever it is drawn, like the Codex button does.
-local openButton = UIKit.button({
-	Name = "OpenNews",
-	Text = "News",
-	BackgroundColor3 = COLORS.blue,
-	MaxText = 22,
-	Visible = false,
-	ZIndex = 20,
-})
-local function follow()
-	local hub = playerGui:FindFirstChild("RiftfallHubView")
-	local show = hub ~= nil and hub:IsA("ScreenGui") and hub.Enabled and battleGui:GetAttribute("Tutorial") ~= true
-	if show then
-		local layer = hub :: ScreenGui
-		local portrait = layer.AbsoluteSize.X < layer.AbsoluteSize.Y
-		local target = layer:FindFirstChild(if portrait then "GoModes" else "GoUnits", true)
-		if target and target:IsA("GuiObject") then
-			if openButton.Parent ~= layer then
-				openButton.Parent = layer
-			end
-			local at, size = target.AbsolutePosition - layer.AbsolutePosition, target.AbsoluteSize
-			local w, h = math.max(if portrait then 90 else 60, math.floor(size.X)), math.max(36, math.floor(size.Y * 0.35))
-			openButton.Size = UDim2.fromOffset(w, h)
-			openButton.Position = UDim2.fromOffset(at.X, if portrait then at.Y - h - 6 else at.Y + size.Y + 8)
-		else
-			show = false
-		end
-	end
-	openButton.Visible = show
-end
-task.spawn(function()
-	while true do
-		follow()
-		task.wait(0.2)
-	end
-end)
-openButton.Activated:Connect(function()
+-- The hub's News icon fires this (HubView menu()).
+local openEvent = make("BindableEvent", { Name = "OpenNews" })
+openEvent.Event:Connect(function()
 	setOpen(not window.Visible)
 end)
+openEvent.Parent = playerGui
 
 gui.Parent = playerGui

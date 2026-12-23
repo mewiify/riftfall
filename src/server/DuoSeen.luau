@@ -47,16 +47,22 @@ local function tidy(self: any)
 end
 
 -- The player's last record, or nil when there is none or it couldn't be read (then nothing should change).
-function DuoSeen.get(self: any, userId: number): Record?
+-- The second result is true when the read worked, so (nil, true) means "there is no record" (for example,
+-- the player's data was erased) and (nil, false) means "don't know".
+function DuoSeen.get(self: any, userId: number): (Record?, boolean)
 	tidy(self)
 	local io = self.io
 	if not io then
-		return self.memory[userId]
+		local record = self.memory[userId]
+		return record, record ~= nil -- this server's memory only: a missing record means "don't know"
 	end
 	local ok, record = self.cache:get(userId, function()
 		return true, clean(io.read(userId))
 	end)
-	return if ok then record else nil
+	if ok then
+		return record, true
+	end
+	return nil, false
 end
 
 -- Records that the player is here now and who they are locked with (0 = nobody).

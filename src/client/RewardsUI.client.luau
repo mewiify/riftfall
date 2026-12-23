@@ -10,7 +10,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Rules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("Rules"))
+local HeroData = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Combat"):WaitForChild("HeroData"))
+local EnemyData = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Combat"):WaitForChild("EnemyData"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local HubPopups = require(script.Parent:WaitForChild("HubPopups"))
 local COLORS = UIKit.COLORS
 local make = UIKit.make
 
@@ -21,6 +24,7 @@ local dailyRequest = remotes:WaitForChild("DailyRequest") :: RemoteFunction
 local dailyUpdate = remotes:WaitForChild("DailyUpdate") :: RemoteEvent
 local hubRequest = remotes:WaitForChild("HubRequest") :: RemoteFunction
 local battleEvent = remotes:WaitForChild("BattleEvent") :: RemoteEvent
+local battleAction = remotes:WaitForChild("BattleAction") :: RemoteEvent -- the Daily Challenge's Fight button
 
 local state: any = nil -- the server's Dailies.view
 local offline: any = nil -- the hub view's offline rewards
@@ -28,6 +32,7 @@ local tab = "daily"
 local busy = false
 local poppedToday = false
 local fighting = false -- a battle of any mode is running; the calendar never pops up over one
+local fightToken = 0
 
 local gui = make("ScreenGui", {
 	Name = "RewardsGui",
@@ -37,14 +42,13 @@ local gui = make("ScreenGui", {
 	Enabled = false,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 })
-local dim = make("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = COLORS.bg, BackgroundTransparency = 0.35, BorderSizePixel = 0 })
-dim.Parent = gui
+UIKit.dim(gui, COLORS.bg, 0.35)
 local stage = UIKit.stage(gui)
 
 local page = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.52),
-	Size = UDim2.fromScale(0.7, 0.8),
+	Size = UIKit.WINDOW_BIG,
 	BackgroundColor3 = COLORS.panel,
 	ZIndex = 2,
 }, { UIKit.corner(0.04) :: Instance, UIKit.outline(4), UIKit.shade(0.72) })
@@ -63,14 +67,12 @@ UIKit.panel(page)
 UIKit.heading(page,"Rewards","Rewards",0.111)
 local resetLabel = label({ Position = UDim2.fromScale(0.47, 0.035), Size = UDim2.fromScale(0.3, 0.06), Text = "", TextColor3 = COLORS.muted, MaxText = 18, Outline = false })
 resetLabel.Parent = page
-local closeButton = button({ Position = UDim2.fromScale(0.89, 0.02), Size = UDim2.fromScale(0.09, 0.09), Text = "Close", MaxText = 17 })
-closeButton.Parent = page
 
-local dailyTab = button({ Position = UDim2.fromScale(0.03, 0.13), Size = UDim2.fromScale(0.2, 0.09), Text = "Daily", MaxText = 22 })
+local dailyTab = button({ Position = UDim2.fromScale(0.03, 0.13), Size = UDim2.fromScale(0.16, 0.09), Text = "Daily", MaxText = 22 })
 dailyTab.Parent = page
-local calendarTab = button({ Position = UDim2.fromScale(0.25, 0.13), Size = UDim2.fromScale(0.2, 0.09), Text = "Calendar", MaxText = 22 })
+local calendarTab = button({ Position = UDim2.fromScale(0.38, 0.13), Size = UDim2.fromScale(0.16, 0.09), Text = "Calendar", MaxText = 22 })
 calendarTab.Parent = page
-local weeklyTab = button({ Position = UDim2.fromScale(0.47, 0.13), Size = UDim2.fromScale(0.2, 0.09), Text = "Weekly", MaxText = 22 })
+local weeklyTab = button({ Position = UDim2.fromScale(0.205, 0.13), Size = UDim2.fromScale(0.16, 0.09), Text = "Weekly", MaxText = 22 })
 weeklyTab.Parent = page
 local claimAll = button({ Position = UDim2.fromScale(0.72, 0.13), Size = UDim2.fromScale(0.25, 0.09), Text = "Claim All", BackgroundColor3 = COLORS.green, MaxText = 22 })
 claimAll.Parent = page
@@ -159,7 +161,9 @@ end
 
 local function drawDaily()
 	-- Offline rewards stay one tap away here, since the Rewards button opens this page.
-	local row = make("Frame", { Size = UDim2.fromScale(1, 0.2), BackgroundColor3 = COLORS.inset, ZIndex = 3 }, { UIKit.corner(0.2) :: Instance, UIKit.outline(2.5) })
+	-- Rows: offline rewards, up to 5 tasks, then the all-done bonus, all in the body's height.
+	local ROW, STEP, TOP = 0.118, 0.13, 0.13
+	local row = make("Frame", { Size = UDim2.fromScale(1, ROW), BackgroundColor3 = COLORS.inset, ZIndex = 3 }, { UIKit.corner(0.2) :: Instance, UIKit.outline(2.5) })
 	row.Parent = body
 	local minutes = if offline then offline.minutes else 0
 	label({ Position = UDim2.fromScale(0.03, 0.1), Size = UDim2.fromScale(0.6, 0.8), ZIndex = 4, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 22,
@@ -192,8 +196,8 @@ local function drawDaily()
 	end)
 
 	for i, item in state.tasks do
-		local y = 0.24 + (i - 1) * 0.22
-		local card = make("Frame", { Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, 0.2), BackgroundColor3 = COLORS.panelLight, ZIndex = 3 }, { UIKit.corner(0.2) :: Instance, UIKit.outline(2.5), UIKit.shade(0.85) })
+		local y = TOP + (i - 1) * STEP
+		local card = make("Frame", { Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, ROW), BackgroundColor3 = COLORS.panelLight, ZIndex = 3 }, { UIKit.corner(0.2) :: Instance, UIKit.outline(2.5), UIKit.shade(0.85) })
 		card.Parent = body
 		label({ Position = UDim2.fromScale(0.03, 0.06), Size = UDim2.fromScale(0.5, 0.5), ZIndex = 4, Text = item.text, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 24 }).Parent = card
 		local barBack = make("Frame", { Position = UDim2.fromScale(0.03, 0.62), Size = UDim2.fromScale(0.5, 0.26), BackgroundColor3 = COLORS.inset, ZIndex = 4 }, { UIKit.corner(0.4) :: Instance, UIKit.outline(2) })
@@ -238,6 +242,43 @@ local function drawDaily()
 	end
 	if #state.tasks == 0 then
 		label({ Position = UDim2.fromScale(0, 0.4), Size = UDim2.fromScale(1, 0.15), Text = "No tasks today.", MaxText = 24 }).Parent = body
+		return
+	end
+
+	-- The all-done bonus: paid once a day when every task above is finished.
+	local bonus = state.bonus
+	if bonus then
+		local y = TOP + #state.tasks * STEP
+		local card = make("Frame", { Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, ROW), BackgroundColor3 = COLORS.inset, ZIndex = 3 }, { UIKit.corner(0.2) :: Instance, UIKit.outline(2.5) })
+		card.Parent = body
+		local finished = 0
+		for _, item in state.tasks do
+			finished += if item.done then 1 else 0
+		end
+		label({ Position = UDim2.fromScale(0.03, 0.08), Size = UDim2.fromScale(0.68, 0.84), ZIndex = 4, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 22,
+			Text = string.format("All tasks done (%d/%d): %s", finished, #state.tasks, rewardText(bonus.reward)) }).Parent = card
+		local action = button({ Position = UDim2.fromScale(0.74, 0.12), Size = UDim2.fromScale(0.24, 0.76), ZIndex = 4, MaxText = 20, Text = "" })
+		action.Parent = card
+		if bonus.claimed then
+			action.Text = "Done"
+			action.BackgroundColor3 = COLORS.cooling
+			action.AutoButtonColor = false
+		elseif bonus.ready then
+			action.Text = "Claim"
+			action.BackgroundColor3 = COLORS.green
+			action.Activated:Connect(function()
+				local res = ask("claimBonus")
+				if res and res.ok then
+					say("+" .. rewardText(res.result))
+					refreshHub()
+				end
+				redraw()
+			end)
+		else
+			action.Text = "Locked"
+			action.BackgroundColor3 = COLORS.cooling
+			action.AutoButtonColor = false
+		end
 	end
 end
 
@@ -336,6 +377,246 @@ local function formatReset(seconds: number): string
 	return string.format("New day in %dh %02dm", h, m)
 end
 
+-- The Daily Challenge: today's enemies (often with one trait they all share), a pool of 10
+-- heroes, and a team of 5 the player picks and arranges. The fight plays itself (Smart Auto).
+-- Only the challenge's name and trait come from the server: the name is the hint.
+local close: () -> ()
+local function names(row: { string }, data: any): string
+	local out = {}
+	for _, id in row do
+		table.insert(out, if data[id] then data[id].name else id)
+	end
+	return table.concat(out, ", ")
+end
+
+local TEAM_SIZE = Rules.MAX_FRONT + Rules.MAX_BACK -- 2 front + 3 back = 5
+local chosen: { string } = {} -- picked pool heroes, in tap order
+local layout: any = { Front = {}, Back = {} } -- where the picked heroes stand
+local selected: string? = nil -- a placed hero tapped to swap rows
+local chosenDay: number? = nil -- picks are kept between redraws, and cleared on a new day
+
+local function indexOf(list: { string }, id: string): number?
+	for i, v in list do
+		if v == id then
+			return i
+		end
+	end
+	return nil
+end
+
+-- Lays the picks out again with Rules.arrange, which puts tanks in front, then makes sure
+-- neither row is over its limit.
+local function relayout()
+	selected = nil
+	if #chosen == 0 then
+		layout = { Front = {}, Back = {} }
+		return
+	end
+	local arranged = Rules.arrange(table.clone(chosen))
+	local front, back = table.clone(arranged.Front), table.clone(arranged.Back)
+	while #front > Rules.MAX_FRONT and #back < Rules.MAX_BACK do
+		table.insert(back, table.remove(front) :: string)
+	end
+	while #back > Rules.MAX_BACK and #front < Rules.MAX_FRONT do
+		table.insert(front, table.remove(back) :: string)
+	end
+	layout = { Front = front, Back = back }
+end
+
+-- Keeps the picks only while they belong to today's pool.
+local function syncPicks(c: any)
+	if chosenDay ~= c.day then
+		chosenDay = c.day
+		chosen = {}
+		relayout()
+		return
+	end
+	local kept = {}
+	for _, id in chosen do
+		if indexOf(c.pool, id) and #kept < TEAM_SIZE then
+			table.insert(kept, id)
+		end
+	end
+	if #kept ~= #chosen then
+		chosen = kept
+		relayout()
+	end
+end
+
+local function rowOf(id: string): string?
+	if indexOf(layout.Front, id) then
+		return "Front"
+	elseif indexOf(layout.Back, id) then
+		return "Back"
+	end
+	return nil
+end
+
+local function heroCard(parent: Instance, id: string, props: { [string]: any }): TextButton
+	local def = HeroData[id]
+	local rarity = def and def.rarity or "Common"
+	local color = UIKit.RARITY_COLORS[rarity] or COLORS.panelLight
+	props.Text = ""
+	props.MaxText = 16
+	props.ZIndex = props.ZIndex or 4
+	local card = button(props)
+	card.Parent = parent
+	make("Frame", { Name = "Rarity", Position = UDim2.fromScale(0.025, 0.14), Size = UDim2.fromScale(0.04, 0.66), BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = card.ZIndex + 1 }, { UIKit.corner(0.4) :: Instance }).Parent = card
+	label({ Position = UDim2.fromScale(0.1, 0.06), Size = UDim2.fromScale(0.86, 0.5), ZIndex = card.ZIndex + 2, MaxText = 18,
+		Text = if def then def.name else id }).Parent = card
+	label({ Position = UDim2.fromScale(0.1, 0.56), Size = UDim2.fromScale(0.86, 0.36), ZIndex = card.ZIndex + 2, MaxText = 13, Outline = false,
+		TextColor3 = color, Text = rarity .. (if def and def.class then "  " .. def.class else "") }).Parent = card
+	return card
+end
+
+local function drawChallenge()
+	local c = state.challenge
+	if not c then
+		label({ Position = UDim2.fromScale(0, 0.4), Size = UDim2.fromScale(1, 0.1), ZIndex = 3, MaxText = 22, TextColor3 = COLORS.muted, Outline = false,
+			Text = "No Daily Challenge right now." }).Parent = body
+		return
+	end
+	syncPicks(c)
+
+	-- Header: the name is the only hint, so it is big.
+	label({ Position = UDim2.fromScale(0, 0), Size = UDim2.fromScale(1, 0.09), ZIndex = 3, MaxText = 34, TextColor3 = COLORS.active,
+		Text = c.name }).Parent = body
+	local y = 0.09
+	if c.trait then
+		label({ Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, 0.055), ZIndex = 3, MaxText = 18, TextColor3 = COLORS.muted, Outline = false, TextWrapped = true,
+			Text = string.format("%s: %s", c.trait.name, c.trait.text) }).Parent = body
+		y += 0.055
+	end
+	local enemies = c.enemies or { Front = {}, Back = {} }
+	label({ Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, 0.055), ZIndex = 3, MaxText = 18, TextWrapped = true,
+		Text = "Enemies  Front: " .. (if #enemies.Front > 0 then names(enemies.Front, EnemyData) else "none")
+			.. "   Back: " .. (if #enemies.Back > 0 then names(enemies.Back, EnemyData) else "none") }).Parent = body
+	y += 0.055
+
+	if c.solved then
+		label({ Position = UDim2.fromScale(0, 0.32), Size = UDim2.fromScale(1, 0.08), ZIndex = 3, MaxText = 22, TextColor3 = COLORS.hp,
+			Text = "Done for today. A new Daily Challenge comes tomorrow." }).Parent = body
+		label({ Position = UDim2.fromScale(0, 0.42), Size = UDim2.fromScale(1, 0.06), ZIndex = 3, MaxText = 18, TextColor3 = COLORS.muted, Outline = false,
+			Text = formatReset(c.resetIn or state.resetIn or 0) }).Parent = body
+		return -- locked until the next day once the reward is claimed
+	end
+
+	label({ Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, 0.05), ZIndex = 3, MaxText = 17, TextColor3 = COLORS.muted, Outline = false,
+		Text = string.format("First win today: %s.  Pick 5 of these 10 heroes.", rewardText(c.reward or {})) }).Parent = body
+
+	-- The pool: two rows of five. Tap to add to the team or take out.
+	local poolTop = 0.27
+	for i, id in c.pool do
+		local col, rowIndex = (i - 1) % 5, (i - 1) // 5
+		local picked = indexOf(chosen, id) ~= nil
+		local card = heroCard(body, id, {
+			Position = UDim2.fromScale(col * 0.2 + 0.004, poolTop + rowIndex * 0.105),
+			Size = UDim2.fromScale(0.192, 0.095),
+			BackgroundColor3 = if picked then COLORS.green else COLORS.panelLight,
+		})
+		if picked then
+			label({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.98, 0.02), Size = UDim2.fromScale(0.2, 0.45), ZIndex = card.ZIndex + 3, MaxText = 18,
+				Text = "✓", TextColor3 = COLORS.hp }).Parent = card
+		end
+		card.Activated:Connect(function()
+			local at = indexOf(chosen, id)
+			if at then
+				table.remove(chosen, at)
+			elseif #chosen >= TEAM_SIZE then
+				say("Your team is full. Tap a picked hero to take them out.")
+				return
+			else
+				table.insert(chosen, id)
+			end
+			relayout()
+			redraw()
+		end)
+	end
+
+	-- The team: Front (2 slots) and Back (3 slots).
+	local teamTop = 0.5
+	local full = #chosen == TEAM_SIZE
+	local rows = {
+		{ key = "Front", slots = Rules.MAX_FRONT, x = 0, width = 0.39 },
+		{ key = "Back", slots = Rules.MAX_BACK, x = 0.41, width = 0.59 },
+	}
+	for _, row in rows do
+		label({ Position = UDim2.fromScale(row.x, teamTop), Size = UDim2.fromScale(row.width, 0.05), ZIndex = 3, MaxText = 17,
+			Text = string.format("%s row (%d/%d)", row.key, #layout[row.key], row.slots) }).Parent = body
+		local slotWidth = row.width / row.slots
+		for s = 1, row.slots do
+			local id = layout[row.key][s]
+			local props = {
+				Position = UDim2.fromScale(row.x + (s - 1) * slotWidth + 0.004, teamTop + 0.055),
+				Size = UDim2.fromScale(slotWidth - 0.008, 0.1),
+			}
+			local slot: TextButton
+			if id then
+				props.BackgroundColor3 = if selected == id then COLORS.orange else COLORS.blue
+				slot = heroCard(body, id, props)
+				local stroke = slot:FindFirstChild("Outline")
+				if selected == id and stroke and stroke:IsA("UIStroke") then
+					stroke.Color = COLORS.active -- the hero waiting to swap rows
+					stroke.Thickness = UIKit.px(3)
+				end
+			else
+				props.Text = "Empty"
+				props.MaxText = 16
+				props.ZIndex = 4
+				props.BackgroundColor3 = COLORS.inset
+				props.TextColor3 = COLORS.muted
+				slot = button(props)
+				slot.Parent = body
+			end
+			-- Swapping rows: tap a placed hero, then a slot in the other row.
+			slot.Activated:Connect(function()
+				if not full then
+					if id then
+						say("Pick 5 heroes first, then tap one to swap rows.")
+					end
+					return
+				end
+				local from = if selected then rowOf(selected) else nil
+				if selected and from and from ~= row.key and id then
+					local a = indexOf(layout[from], selected) :: number
+					local b = indexOf(layout[row.key], id) :: number
+					layout[from][a], layout[row.key][b] = id, selected
+					selected = nil
+				elseif id and selected ~= id then
+					selected = id
+					say("Now tap a hero in the other row to swap them.")
+				else
+					selected = nil
+				end
+				redraw()
+			end)
+		end
+	end
+	label({ Position = UDim2.fromScale(0, teamTop + 0.165), Size = UDim2.fromScale(1, 0.045), ZIndex = 3, MaxText = 15, TextColor3 = COLORS.muted, Outline = false,
+		Text = if full then "To swap rows, tap a hero in the team, then a hero in the other row."
+			else string.format("%d/%d picked. Tap a picked hero in the pool to take them out.", #chosen, TEAM_SIZE) }).Parent = body
+
+	-- Fight: only with exactly 2 in front and 3 in back.
+	local ready = full and #layout.Front == Rules.MAX_FRONT and #layout.Back == Rules.MAX_BACK
+	label({ Position = UDim2.fromScale(0, 0.75), Size = UDim2.fromScale(0.58, 0.1), ZIndex = 3, MaxText = 17, TextColor3 = COLORS.muted, Outline = false, TextWrapped = true,
+		Text = "The fight plays itself with Smart Auto. Your choice is the team." }).Parent = body
+	local fight = button({ Position = UDim2.fromScale(0.62, 0.74), Size = UDim2.fromScale(0.38, 0.12), ZIndex = 3, MaxText = 24,
+		Text = "Fight (auto)", BackgroundColor3 = if ready then COLORS.green else COLORS.cooling, AutoButtonColor = ready })
+	fight.Parent = body
+	fight.Activated:Connect(function()
+		if not ready then
+			say(string.format("Pick %d heroes: 2 in front, 3 in back.", TEAM_SIZE))
+			return
+		end
+		if fighting then
+			say("Finish your current fight first (Auto retry and Auto next keep it going).")
+			return
+		end
+		battleAction:FireServer("startChallenge", { Front = table.clone(layout.Front), Back = table.clone(layout.Back) })
+		close()
+	end)
+end
+
 function redraw()
 	if not gui.Enabled or not state then
 		return
@@ -344,6 +625,15 @@ function redraw()
 	UIKit.tab(dailyTab, tab == "daily")
 	UIKit.tab(calendarTab, tab == "calendar")
 	UIKit.tab(weeklyTab, tab == "weekly")
+	-- The Daily Challenge opens from Modes as a window of its own: no Rewards tabs there.
+	local alone = tab == "challenge"
+	for _, o in { dailyTab, calendarTab, weeklyTab, claimAll, resetLabel } :: { GuiObject } do
+		o.Visible = not alone
+	end
+	local title = page:FindFirstChild("Title")
+	if title and title:IsA("TextLabel") then
+		title.Text = if alone then "Daily Challenge" else "Rewards"
+	end
 	local anyWeekly = false
 	for _, g in state.weekly or {} do
 		anyWeekly = anyWeekly or (g.done and not g.claimed)
@@ -361,15 +651,20 @@ function redraw()
 		drawDaily()
 	elseif tab == "weekly" then
 		drawWeekly()
+	elseif tab == "challenge" then
+		drawChallenge()
 	else
 		drawCalendar()
 	end
 end
 
 local function open(which: string?)
-	if which == "daily" or which == "calendar" or which == "weekly" then
-		tab = which
+	if which == "daily" or which == "calendar" or which == "weekly" or which == "challenge" then
+		tab = which :: string
+	elseif tab == "challenge" then
+		tab = "daily" -- the Rewards button never lands on the challenge, which belongs to Modes
 	end
+	gui:SetAttribute("Challenge", tab == "challenge") -- the hub lights Modes, not Rewards, for this window
 	gui.Enabled = true
 	if not state then
 		ask("get")
@@ -381,12 +676,11 @@ local function open(which: string?)
 	redraw()
 end
 
-local function close()
+function close() -- declared above, for the Daily Challenge's Fight button
 	gui.Enabled = false
 end
 
-closeButton.Activated:Connect(close)
-dim.Activated:Connect(close)
+UIKit.closeButton(page, close) -- the dark background no longer closes the window
 dailyTab.Activated:Connect(function()
 	tab = "daily"
 	redraw()
@@ -446,13 +740,29 @@ gui.Parent = playerGui
 -- Keeps the red dot fresh, and opens the calendar once a day, only when no battle of any mode is
 -- running and never during the guided first battle.
 local battleGui = playerGui:WaitForChild("RiftfallGui")
-local function maybePopUp()
+local waitingForTurn = false
+local maybePopUp: () -> ()
+function maybePopUp()
 	if not state then
 		return
 	end
 	if not state.calReady then
 		poppedToday = false -- claimed: the next new day may pop up again
 	elseif state.tutorialDone and not fighting and battleGui:GetAttribute("Tutorial") ~= true and not poppedToday then
+		-- Only on the hub's home page with nothing else open, and one pop-up per return (HubPopups).
+		if not HubPopups.takeHome() then
+			if not waitingForTurn then
+				waitingForTurn = true
+				task.spawn(function()
+					while not HubPopups.homeFree() do
+						task.wait(0.5)
+					end
+					waitingForTurn = false
+					maybePopUp()
+				end)
+			end
+			return
+		end
 		poppedToday = true
 		open("calendar")
 	end
@@ -472,9 +782,21 @@ battleEvent.OnClientEvent:Connect(function(message: any)
 		return
 	end
 	if message.type == "start" then
+		fightToken += 1
 		fighting = true
 	elseif message.type == "end" then
-		fighting = false
+		fightToken += 1
+		if message.replay then
+			-- Auto retry or Auto next starts the next fight in a moment: still busy. If it doesn't start, let go.
+			local token = fightToken
+			task.delay(6, function()
+				if fightToken == token then
+					fighting = false
+				end
+			end)
+		else
+			fighting = false
+		end
 		task.delay(3, check) -- after the result has shown
 	end
 end)

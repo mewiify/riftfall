@@ -19,6 +19,9 @@ a banner where players spend it for a chance at an event hero. The winter event 
 The event hero itself is built like any hero. Set `event = true` on it in `HeroData.luau` (see `SnowglobeKeeper`), so
 normal summons never give it.
 
+`banner.featured` (optional) lists normal heroes that the banner's other pulls give more often, one per rarity, for
+example `{ "FrostKnight", "IceFisher" }`. Each gets the share of its rarity in `Config.Featured.share`.
+
 ## Floor rules and floor rewards (optional)
 
 - `tower.rules`: rule ids from `src/shared/Progression/Tower.luau` (for example `"Chilled"`, `"ChillProof"`). The event

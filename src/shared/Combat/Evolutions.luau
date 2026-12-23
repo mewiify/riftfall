@@ -57,7 +57,6 @@ local T = {
 	FORTISSIMO_SHIELD = 0.15,
 	HOURGLASS = 2, -- Timekeeper B
 	PERMAFROST = 2, -- Frost Knight B
-	BLIZZARD_EXTRA = 2, -- Snowglobe Keeper A
 	RIPOSTE_TURNS = 2, -- Duelist A
 	RIPOSTE_VALUE = 1,
 }
@@ -108,9 +107,9 @@ local LIST: { Path } = {
 	passive("Beekeeper", "A", "Queen Bee", "Swarm's Poison lasts 1 turn longer."),
 	passive("Beekeeper", "B", "Stinger", "My attacks also Poison the target."),
 	passive("IceFisher", "A", "Big Catch", "Ice Hook deals 40% more damage to a Chilled enemy."),
-	passive("IceFisher", "B", "Deep Freeze", "An enemy I freeze also takes 15% more damage until its next turn."),
+	passive("IceFisher", "B", "Deep Freeze", "When I attack a Chilled enemy, it skips its next turn and takes 15% more damage until then. An enemy never skips two turns in a row."),
 	passive("Baker", "A", "Second Batch", "Fresh Bread also gives a 10% Shield to anyone already at full health."),
-	passive("Baker", "B", "Warm Oven", "My starting Regen lasts 5 turns instead of 3.", { turns = 5 }),
+	passive("Baker", "B", "Warm Oven", `My starting Regen lasts 5 turns instead of {HeroData.Baker.passive.turns}.`, { turns = 5 }),
 	passive("Bellringer", "A", "Toll", "Each debuff I clear deals 30% of my attack to the enemy with the least health."),
 	passive("Bellringer", "B", "Sanctuary", "An ally I cleanse also gets a 10% Shield."),
 	passive("Lancer", "A", "Long Reach", "My back-row hit rises to 80% of my attack.", { value = 0.8 }),
@@ -145,12 +144,12 @@ local LIST: { Path } = {
 	ability("Conductor", "A", "Fortissimo", 4, nil, "Give the other ally with the highest attack Rally for 3 turns and a 15% Shield."),
 	ability("Conductor", "B", "Overture", 5, nil, "Every other ally's cooldowns drop by 1."),
 	-- Mythic
-	ability("Riftwalker", "A", "Convergence", 5, 0.2, "Hit every enemy for 20% of my attack for every debuff across the enemy team."),
+	ability("Riftwalker", "A", "Convergence", 5, 0.2, `Hit every enemy for 20% of my attack for every debuff across the enemy team, up to {HeroData.Riftwalker.passive.cap} debuffs.`),
 	ability("Riftwalker", "B", "Rift Anchor", 4, nil, "Burn, Poison, Chill and Mark one enemy."),
 	ability("Timekeeper", "A", "Paradox", 5, nil, "Every other ally takes a turn right after mine."),
 	ability("Timekeeper", "B", "Hourglass", 5, nil, "Every enemy's cooldowns go up by 2. Bosses are Chilled instead."),
-	ability("SnowglobeKeeper", "A", "Blizzard Globe", 5, nil, "Chill every enemy for 2 extra turns."),
-	ability("SnowglobeKeeper", "B", "Collector", 6, nil, "Trap a second enemy in a globe while my first one is up."),
+	passive("SnowglobeKeeper", "A", "Glass Shelf", "Snowglobe globes the two allies with the least health."),
+	passive("SnowglobeKeeper", "B", "Thaw", "An ally leaving my globe gets Rally."),
 }
 
 -- Every path by id ("Guard.A"), and the two paths of each hero.
@@ -193,7 +192,9 @@ function Evolutions.def(def: UnitDef, pathId: string?): UnitDef
 	for key, value in path.passive or {} do
 		copy.passive[key] = value
 	end
-	copy.passive.text = def.passive.text .. string.format(" Evolved, %s: %s", path.name, path.text)
+	copy.passive.fixed = path.passive
+	copy.passive.evolvedText = string.format(" Evolved, %s: %s", path.name, path.text)
+	copy.passive.text = def.passive.text .. copy.passive.evolvedText
 	copy.abilities = table.clone(def.abilities)
 	if path.ability then
 		table.insert(copy.abilities, path.ability)
@@ -303,9 +304,9 @@ function Evolutions.damageReduction(b: any, target: any, base: number, kind: str
 	local ratio = base
 	if base > 0 then
 		if has(target, "Guard.A") then
-			ratio = T.BODYGUARD_SELF
+			ratio = math.max(base, T.BODYGUARD_SELF) -- evolving never takes away what his stars gave
 		elseif has(target, "Guard.B") then
-			ratio = if target.shield > 0 then T.HOLD_LINE_SHIELDED else T.HOLD_LINE
+			ratio = math.max(base, if target.shield > 0 then T.HOLD_LINE_SHIELDED else T.HOLD_LINE)
 		end
 	end
 	if target.row == "Back" then
@@ -384,9 +385,9 @@ end
 function Evolutions.markBonus(b: any, target: any): number
 	local source = if target.markSource then b.byId[target.markSource] else nil
 	if target.marked and has(source, "Tracker.A") then
-		return T.HUNTERS_EYE_MARK
+		return math.max(T.HUNTERS_EYE_MARK, Effects.MARK_BONUS + target.markPower)
 	end
-	return Effects.MARK_BONUS
+	return Effects.MARK_BONUS + if target.marked then target.markPower else 0
 end
 
 -- Extra damage multiplier on one hit. counter: a strike back.
@@ -411,6 +412,9 @@ end
 
 -- A hit just defeated its target.
 function Evolutions.onKill(b: any, attacker: any, target: any, events: { any })
+	if target.side == attacker.side then
+		return -- defeating an ally (Puppeteer's Pull Strings) earns nothing
+	end
 	if has(attacker, "Acrobat.A") then
 		for i, a in attacker.def.abilities do
 			if a.id == "RibbonDance" and attacker.cooldowns[i] > 0 then
@@ -448,8 +452,8 @@ function Evolutions.replacesAttackPassive(u: any): boolean
 	return u.evo == "Herbalist.A" or u.evo == "Brewer.A"
 end
 
--- After a whole basic attack.
-function Evolutions.afterAttack(b: any, u: any, target: any, events: { any })
+-- After a whole basic attack. `struck` is who took the hit: the target, or a Last Bastion Warden.
+function Evolutions.afterAttack(b: any, u: any, target: any, chilledBefore: boolean, events: { any }, struck: any)
 	local evo = u.evo
 	if not evo then
 		return
@@ -460,8 +464,8 @@ function Evolutions.afterAttack(b: any, u: any, target: any, events: { any })
 			b:addRegen(ally, u.id, events)
 		end
 	elseif evo == "Herbalist.B" or evo == "Beekeeper.B" then
-		if target.alive then
-			b:addPoison(target, u, events)
+		if struck.alive then
+			b:addPoison(struck, u, events)
 		end
 	elseif evo == "Brewer.A" then
 		local list = {}
@@ -485,12 +489,17 @@ function Evolutions.afterAttack(b: any, u: any, target: any, events: { any })
 		end
 	elseif evo == "Lancer.B" then
 		if target.alive and target.row == "Front" then
-			b:addMark(target, u, events)
+			b:addMark(struck, u, events)
 		end
 	elseif evo == "IceFisher.B" then
-		if target.alive and target.frozen then
+		-- The Clock Boss cannot be frozen, or skipping turns would cancel its whole trick.
+		if chilledBefore and struck.alive and not struck.frozen and not struck.skippedLast and struck.def.passive.id ~= "WindUp" then
+			struck.frozen = true
+			table.insert(events, { type = "frozen", target = struck.id, source = u.id })
+		end
+		if struck.alive and struck.frozen then
 			-- Only this freeze counts: it ends on the enemy's next turn, when turnsTaken goes up.
-			target.evoState.deepFreeze = target.turnsTaken
+			struck.evoState.deepFreeze = struck.turnsTaken
 		end
 	end
 end
@@ -503,7 +512,7 @@ function Evolutions.onCleanse(b: any, u: any, ally: any, count: number, events: 
 			if #foes == 0 then
 				break
 			end
-			b:hit(u, leastHealth(foes) :: any, u.atk * T.TOLL, true, events) -- fixed rule, so fights stay repeatable
+			b:hit(u, (b:taunter(other(u.side)) or leastHealth(foes)) :: any, u.atk * T.TOLL, true, events) -- fixed rule, so fights stay repeatable
 		end
 	elseif has(u, "Bellringer.B") then
 		b:addShield(ally, math.max(ally.shield, math.floor(ally.maxHp * T.SANCTUARY)), u.id, events)
@@ -545,10 +554,26 @@ function Evolutions.beforeAbility(b: any, u: any, abilityId: string): any
 end
 
 function Evolutions.afterAbility(b: any, u: any, abilityId: string, context: any, events: { any })
+	if has(u, "SnowglobeKeeper.A") and abilityId == "Snowglobe" then -- Glass Shelf: a second globe
+		local ally = weakest(b:hittable(u.side))
+		for _, a in u.def.abilities do
+			if ally and a.id == "Snowglobe" then
+				b:heal(ally, math.floor(ally.maxHp * (a.value or 0)), u.id, events)
+				b:trap(ally, u, b.Tuning.GLOBE_TURNS, events)
+			end
+		end
+	end
 	if context and has(u, "Baker.A") and abilityId == "FreshBread" then
 		for _, ally in context do
 			b:addShield(ally, math.max(ally.shield, math.floor(ally.maxHp * T.SECOND_BATCH)), u.id, events)
 		end
+	end
+end
+
+-- Thaw: an ally leaving my globe gets Rally.
+function Evolutions.onBreakOut(b: any, u: any, keeper: any?, events: { any })
+	if has(keeper, "SnowglobeKeeper.B") and keeper.side == u.side then
+		b:addRally(u, keeper.id, events)
 	end
 end
 
@@ -589,7 +614,8 @@ function Evolutions.blocked(b: any, u: any, id: string): boolean
 		end
 		return true
 	elseif id == "EvoOvercharge" then
-		for _, foe in foes do
+		local taunting = b:taunter(other(u.side)) -- it would be pulled there: nothing to do if that one has no debuffs
+		for _, foe in if taunting then { taunting } else foes do
 			if badEffects(foe) > 0 then
 				return false
 			end
@@ -625,21 +651,6 @@ function Evolutions.blocked(b: any, u: any, id: string): boolean
 			end
 		end
 		return true
-	elseif id == "EvoCollector" then
-		-- Needs the first globe up, and an enemy left to trap.
-		local globes = 0
-		for _, foe in b:aliveOn(other(u.side)) do
-			if foe.trapped > 0 and foe.trapSource == u.id then
-				globes += 1
-			end
-		end
-		local free = 0
-		for _, foe in foes do
-			if not isBoss(foe) then
-				free += 1
-			end
-		end
-		return globes ~= 1 or free == 0
 	elseif id == "EvoConvergence" then
 		for _, foe in b:aliveOn(other(u.side)) do
 			if badEffects(foe) > 0 then
@@ -683,7 +694,8 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 		note(events, u, u.name .. " stands in front of the team!")
 	elseif id == "EvoOvercharge" then
 		local target, most = nil, 0
-		for _, foe in b:hittable(foeSide) do
+		local taunting = b:taunter(foeSide)
+		for _, foe in if taunting then { taunting } else b:hittable(foeSide) do
 			if badEffects(foe) > most then
 				target, most = foe, badEffects(foe)
 			end
@@ -700,11 +712,17 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 		u.evoState.riposteEnd = u.turnsTaken + T.RIPOSTE_TURNS + b.extraTurns
 		note(events, u, u.name .. " takes a riposte stance!")
 	elseif id == "EvoLunge" then
-		local target = nil
-		for _, foe in b:hittable(foeSide) do
-			if foe.row == "Back" then
-				target = foe
-				break
+		local target = b:taunter(foeSide) -- a Taunt pulls the lunge
+		local focus = b:focusOf(u)
+		if not target and focus and focus.row == "Back" then
+			target = focus
+		end
+		if not target then
+			for _, foe in b:hittable(foeSide) do
+				if foe.row == "Back" then
+					target = foe
+					break
+				end
 			end
 		end
 		target = target or b:pickTarget(foeSide, u)
@@ -745,7 +763,7 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 			end
 		end
 	elseif id == "EvoExecution" then
-		local target = leastHealth(b:hittable(foeSide))
+		local target = b:taunter(foeSide) or leastHealth(b:hittable(foeSide))
 		if target then
 			b.noRescue = target.id
 			b:hit(u, target, power, true, events)
@@ -786,7 +804,7 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 		for _, foe in b:hittable(foeSide) do
 			if #foe.burns > 0 and not b:immune(foe, "Poison", events) then
 				for _, burn in foe.burns do
-					table.insert(foe.poisons, { dmg = burn.dmg, ticks = burn.ticks, source = burn.source })
+					table.insert(foe.poisons, { dmg = burn.dmg, ticks = burn.ticks, source = burn.source, boosted = burn.boosted })
 				end
 				foe.burns = {}
 				table.insert(events, { type = "poisonApplied", target = foe.id, source = u.id })
@@ -811,8 +829,7 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 			front = b:hittable(foeSide)
 		end
 		for _, foe in front do
-			b:hit(u, foe, power, true, events)
-			b:addChill(foe, u, events)
+			b:addChill(b:hit(u, foe, power, true, events), u, events) -- a Last Bastion Warden takes the Chill
 		end
 	elseif id == "EvoPermafrost" then
 		for _, foe in b:hittable(foeSide) do
@@ -843,6 +860,8 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 		for _, foe in b:aliveOn(foeSide) do
 			count += badEffects(foe)
 		end
+		-- The cap is Riftwalker's, also when Conductor's Encore repeats it (Conductor has no cap of its own).
+		count = math.min(count, HeroData.Riftwalker.passive.cap or count)
 		if count > 0 then
 			for _, foe in b:hittable(foeSide) do
 				b:hit(u, foe, power * count, true, events)
@@ -882,30 +901,6 @@ function Evolutions.runAbility(b: any, u: any, ability: Ability, events: { any }
 			end
 		end
 		note(events, u, "Enemy cooldowns go up by " .. T.HOURGLASS .. ".")
-	elseif id == "EvoBlizzardGlobe" then
-		for _, foe in b:hittable(foeSide) do
-			b:addChill(foe, u, events)
-			if foe.chill > 0 then
-				foe.chill += T.BLIZZARD_EXTRA
-			end
-		end
-	elseif id == "EvoCollector" then
-		local first = nil
-		for _, foe in b:aliveOn(foeSide) do
-			if foe.trapped > 0 and foe.trapSource == u.id then
-				first = foe
-			end
-		end
-		local list = {}
-		for _, foe in b:hittable(foeSide) do
-			if not isBoss(foe) then
-				table.insert(list, foe)
-			end
-		end
-		local target = highestAttack(list)
-		if target then
-			b:trap(target, u, if first then first.trapped else b.Tuning.GLOBE_TURNS, events)
-		end
 	end
 end
 

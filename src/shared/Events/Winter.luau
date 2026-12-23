@@ -4,8 +4,6 @@
 -- kept, no pity on the banner. The rules themselves are in Progression/EventTower.luau.
 -- Every number below is a placeholder to tune in playtests.
 
-local Tower = require(script.Parent.Parent.Progression.Tower)
-
 return {
 	id = "Winter",
 
@@ -29,7 +27,7 @@ return {
 		color = Color3.fromRGB(53, 95, 144), -- UIKit blue
 		icon = "Tower",
 
-		unlockStage = Tower.UNLOCK_STAGE, -- placeholder: opens with the normal Tower
+		unlockStage = 30, -- Gabr 2026-12-20: opens at 4-1 (3-10 cleared)
 		-- Gabr 2026-12-19: the best team should reach about floor 60-65. Retuned with tests/lune/winter_floors.luau
 		-- and tools/sim/winter_sweep.luau (the best possible maxed team reaches floor 60, also when 10% weaker or
 		-- stronger). 1,600 random teams (median best floor): level 20 3-star 9, level 25 3-star 17, level 28 4-star 28,
@@ -38,9 +36,11 @@ return {
 		growth = 1.0165, -- each floor is 1.65% stronger than the one before (exponential)
 		bossScale = 0.55, -- the boss enemy is already much tougher, same as the Tower
 
-		payFirst = 5, -- bells for floor 1
-		payPerFloor = 1, -- extra bells for each floor above 1
-		bossPayMult = 2, -- boss floors pay double
+		-- Gabr 2026-12-20: 100 bells a floor, and every 5th floor (floor / 5) x 500 more, every climb. A 10-pull is
+		-- 1,000 bells, so a first climb to floor 5 pays one.
+		payPerFloor = 100,
+		bonusEvery = 5,
+		bonusPer = 500,
 
 		-- Rule floors (every 5th) take these in order, then start over: floor 5 Cold start, floor 10 Shielded, and so
 		-- on. Winter-themed picks from the normal Tower's rules. Claude's default, waiting for the team's OK.
@@ -79,5 +79,7 @@ return {
 		-- Event heroes (event = true in HeroData, so they never come from normal summons). Ids not in
 		-- HeroData yet are skipped, so listing a hero before it is built is safe.
 		heroes = { "SnowglobeKeeper" },
+		-- Normal heroes the banner's other pulls give more often, one per rarity (Earl, 2026-12-22).
+		featured = { "FrostKnight", "IceFisher" },
 	},
 }

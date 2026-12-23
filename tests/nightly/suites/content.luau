@@ -209,6 +209,62 @@ return {
 		end
 		t.metric("weekly.midWinShare", math.floor(midWins / weeks * 100 + 0.5) / 100, 0.15, "Weekly challenge: share of weeks a level 15, 3-star team wins")
 
+		-- Daily Challenge: at least 2 different 5-hero picks from the pool win (in any 2 front, 3 back layout).
+		if t.full then
+			local DC = require(game:GetService("ServerScriptService").Server.DailyChallenge)
+			local function dcWins(entry, team)
+				team = DC.normalize(team)
+				local b = BattleEngine.new(team, entry.enemies, DC.battleOptions(entry, team))
+				while true do
+					local _, can = b:startTurn()
+					if can then
+						b:resolveAction(nil)
+					end
+					local r = b:endTurn()
+					if r then
+						return r == "win"
+					end
+				end
+			end
+			for _, entry in DC.LIST do
+				local p, found = entry.pool, 0
+				local sets = {}
+				for a = 1, 6 do for b = a + 1, 7 do for c = b + 1, 8 do for d = c + 1, 9 do for e = d + 1, 10 do
+					table.insert(sets, { p[a], p[b], p[c], p[d], p[e] })
+				end end end end end
+				for pass = 1, 2 do -- the pick screen's default layout first, then every other layout
+					for i = #sets, 1, -1 do
+						local ids = sets[i]
+						local won = pass == 1 and dcWins(entry, Rules.arrange(ids))
+						if pass == 2 then
+							for x = 1, 4 do
+								for y = x + 1, 5 do
+									local back = {}
+									for z = 1, 5 do
+										if z ~= x and z ~= y then
+											table.insert(back, ids[z])
+										end
+									end
+									won = won or dcWins(entry, { Front = { ids[x], ids[y] }, Back = back })
+								end
+							end
+						end
+						if won then
+							found += 1
+							table.remove(sets, i)
+						end
+						if found >= 2 then
+							break
+						end
+					end
+					if found >= 2 then
+						break
+					end
+				end
+				t.check(found >= 2, "every Daily Challenge has at least 2 winning teams", entry.name)
+			end
+		end
+
 		-- Clock Boss
 		local boss = { enemies = BossChallenge.ENEMIES, scale = 1 }
 		local won, rounds = fight(maxed, 5, boss, "E")
@@ -221,7 +277,8 @@ return {
 		-- Tutorial: the guided moves, with Pyre joining after round 1, must always win.
 		for _, tie in { "P", "E" } do
 			local b = BattleEngine.new(Tutorial.TEAM, Tutorial.ENEMIES, { enemyScale = Tutorial.ENEMY_SCALE, enemyHpScale = Tutorial.ENEMY_HP_SCALE, tieFirst = tie })
-			local step, result = 1, nil
+			local step, result, finisher = 1, nil, nil
+			Tutorial.setScene(b)
 			while not result do
 				if b.round == 1 and #b.queue == 0 and not b.byId.P4 then
 					b:addHero(Tutorial.GUEST.hero, Tutorial.GUEST.row)
@@ -233,11 +290,20 @@ return {
 						choice = move.ability
 						step += 1
 					end
+					local who = b.current.def.id
 					b:resolveAction(choice)
+					local foesLeft = false
+					for _, u in b.units do
+						foesLeft = foesLeft or (u.side == "E" and u.hp > 0)
+					end
+					if not foesLeft and not finisher then
+						finisher = who .. ":" .. tostring(choice)
+					end
 				end
 				result = b:endTurn()
 			end
 			t.check(result == "win", "the tutorial battle is always won", "lost when side " .. tie .. " wins round-1 ties")
+			t.check(finisher == Tutorial.GUEST.hero .. ":2", "the tutorial ends on Pyre's Detonate", "last hit: " .. tostring(finisher) .. " (side " .. tie .. " first)")
 			t.check(step > #Tutorial.MOVES, "every guided tutorial move gets its turn", string.format("only %d of %d moves happened (side %s first)", step - 1, #Tutorial.MOVES, tie))
 		end
 	end,

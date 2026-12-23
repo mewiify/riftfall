@@ -145,9 +145,10 @@ function TeamPower.export()
 			local front, back = d.rowBuff.Front, d.rowBuff.Back
 			local p = d.passive
 			row("unit", kind, id, string.gsub(d.rarity, " ", ""), d.class or "-", d.hp, d.atk, d.spd, front and front.hp or 0, back and back.atk or 0,
-				p.id, p.value or 0, p.team or 0, p.turns or 0, p.ambush and p.ambush.kind or "-", p.ambush and p.ambush.value or 0, #d.abilities)
+				p.id, p.value or 0, p.team or 0, p.turns or 0, p.ambush and p.ambush.kind or "-", p.ambush and p.ambush.value or 0, #d.abilities,
+				p.triggers and p.triggers[1].value or 0, p.triggers and p.triggers[1].turns or 0, p.cap or 0, p.power or 0)
 			for _, a in d.abilities do
-				row("ability", a.id, a.cooldown, a.value or 0)
+				row("ability", a.id, a.cooldown, a.value or 0, a.bonus or 0)
 			end
 		end
 	end
@@ -167,8 +168,7 @@ function TeamPower.export()
 	row("const", "AutoUse.BONUS", AutoUse.BONUS)
 	row("const", "AutoUse.Taunt.below", AutoUse.Abilities.Taunt.below)
 	row("const", "AutoUse.EnGarde.below", AutoUse.Abilities.EnGarde.below)
-	row("const", "AutoUse.Keepsake.below", AutoUse.Abilities.Keepsake.below)
-	row("const", "AutoUse.Snowglobe.atLeast", AutoUse.Abilities.Snowglobe.atLeast)
+	row("const", "AutoUse.Snowglobe.below", AutoUse.Abilities.Snowglobe.below)
 	for _, g in GROUPS do
 		for _, foe in g[2] :: any do
 			row("foe", g[1], g[3], g[4], #foe.Front, #foe.Back, table.concat(foe.Front, " "), table.concat(foe.Back, " "))

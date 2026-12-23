@@ -22,6 +22,12 @@ assert(#WeeklyBoard.friends({ 3 }) == 1)
 local rank, total = WeeklyBoard.placement(1, week)
 assert(rank == 2 and total == 3)
 
+-- A fight started last week and won after the reset goes on last week's board, not this one (audit 2026-12-22).
+WeeklyBoard.submit(player(4), 5, week - 1)
+assert(#WeeklyBoard.top() == 3, "last week's fight stays off this week's board")
+local lastRank = WeeklyBoard.placement(4, week - 1)
+assert(lastRank == 1, "it ranks on last week's board")
+
 -- The board's read cache: 30 board opens between refreshes read the store once; a win shortens the wait.
 local now = 0
 local cache = StoreCache.new(60, 10, function()

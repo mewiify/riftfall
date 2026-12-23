@@ -3,11 +3,14 @@
 --   * fights: the first fight after the guided one (turns, rows), the first ability, the first combo, and the first loss on time
 --   * hub screens: the first time each one opens (HubUI sets the RiftfallGui "Panel" attribute)
 --   * the Rewards page: AFK rewards
+-- Screen tips take the one pop-up of this return to the hub (HubPopups). If it is used up, the tip waits for
+-- the next time its screen opens.
 -- During the guided first battle nothing pops up; winning it marks what it taught as seen.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local HubPopups = require(script.Parent:WaitForChild("HubPopups"))
 local Tips = require(script.Parent:WaitForChild("Tips"))
 local TipData = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("Tips"))
 
@@ -77,6 +80,12 @@ battleEvent.OnClientEvent:Connect(function(message: any)
 	end
 end)
 
+local function pageTip(id: string)
+	if Tips.ready() and not Tips.seen(id) and HubPopups.take() then
+		Tips.show(id)
+	end
+end
+
 -- Hub screens
 task.spawn(function()
 	local riftGui = playerGui:WaitForChild("RiftfallGui")
@@ -84,7 +93,7 @@ task.spawn(function()
 		local panel = riftGui:GetAttribute("Panel")
 		local id = if typeof(panel) == "string" then TipData.PANELS[panel] else nil
 		if id then
-			Tips.show(id)
+			pageTip(id)
 		end
 	end
 	riftGui:GetAttributeChangedSignal("Panel"):Connect(check)
@@ -96,7 +105,7 @@ task.spawn(function()
 	local rewards = playerGui:WaitForChild("RewardsGui") :: ScreenGui
 	local function check()
 		if rewards.Enabled then
-			Tips.show("afk")
+			pageTip("afk")
 		end
 	end
 	rewards:GetPropertyChangedSignal("Enabled"):Connect(check)

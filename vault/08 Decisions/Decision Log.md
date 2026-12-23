@@ -185,6 +185,7 @@ Every decision has its own record in this folder. Approved decisions are canon.
 | D-175 | 2026-12-18 | On hold: new enemies, Echo Duels PvP picks. Loot-box-restricted regions stay as they are. | [[D-175 Later Work on Hold]] |
 | D-176 | 2026-12-18 | Paid gold boosts in PvE: a 2x Gold Booster pass, +50% gold in the Rift Pass and repeatable 24-hour 2x boosts. | [[D-176 Paid Gold Boosts]] |
 | D-177 | 2026-12-19 | Proposed (Gabr, Earl to confirm): levels 10-19 cost 2x gold, 20-29 cost 3x; chapter 4 enemies +3%, chapter 5 +6%. Replaces D-158. | [[D-177 Steeper Levels and Harder Chapters 4-5]] |
+| D-178 | 2026-12-20 | Snowglobe Keeper and Riftwalker reworked with capped effects; the balancer set every number. | [[D-178 Snowglobe Keeper and Riftwalker Reworks]] |
 
 ## 🟡 Proposed (waiting for Earl)
 | ID | Date | Proposal | Where |

@@ -67,9 +67,11 @@ local function busy(): boolean
 	if tutorial and (tutorial :: ScreenGui).Enabled then
 		return true
 	end
+	-- "Summoning": a summon is waiting on the server, just before its reveal screen (SummonRewards) opens.
 	return playerGui:FindFirstChild("StoryGui") ~= nil
 		or playerGui:FindFirstChild("FallIn") ~= nil
 		or playerGui:FindFirstChild("SummonRewards") ~= nil
+		or (riftGui ~= nil and riftGui:GetAttribute("Summoning") == true)
 end
 
 local function holdFight(on: boolean)
@@ -88,14 +90,13 @@ local function present(id: string, tip: TipData.Tip)
 		IgnoreGuiInset = true,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	})
-	local veil = make("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = COLORS.bg, BackgroundTransparency = 1 })
-	veil.Parent = gui
+	local veil = UIKit.dim(gui, COLORS.bg, 1)
 	local stage = UIKit.stage(gui)
 	local panel = make("Frame", {
 		Name = "Tip",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.55),
-		Size = UDim2.fromScale(0.5, 0.4),
+		Size = UIKit.WINDOW_SMALL,
 		BackgroundColor3 = COLORS.panel,
 		ZIndex = 2,
 	}, { UIKit.corner(0.06), UIKit.outline(4), UIKit.shade(0.75), make("UISizeConstraint", { MinSize = Vector2.new(300, 190) }) })
@@ -113,7 +114,7 @@ local function present(id: string, tip: TipData.Tip)
 		Name = "Title",
 		Position = UDim2.fromScale(textLeft, 0.15),
 		Size = UDim2.fromScale(0.94 - textLeft, 0.17),
-		Font = Enum.Font.Merriweather,
+		FontFace = UIKit.TITLE_FONT,
 		Text = tip.title,
 		TextColor3 = tip.color or COLORS.active,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -126,7 +127,7 @@ local function present(id: string, tip: TipData.Tip)
 		Position = UDim2.fromScale(textLeft, 0.35),
 		Size = UDim2.fromScale(0.94 - textLeft, 0.38),
 		Text = tip.text,
-		Font = Enum.Font.GothamMedium,
+		Font = Enum.Font.BuilderSansMedium,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Top,
@@ -148,11 +149,13 @@ local function present(id: string, tip: TipData.Tip)
 			ok.BackgroundColor3 = COLORS.yellow
 		end
 	end)
-	ok.Activated:Connect(function()
+	local function close()
 		if os.clock() >= readyAt then
 			done:Fire()
 		end
-	end)
+	end
+	ok.Activated:Connect(close)
+	UIKit.closeButton(panel, close) -- the shared X; it waits like Got it does
 	markSeen(id)
 	task.spawn(flush)
 
@@ -176,7 +179,9 @@ local function pump()
 	local held = false
 	local renewing = false
 	local function hold()
-		if held or not Tips.inFight then
+		-- A tip about a page opened mid-fight doesn't hold it: menus never pause a fight (Gabr).
+		local riftGui = playerGui:FindFirstChild("RiftfallGui")
+		if held or not Tips.inFight or (riftGui and riftGui:GetAttribute("Center") == "panel") then
 			return
 		end
 		held = true
@@ -230,6 +235,11 @@ function Tips.markSeen(ids: { string })
 		markSeen(id)
 	end
 	task.spawn(flush)
+end
+
+-- True once the list of seen tips has arrived.
+function Tips.ready(): boolean
+	return loaded
 end
 
 function Tips.seen(id: string): boolean

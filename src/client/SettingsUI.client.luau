@@ -1,6 +1,7 @@
 --!strict
 -- The Settings window, opened by the gear buttons on the hub and the battle screen.
--- Three pages: Sound (volumes, mute), Display (text size, reduced motion, reduced effects) and Controls.
+-- Four pages: Battle (campaign Auto retry and Auto next), Sound (volumes, mute),
+-- Display (text size, reduced motion, reduced effects) and Controls. The pages scroll.
 -- Every change is saved by the Settings module and applies right away.
 
 local Players = game:GetService("Players")
@@ -27,21 +28,14 @@ local gui = make("ScreenGui", {
 	Enabled = false,
 })
 
--- Dark cover behind the window; tapping it closes the window.
-local cover = make("TextButton", {
-	Size = UDim2.fromScale(1, 1),
-	BackgroundColor3 = Color3.new(0, 0, 0),
-	BackgroundTransparency = 0.45,
-	Text = "",
-	AutoButtonColor = false,
-})
-cover.Parent = gui
+-- Dark cover behind the window. It only blocks the screen behind: the X closes the window.
+UIKit.dim(gui, Color3.new(0, 0, 0), 0.45)
 
 local stage = UIKit.stage(gui)
 local window = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromScale(0.56, 0.7),
+	Size = UIKit.WINDOW_SMALL,
 	BackgroundColor3 = COLORS.panel,
 	Active = true, -- taps inside the window don't reach the cover
 }, { UIKit.corner(0.06) :: Instance, UIKit.outline(3) })
@@ -51,7 +45,7 @@ window.Parent = stage
 -- Phones are short: the window takes almost the whole height there.
 local function fitWindow()
 	local phone = gui.AbsoluteSize.Y > 0 and gui.AbsoluteSize.Y < 600
-	window.Size = if phone then UDim2.fromScale(0.7, 0.92) else UDim2.fromScale(0.56, 0.7)
+	window.Size = if phone then UDim2.fromScale(0.7, 0.92) else UIKit.WINDOW_SMALL
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitWindow)
 fitWindow()
@@ -59,29 +53,19 @@ fitWindow()
 UIKit.panel(window)
 UIKit.heading(window, "Settings", "Settings", 0.14)
 
-local closeButton = UIKit.button({
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.fromScale(0.97, 0.025),
-	Size = UDim2.fromScale(0.19, 0.095),
-	Text = "Close",
-	MaxText = 19,
-})
-closeButton.Parent = window
-
 local function close()
 	gui.Enabled = false
 end
-closeButton.Activated:Connect(close)
-cover.Activated:Connect(close)
+UIKit.closeButton(window, close)
 -- Esc opens Roblox's own menu, so close the window when that menu opens.
 GuiService.MenuOpened:Connect(close)
 
 -- Pages and the tabs that switch them ------------------------------------------------------
 
-local PAGE_NAMES = { "Sound", "Display", "Controls" }
+local PAGE_NAMES = { "Battle", "Sound", "Display", "Controls" }
 local pages: { [string]: Frame } = {}
 local tabs: { [string]: TextButton } = {}
-local current = "Sound"
+local current = "Battle"
 
 local function showPage(name: string)
 	current = name
@@ -93,8 +77,8 @@ end
 
 for i, name in PAGE_NAMES do
 	local b = UIKit.button({
-		Position = UDim2.fromScale(0.04 + (i - 1) * 0.31, 0.16),
-		Size = UDim2.fromScale(0.29, 0.09),
+		Position = UDim2.fromScale(0.04 + (i - 1) * 0.235, 0.16),
+		Size = UDim2.fromScale(0.215, 0.09),
 		Text = name,
 		MaxText = 22,
 	})
@@ -103,13 +87,27 @@ for i, name in PAGE_NAMES do
 		showPage(name)
 	end)
 	tabs[name] = b
-	local page = make("Frame", {
+	-- Rows stack in a scrolling list, so a page can hold more rows than fit. Controls has its own list.
+	local page = make(if name == "Controls" then "Frame" else "ScrollingFrame", {
 		Name = name,
 		Position = UDim2.fromScale(0, 0.27),
-		Size = UDim2.fromScale(1, 0.73),
+		Size = UDim2.fromScale(1, 0.71),
 		BackgroundTransparency = 1,
 		Visible = false,
 	})
+	if page:IsA("ScrollingFrame") then
+		page.BorderSizePixel = 0
+		page.ScrollBarThickness = 6
+		page.CanvasSize = UDim2.new()
+		page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		page.ScrollingDirection = Enum.ScrollingDirection.Y
+		make("UIListLayout", {
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			Padding = UDim.new(0, 8),
+		}).Parent = page
+		make("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }).Parent = page
+	end
 	page.Parent = window
 	pages[name] = page
 end
@@ -120,13 +118,14 @@ openEvent.Event:Connect(function(pageName: string?)
 end)
 
 -- One row: a name (and an optional hint below it) on the left, a control on the right.
-local ROW_HEIGHT = 0.24
+-- Rows keep their shape (width to height) so the list can scroll.
+-- ScaleWithParentSize sets the height from the width; the default type fits inside the zero height and hides the row.
 local function row(page: Frame, index: number, name: string, hint: string?): Frame
 	local r = make("Frame", {
-		Position = UDim2.fromScale(0.04, 0.03 + (index - 1) * (ROW_HEIGHT + 0.06)),
-		Size = UDim2.fromScale(0.92, ROW_HEIGHT),
+		LayoutOrder = index,
+		Size = UDim2.fromScale(0.92, 0),
 		BackgroundColor3 = COLORS.inset,
-	}, { UIKit.corner(0.25) :: Instance })
+	}, { UIKit.corner(0.25) :: Instance, make("UIAspectRatioConstraint", { AspectRatio = 7.5, AspectType = Enum.AspectType.ScaleWithParentSize }) })
 	UIKit.label({
 		Text = name,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -298,6 +297,50 @@ do
 	reset.Activated:Connect(Settings.reset)
 end
 
+-- Battle page --------------------------------------------------------------------------------
+-- Campaign Auto retry and Auto next. They are player attributes that CampaignAuto.client.luau sends to
+-- the server. They live only here (Gabr). Both can be on.
+
+do
+	local page = pages.Battle
+	local function switch(index: number, name: string, hint: string, attribute: string)
+		local r = row(page, index, name, hint)
+		local toggle = UIKit.button({
+			Position = UDim2.fromScale(0.42, 0.14),
+			Size = UDim2.fromScale(0.27, 0.72),
+			Text = "",
+			MaxText = 20,
+		})
+		toggle.Parent = r
+		local function show()
+			local on = player:GetAttribute(attribute) == true
+			toggle.Text = if on then "On" else "Off"
+			UIKit.tab(toggle, on)
+		end
+		show()
+		toggle.Activated:Connect(function()
+			player:SetAttribute(attribute, player:GetAttribute(attribute) ~= true)
+		end)
+		player:GetAttributeChangedSignal(attribute):Connect(show)
+	end
+	switch(1, "Auto retry", "Campaign: play the stage again", "AutoReplay")
+	switch(2, "Auto next", "Next stage or floor after a win", "AutoNext")
+	local note = make("Frame", { LayoutOrder = 3, Size = UDim2.fromScale(0.92, 0), BackgroundTransparency = 1 },
+		{ make("UIAspectRatioConstraint", { AspectRatio = 7.5, AspectType = Enum.AspectType.ScaleWithParentSize }) })
+	UIKit.label({
+		Name = "AutoExplained",
+		Text = "With both on, a win moves on and a loss tries again.",
+		TextColor3 = COLORS.muted,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextWrapped = true,
+		Position = UDim2.fromScale(0.04, 0.1),
+		Size = UDim2.fromScale(0.92, 0.8),
+		MaxText = 18,
+		Outline = false,
+	}).Parent = note
+	note.Parent = page
+end
+
 -- Display page -------------------------------------------------------------------------------
 
 do
@@ -346,7 +389,7 @@ do
 			Text = text,
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
-			Font = if heading then Enum.Font.GothamBold else Enum.Font.GothamMedium,
+			Font = if heading then Enum.Font.BuilderSansBold else Enum.Font.BuilderSansMedium,
 			TextColor3 = if heading then COLORS.active else COLORS.text,
 			TextSize = base,
 		})
@@ -366,11 +409,11 @@ do
 		} },
 		{ title = "Menus", lines = {
 			"The buttons on the sides move between Campaign, Modes, Units, Summon and the rest.",
-			"Close, or a tap on the dark background, closes a window. Esc opens Roblox's menu.",
+			"The X in a window's top-right corner closes it. Esc opens Roblox's menu.",
 		} },
 		{ title = "Keyboard (in battle)", lines = {
 			"Space: Attack",
-			"1, 2, 3: the hero's first, second and third ability, when ready",
+			"1, 2, 3, 4: the hero's first to fourth ability (the 4th comes with an evolution), when ready",
 			"A: switch Auto on or off",
 			"S: change the battle speed",
 		} },
@@ -400,5 +443,5 @@ do
 	end)
 end
 
-showPage("Sound")
+showPage("Battle")
 gui.Parent = player:WaitForChild("PlayerGui")

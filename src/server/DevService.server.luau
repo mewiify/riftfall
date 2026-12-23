@@ -367,6 +367,20 @@ actions.resetSave = function(player, data)
 	if battle and not battle.result then
 		cheatsOf(player).ending = "lose" -- a fight in progress must not pay the new save
 	end
+	-- Start from a brand new save, so every part resets: the Winter event, weekly challenge, dailies, expeditions,
+	-- stage stars, codex, tips and the rest (before, only the lines below were reset and the others carried over).
+	-- Kept: sound and battle settings, shop purchases (real receipts and passes) and the save's upkeep version.
+	local keep = { settings = true, shop = true, version = true }
+	for key in table.clone(data :: any) do
+		if not keep[key] then
+			(data :: any)[key] = nil
+		end
+	end
+	for key, value in PlayerData.freshSave() do
+		if not keep[key] then
+			(data :: any)[key] = value
+		end
+	end
 	data.gold = Config.StartingGold
 	data.gems = Config.StartingGems
 	data.cores, data.xp, data.shards = 0, 0, 0

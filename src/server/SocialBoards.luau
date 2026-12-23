@@ -7,7 +7,7 @@
 --     only while the data store budget has room).
 --   Guild board: the top 50 guilds of the season by the sum of their members' best floors. One
 --     OrderedDataStore per season holds the totals. A guild is summed again (by flushGuilds, once a
---     minute) after one of its members in this server climbs, or joins the game.
+--     minute) after one of its members in this server climbs, joins the game, or joins or leaves the guild.
 -- Scores only ever come from deps.scoreOf, which BoardService.server.luau reads from the server-held
 -- save. No function here takes a score from a caller, and handle() takes only a board name.
 -- Without data store access (Studio with API access off) it keeps scores in memory for this server.
@@ -64,6 +64,10 @@ function SocialBoards.new(deps: Deps): Boards
 	local scores: { [string]: { season: number, value: number?, expires: number } } = {}
 	local guildIds: { [number]: string } = {} -- players in this server: their guild, as last read
 	local dirty: { [string]: boolean } = {} -- guilds to sum again
+	-- Guilds that lost a member since their last sum: only these may go down. Member scores never drop within a
+	-- season, so a lower sum for any other guild comes from a stale cached score (another server saw the climb)
+	-- and must not overwrite the higher stored total.
+	local shrank: { [string]: boolean } = {}
 	local guildNames: { [string]: string } = {}
 	local friendLists: { [number]: { ids: { number }, expires: number } } = {}
 	local names: { [number]: string } = {}
@@ -187,18 +191,18 @@ function SocialBoards.new(deps: Deps): Boards
 		if climbed and save(season, key, score) then
 			written[season][key] = score
 		end
-		if climbed or joined then
-			local old = guildIds[userId]
-			local ok, id = pcall(deps.guildIdOf, userId)
-			if ok then
-				guildIds[userId] = if type(id) == "string" and id ~= "" then id else nil :: any
-			end
-			if guildIds[userId] then
-				dirty[guildIds[userId]] = true
-			end
-			if old and old ~= guildIds[userId] then
-				dirty[old] = true -- they left that guild
-			end
+		local old = guildIds[userId]
+		local ok, id = pcall(deps.guildIdOf, userId)
+		if ok then
+			guildIds[userId] = if type(id) == "string" and id ~= "" then id else nil :: any
+		end
+		local moved = old ~= guildIds[userId]
+		if guildIds[userId] and (climbed or joined or moved) then
+			dirty[guildIds[userId]] = true
+		end
+		if old and moved then
+			dirty[old] = true -- they left that guild
+			shrank[old] = true
 		end
 	end
 
@@ -247,9 +251,16 @@ function SocialBoards.new(deps: Deps): Boards
 					continue
 				end
 				local saved = true
+				local mayDrop = shrank[id] == true
 				if store then
 					saved = pcall(function()
-						store:SetAsync(id, total)
+						store:UpdateAsync(id, function(stored: any): any
+							if not mayDrop and type(stored) == "number" and stored > total then
+								total = stored -- keep the higher total another server wrote
+								return nil
+							end
+							return total
+						end)
 					end)
 					local nameKeeper = nameStore(season)
 					if saved and nameKeeper and guildNames[id] ~= name then
@@ -262,6 +273,7 @@ function SocialBoards.new(deps: Deps): Boards
 					memoryGuilds[season][id] = total
 				end
 				if saved then
+					shrank[id] = nil
 					totals[season][id] = total
 					guildNames[id] = name
 					dirty[id] = nil

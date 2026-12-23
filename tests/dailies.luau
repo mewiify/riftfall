@@ -22,7 +22,7 @@ check("reset at 05:00 UTC", (now + Dailies.secondsToReset(now)) % 86400 == 5 * 3
 -- Rolling tasks
 local s = Dailies.new()
 check("rolls on first day", Dailies.refresh(s, day, 123, open))
-check("3 tasks", #s.tasks == 3)
+check("5 tasks", #s.tasks == Dailies.TASKS_PER_DAY and Dailies.TASKS_PER_DAY == 5)
 check("no reroll same day", not Dailies.refresh(s, day, 123, open))
 local stats = {}
 for _, t in s.tasks do
@@ -68,7 +68,7 @@ check("new day progress fresh", s.tasks[1].progress == 0 and s.swaps == 0)
 local seen = {}
 for d = 1, 300 do
 	local x = Dailies.new()
-	Dailies.refresh(x, d, 77, { tower = true, boss = true })
+	Dailies.refresh(x, d, 77, { tower = true, boss = true, challenge = true, newStage = true })
 	for _, t in x.tasks do
 		seen[t.id] = true
 	end
@@ -109,7 +109,9 @@ for _, t in a.tasks do
 end
 check("has claim", Dailies.hasClaim(a, day))
 local total = Dailies.claimAll(a, day)
-check("claim all = 3 tasks + day 1", total.gems == 3 * Dailies.TASK_GEMS + 800)
+check("claim all = 5 tasks + day 1 + all-done bonus", total.gems == 5 * Dailies.TASK_GEMS + 800
+	and total.gold == Dailies.ALL_DONE.gold and total.cores == Dailies.ALL_DONE.cores)
+check("bonus paid once", a.bonusDay == day and not Dailies.bonusReady(a) and Dailies.claimBonus(a) == nil)
 check("nothing left", not Dailies.hasClaim(a, day))
 
 -- Old or broken save
@@ -118,7 +120,43 @@ check("fix fills", fixed.day == 3 and fixed.calCount == 0 and typeof(fixed.tasks
 check("fix nil", Dailies.fix(nil).day == 0)
 
 local v = Dailies.view(a, now)
-check("view", #v.tasks == 3 and v.calSlot == 2 and v.swapsLeft == 1)
+check("view", #v.tasks == 5 and v.calSlot == 2 and v.swapsLeft == 1 and v.bonus.claimed and not v.bonus.ready)
+
+-- The all-done bonus: only when every task is finished, once a day, back the next day.
+do
+	local b = Dailies.new()
+	Dailies.refresh(b, day, 21, open)
+	check("bonus not ready with nothing done", not Dailies.bonusReady(b) and Dailies.claimBonus(b) == nil)
+	for i, t in b.tasks do
+		if i < #b.tasks then
+			Dailies.record(b, Dailies.byId[t.id].stat, 99)
+		end
+	end
+	check("bonus not ready with one task left", not Dailies.bonusReady(b))
+	local last = b.tasks[#b.tasks]
+	Dailies.record(b, Dailies.byId[last.id].stat, 99)
+	check("bonus ready when all are done, claimed or not", Dailies.bonusReady(b) and Dailies.hasClaim(b, day))
+	local reward = Dailies.claimBonus(b)
+	check("bonus pays 2,000 gold and 6 Rift Cores", reward ~= nil and reward.gold == 2000 and reward.cores == 6 and reward.gems == 0)
+	check("bonus reward is a copy", reward ~= Dailies.ALL_DONE)
+	check("bonus only once a day", Dailies.claimBonus(b) == nil)
+	Dailies.refresh(b, day + 1, 21, open)
+	check("bonus comes back the next day", not Dailies.bonusReady(b) and b.bonusDay == day)
+	check("old save gets bonusDay 0", Dailies.fix({ day = 3 }).bonusDay == 0)
+	check("no bonus with no tasks", not Dailies.bonusReady(Dailies.new()))
+	-- 5 different kinds a day even when no mode is open (never two tasks that count the same thing)
+	local kinds = {}
+	for _, t in b.tasks do
+		kinds[Dailies.byId[t.id].stat] = true
+	end
+	local n = 0
+	for _ in kinds do
+		n += 1
+	end
+	check("5 tasks of 5 kinds with nothing open", #b.tasks == 5 and n == 5)
+	check("Daily Challenge task needs the challenge", Dailies.byId.challenge.needs == "challenge")
+	check("new stage task needs the campaign", Dailies.byId.newStage.needs == "newStage")
+end
 
 print(if fails == 0 then "all dailies checks passed" else fails .. " failed")
 
@@ -191,11 +229,11 @@ do
 	for i in w.tasks do
 		Dailies.claimTask(w, i)
 	end
-	check("collected tasks count", w.weekly[4].progress == 3)
+	check("collected tasks count", w.weekly[4].progress == 5)
 
 	-- Same week keeps progress; a new week starts over
 	Dailies.refreshWeek(w, week)
-	check("same week keeps progress", w.weekly[4].progress == 3 and w.weekly[1].claimed)
+	check("same week keeps progress", w.weekly[4].progress == 5 and w.weekly[1].claimed)
 	check("new week rolls", Dailies.refreshWeek(w, week + 1))
 	check("new week starts over", w.weekly[1].progress == 0 and not w.weekly[1].claimed and w.weekly[4].progress == 0)
 

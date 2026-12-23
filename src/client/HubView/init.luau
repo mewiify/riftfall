@@ -100,7 +100,7 @@ local Motion={
 }
 -- Where tabs sit relative to each other, so the same trip always moves the same way.
 local ORDER={modes=1,units=2,events=3,campaign=4,summon=5}
-local PARENT={tower="modes",boss="modes",duo="modes",expeditions="modes",winter="events",banner="events",weekly="events"}
+local PARENT={tower="modes",boss="modes",duo="modes",expeditions="modes",weekly="modes",winter="events",banner="events"}
 function Motion.tab(mode) -- the menu button a page belongs to
  local key=PARENT[mode] or mode
  return "Go"..key:sub(1,1):upper()..key:sub(2)
@@ -156,8 +156,8 @@ local function fill(f,c,t)
 end
 local function label(p,s,x,y,w,h,c,left,title)
  local l=make("TextLabel",p,"Caption",5,{Position=pos(x,y),Size=pos(w,h),Text=tostring(s),TextColor3=c or white,
- TextScaled=true,Font=if title then Enum.Font.Merriweather else Enum.Font.GothamBold,TextXAlignment=if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center})
- if title then l.TextStrokeTransparency=.6 l.TextStrokeColor3=Color3.fromHex("050C1D") end
+ TextScaled=true,Font=Enum.Font.BuilderSansBold,TextXAlignment=if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center})
+ if title then l.FontFace=UIKit.TITLE_FONT; l.TextStrokeTransparency=.6; l.TextStrokeColor3=Color3.fromHex("050C1D") end
  return l
 end
 local duelIcons={StrikeBack=3,EnGarde=1,Flurry=2}
@@ -199,7 +199,7 @@ local function icon(p,key,x,y,s)
   o.ZIndex=4
   return o
  end
- if (key=="Swarm" or key=="SpreadPoison") and Beekeeper.ready then
+ if (key=="Swarm" or key=="PoisonHeals") and Beekeeper.ready then
   local o=Beekeeper.icon(p,if key=="Swarm" then 1 else 3)
   o.Position=pos(x+s/2,y+s/2)
   o.Size=pos(s,s)
@@ -292,10 +292,6 @@ local function rowList(t)
  for _,id in t.Back do table.insert(list,id) end
  return list
 end
-local function badge(p,d,x,y,sz)
- rewards.picture(p,"Seal"..d.rarity,x,y,sz,sz,3)
- icon(p,if d.abilities[1] then UIKit.abilityKey(d.abilities[1].id) else d.passive.id,x+sz*.14,y+sz*.14,sz*.72)
-end
 local function art(p,id,w,h)
  local k="Card"..id
  if index.Rects[k] then picture(p,k,0,0,w,h,1) else
@@ -303,31 +299,13 @@ local function art(p,id,w,h)
   SketchCard.draw(p,Heroes[id].rarity,{x=w*.08,y=h*.1,w=w*.84,h=h*.62,z=1})
  end
 end
-local function banner(p,id,h,row,x,y,w,height,cb,cost)
- local d=Heroes[id]
- local b=hit(p,"Banner"..id,x,y,w,height,cb)
- art(b,id,w,height)
- if cost then
-  picture(b,"Cost_tag",9,-9,59,71,3)
-  label(b,cost,11,3,54,30,ink)
- else
-  picture(b,"Tag",w*.06,height*.04,w*.39,height*.073,2)
-  label(b,"Lv. "..h.level,w*.08,height*.052,w*.35,height*.047)
- end
- local count=h and h.stars or 1
- local s=math.min(w*.12,w*.45/count)
- for j=1,count do picture(b,"Star",w*.94-j*s,height*.045,s,s,3) end
- label(b,d.name,w*.055,height*.738,w*.89,height*.077,white,false,true)
- label(b,string.upper(d.class.."  •  "..row),w*.08,height*.827,w*.84,height*.047,colors[d.rarity])
- local sz=math.min(68,w*.29)
- badge(b,d,(w-sz)/2,height-sz*.65,sz)
-end
 
 -- The hub uses the same icons and battle state as the field.
 local Tower=require(Shared.Progression.Tower)
 local SeasonClock=require(Shared.Progression.SeasonClock)
 local Expeditions=require(Shared.Progression.Expeditions)
 local Boss=require(Shared.Progression.BossChallenge)
+local WeeklyChallenge=require(Shared.Progression.WeeklyChallenge)
 local hex=Color3.fromHex
 local function curve(o,r)
  local c=Instance.new("UICorner")
@@ -360,7 +338,7 @@ local function surface(p,name,x,y,w,h,top,bottom,rim,rad,z)
 end
 local function chunky(p,s,x,y,w,h,color)
  local a=label(p,s,x,y,w,h,color)
- a.Font=Enum.Font.FredokaOne
+ a.Font=Enum.Font.BuilderSansExtraBold
  stroke(a,hex("140F29"),2,.1)
  return a
 end
@@ -423,6 +401,14 @@ local function deckButton(p,id,txt,key,x,y,w,h,fn,active)
  return b
 end
 
+-- The one close button every window uses: the Close icon in the top-right corner (UIKit.closeButton outside the hub).
+local function closeX(p,w,fn)
+ local b=hit(p,"Close",w-92,14,78,78,fn,9)
+ icon(b,"Close",6,6,66)
+ pressable(b)
+ return b
+end
+
 local View={}
 function View.new(player,dispatch,battleGui,legacy)
  local gui=Instance.new("ScreenGui")
@@ -432,6 +418,7 @@ function View.new(player,dispatch,battleGui,legacy)
  gui.Enabled=false
  gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
  gui.ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets
+ gui.ClipToDeviceSafeArea=false
  gui.Parent=player.PlayerGui
  local screen=frame(gui,"Content",0,0,1,1)
  screen.AnchorPoint=Vector2.new(.5,.5)
@@ -458,6 +445,8 @@ function View.new(player,dispatch,battleGui,legacy)
   return "units"
  end
  local draw
+ local overlay              -- the menu button whose window is open over the hub (shop, track, news, codex, claim)
+ local shopKey="shop"       -- the shop opened from Shop or from Free Track
  local failed=false
  local still=false          -- set if motion ever errors: the hub then switches screens instantly
  local shown,trip,seen      -- page on screen, running transition, popup already shown
@@ -579,10 +568,14 @@ function View.new(player,dispatch,battleGui,legacy)
  end
  battleGui:GetAttributeChangedSignal("BattleSpeed"):Connect(refreshControls)
  battleGui:GetAttributeChangedSignal("BattleAuto"):Connect(refreshControls)
+ battleGui:GetAttributeChangedSignal("CanSurrender"):Connect(refreshControls)
+ battleGui:GetAttributeChangedSignal("SurrenderAsk"):Connect(refreshControls)
+ battleGui:GetAttributeChangedSignal("CanAttack"):Connect(refreshControls)
  player:GetAttributeChangedSignal("AutoReplay"):Connect(refreshControls) -- campaign auto replay (CampaignAuto.client.luau)
+ player:GetAttributeChangedSignal("RiftPass"):Connect(refreshControls) -- bought: the Units page opens saved teams 2 and 3
  player:GetAttributeChangedSignal("AutoNext"):Connect(refreshControls) -- campaign auto next stage
  local function modal(title,body,confirm,fn,explained,paint)
-  dialog={title,body,confirm,fn,nil,explained,paint} -- the fifth one adds the Auto and Speed buttons, paint draws its own content
+  dialog={title,body,confirm,fn,nil,explained,paint} -- paint draws its own content
   draw()
  end
  local function askLeave(fn)
@@ -619,12 +612,13 @@ function View.new(player,dispatch,battleGui,legacy)
  end
  -- Levels up on every tap, without a question: the button itself shows the next level and the price.
  local leveling=false
- local function levelButton(p,y,id)
+ local function levelButton(p,y,id,x)
   local h=owned[id]
-  if not h.levelGold then action(p,"LevelUp","Max level","LevelUp",429,y,258,75) return end
+  x=x or 429
+  if not h.levelGold then action(p,"LevelUp","Max level","LevelUp",x,y,258,75) return end
   local cores=h.levelCores>0
   local enough=state.gold>=h.levelGold and state.cores>=h.levelCores
-  local b=action(p,"LevelUp","","LevelUp",429,y,258,75,if enough then function()
+  local b=action(p,"LevelUp","","LevelUp",x,y,258,75,if enough then function()
    if leveling then return end
    leveling=true
    local res=dispatch("levelUp",id)
@@ -639,6 +633,25 @@ function View.new(player,dispatch,battleGui,legacy)
    icon(b,"Cores",174,33,32)
    label(b,h.levelCores,209,34,32,30,c,true)
   end
+ end
+ -- Hero evolution: at max stars the star button becomes Evolve, then shows the path (swap is free).
+ -- Shared by the hero page and the hero card on the Units page.
+ local function evolve(id)
+  local d,h=Heroes[id],owned[id]
+  local paths=Evolution.paths(id)
+  local dupes,cores=Evolution.cost(id)
+  local lines={}
+  for _,p in paths do
+   table.insert(lines,string.format("%s  %s%s: %s",p.key,p.name,if p.cooldown then " (cooldown "..p.cooldown..")" else "",p.text))
+  end
+  table.insert(lines,if h.evo then "Swapping paths is free." else string.format("Costs %d spare duplicates (you have %d) and %d Rift Cores.",dupes,h.dupes,cores))
+  modal(if h.evo then "Change "..d.name.."'s path" else "Evolve "..d.name,table.concat(lines,"\n\n"),nil,nil,nil,function(p)
+   for i,path in paths do
+    local mine=h.evo==path.key
+    action(p,"Path"..path.key,(if mine then "Current: " else "Take ")..path.name,nil,if i==1 then 80 else 410,325,286,79,
+     if mine then nil else function() dialog=nil draw() change("evolve",{id=id,path=path.key}) end,"Gold")
+   end
+  end)
  end
  local function selectHero(id,list)
   fromList=list
@@ -665,18 +678,19 @@ function View.new(player,dispatch,battleGui,legacy)
   local speed=battleGui:GetAttribute("BattleSpeed") or 1
   deckButton(p,"Auto","Auto: "..(if auto then "ON" else "OFF"),"Auto",x,y,w,h,function() control("Auto") end,auto)
   deckButton(p,"Speed","Speed: "..speed.."x","Speed",x+w+16,y,w,h,function() control("Speed") end,speed>1)
- end
- -- Campaign auto replay and auto next stage: after a win the server starts the same stage again, or the
- -- next one. Only one can be on; CampaignAuto.client.luau keeps the server and both switches in step.
- local function repeats(p,x,y,w,h)
-  local again=player:GetAttribute("AutoReplay")==true
-  local onward=player:GetAttribute("AutoNext")==true
-  deckButton(p,"AutoReplay","Replay: "..(if again then "ON" else "OFF"),"Replay",x,y,w,h,function()
-   player:SetAttribute("AutoReplay",not again)
-  end,again)
-  deckButton(p,"AutoNext","Next: "..(if onward then "ON" else "OFF"),"AutoNext",x+w+16,y,w,h,function()
-   player:SetAttribute("AutoNext",not onward)
-  end,onward)
+  -- In a fight: Surrender above Speed (BattleUI asks for a second tap). On a page opened mid-fight: the way back.
+  local up=y-h-8
+  if mode=="battle" then
+   if battleGui:GetAttribute("CanAttack") then
+    action(p,"Attack","Attack","Attack",x,up,w,h,function() control("Attack") end,"Gold")
+   end
+   if battleGui:GetAttribute("CanSurrender") then
+    local asking=battleGui:GetAttribute("SurrenderAsk")==true
+    deckButton(p,"Surrender",if asking then "Tap again" else "Surrender","End",x+w+16,up,w,h,function() control("Surrender") end,asking)
+   end
+  elseif battle then
+   action(p,"BackToBattle","Back to battle","Attack",x,up,2*w+16,h,function() dispatch("back") end,"Gold")
+  end
  end
  local function launch(key)
   if key=="claim" then
@@ -712,30 +726,27 @@ function View.new(player,dispatch,battleGui,legacy)
   local sx=if portrait then 4 else offset
   local toolWidth=if portrait then 76 else 124
   local step=toolWidth+(if portrait then 8 else 22)
-  local left=if portrait then sx+step*3 else math.max(506,sx+step*3)
+  local left=if portrait then sx+step*2 else math.max(506,sx+step*2)
   local right=if portrait then 873 else 1515
   local titleH=if portrait then 72 else 120
-  local brand=surface(screen,"Banner",left,if portrait then 4 else 8,right-left,titleH,"34315D","171936",hex("F8D692"),16,3)
-  drawTitle(brand,right-left,titleH)
+  if mode~="battle" then -- in a fight the turn banner sits there
+   local brand=surface(screen,"Banner",left,if portrait then 4 else 8,right-left,titleH,"34315D","171936",hex("F8D692"),16,3)
+   drawTitle(brand,right-left,titleH)
+  end
   local toolY=if portrait then 4 else 23
   local toolH=if portrait then 72 else 88
   deckButton(screen,"Settings","","Settings",sx,toolY,toolWidth,toolH,function()
-   dialog={"Settings","Change the battle speed or let your heroes act automatically. Music and sound volume are under Sound.","Sound",function()
-    local open=script.Parent:FindFirstChild("OpenSettings") -- SettingsUI.client.luau
-    if open then open:Fire() end
-   end,true}
-   draw()
+   local open=script.Parent:FindFirstChild("OpenSettings") -- SettingsUI.client.luau, with Auto retry and Auto next
+   if open then open:Fire() end
   end)
-  deckButton(screen,"GoShop","","Shop",sx+step,toolY,toolWidth,toolH,function()
-   local shop=player.PlayerGui:FindFirstChild("RiftfallShop")
-   local open=shop and shop:FindFirstChild("OpenFromHub")
-   if open and open:IsA("BindableEvent") then open:Fire() end
-  end)
-  deckButton(screen,"GoSocial","","Social",sx+2*step,toolY,toolWidth,toolH,function() launch("social") end)
+  deckButton(screen,"GoSocial","","Social",sx+step,toolY,toolWidth,toolH,function() launch("social") end)
   local cw=if portrait then 170 else 171
   local walletX=if portrait then 4 else width-3*cw-23
-  for i,key in {"Gold","Gems","Cores"} do
-   chip(screen,key,num(state[string.lower(key)]),walletX+(i-1)*cw,if portrait then 83 else 10,cw-6)
+  -- Gold and gems only until the player has earned Rift Cores (Earl, 2026-12-22). Two chips keep to the right edge.
+  local money=if state.coresKnown then {"Gold","Gems","Cores"} else {"Gold","Gems"}
+  local chipX=if portrait then walletX else walletX+(3-#money)*cw
+  for i,key in money do
+   chip(screen,key,num(state[string.lower(key)]),chipX+(i-1)*cw,if portrait then 83 else 10,cw-6)
   end
   local xpW=if portrait then 354 else 3*cw-6
   local xp=surface(screen,"Experience",if portrait then 519 else walletX,if portrait then 91 else 79,xpW,44,"252442","11142F",hex("736E9E"),15,3)
@@ -744,28 +755,43 @@ function View.new(player,dispatch,battleGui,legacy)
   curve(progress,11)
   icon(xp,"XP",4,0,44)
   chunky(xp,"Level "..state.level.."    "..num(state.xpInLevel).." / "..num(state.xpPerLevel).." XP",48,6,xpW-62,30)
+  -- Shop and News (NewsUI) and Codex (CodexUI) are windows: they listen on these events.
+  local function openShop(key,page)
+   shopKey=key
+   local open=player.PlayerGui:FindFirstChild("OpenFromHub",true)
+   if open and open:IsA("BindableEvent") then open:Fire(page) end
+  end
+  local function openWindow(event)
+   local open=player.PlayerGui:FindFirstChild(event)
+   if open and open:IsA("BindableEvent") then open:Fire() end
+  end
+  -- key, button, caption, icon, window. Five on each side (Gabr).
   local navs={
    {"modes","Modes"},{"units","Units"},
-   {"events","Events"},{"campaign","Campaign"},{"summon","Summon"},{"claim","Rewards"}
+   {"shop","Shop",nil,nil,function() openShop("shop") end},
+   {"track","Track","Free Track","SeasonPass",function() openShop("track","Track") end},
+   {"news","News",nil,if UIKit.hasIcon("News") then "News" else "Info",function() openWindow("OpenNews") end},
+   {"events","Events"},{"campaign","Campaign"},{"summon","Summon"},{"claim","Rewards"},
+   {"codex","Codex",nil,if UIKit.hasIcon("Codex") then "Codex" else "Index",function() openWindow("OpenCodex") end}
   }
   if portrait then
    UIKit.ribbon(screen,"MobileRibbon",pos(2,1799),pos(876,136),#navs,true,2)
   else
-   UIKit.ribbon(screen,"LeftRibbon",pos(31,183),pos(170,448),2,false,2)
-   UIKit.ribbon(screen,"RightRibbon",pos(1879,183),pos(170,744),4,false,2)
+   UIKit.ribbon(screen,"LeftRibbon",pos(31,183),pos(170,800),5,false,2)
+   UIKit.ribbon(screen,"RightRibbon",pos(1879,183),pos(170,800),5,false,2)
   end
   if mode=="units" and state.stage>=4 then unitsSeen=true end
   local goal=nextStop()
   local dots=NavAlerts.compute(state,workspace:GetServerTimeNow()) -- Update 1: something waiting on that page
   for i,pair in navs do
    local key,id=pair[1],pair[2]
-   local active=key==mode or (key=="modes" and (mode=="tower" or mode=="boss" or mode=="duo" or mode=="expeditions")) or (key=="events" and (mode=="winter" or mode=="banner" or mode=="weekly"))
-   local west=i<=2
+   local active=if overlay then key==overlay else key==mode or (key=="modes" and (mode=="tower" or mode=="boss" or mode=="duo" or mode=="expeditions" or mode=="weekly")) or (key=="events" and (mode=="winter" or mode=="banner"))
+   local west=i<=5
    local w=if portrait then 876/#navs else 170
-   local h=if portrait then 136 elseif west then 224 else 186
+   local h=if portrait then 136 else 160
    local nx=if portrait then 2+(i-1)*w elseif west then 31 else 1879
-   local ny=if portrait then 1799 else 183+(if west then i-1 else i-3)*h
-   local b=hit(screen,"Go"..id,nx,ny,w,h,function() launch(key) end)
+   local ny=if portrait then 1799 else 183+(if west then i-1 else i-6)*h
+   local b=hit(screen,"Go"..id,nx,ny,w,h,pair[5] or function() launch(key) end)
    local padX,padY=if portrait then 6 else 5,if portrait then 6 else 11
    local face=fill(frame(b,"Selection",padX,padY,w-2*padX,h-2*padY,1),Color3.new(1,1,1))
    curve(face,12)
@@ -784,12 +810,12 @@ function View.new(player,dispatch,battleGui,legacy)
     b.SelectionGained:Connect(highlight)
     b.SelectionLost:Connect(unhighlight)
    end
-   local size=if portrait then 74 elseif west then 113 else 94
-   local cy=if portrait then 49 else h/2-21
-   icon(b,id,(w-size)/2,cy-size/2,size)
-   local ty=if portrait then 102 elseif west then h/2+56 else h/2+46
-   local caption=label(b,id,9,ty-14,w-18,28,if active then hex("F9D893") else hex("FFF3D8"))
-   caption.Font=Enum.Font.GothamMedium
+   local size=if portrait then 74 else 84
+   local cy=if portrait then 49 else 63
+   icon(b,pair[4] or id,(w-size)/2,cy-size/2,size)
+   local ty=if portrait then 102 else 124
+   local caption=label(b,pair[3] or id,9,ty-14,w-18,28,if active then hex("F9D893") else hex("FFF3D8"))
+   caption.Font=Enum.Font.BuilderSansMedium
    local rewardsGui=player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("RewardsGui")
    if (key=="claim" and ((state.offline and state.offline.minutes>=1) or (rewardsGui and rewardsGui:GetAttribute("HasClaim")==true))) or (dots[key] and not active) then
     local dot=fill(frame(b,"Ready",w-37,21,18,18,8),mint)
@@ -799,20 +825,17 @@ function View.new(player,dispatch,battleGui,legacy)
    if key==goal and key~=mode then point(b,w,h,if portrait then "top" elseif west then "right" else "left") end
   end
   if portrait then controls(screen,429,1951,211,84)
-  else controls(screen,1576,1072,233,102) end
-  if mode=="campaign" then
-   if portrait then repeats(screen,4,1951,203,84) -- left of Auto, below the page ribbon
-   else repeats(screen,1078,1072,233,102) end
-  end
-  if not legacy[mode] and (folio or mode~="units") then
+  else controls(screen,1576,1090,233,94) end -- the second row (Attack, Surrender, Back to battle) clears the sidebar
+  if not legacy[mode] and mode~="battle" and (folio or mode~="units") then
    local header=surface(screen,"PageBar",x,153,panelW,86,"2A2C4C","151932",hex("857E86"),13,3)
-   icon(header,if detail then "Units" elseif mode=="campaign" then "Campaign" elseif mode=="modes" then "Modes" elseif mode=="summon" then "Summon" elseif mode=="units" then "Units" else "Events",22,10,65)
-   label(header,title,103,19,panelW-520,46,gold,true,true)
-   local help=hit(header,"Help",panelW-379,3,84,80,function()
-    modal(title,if detail then Heroes[detail].rowBuffText elseif mode=="units" then "Select a hero to assign a row. Save your party before leaving." elseif mode=="events" then "This is an event preview. The party, cost and rewards are examples." elseif mode=="summon" then "Each draw advances the guarantee counters. Pulling that rarity or better resets its counter." elseif mode=="modes" then "Clear campaign stages to unlock the Tower and Boss Challenge." else "Select the stage name to choose a stage. Select a hero to see skills and stats.")
+   -- Back sits at the top left on every page (Gabr), then the page's icon and title, and Help at the right.
+   action(header,"Back",if battle and not detail then "Back to battle" else "Back","Back",6,6,271,77,back)
+   icon(header,if detail then "Units" elseif mode=="campaign" then "Campaign" elseif mode=="modes" then "Modes" elseif mode=="summon" then "Summon" elseif mode=="units" then "Units" else "Events",296,10,65)
+   label(header,title,377,19,panelW-480,46,gold,true,true)
+   local help=hit(header,"Help",panelW-96,3,84,80,function()
+    modal(title,if detail then Heroes[detail].rowBuffText elseif mode=="units" then "Select a hero to assign a row. Save your party before leaving." elseif mode=="summon" then "Each draw advances the guarantee counters. Pulling that rarity or better resets its counter." elseif mode=="modes" then "Clear campaign stages to unlock the Tower and Boss Challenge." else "Select the stage name to choose a stage. Select a hero to see skills and stats.")
    end)
    picture(help,"Help",12,10,58,58,1)
-   action(header,"Back",if battle and not detail then "Back to battle" else "Back","Back",panelW-284,6,271,77,back)
   end
  end
  -- The rotating featured heroes. tickFeatured updates the countdown on the open Summon page.
@@ -850,11 +873,17 @@ function View.new(player,dispatch,battleGui,legacy)
     modal("Not enough gems","You need "..num(cost-state.gems).." more gems for this summon.")
     return
    end
+   -- Guard just told a new player to tap this, so the guided first summon needs no second tap.
+   local guided=battleGui:GetAttribute("Tutorial")==true
    -- Confirm the same rotation that was drawn, even if the hour turns while the dialog is open.
    local summary="Spend "..num(cost).." gems? You have "..num(state.gems)..".\nFeatured: "..Featured.names(stars)
    local function confirm()
     local res=dispatch("summonPull",{count=count,featured=stars})
     if not res or not res.ok then modal("Summon",res and res.message or "Please try again in a moment.") end
+   end
+   if guided then
+    confirm()
+    return
    end
    modal("Summon "..count.."?", "", "Summon", confirm, nil, function(p)
     local body=label(p,summary,41,124,694,87,white)
@@ -888,74 +917,152 @@ function View.new(player,dispatch,battleGui,legacy)
    tickFeatured()
   end
  end
+ -- The event banner (Christmas Banner): the Summon page with the event's title, currency, odds and winter theme.
+ local function winterBanner()
+  local EventTower=require(Shared.Progression.EventTower)
+  local event=require(Shared.Events).get(state.winter.id)
+  local w,money=state.winter,event.currency
+  local chips=EventTower.rarityOdds(event)
+  local chances={}
+  for _,o in EventTower.heroOdds(event) do
+   if o.event then chances[o.id]=o.chance end
+  end
+  local function percent(n) return (string.format("%.3f",n):gsub("0+$",""):gsub("%.$","")).."%" end
+  local function odds()
+   modal("Odds for each hero","",nil,nil,nil,function(p)
+    local list=EventTower.heroOdds(event)
+    local rows=math.ceil(#list/3)
+    local step=math.min(40,270/rows)
+    label(p,"Each pull: "..percent(chips[1].chance).." "..event.banner.heroCaption..", otherwise a normal summon. No guarantee on event heroes.",40,112,696,25,gold)
+    for i,o in list do
+     local x,y=44+(i-1)//rows*234,145+(i-1)%rows*step
+     label(p,Heroes[o.id].name,x,y,136,step*.8,if o.event then gold else colors[o.rarity],true)
+     label(p,string.format("%.3f%%",o.chance),x+140,y,76,step*.8,if o.event then gold else white)
+    end
+    local more=EventTower.featuredNames(event)
+    label(p,"Chance per pull, rounded. Together exactly 100%. "..(if more then "Normal pulls favor "..more.." and count" else "Normal pulls count").." toward your guarantees.",40,421,696,22,mist)
+   end)
+  end
+  local function purchase(count,cost)
+   if w.bells<cost then
+    modal("Not enough "..money.many,"You need "..num(cost-w.bells).." more "..money.many.." for this pull.")
+    return
+   end
+   modal("Pull "..count.."?","","Pull",function()
+    local res=dispatch("winterPull",count)
+    if not res or not res.ok then modal(event.banner.name,res and res.message or "Please try again in a moment.") end
+   end,nil,function(p)
+    local body=label(p,"Spend "..num(cost).." "..money.many.."? You have "..num(w.bells)..".",41,124,694,87,white)
+    body.TextWrapped=true
+    label(p,"Odds per pull",32,236,712,31,gold)
+    local step=700/#chips
+    for i,c in chips do
+     local x=38+(i-1)*step
+     if c.rarity~="Event" then icon(p,c.rarity,x+(step-48)/2,285,48) end
+     label(p,if c.rarity=="Event" then "Event" else c.rarity,x,340,step,25,white)
+     label(p,percent(c.chance),x,377,step,30,if c.rarity=="Event" then gold else colors[c.rarity])
+    end
+   end)
+  end
+  local pulls=dispatch("winterLastPull") or {}
+  if #pulls==0 then showLast=false end
+  local countdown=Observatory({
+   frame=frame,fill=fill,label=label,icon=icon,hit=hit,curve=curve,stroke=stroke,chip=chip,
+   action=action,picture=picture,art=art,sketch=SketchCard.draw,num=num,colors=colors,
+   heroes=Heroes,config=Config,hasPicture=function(id) return index.Rects[id]~=nil end,
+   isNew=NewHeroes.isNew,newTag=TeamBuilder.newTag,
+  },{
+   screen=screen,width=width,height=height,portrait=portrait,still=still,battle=battle,
+   now=workspace:GetServerTimeNow(),state=state,ids=w.heroes,chances=chances,pulls=pulls,history=showLast,
+   odds=odds,purchase=purchase,inspect=selectHero,
+   last=function() showLast=true; draw() end,
+   back=function() if showLast then showLast=false; draw() else back() end end,
+   banner={title=event.banner.name,heading="W I N T E R   E V E N T",money=w.bells,costs={[1]=w.pullCost,[10]=w.tenCost},
+    normal=100-chips[1].chance,featured=EventTower.featuredNames(event),theme=require(script.Parent:WaitForChild("WinterTheme"))},
+  })
+  if countdown then
+   local left=math.max(0,(w.ends or 0)-workspace:GetServerTimeNow())
+   countdown.Text=if w.ends then string.format("Ends in  %dd %dh",left//86400,left%86400//3600) else money.label..": "..num(w.bells)
+  end
+ end
  local function modes()
+  -- Four cards a row; the last row is filled with "Coming soon!" and the grid scrolls when it grows (Gabr).
   local entries={
-   {"Tower","Tower","Face stronger enemies on every floor.",state.towerOpen,"Clear stage "..Campaign[Tower.UNLOCK_STAGE].name,"tower","394D84","9FC7FF"},
-   {"DuoTower","Duo Tower","Team up with a friend. Bring five heroes each.",state.duoOpen,"Clear stage "..Campaign[Tower.UNLOCK_STAGE].name,"duo","483B74","D4B1FF"},
-   {"BossChallenge","Boss Challenge","Fight for a chance to win Timekeeper shards.",state.bossOpen,"Clear stage "..Campaign[BossChallenge.UNLOCK_STAGE].name:gsub(" Boss",""),"boss","68384F","FFAB91"},
-   {"Rewards","Expeditions","Match heroes to missions for extra rewards.",state.expeditionsOpen,"Clear stage "..Campaign[Expeditions.UNLOCK_STAGE].name:match("^%d+%-%d+"),"expeditions","2F5A3C","A8E6A0"}
+   {"DailyChallenge","Daily Challenge","A new fight every day. Pick your team from today's heroes.",true,"","dailyChallenge","3C5A2F","C8F0A0","Rewards"},
+   {"WeeklyChallenge","Weekly Challenge","One fight, two rules, new every Monday. Win in the fewest rounds.",state.weeklyOpen,"Clear stage "..Campaign[WeeklyChallenge.UNLOCK_STAGE].name,"weekly","5A2F3C","FFB0C0","Events"},
+   {"Tower","Tower","Face stronger enemies on every floor.",state.towerOpen,"Clear stage "..Campaign[Tower.UNLOCK_STAGE].name,"tower","394D84","9FC7FF","Tower"},
+   {"DuoTower","Duo Tower","Team up with a friend. Bring five heroes each.",state.duoOpen,"Clear stage "..Campaign[Tower.UNLOCK_STAGE].name,"duo","483B74","D4B1FF","DuoTower"},
+   {"BossChallenge","Boss Challenge","Fight for a chance to win Timekeeper shards.",state.bossOpen,"Clear stage "..Campaign[BossChallenge.UNLOCK_STAGE].name:gsub(" Boss",""),"boss","68384F","FFAB91","BossChallenge"},
+   {"Expeditions","Expeditions","Match heroes to missions for extra rewards.",state.expeditionsOpen,"Clear stage "..Campaign[Expeditions.UNLOCK_STAGE].name:match("^%d+%-%d+"),"expeditions","2F5A3C","A8E6A0",if UIKit.hasIcon("Expeditions") then "Expeditions" else "Inventory"}
   }
+  local perRow=if portrait then 2 else 4
+  while #entries%perRow~=0 do table.insert(entries,{"ComingSoon","Coming soon!","New modes are on the way.",false,"Coming soon!",nil,"394D84","9FC7FF","Lock"}) end
+  local gap=20
+  local w=if portrait then 418 else 385
+  local h=372
+  local listW,listH=if portrait then 872 else 1600,if portrait then 1500 else 784
+  local list=make("ScrollingFrame",screen,"ModesGrid",3,{Position=pos(if portrait then 4 else 240,253),Size=pos(listW,listH),
+   BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=8,ScrollingDirection=Enum.ScrollingDirection.Y,
+   CanvasSize=pos(0,math.ceil(#entries/perRow)*(h+gap)),ScrollBarImageColor3=gold})
   for i,e in entries do
-   -- Four cards: a row of four on wide screens, a 2x2 grid on tall ones.
-   local w,h=if portrait then 418 else 385,if portrait then 760 else 742
-   local x,y=if portrait then 14+(i-1)%2*434 else 240+(i-1)*405,if portrait then 273+math.floor((i-1)/2)*790 else 270
+   local x,y=((i-1)%perRow)*(w+gap),math.floor((i-1)/perRow)*(h+gap)
    local function enter()
+    if not e[6] then return end
     if e[4] then nav(e[6])
     else modal(e[2],e[5].." in Campaign to unlock this mode.","Campaign",function() nav("campaign") end) end
    end
-   local b=hit(screen,"Mode"..e[1],x,y,w,h,enter)
+   local b=hit(list,"Mode"..e[1],x,y,w,h,if e[6] then enter else nil)
    local rim=hex(e[8])
    local card=surface(b,"Card",0,0,w,h,"243456","0B142A",gold,22)
-   -- Keep each scene on the hub atlases. The active battle still owns the chapter image.
-   local night=e[6]=="boss" or e[6]=="duo"
-   local sky=(if night then picture else rewards.picture)(card,if night then "Astral" else "Landscape",4,4,w-8,435,2)
-   sky.ScaleType=Enum.ScaleType.Crop
-   sky.ImageRectOffset=Vector2.new(({0,340,45,514})[i],if night then 55 else 0)
-   sky.ImageRectSize=if night then Vector2.new(405,390) else Vector2.new(510,530)
-   curve(sky,18)
+   local tint=fill(frame(card,"Veil",4,4,w-8,170,3),hex(e[7]))
+   curve(tint,18)
    local fade=Instance.new("UIGradient")
    fade.Rotation=90
-   fade.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.1),NumberSequenceKeypoint.new(.54,.16),NumberSequenceKeypoint.new(1,1)})
-   fade.Parent=sky
-   local tint=fill(frame(card,"Veil",4,4,w-8,435,3),hex(e[7]))
-   curve(tint,18)
-   local glow=fade:Clone()
-   glow.Transparency=NumberSequence.new(if night then .34 else .8,1)
-   glow.Parent=tint
+   fade.Transparency=NumberSequence.new(.3,1)
+   fade.Parent=tint
    local mid=w/2
-   local seal=fill(frame(b,"Crest",mid-143,46,286,286,2),ink,.38)
-   curve(seal,150) stroke(seal,gold,2,.16)
-   local inner=frame(seal,"Ring",7,7,272,272,2)
-   curve(inner,140) stroke(inner,rim,1.5,.4)
-   for _,sign in {-1,1} do
-    jewel(seal,143+sign*143,143,11,gold)
-    jewel(seal,143,143+sign*143,11,gold)
-   end
-   icon(b,if e[6]=="expeditions" then (if UIKit.hasIcon("Expeditions") then "Expeditions" else "Inventory") else e[1],mid-124,65,248)
-   label(b,e[2],14,361,w-28,48,white,false,true)
-   UIKit.rule(b,443/h,.74)
-   local desc=label(b,e[3],24,466,w-48,118,mist)
+   local seal=fill(frame(b,"Crest",mid-70,16,140,140,2),ink,.38)
+   curve(seal,70) stroke(seal,rim,2,.16)
+   icon(b,e[9],mid-58,24,116)
+   label(b,e[2],14,164,w-28,40,white,false,true)
+   local desc=label(b,e[3],22,206,w-44,52,mist)
    desc.TextWrapped=true
-   desc.Font=Enum.Font.GothamMedium
+   desc.Font=Enum.Font.BuilderSansMedium
    local limit=Instance.new("UITextSizeConstraint")
-   limit.MaxTextSize=29 limit.Parent=desc
-   local status=if e[4] then (if e[6]=="tower" then "Best floor  "..state.towerBest elseif e[6]=="duo" then "Season floor  "..(state.duoSeasonBest or 0) elseif e[6]=="expeditions" then "Away  "..#state.expeditions.away else "Shards  "..state.shards.." / "..Boss.SHARDS_NEEDED) else e[5]
-   local reset=e[4] and (e[6]=="tower" or e[6]=="duo") and SeasonClock.text(workspace:GetServerTimeNow()) -- Update 1
-   if reset then label(b,reset,24,h-158,w-48,26,mint).Name="SeasonClock" end
-   local bar=frame(b,"Status",19,h-126,w-38,91,4)
-   picture(bar,if e[4] then "Gold_Rest" else "Quiet_Rest",0,0,w-38,91,1)
-   icon(bar,if e[4] then "Attack" else "Lock",21,19,50)
-   label(bar,status,72,24,w-139,36,if e[4] then ink else gold)
-   pressable(b)
+   limit.MaxTextSize=24 limit.Parent=desc
+   do
+    local status=if not e[4] then e[5]
+     elseif e[6]=="tower" then "Best floor  "..state.towerBest
+     elseif e[6]=="duo" then "Season floor  "..(state.duoSeasonBest or 0)
+     elseif e[6]=="expeditions" then "Away  "..#state.expeditions.away
+     elseif e[6]=="boss" then "Shards  "..state.shards.." / "..Boss.SHARDS_NEEDED
+     elseif e[6]=="weekly" then "Week "..state.weekly.week
+     else "New every day"
+    local reset=e[4] and (e[6]=="tower" or e[6]=="duo") and SeasonClock.text(workspace:GetServerTimeNow()) -- Update 1
+    if reset then label(b,reset,22,h-112,w-44,24,mint).Name="SeasonClock" end
+    local bar=frame(b,"Status",16,h-86,w-32,70,4)
+    picture(bar,if e[4] then "Gold_Rest" else "Quiet_Rest",0,0,w-32,70,1)
+    icon(bar,if e[4] then "Attack" else "Lock",16,13,44)
+    label(bar,status,66,17,w-112,34,if e[4] then ink else gold)
+    if e[6] then pressable(b) end
+   end
   end
  end
- local function enemies(p,list,x,y,w,st)
-  local size=math.min(106,(w-14*(#list-1))/#list)
+ -- What an enemy does, in its own words, for the window a tap opens.
+ local function enemySkills(d)
+  local lines={}
+  if d.passive.id~="None" then table.insert(lines,d.passive.text) end
+  for _,ability in d.abilities do table.insert(lines,ability.name..": "..ability.text) end
+  return if #lines>0 then table.concat(lines,"\n") else "No special skills, only normal attacks."
+ end
+ -- at = the campaign stage the enemies belong to. small = no names under the portraits, and that size at most (Units page).
+ local function enemies(p,list,x,y,w,st,at,small)
+  local size=math.min(small or 106,(w-14*(#list-1))/#list)
   for i,id in list do
    local d=Enemies[id]
-   local name=if id=="Boss" and st.name then Story.bossName(stage) or d.name else d.name
-   local b=hit(p,"Enemy"..i,x+(i-1)*(size+14),y,size,size+42,function()
-    modal(name,math.floor(d.hp*(st.hpScale or st.scale)).." HP      "..math.floor(d.atk*st.scale).." ATK      "..d.spd.." SPD")
+   local name=if id=="Boss" and st.name then Story.bossName(at) or d.name else d.name
+   local b=hit(p,"Enemy"..i,x+(i-1)*(size+14),y,size,if small then size else size+42,function()
+    modal(name,math.floor(d.hp*(st.hpScale or st.scale)).." HP      "..math.floor(d.atk*st.scale).." ATK      "..d.spd.." SPD\n\n"..enemySkills(d))
    end)
    if index.Rects["Enemy"..id] then picture(b,"Enemy"..id,0,0,size,size,1)
    else
@@ -963,7 +1070,7 @@ function View.new(player,dispatch,battleGui,legacy)
     tile.ImageColor3=(d.color or ink):Lerp(white,.55)
     icon(b,({Mender="Heal",Shieldbearer="Shield",Brute="ATK",Lurker="JumpToBack",Spitter="Poison",Boss="BossChallenge"})[id] or "Attack",7,7,size-14)
    end
-   label(b,name,0,size+7,size,24)
+   if not small then label(b,name,0,size+7,size,24) end
   end
  end
  local function chooseStage(i)
@@ -984,7 +1091,7 @@ function View.new(player,dispatch,battleGui,legacy)
   action(l,"EditParty","Edit party","EditTeam",42,664,246,78,function() nav("units") end)
   local msg=label(l,if result=="" then "Select a hero to view their skills." else result,310,657,if Results.last then 290 else 510,81,white,true)
   if Results.last then action(l,"LastBattle","Last battle","Info",606,664,222,78,Results.reopen) end
-  msg.TextScaled=false msg.TextSize=23 msg.TextWrapped=true msg.Font=Enum.Font.GothamMedium msg.RichText=true
+  msg.TextScaled=false msg.TextSize=23 msg.TextWrapped=true msg.Font=Enum.Font.BuilderSansMedium msg.RichText=true
   picture(r,"Stage_panel",34,18,668,738,1)
   label(r,"CHAPTER "..st.name:match("^%d+").."   /   "..(Story.place(Fields.chapter(stage)) or "Campaign"),115,60,505,28,gold)
   arrow(r,"PreviousStage",79,93,false,function() chooseStage(stage-1) end)
@@ -996,7 +1103,7 @@ function View.new(player,dispatch,battleGui,legacy)
   label(goals,StageStars.goalText(st.roundLimit),96,2,449,24,mist,true)
   arrow(r,"NextStage",575,93,true,function() chooseStage(stage+1) end)
   section(r,"Enemies",94,198,545)
-  enemies(r,rowList(st.enemies),94,249,548,st)
+  enemies(r,rowList(st.enemies),94,249,548,st,stage)
   section(r,"Rewards",94,425,545)
   local first=stage==state.stage and not state.campaignDone
   local items={{"Gold",num(pay.gold+(if first then pay.firstGold or 0 else 0))},{"XP",pay.xp.." XP"}}
@@ -1011,23 +1118,37 @@ function View.new(player,dispatch,battleGui,legacy)
   if stage==#Campaign and state.campaignDone then label(r,"More chapters coming soon",94,713,545,27,gold) end
  end
  -- The Units page lives in TeamBuilder: the practice fight on the left, heroes and their cards on the right.
- local builder=TeamBuilder.new({make=make,frame=frame,label=label,picture=picture,icon=icon,hit=hit,action=action,chip=chip,arrow=arrow,num=num,colors=colors,
+ local builder=TeamBuilder.new({make=make,frame=frame,label=label,picture=picture,icon=icon,hit=hit,action=action,chip=chip,arrow=arrow,num=num,colors=colors,enemies=enemies,rowList=rowList,
   hasPicture=function(id) return index.Rects[id]~=nil end},gui,
   function() return battleGui:GetAttribute("BattleSpeed") or 1 end,
   function(id) selectHero(id,rowList(draft)) end)
+ -- Another of the mode's three saved teams (Rift Pass). Unsaved changes belong to the team going away, so they are
+ -- saved first.
+ local function useTeam(n)
+  local function switch() change("useTeam",{which=which,n=n}) end
+  if dirty then
+   modal("Save this team first?","Your changes to team "..(state.teamNumber[which] or 1).." have not been saved.","Save",function()
+    if change("save",draft) then
+     dirty=false
+     switch()
+    end
+   end)
+  else switch() end
+ end
  local function team(l,r)
   builder.paint(l,r,portrait,{state=state,owned=owned,which=which,draft=draft,dirty=dirty,detail=detail,list=fromList,all=all,filters=filters,scroll=scroll,
-   select=selectHero,heading=function(n) heading=n end,place=place,change=change,levelButton=levelButton,modal=modal,nav=nav,back=back,
+   select=selectHero,heading=function(n) heading=n end,place=place,change=change,levelButton=levelButton,evolve=evolve,modal=modal,nav=nav,back=back,
    filterBy=function(kind,value) if kind then filters[kind]=value end scroll=0 draw() end,
    toggleAll=function() all=not all scroll=0 draw() end,
    scrolled=function(y) scroll=y end,
    fill=function(t) draft=t dirty=true draw() end,
+   pass=player:GetAttribute("RiftPass")==true,useTeam=useTeam,
    preview=function(id) if not gui:FindFirstChild("PyreShowcase") then preview(gui,Heroes[id]) end end,
    save=function() if change("save",draft) then dirty=false dispatch("back") end end})
  end
  local function hero(l,r)
   local id=detail
-  local d,h=Heroes[id],if mode=="events" then nil else owned[id]
+  local d,h=Heroes[id],owned[id]
   local mult=h and h.mult or 1
   local list=fromList
   local function step(n)
@@ -1049,7 +1170,7 @@ function View.new(player,dispatch,battleGui,legacy)
   for i=1,stars do picture(card,"Star",w/2+34*(i-1-stars/2),449,34,34,4) end
   label(card,d.name,28,487,w-56,57,white,false,true)
   label(card,string.upper(d.rarity.."  •  "..d.class),32,548,w-64,24,colors[d.rarity])
-  -- Buttons under the portrait share the row evenly: Preview, Base card (Pyre) and Story.
+  -- Buttons under the portrait share the row evenly: Preview and Base card (Pyre). Story is on the right, beside Reset.
   local under={}
   if index.Rects["Card"..id] then
    table.insert(under,{"Showcase","Preview","Preview",function()
@@ -1058,10 +1179,6 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   if id=="Pyre" then
    table.insert(under,{"BaseCard","Base card","Index",function() folio=true draw() end})
-  end
-  if Backstory.has(id) then
-   -- Backstory entries open at 1, 3 and 5 stars (Earl, 2026-12-17).
-   table.insert(under,{"Story","Story","Index",function() Backstory.open(id,if h then h.stars else 0) end})
   end
   local bw=math.min(270,(820-20*(#under-1))/math.max(#under,1))
   local bx=(860-(#under*bw+20*(#under-1)))/2
@@ -1081,9 +1198,9 @@ function View.new(player,dispatch,battleGui,legacy)
   label(r,"Normal attack: 100% of attack   •   "..d.rowBuffText,50,182,628,26,mint,true)
   -- An evolved hero shows its path: the passive names it, and Epic+ heroes list the new ability.
   local shown=if h and h.evo then Evolutions.def(d,id.."."..h.evo) else d
-  local skills={shown.passive}
+  local skills={{id=shown.passive.id,text=require(Shared.Combat.Effects).passiveText(shown.passive,stars)}}
   for _,a in shown.abilities do table.insert(skills,a) end
-  local gap=math.min(113,327/#skills)
+  local gap=math.min(100,282/#skills) -- leaves room for the three rows of buttons below
   for i,a in skills do
    local y=225+(i-1)*gap
    local b=hit(r,"Skill"..i,45,y,640,gap-5,function() modal(a.name or "Passive",Keywords.explain(a.text),nil,nil,true) end)
@@ -1095,14 +1212,16 @@ function View.new(player,dispatch,battleGui,legacy)
    local desc=label(b,Keywords.mark(a.text),103,39,505,gap-49,mist,true)
    desc.RichText=true
    Keywords.attach(desc)
-   desc.Font=Enum.Font.GothamMedium
+   desc.Font=Enum.Font.BuilderSansMedium
    desc.TextWrapped=true
    local limit=Instance.new("UITextSizeConstraint")
    limit.MaxTextSize=24 limit.Parent=desc
   end
   if not h then
-   label(r,if mode=="events" then "Event preview" else "Not owned",60,589,606,31,mist)
-   action(r,"Return","Back","Back",225,650,270,76,back)
+   label(r,"Not owned",60,560,606,31,mist)
+   if Backstory.has(id) then
+    action(r,"Story","Story","Index",225,640,270,76,function() Backstory.open(id,0) end)
+   end
    return
   end
   local function promote(key)
@@ -1112,75 +1231,45 @@ function View.new(player,dispatch,battleGui,legacy)
     modal("Reset "..d.name.." to level 1?","You get back "..num(h.refundGold).." Gold and "..(h.refundCores or 0).." Rift Cores. Stars stay the same.","Reset",function() change(key,id) end)
    end
   end
-  -- Hero evolution: at max stars the star button becomes Evolve, then shows the path (swap is free).
-  local function evolve()
-   local paths=Evolution.paths(id)
-   local dupes,cores=Evolution.cost(id)
-   local lines={}
-   for _,p in paths do
-    table.insert(lines,string.format("%s  %s%s: %s",p.key,p.name,if p.cooldown then " (cooldown "..p.cooldown..")" else "",p.text))
-   end
-   table.insert(lines,if h.evo then "Swapping paths is free." else string.format("Costs %d spare duplicates (you have %d) and %d Rift Cores.",dupes,h.dupes,cores))
-   modal(if h.evo then "Change "..d.name.."'s path" else "Evolve "..d.name,table.concat(lines,"\n\n"),nil,nil,nil,function(p)
-    for i,path in paths do
-     local mine=h.evo==path.key
-     action(p,"Path"..path.key,(if mine then "Current: " else "Take ")..path.name,nil,if i==1 then 80 else 410,325,286,79,
-      if mine then nil else function() dialog=nil draw() change("evolve",{id=id,path=path.key}) end,"Gold")
-    end
-   end)
-  end
+  -- The same order as the hero card on the Units page (Gabr): upgrades first (Level up, Star up or Evolve,
+  -- Buy copy), then where the hero stands in the party, then Reset and Story at the bottom.
+  local row1,row2,row3=520,603,686
+  levelButton(r,row1,id,41)
   if h.starCost then
    -- Star up costs copies and gold (Rules.starGoldCost); the button shows the gold and greys out when short.
    local starGold=Rules.starGoldCost(h) or 0
    local richEnough=state.gold>=starGold
    local ready=richEnough and h.dupes>=h.starCost
    if starGold==0 then
-    action(r,"StarUp","Star up","StarUp",41,557,204,75,if ready then function() promote("starUp") end else nil)
+    action(r,"StarUp","Star up","StarUp",307,row1,204,75,if ready then function() promote("starUp") end else nil)
    else
-    local b=action(r,"StarUp","","StarUp",41,557,204,75,if ready then function() promote("starUp") end else nil,"Gold")
+    local b=action(r,"StarUp","","StarUp",307,row1,204,75,if ready then function() promote("starUp") end else nil,"Gold")
     local c=if ready then ink else white
     label(b,if richEnough then "Star up" else "Needs gold",76,6,120,28,c)
     icon(b,"Gold",74,35,30)
     label(b,num(starGold),106,36,92,28,c,true)
    end
   elseif Evolutions.ByHero[id] then
-   action(r,"StarUp",if h.evo then "Path "..h.evo else "Evolve","StarUp",41,557,204,75,evolve)
+   action(r,"StarUp",if h.evo then "Path "..h.evo else "Evolve","StarUp",307,row1,204,75,function() evolve(id) end)
   else
-   action(r,"StarUp","Max stars","StarUp",41,557,204,75,nil)
+   action(r,"StarUp","Max stars","StarUp",307,row1,204,75,nil)
   end
-  action(r,"Reset","Reset","Reset",252,557,169,75,if h.level>1 then function() promote("reset") end else nil)
-  levelButton(r,557,id)
-  action(r,"EditParty","Edit party","EditTeam",189,644,349,76,function() nav("units") end)
- end
- local function event(l,r)
-  local list={"Warden","Alchemist","Tracker","Pyre"}
-  icon(l,"Attack",37,43,60)
-  label(l,"POWER    9,253",105,56,330,33,white,true)
-  chip(l,"Info","Cost   59 / 66",529,42,288)
-  for i,id in list do
-   banner(l,id,nil,Heroes[id].row,32+200*(i-1),153,188,382,function() selectHero(id,list) end,({15,16,12,16})[i])
-  end
-  label(l,"SUPPORT",32,612,157,26,white,true)
-  for i=1,6 do
-   picture(l,"Support_slot",188+(i-1)*104,587,78,79,2)
-   icon(l,"Lock",208+(i-1)*104,608,39)
-  end
-  label(l,"Select a portrait to inspect the sample party.",36,702,772,29,white,true)
-  fill(frame(r,"Shade",0,0,739,787,1),ink,.45)
-  picture(r,"Event_seal",16,36,159,159,2)
-  icon(r,"SeasonalEvent",50,70,90)
-  label(r,"EVENT PREVIEW",190,44,441,25,gold,true)
-  label(r,"The broken bridge",190,83,518,53,white,true,true)
-  label(r,"Defeat the patrol guarding the crossing.",190,154,518,27,white,true)
-  section(r,"Enemies",59,250,603)
-  enemies(r,{"Grunt","Grunt","Slinger","Slinger"},59,312,627,{scale=1})
-  section(r,"Rewards",59,478,376)
-  section(r,"First clear",456,478,230)
-  chip(r,"Gold","120",59,534,159)
-  chip(r,"XP","70 XP",229,534,176)
-  chip(r,"Gems","350",469,534,175)
-  label(r,"Sample rewards only",48,649,305,28,mist)
-  action(r,"Return","Campaign","Campaign",376,627,292,86,function() nav("campaign") end,"Gold")
+  -- Buy copy, as on the Units page: Rift Cores for one more duplicate, until spare copies would turn into Cores.
+  local price=Rules.copyCost(id)
+  if price and h.dupes>=Rules.copiesKept(h,id) then price=nil end
+  local enough=price~=nil and state.cores>=price
+  local buy=action(r,"BuyCopy","","Cores",519,row1,168,75,if enough then function()
+   modal("Buy a copy of "..d.name.."?","Costs "..num(price or 0).." Rift Cores. The copy counts like a summoned duplicate.","Buy copy",function() change("buyCopy",id) end)
+  end else nil)
+  local bc=if enough then white else mist
+  label(buy,"Buy copy",57,7,100,27,bc)
+  label(buy,if price then num(price) else "None",57,38,100,25,bc,true)
+  local standing=rowOf(state.team,id)
+  label(r,if standing=="Front" then "Front row" elseif standing=="Back" then "Back row" else "Not in your party",48,row2+22,300,32,mist,true)
+  action(r,"EditParty","Edit party","EditTeam",369,row2,318,75,function() nav("units") end)
+  action(r,"Reset","Reset","Reset",41,row3,318,70,if h.level>1 then function() promote("reset") end else nil)
+  -- Backstory entries open at 1, 3 and 5 stars (Earl, 2026-12-17).
+  action(r,"Story","Story","Index",369,row3,318,70,if Backstory.has(id) then function() Backstory.open(id,h.stars) end else nil)
  end
  local function chapters(mask,item,dismiss,art)
   local n=item.chapter
@@ -1190,10 +1279,11 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   local p=surface(mask,"Chapters",(width-840)/2,(height-920)/2,840,920,"252E51","11172E",gold,26,2)
   p.Active=true
+  closeX(p,840,dismiss)
   arrow(p,"PreviousChapter",26,22,false,function() turn(-1) end)
-  arrow(p,"NextChapter",735,22,true,function() turn(1) end)
-  label(p,"CHAPTER "..n.."  /  "..#Fields.scenes,130,24,580,23,gold)
-  label(p,Story.place(n) or Fields.scenes[n].name,110,55,620,46,white,false,true)
+  arrow(p,"NextChapter",652,22,true,function() turn(1) end) -- left of the X
+  label(p,"CHAPTER "..n.."  /  "..#Fields.scenes,110,24,540,23,gold)
+  label(p,Story.place(n) or Fields.scenes[n].name,105,55,550,46,white,false,true)
   if art then
    local field=make("ImageLabel",p,"BattlefieldPreview",3,{
     Position=pos(36,118),Size=pos(768,352),ImageContent=art,ScaleType=Enum.ScaleType.Fit
@@ -1247,7 +1337,18 @@ function View.new(player,dispatch,battleGui,legacy)
  local function popup(art)
   local item=dialog
   local function dismiss() dialog=nil draw() end
-  local mask=fill(hit(screen,"Dismiss",0,0,width,height,dismiss,30),ink,.18)
+  -- The mask only blocks the page behind: windows close with their X (Gabr: no tap-outside close). Question
+  -- boxes don't darken the screen (Gabr). Chapters does, past the safe area to every edge, at any screen shape;
+  -- the padding keeps the contents in place.
+  local k=scale.Scale
+  local sideways=math.max(0,(gui.AbsoluteSize.X/k-width)/2)+200
+  local upright=math.max(0,(gui.AbsoluteSize.Y/k-height)/2)+200
+  local mask=fill(hit(screen,"Dismiss",-sideways,-upright,width+sideways*2,height+upright*2,nil,30),ink,if item.chapter then .18 else 1)
+  local pad=Instance.new("UIPadding")
+  pad.PaddingTop,pad.PaddingBottom=UDim.new(0,upright),UDim.new(0,upright)
+  pad.PaddingLeft,pad.PaddingRight=UDim.new(0,sideways),UDim.new(0,sideways)
+  pad.Parent=mask
+  mask.Active=true
   if item.chapter then chapters(mask,item,dismiss,art) return end
   local h=if item[5] or item[6] or item[7] then 570 else 458
   local p=frame(mask,"Dialog",(width-776)/2,(height-h)/2,776,h)
@@ -1255,16 +1356,22 @@ function View.new(player,dispatch,battleGui,legacy)
   curve(p,20)
   UIKit.rule(p,104/h,.89)
   p.Active=true
-  label(p,item[1],57,46,662,46,gold,false,true)
+  label(p,item[1],57,46,600,46,gold,false,true)
+  closeX(p,776,dismiss)
   local body=label(p,item[2],60,110,656,if item[6] then 296 else 184)
   body.RichText=item[6]==true -- other texts can hold player names, which must not count as markup
   body.TextWrapped=true
   local limit=Instance.new("UITextSizeConstraint")
   limit.MaxTextSize=32 limit.Parent=body
   if item[7] then item[7](p) end
-  if item[5] then controls(p,109,310,271,99) end
-  action(p,"Cancel",if item[3] and not item[5] then "Cancel" else "Close",nil,if item[3] then 80 else 245,h-120,286,79,dismiss)
-  if item[3] then action(p,"Accept",item[3],nil,410,h-120,286,79,function() dialog=nil draw() item[4]() end,"Gold") end
+  if item[3] and not item[5] then
+   action(p,"Cancel","Cancel",nil,80,h-120,286,79,dismiss)
+   action(p,"Accept",item[3],nil,410,h-120,286,79,function() dialog=nil draw() item[4]() end,"Gold")
+  elseif item[3] then
+   action(p,"Accept",item[3],nil,245,h-120,286,79,function() dialog=nil draw() item[4]() end,"Gold")
+  else
+   action(p,"Cancel","Close",nil,245,h-120,286,79,dismiss)
+  end
  end
  local function contents() -- everything on the hub canvas that belongs to the current page
   local list={}
@@ -1287,7 +1394,7 @@ function View.new(player,dispatch,battleGui,legacy)
   local dx=if kind=="tab" and not calm then -dir*Motion.Slide*.45 else 0
   local dy=if (kind=="depth" or kind=="hero") and not calm then -dir*Motion.Rise*.5 else 0
   local bar=screen:FindFirstChild("PageBar",true)
-  local function barred(at) return not (at.mode=="summon" and not at.detail) and legacy[at.mode]==nil and (at.folio~=nil or at.mode~="units") end
+  local function barred(at) return not ((at.mode=="summon" or at.mode=="banner") and not at.detail) and legacy[at.mode]==nil and (at.folio~=nil or at.mode~="units") end
   trip.swapBar=barred(before)~=barred(here)
   if bar and not trip.swapBar and bar.Parent==screen then
    trip.title=bar.Caption.Text
@@ -1368,7 +1475,7 @@ function View.new(player,dispatch,battleGui,legacy)
    if face then
     local now=rect(face.Parent)
     local gx,gy=trip.tab.x-now.x,trip.tab.y-now.y
-    local near=not calm and (math.abs(gx)<12 or math.abs(gy)<12)
+    local near=not calm and math.abs(if portrait then gy else gx)<12 -- same rail
     local rest={}
     for _,o in face.Parent:GetChildren() do
      if o==face or o.Name=="Diamond" then rest[o]=o.Position end
@@ -1441,7 +1548,8 @@ function View.new(player,dispatch,battleGui,legacy)
  local function popOut()
   local mask=screen:FindFirstChild("Dismiss")
   if not mask then return end
-  local g=make("CanvasGroup",screen,"Leaving",30,{Size=pos(width,height),Interactable=false})
+  local g=make("CanvasGroup",screen,"Leaving",30,{Position=mask.Position,Size=mask.Size,Interactable=false})
+  mask.Position=UDim2.new()
   mask.Parent=g
   keep[g]=true
   local tween=TweenService:Create(g,TweenInfo.new(Motion.Exit,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{GroupTransparency=1})
@@ -1466,9 +1574,13 @@ function View.new(player,dispatch,battleGui,legacy)
  end
  local function paint()
   local here={mode=mode,detail=detail,folio=folio,which=which,stage=if mode=="campaign" then stage else nil}
+  -- The practice fight is drawn beside the page, so it can't fade out with it: take it down first.
+  if shown and shown.mode=="units" and (mode~="units" or folio) then builder.stop() end
   if not still then
    local kind,dir
-   if shown then kind,dir=Motion.route(shown,here,heading) else kind,dir="open",1 end
+   -- Into or out of the fight's frame: the battle is the page, so nothing slides.
+   if mode=="battle" or (shown and shown.mode=="battle") then kind,dir=nil,0
+   elseif shown then kind,dir=Motion.route(shown,here,heading) else kind,dir="open",1 end
    if seen and dialog~=seen then
     if not dialog then popOut() end
     seen=nil
@@ -1483,7 +1595,7 @@ function View.new(player,dispatch,battleGui,legacy)
      local nextTab=screen:FindFirstChild(Motion.tab(mode))
      local n=nextTab and rect(nextTab)
      -- Same rail: the marker travels. Other rail: it fades here and appears there.
-     if not n or trip.calm or (math.abs(n.x-trip.tab.x)>=12 and math.abs(n.y-trip.tab.y)>=12) then
+     if not n or trip.calm or math.abs(if portrait then n.y-trip.tab.y else n.x-trip.tab.x)>=12 then
       leave(wrap(screen,f,r.x,r.y,6),0,0)
      end
      trip.tabFace=nil
@@ -1497,6 +1609,7 @@ function View.new(player,dispatch,battleGui,legacy)
   scale=Instance.new("UIScale")
   scale.Parent=screen
   layout()
+  bg.Visible=mode~="battle" -- in a fight only the frame is drawn, over the battlefield
   local valley=not detail and (mode=="campaign" or mode=="events")
   local chapter=if mode=="campaign" and not detail then (dialog and dialog.chapter) or Fields.chapter(stage) else nil
   local content
@@ -1537,7 +1650,7 @@ function View.new(player,dispatch,battleGui,legacy)
    end
   end
   tickFeatured=nil
-  if mode~="summon" or detail or legacy[mode] then menu() end
+  if (mode~="summon" and mode~="banner") or detail or legacy[mode] then menu() end
   local chrome={}
   for _,o in screen:GetChildren() do chrome[o]=true end
   local start_=if portrait then 10 else 240
@@ -1558,8 +1671,9 @@ function View.new(player,dispatch,battleGui,legacy)
   elseif mode=="units" then team(l,r)
   elseif detail then hero(l,r)
   elseif mode=="summon" then summon()
+  elseif mode=="banner" then winterBanner()
   elseif mode=="campaign" then campaign(l,r)
-  else event(l,r) end
+  elseif mode~="battle" then error("no Events panel to borrow") end -- in a fight only the frame is drawn -- the old Event preview page is gone: the standard panels take over
   -- Your team in the chapter scene, under the left panel of the campaign page only.
   if mode=="campaign" and not detail and not folio and not legacy[mode] then
    scene.show(screen,{team=state.team,owned=owned,heroes=Heroes,ground=content,card=art,x=start_,y=253+95,z=1,
@@ -1568,7 +1682,7 @@ function View.new(player,dispatch,battleGui,legacy)
    local root=scene.root()
    if root then keep[root]=true end
   else
-   scene.hide(mode=="summon")
+   scene.hide(mode=="summon" or mode=="banner")
   end
   for _,o in screen:GetChildren() do
    if o:IsA("GuiObject") and not keep[o] then
@@ -1604,11 +1718,66 @@ function View.new(player,dispatch,battleGui,legacy)
    unmount()
    failed=true
    gui.Enabled=false
+   battleGui:SetAttribute("HubChrome",false)
    Fields.preview()
    warn("Using standard hub panels on this page",mode,err)
    task.defer(dispatch,"fallback")
   end
  end
+ -- A menu window opened or closed: the gold marker slides to its button and back, as it does between pages.
+ local function marked() -- the lit menu button
+  for _,o in screen:GetChildren() do
+   if o:FindFirstChild("Selection") and o:FindFirstChild("Diamond") then return o end
+  end
+  return nil
+ end
+ local function cover(key,open)
+  local target=if open then key elseif overlay==key then nil else overlay
+  if target==overlay then return end
+  overlay=target
+  battleGui:SetAttribute("Window",overlay~=nil) -- the Spotlight stays under open windows
+  if not gui.Enabled or not mode then return end
+  settle(true)
+  local old=marked()
+  local from=old and rect(old)
+  draw()
+  local tab=marked()
+  if still or not from or not tab or Settings.reducedMotion() then return end
+  local to=rect(tab)
+  local info=TweenInfo.new(Motion.Glide,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)
+  local near=math.abs(from.x-to.x)<12
+  for _,o in tab:GetChildren() do
+   if o.Name=="Selection" or o.Name=="Diamond" then
+    local goal={}
+    if near then
+     goal.Position=o.Position
+     o.Position+=pos(0,from.y-to.y)
+    else -- the other side of the screen: it fades in there
+     goal.BackgroundTransparency=o.BackgroundTransparency
+     o.BackgroundTransparency=1
+    end
+    TweenService:Create(o,info,goal):Play()
+   end
+  end
+ end
+ local function watch(guiName,windowName,key)
+  task.spawn(function()
+   local window=player.PlayerGui:WaitForChild(guiName)
+   local prop="Enabled"
+   if windowName then
+    prop="Visible"
+    while not window:FindFirstChild(windowName,true) do window.DescendantAdded:Wait() end
+    window=window:FindFirstChild(windowName,true)
+   end
+   window:GetPropertyChangedSignal(prop):Connect(function()
+    cover(if key=="shop" then shopKey elseif key=="claim" and window:GetAttribute("Challenge") then "modes" else key,window[prop])
+   end)
+  end)
+ end
+ watch("RiftfallShop","ShopWindow","shop")
+ watch("NewsGui","News","news")
+ watch("CodexGui","Codex","codex")
+ watch("RewardsGui",nil,"claim")
  local function render(active,data,page,team,selected,last,playing)
   if not active or not data then
    tickFeatured=nil
@@ -1624,6 +1793,7 @@ function View.new(player,dispatch,battleGui,legacy)
    local demo=gui:FindFirstChild("PyreShowcase")
    if demo then demo:Destroy() end
    scene.hide()
+   battleGui:SetAttribute("HubChrome",false)
    return
   end
   local pageKey=if page=="index" then "units" else page
@@ -1648,9 +1818,10 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   -- Same for an open unit card: the Units page's card needs the hero's own levels and stars.
   if detail and pageKey=="units" and not owned[detail] then detail=nil end
-  if not gui.Enabled and not failed then dip() end
+  if not gui.Enabled and not failed and pageKey~="battle" then dip() end
   draw()
   gui.Enabled=not failed
+  battleGui:SetAttribute("HubChrome",gui.Enabled and pageKey=="battle") -- BattleUI and HubUI hide their old buttons
  end
  -- The end of the loading screen: once, every piece of the hub comes in from the edge it lives on.
  local function entrance()
@@ -1705,6 +1876,6 @@ function View.new(player,dispatch,battleGui,legacy)
   if not table.find(list,id) then list={id} end
   fromList=list folio=nil detail=id draw()
  end
- return {tickFeatured=function() if tickFeatured then tickFeatured() end end,render=render,entrance=entrance,focus=focus,hide=function() settle(true) unmount() scene.hide() gui.Enabled=false Fields.preview() end}
+ return {tickFeatured=function() if tickFeatured then tickFeatured() end end,render=render,entrance=entrance,focus=focus,hide=function() settle(true) unmount() scene.hide() gui.Enabled=false Fields.preview() battleGui:SetAttribute("HubChrome",false) end}
 end
 return View

@@ -20,8 +20,8 @@ Rojo (`default.project.json`) maps the four `src/` folders into the game.
   generated art modules: rebuild them from `art/` (see `art/README.md`).
 - `src/first/Loading/` (ReplicatedFirst): the loading screen.
 - `art/`: source art and the scripts that pack it into `src/client`. Guide: `art/README.md`.
-- `tests/`: rule checks and simulations (see Testing below). `tools/balance/`: the C balancer
-  (`tools/balance/README.md`). `tools/sim/`: tuning sweeps.
+- `tests/`: rule checks and simulations (see Testing below). `tools/balance/`: the C balancer, the
+  only battle simulator (`tools/balance/README.md`). `tools/sim/`: tuning sweeps.
 - `docs/`: `WORKING_ON.md` (claims), `DISCORD.md` (the Discord bot). `.github/`: CI and the bot.
 - `vault/`: read-only copy of Earl's design vault. Never edit it; see `vault/README.md`.
   Design decisions are in `vault/08 Decisions/Decision Log.md`.
@@ -52,6 +52,11 @@ Run from the repo root. `rokit install` gets Lune.
    `earl/tower-rewards` or `xcreativenamex/duo-lobby`.
 6. Add your claim line to `docs/WORKING_ON.md`, commit it, and push the branch
    right away (`git push -u origin <branch>`) so the claim is visible.
+
+## Feedback board
+Before you finish, add what you saw to the feedback board and vote on other sessions' posts:
+`lune run tools/feedback help`, guide in `tools/feedback/README.md`. Its data is on the `feedback`
+branch, which never merges into `main`.
 
 ## End of every session: post a handoff
 Push your branch, then post a comment on issue #6 in the format shown in the
@@ -93,9 +98,10 @@ Most features touch these, so only one person edits each at a time:
 
 ## Studio, Rojo and publishing
 - The git repo is the source of truth, not Studio.
-- Each person syncs **their own local place** with their own `rojo serve`.
-  Never Team Create into the same place, and never connect two Rojo servers to
-  one place. Two syncs into one place overwrite each other silently.
+- Test in **your own local place** with your own `rojo serve`.
+- The shared Riftfall place may be synced from any dev's PC, with merged, up-to-date
+  `main` only, never a feature branch. One sync at a time: if Rojo says someone else is
+  syncing, stop and never force it. Two syncs into one place overwrite each other silently.
 - Rojo only syncs files to Studio. Anything built or edited inside Studio
   (GUIs, parts, script edits) must be copied back into `src/` and committed,
   or it is lost on the next sync.

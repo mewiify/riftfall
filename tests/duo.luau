@@ -42,6 +42,25 @@ for n = 1, 150 do
 	end
 end
 
+-- Enemy heroes use star passives (Earl, 2026-12-22): 2 stars from floor 21, one more every 10 floors, up to 5.
+assert(DuoTower.floor(20).heroStars == 1 and DuoTower.floor(21).heroStars == 2 and DuoTower.floor(30).heroStars == 2)
+assert(DuoTower.floor(31).heroStars == 3 and DuoTower.floor(51).heroStars == 5 and DuoTower.floor(150).heroStars == 5)
+do
+	local BattleEngine = require(Shared.Combat.BattleEngine)
+	local passive = HeroData.Herbalist.passive :: any
+	local was, step = passive.value, 0.01
+	local real = passive.perStar
+	passive.perStar = { value = step } -- a test value: the engine should grow it for enemy heroes only
+	local b = BattleEngine.new({ Front = { "Herbalist" }, Back = {} }, { Front = { "Herbalist", "Grunt" }, Back = {} }, { enemyHeroMult = 1, enemyHeroStars = 3 })
+	passive.perStar = real
+	for _, u in b.units do
+		if u.def.id == "Herbalist" then
+			local want = if u.side == "E" then was + step * 2 else was
+			assert(math.abs((u.def.passive.value or 0) - want) < 1e-9, "Duo enemy hero stars: " .. u.side .. " Herbalist passive " .. tostring(u.def.passive.value))
+		end
+	end
+end
+
 -- Seasons: preseason until SEASON_START is set.
 assert(DuoTower.season(os.time()) == 0 or DuoTower.SEASON_START ~= nil)
 print("Duo Tower checks passed")

@@ -12,6 +12,7 @@ local Progression = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progr
 local Rules = require(Progression:WaitForChild("Rules"))
 local WelcomeBack = require(Progression:WaitForChild("WelcomeBack"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local HubPopups = require(script.Parent:WaitForChild("HubPopups"))
 local COLORS = UIKit.COLORS
 local make = UIKit.make
 
@@ -30,15 +31,14 @@ local gui = make("ScreenGui", {
 	Enabled = false,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 })
-local dim = make("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = COLORS.bg, BackgroundTransparency = 0.35, BorderSizePixel = 0 })
-dim.Parent = gui
+UIKit.dim(gui, COLORS.bg, 0.35)
 local stage = UIKit.stage(gui)
 stage.ZIndex = 2 -- above the dim, so taps on the window never reach it
 
 local card = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromScale(0.46, 0.5),
+	Size = UIKit.WINDOW_SMALL,
 	BackgroundColor3 = COLORS.panel,
 	ZIndex = 2,
 }, { UIKit.corner(0.05) :: Instance, UIKit.outline(4), UIKit.shade(0.72) })
@@ -65,8 +65,10 @@ later.Parent = card
 gui.Parent = playerGui
 
 local done = false -- shown (or skipped) once per visit
+local enough = false -- the first look found enough waiting: show it at the next free return to the hub
 local fighting = false
 local busy = false
+local claimed = false -- a second tap in the moment before the window closes would claim again
 
 -- Screens that are only switched on while open.
 local WHOLE = { "RewardsGui", "RiftfallResults", "SummonRewards", "RiftfallBattleLog" }
@@ -118,6 +120,9 @@ local function tryShow()
 	if moment.loading or moment.tutorial or moment.fighting or moment.otherWindow then
 		return -- not now; a later check tries again
 	end
+	if enough and not HubPopups.homeFree() then
+		return -- another pop-up had this return to the hub
+	end
 	busy = true
 	local ok, res = pcall(function()
 		return hubRequest:InvokeServer("get")
@@ -127,10 +132,15 @@ local function tryShow()
 		return
 	end
 	local offline = res.view.offline
-	done = true -- one look per visit, whether or not there is enough to show
 	if not WelcomeBack.shouldShow(offline, moment) then
+		done = true -- one look per visit: rewards that pile up later stay on the Rewards button
 		return
 	end
+	enough = true
+	if not HubPopups.takeHome() then
+		return
+	end
+	done = true
 	local lines = WelcomeBack.lines(offline)
 	title.Text = lines.title
 	away.Text = lines.away
@@ -138,11 +148,12 @@ local function tryShow()
 	note.Text = lines.note
 	claim.Text = "Claim"
 	claim.Active = true
+	claimed = false
 	gui.Enabled = true
 end
 
 claim.Activated:Connect(function()
-	if busy then
+	if busy or claimed then
 		return
 	end
 	busy = true
@@ -156,6 +167,8 @@ claim.Activated:Connect(function()
 		earned.Text = string.format("+%d gold and +%d XP", res.result.gold, res.result.xp)
 		local joined = Rules.joinedText(res.result.joined)
 		note.Text = if joined ~= "" then joined else "Collected!"
+		claimed = true
+		claim.Text = "Collected"
 		refreshHub()
 		task.delay(1.4, close)
 	else
@@ -163,8 +176,7 @@ claim.Activated:Connect(function()
 		claim.Text = "Claim"
 	end
 end)
-later.Activated:Connect(close)
-dim.Activated:Connect(close)
+later.Activated:Connect(close) -- no X here (Gabr): Claim or Later, and the background never closes it
 
 battleEvent.OnClientEvent:Connect(function(message: any)
 	if typeof(message) ~= "table" then
@@ -187,11 +199,12 @@ task.spawn(function()
 		player:GetAttributeChangedSignal("Loading"):Wait()
 	end
 	task.wait(3) -- let the daily calendar pop up first; this waits until it is closed
-	for _ = 1, 40 do -- keep looking for two minutes, then leave it to the Rewards button
+	local looks = 0
+	-- Two minutes for the first look, then it is left to the Rewards button. Once there is something to show,
+	-- it waits for its turn (HubPopups).
+	while not done and (enough or looks < 40) do
 		tryShow()
-		if done then
-			break
-		end
+		looks += 1
 		task.wait(3)
 	end
 end)

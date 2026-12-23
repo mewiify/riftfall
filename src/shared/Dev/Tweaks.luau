@@ -45,7 +45,7 @@ for _, data in { HeroData :: any, EnemyData :: any } do
 		add(id, "Attack", def, "atk", 0, 1e6, true)
 		add(id, "Speed", def, "spd", 1, 1000, true)
 		if def.passive.value then
-			add(id, "Passive power", def.passive, "value", 0, 20, false)
+			add(id, "Passive power", def.passive, "value", 0, if def.passive.id == "DamageReduction" then 1 else 20, false)
 		end
 		for _, ability in def.abilities do
 			add(id, ability.name .. " cooldown", ability, "cooldown", 0, 20, true)
@@ -57,7 +57,7 @@ for _, data in { HeroData :: any, EnemyData :: any } do
 end
 
 -- These are shares taken away from something, so more than all of it would turn the effect around.
-local SHARES = { CHILL_SLOW = 0.95, POISON_WEAKEN = 1, SHIELD_REDUCTION = 1, GUARD_DAMAGE_REDUCTION = 1 }
+local SHARES = { CHILL_SLOW = 0.95, POISON_WEAKEN = 1, SHIELD_REDUCTION = 1 }
 for _, data in { Effects :: any, BattleEngine.Tuning :: any } do
 	local keys = {}
 	for key, value in data do

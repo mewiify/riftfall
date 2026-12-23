@@ -1,17 +1,20 @@
 --!strict
 -- The practice fight on the Units page: the party stands as it would in battle and hits two
 -- training dummies (front and back row), so players can see which effects and combos their heroes set up for each other.
+-- The toolbar under the fight restarts it or picks an enemy: the dummies
+-- or any campaign stage already cleared (Progression/Practice). A stage is a real fight that can be lost.
 -- It runs the real battle rules on this player's screen only. Nothing is sent to the server, so it
--- cannot earn rewards or change a save.
+-- cannot earn rewards or change a save (tests/lune/practice_files.luau checks this).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Combat = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Combat")
-local BattleEngine = require(Combat:WaitForChild("BattleEngine")) :: any
 local Effects = require(Combat:WaitForChild("Effects"))
 local HeroData = require(Combat:WaitForChild("HeroData"))
+local EnemyData = require(Combat:WaitForChild("EnemyData")) :: any
+local Practice = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("Practice"))
 local Client = script.Parent.Parent
 local UIKit = require(Client:WaitForChild("UIKit"))
 local FloatText = require(Client:WaitForChild("FloatText"))
@@ -24,16 +27,23 @@ local make = UIKit.make
 local label = UIKit.label
 
 type Layout = { Front: { string }, Back: { string } }
+-- What a practice fight needs from the page. owned: the hub's hero list by id (level, stars, mult, evo).
+-- stage, campaignDone: campaign progress, for the stages that can be picked. swap and swapName are no
+-- longer shown: the Swap team button was taken out of the practice toolbar (Gabr, UI cleanup).
+export type Setup = {
+	owned: { [string]: any },
+	slots: number,
+	stage: number,
+	campaignDone: boolean?,
+	swap: (() -> ())?,
+	swapName: string?,
+}
 
 -- The dummies ------------------------------------------------------------------------------
 
-local DUMMY_ID = "TrainingDummy"
-local DUMMY_HEALTH = { Front = 10, Back = 8 } -- times the party's total attack, so a fight lasts a few rounds
-local DUMMY_ATTACK = 0.025 -- share of the party's average health, so Shields and healing have a use
-local DUMMY_NAMES = { Front = "Front dummy", Back = "Back dummy" }
+-- Their health, attack and speed are set in Progression/Practice.
+local DUMMY_ID = Practice.DUMMY_ID
 local DOWN_ROUNDS = 1 -- the fight goes on this long after a dummy falls, so defeat effects can be seen
-local LOWEST_HEALTH = 0.25 -- nobody falls in practice: health stops here
-local NO_PASSIVE = { id = "None", text = "No passive." }
 
 local START_DELAY, TURN_DELAY, ACTION_DELAY, RESET_DELAY = 0.8, 0.45, 1.05, 1.8
 
@@ -53,6 +63,11 @@ local ROWS = {
 }
 local ROW_STEP = 0.108
 local DUMMY_SPOTS = { Front = Vector2.new(0.595, 0.6875), Back = Vector2.new(0.725, 0.55) } :: { [string]: Vector2 }
+-- Stage enemies stand around the dummies' spots, closer together than in battle so up to five fit.
+local ENEMY_ROWS = {
+	Front = { x = 0.595, step = 0.05, top = 0.598, pitch = 0.339 },
+	Back = { x = 0.7, step = 0.04, top = 0.4375, pitch = 0.286 },
+}
 local SMALL_FIELD = 300 -- pixels: below this, names, HP bars and effects are drawn larger
 
 local function feetOf(row: string, slot: number, count: number): Vector2
@@ -63,6 +78,14 @@ local function feetOf(row: string, slot: number, count: number): Vector2
 			else Vector2.new(spot.x - ROW_STEP, spot.top + spot.pitch)
 	end
 	return Vector2.new(spot.x - (slot - 1) * ROW_STEP, spot.top + (slot - 1) * spot.pitch)
+end
+
+local function enemyFeet(row: string, slot: number, count: number): Vector2
+	if count <= 1 then
+		return DUMMY_SPOTS[row]
+	end
+	local spot = ENEMY_ROWS[row]
+	return Vector2.new(spot.x + (slot - 1) * spot.step, spot.top + (slot - 1) * spot.pitch)
 end
 
 local function drawDummy(parent: Instance)
@@ -232,6 +255,7 @@ local FLOATS: { [string]: { any } } = {
 	frozen = { "Frozen!", Effects.Info.Chill.color },
 	skipped = { "Skips turn", Effects.Info.Chill.color },
 	rallyGain = { "Rally!", Effects.Info.Rally.color },
+	hasteGain = { "Faster!", COLORS.ready },
 	cleanse = { "Cleansed!", COLORS.heal },
 	extraTurn = { "Extra turn!", COLORS.ready },
 	marked = { "Marked!", Effects.Info.Mark.color },
@@ -292,6 +316,58 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 	local layout: Layout = { Front = {}, Back = {} } -- the party on the field
 	local marks: Frame? = nil -- the places a dragged hero can go
 	local links: { RBXScriptConnection } = {}
+	local setup: Setup? = nil -- as last handed to show()
+	local enemy = Practice.DUMMIES -- the picked enemy; kept across redraws and team changes
+
+	-- The toolbar under the fight's top line: Restart, the enemy picker and Swap team ---------
+	local bar = make("Frame", {
+		Name = "Tools",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.1),
+		Size = UDim2.fromScale(0.96, 0.085),
+		BackgroundTransparency = 1,
+		ZIndex = 22,
+	}, {
+		make("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			Padding = UDim.new(0.015, 0),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	bar.Parent = stage
+	local function tool(name: string, text: string, order: number, width: number, color: Color3): TextButton
+		local b = UIKit.button({
+			Name = name,
+			Text = text,
+			LayoutOrder = order,
+			Size = UDim2.fromScale(width, 1),
+			BackgroundColor3 = color,
+			MaxText = 22,
+			ZIndex = 22,
+		})
+		b.Parent = bar
+		return b
+	end
+	local function caption(b: TextButton, text: string)
+		b.Text = text
+		local c = b:FindFirstChild("Caption")
+		if c and c:IsA("TextLabel") then
+			c.Text = text
+		end
+	end
+	local restartButton = tool("Restart", "Restart", 1, 0.22, COLORS.green)
+	local enemyButton = tool("Enemy", "Enemy: Training dummies", 2, 0.44, COLORS.blue)
+	local picker: GuiObject? = nil -- the enemy list while it is open
+
+	local function enemyName(choice: number): string
+		for _, c in Practice.choices(if setup then setup.stage else 1, if setup then setup.campaignDone else false) do
+			if c.id == choice then
+				return c.name
+			end
+		end
+		return "Training dummies"
+	end
 
 	local function isSmall(): boolean
 		return field.AbsoluteSize.Y < SMALL_FIELD
@@ -320,7 +396,9 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 	end
 
 	local function buildCard(u: any, count: number)
-		local feet = if u.side == "E" then DUMMY_SPOTS[u.row] else feetOf(u.row, u.slot, count)
+		local feet = if u.side == "P" then feetOf(u.row, u.slot, count)
+			elseif u.defId == DUMMY_ID then DUMMY_SPOTS[u.row]
+			else enemyFeet(u.row, u.slot, count)
 		local position = UDim2.fromScale(feet.X - CARD_WIDTH / 2, feet.Y - CARD_HEIGHT * FEET)
 		local size = UDim2.fromScale(CARD_WIDTH, CARD_HEIGHT)
 		local frame = make("TextButton", {
@@ -350,8 +428,16 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		body.Parent = frame
 		local art = HeroArt[u.defId]
 		local actor: any = nil
-		if u.side == "E" then
+		if u.defId == DUMMY_ID then
 			drawDummy(body)
+		elseif u.side == "E" then -- a stage enemy: its picture, standing still, and a lunge when it acts
+			art = nil
+			local view = Shortlist.forUnit(u)
+			if view and view.actor then
+				view.actor(body, ACTOR_SCALE)
+			else
+				UIKit.token(EnemyData[u.defId] or { name = u.name, color = COLORS.hpEnemy }, { Size = UDim2.fromScale(1, 0.98) }).Parent = body
+			end
 		elseif art and art.ready then
 			actor = art.actor(body, ACTOR_SCALE)
 			local figure = body:FindFirstChild(u.defId)
@@ -508,63 +594,27 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		end
 	end
 
-	local function newBattle(team: Layout, mult: { [string]: number }): any
-		local battle = BattleEngine.new(team, { Front = { "Grunt" }, Back = { "Grunt" } }, { heroMult = mult })
-		-- The rules only know real enemies, so two of them are turned into the dummies.
-		local dummies = {}
-		local attack, health, pace, heroes = 0, 0, 0, 0
-		for _, u in battle.units do
-			if u.side == "E" then
-				table.insert(dummies, u)
-			else
-				attack += u.atk
-				health += u.maxHp
-				pace += u.spd
-				heroes += 1
-			end
-		end
-		for _, dummy in dummies do
-			local name = DUMMY_NAMES[dummy.row]
-			dummy.name = name
-			dummy.def = {
-				id = DUMMY_ID,
-				name = name,
-				rarity = "Enemy",
-				hp = 1,
-				atk = 1,
-				spd = 1,
-				row = dummy.row,
-				rowBuff = {},
-				rowBuffText = "",
-				passive = NO_PASSIVE,
-				abilities = {},
-				color = COLORS.panel,
-			}
-			dummy.maxHp = math.floor(attack * DUMMY_HEALTH[dummy.row])
-			dummy.hp = dummy.maxHp
-			dummy.atk = math.max(1, math.floor(health / heroes * DUMMY_ATTACK))
-			dummy.spd = pace / heroes -- acts mid-round, so "acted first" and "already acted" both come up
-		end
-		return battle
-	end
-
-	local function loop(id: number, team: Layout, mult: { [string]: number }, joined: { [string]: boolean }?)
+	local function loop(id: number, team: Layout, setup: Setup, enemy: number, joined: { [string]: boolean }?)
 		local function rest(seconds: number): boolean
 			task.wait(seconds)
 			return run == id
 		end
+		local standing = Practice.standsAgainst(enemy) -- the dummies: nobody falls, and it starts over by itself
 		while run == id do
 			clear()
-			if #team.Front + #team.Back == 0 then
+			local battle = Practice.start(team, setup.owned, setup.slots, enemy, setup.stage, setup.campaignDone)
+			if not battle then
 				note.Text = "Add heroes to start practicing"
 				note.TextColor3 = COLORS.text
 				return
 			end
-			local battle = newBattle(team, mult)
 			local state = battle:snapshot()
-			local counts = { Front = #team.Front, Back = #team.Back } :: { [string]: number }
+			local counts: { [string]: number } = {}
 			for _, u in state.units do
-				buildCard(u, counts[u.row])
+				counts[u.side .. u.row] = (counts[u.side .. u.row] or 0) + 1
+			end
+			for _, u in state.units do
+				buildCard(u, counts[u.side .. u.row])
 			end
 			-- A hero who was just dragged onto the team makes an entrance, once.
 			if joined then
@@ -582,10 +632,8 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 				if impact > 0 and not rest(impact) then
 					return
 				end
-				for _, u in battle.units do
-					if u.side == "P" then
-						u.hp = math.max(u.hp, math.floor(u.maxHp * LOWEST_HEALTH))
-					end
+				if standing then
+					Practice.keepStanding(battle)
 				end
 				tell(battle, events, speed)
 				local now = battle:snapshot()
@@ -595,6 +643,10 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 			end
 			for _, u in state.units do
 				cards[u.id].show(u, nil)
+			end
+			if not standing then
+				note.Text = "Practice: " .. enemyName(enemy) .. ". No rewards."
+				note.TextColor3 = COLORS.text
 			end
 			if not rest(START_DELAY) then
 				return
@@ -615,12 +667,20 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 				if battle:endTurn() then
 					break
 				end
-				if not fell and #battle:aliveOn("E") < 2 then
+				if standing and not fell and #battle:aliveOn("E") < 2 then
 					fell = battle.round
 				end
 				if fell and battle.round > fell + DOWN_ROUNDS then
 					break
 				end
+			end
+			if not standing then -- a stage: the result stays up until Restart, a new enemy or a team change
+				local outcome = Practice.outcome(battle, enemy)
+				if outcome then
+					note.Text = outcome.text
+					note.TextColor3 = if outcome.result == "win" then COLORS.ready else COLORS.hpEnemy
+				end
+				return
 			end
 			note.Text = "Dummy down! Setting up again..."
 			note.TextColor3 = COLORS.ready
@@ -701,8 +761,16 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		return best
 	end
 
+	local function closePicker()
+		if picker then
+			picker:Destroy()
+			picker = nil
+		end
+	end
+
 	local function stop()
 		run += 1
+		closePicker()
 		unmark()
 		key = ""
 		slot = nil
@@ -715,7 +783,114 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 	end
 
 	-- Shows the fight over a frame of the page. Called on every redraw: the same party carries on.
-	local function show(target: GuiObject, team: Layout, mult: { [string]: number })
+	-- What the running fight was built from. A redraw with the same key carries on.
+	local function keyFor(team: Layout, given: Setup): string
+		local parts = { table.concat(team.Front, ","), table.concat(team.Back, ","), tostring(enemy) }
+		for _, row in { team.Front, team.Back } do
+			for _, id in row do
+				local h = given.owned[id]
+				table.insert(parts, tostring(h and h.mult))
+				table.insert(parts, tostring(h and h.evo))
+			end
+		end
+		return table.concat(parts, "|")
+	end
+
+	local function begin(team: Layout, joined: { [string]: boolean }?)
+		run += 1
+		if setup then
+			task.spawn(loop, run, team, setup, enemy, joined)
+		end
+	end
+
+	-- A new fight with the same party and enemy.
+	local function restart()
+		closePicker()
+		if setup and stage.Visible then
+			begin(layout, nil)
+		end
+	end
+
+	local function pickEnemy(choice: number)
+		closePicker()
+		if not setup then
+			return
+		end
+		enemy = Practice.enemy(choice, setup.stage, setup.campaignDone)
+		caption(enemyButton, "Enemy: " .. enemyName(enemy))
+		key = keyFor(layout, setup) -- so the page's next redraw carries on with this fight
+		restart()
+	end
+
+	-- The enemy list: the dummies and every cleared stage, newest stage first after the dummies.
+	local function openPicker()
+		if picker then
+			closePicker()
+			return
+		end
+		if not setup then
+			return
+		end
+		local choices = Practice.choices(setup.stage, setup.campaignDone)
+		local shade = UIKit.dim(gui, COLORS.bg, 0.35) -- tapping beside the list closes it
+		shade.Name = "EnemyPicker"
+		shade.ZIndex = 25
+		shade.Activated:Connect(closePicker)
+		local box = make("Frame", { -- the list itself stays over the fight
+			BackgroundTransparency = 1,
+			Position = stage.Position - shade.Position,
+			Size = stage.Size,
+		})
+		label({
+			Position = UDim2.fromScale(0.25, 0.03),
+			Size = UDim2.fromScale(0.5, 0.08),
+			Text = "Practice against",
+			MaxText = 26,
+			ZIndex = 26,
+		}).Parent = box
+		local list = make("ScrollingFrame", {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromScale(0.5, 0.13),
+			Size = UDim2.fromScale(0.6, 0.72),
+			BackgroundColor3 = COLORS.panel,
+			BorderSizePixel = 0,
+			ScrollBarThickness = 8,
+			AutomaticCanvasSize = Enum.AutomaticSize.Y,
+			CanvasSize = UDim2.new(),
+			ZIndex = 26,
+		}, {
+			UIKit.corner(0.04) :: Instance,
+			UIKit.outline(2.5),
+			make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }),
+			make("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }),
+		})
+		list.Parent = box
+		local rowHeight = math.max(34, math.floor(stage.AbsoluteSize.Y * 0.075))
+		for i, choice in choices do
+			local b = UIKit.button({
+				Name = "Choice" .. choice.id,
+				Text = choice.name,
+				-- dummies on top, then the newest cleared stage first
+				LayoutOrder = if choice.id == Practice.DUMMIES then 0 else #choices - i + 1,
+				Size = UDim2.new(0.92, 0, 0, rowHeight),
+				BackgroundColor3 = if choice.id == enemy then COLORS.green else COLORS.panelLight,
+				MaxText = 22,
+				ZIndex = 27,
+			})
+			b.Activated:Connect(function()
+				pickEnemy(choice.id)
+			end)
+			b.Parent = list
+		end
+		box.Parent = shade
+		picker = shade
+	end
+
+	restartButton.Activated:Connect(restart)
+	enemyButton.Activated:Connect(openPicker)
+
+	-- Shows the fight over a frame of the page. Called on every redraw: the same party carries on.
+	local function show(target: GuiObject, team: Layout, given: Setup)
 		local scene = Fields.preview() -- the battlefield of the latest fight
 		if scene then
 			ground.ImageContent = scene
@@ -726,6 +901,9 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		slot = target
 		local before = if stage.Visible then layout else nil -- only an edit while the page is open counts as joining
 		layout = team
+		setup = given
+		enemy = Practice.enemy(enemy, given.stage, given.campaignDone) -- progress can only go up, but check anyway
+		caption(enemyButton, "Enemy: " .. enemyName(enemy))
 		local function follow()
 			local corner = target.AbsolutePosition - gui.AbsolutePosition
 			stage.Position = UDim2.fromOffset(corner.X, corner.Y)
@@ -751,16 +929,9 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		stage.Visible = true
 		fit()
 
-		local parts = { table.concat(team.Front, ","), table.concat(team.Back, ",") }
-		for _, row in { team.Front, team.Back } do
-			for _, id in row do
-				table.insert(parts, tostring(mult[id]))
-			end
-		end
-		local newKey = table.concat(parts, "|")
+		local newKey = keyFor(team, given)
 		if newKey ~= key then
 			key = newKey
-			run += 1
 			local joined: { [string]: boolean }? = nil
 			if before then
 				local had = {}
@@ -776,7 +947,7 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 					end
 				end
 			end
-			task.spawn(loop, run, team, mult, joined)
+			begin(team, joined)
 		end
 	end
 
@@ -795,6 +966,8 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		shown = function(): boolean
 			return stage.Visible
 		end,
+		restart = restart,
+		pickEnemy = pickEnemy,
 	}
 end
 

@@ -13,6 +13,7 @@ local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local HeroData = require(Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
 local Config = require(Shared:WaitForChild("Progression"):WaitForChild("Config"))
+local Featured = require(Shared:WaitForChild("Progression"):WaitForChild("Featured"))
 local DialogueUI = require(script.Parent:WaitForChild("DialogueUI"))
 local PlayerAvatarView = require(script.Parent:WaitForChild("PlayerAvatarView"))
 local COLORS = UIKit.COLORS
@@ -35,6 +36,16 @@ for _, odds in Config.RarityOdds do
 		pyreOdds = odds.chance
 	end
 end
+-- Guard's line after Pyre leaves. The odds are for her whole rarity, so it says so, and it adds when
+-- the rotating banner features her right now (Featured.luau).
+local function oddsLine(): string
+	local rarity = HeroData.Pyre.rarity
+	local line = string.format("Pyre is a %s hero. %s heroes come in %s%% of summons, so keep summoning to find her!", rarity, rarity, tostring(pyreOdds))
+	if Featured.current(workspace:GetServerTimeNow())[rarity] == "Pyre" then
+		line ..= " She's featured right now, so she's the most likely " .. rarity .. "."
+	end
+	return line
+end
 local STEPS: { [string]: Step } = {
 	-- The player has just fallen into this fight (Earl, 2026-12-18). The "outsider" line is Earl's,
 	-- "mess" is from the Chapter 1 script, the rest follow on from them.
@@ -55,13 +66,16 @@ local STEPS: { [string]: Step } = {
 	flare = { text = "It's Pyre's turn! Tap Flare to Burn every enemy.", look = "Flare", face = "Smile" },
 	combo = { text = "See that? Pyre's Burn made Stoker hit twice as hard. That's a synergy!", tap = true, face = "Smile" },
 	synergy = { text = "Every hero has a passive. Pick heroes that help each other, and your team gets much stronger.", tap = true, face = "Smile" },
-	detonate = { text = "Stoker adds Burn too, so they help each other. Tap Detonate to turn it into one big hit!", look = "Detonate" },
+	detonate = { text = "Stoker added more Burn. Tap Detonate to set it all off at once and finish the last one!", look = "Detonate" },
+	boom = { text = "Boom! Burn piles up, and Detonate sets it all off. We won!", tap = true, who = "Pyre", face = "Smile" },
 	protect = { text = "I'm getting hurt. Tap my ability, Protect, to Shield whoever is weakest.", look = "Protect" },
 	finish = { text = "The Shield takes part of each hit. Let's finish this!", open = true },
 	pick = { text = "Your pick! Tap Attack or a ready ability.", open = true },
-	-- Pyre is not given back for free; players are told they can summon her (D-149).
-	legend = { text = string.format("Nice work! Pyre has to go now. She's a %s hero, and you can summon her! %s odds: %s%% per summon.", HeroData.Pyre.rarity, HeroData.Pyre.rarity, tostring(pyreOdds)), tap = true, low = true, face = "Smile", move = "Protect", next = "summon" },
-	summon = { text = "You have enough gems for your first 10 heroes. Tap Summon 10.", look = "SummonTen", low = true, face = "Smile" },
+	-- Pyre is not given back for free; players are told she is a Legendary they can summon (D-149).
+	-- She says goodbye herself, then Guard gives the odds (oddsLine) and points at Summon 10.
+	legend = { text = string.format("Nice work! I have to go now. I'm a %s hero, so summon me to get me back!", HeroData.Pyre.rarity), tap = true, low = true, who = "Pyre", face = "Smile", next = "odds" },
+	odds = { text = "", tap = true, low = true, face = "Smile", move = "Protect", next = "summon" },
+	summon = { text = "You have enough gems for your first 10 heroes. Tap Summon 10.", look = "Pull10", low = true, face = "Smile" },
 }
 
 local gui = make("ScreenGui", { Name = "TutorialGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 10, ClipToDeviceSafeArea = false, Enabled = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
@@ -218,6 +232,9 @@ local function placeBox(): boolean
 	gameGui:SetAttribute("TutorialTalk", not guided and now.low ~= true)
 	if tall then
 		dialogue.place({ x = BOX_TALL.x, y = BOX_TALL.y, top = if up then 0.31 else BOX_TALL.top })
+	elseif now.low and guided then
+		-- The first summon: above the hub's Summon 10 button, which sits at the bottom.
+		dialogue.place({ left = 0.655, x = 0.335, y = 0.19, top = 0.57 })
 	elseif guided then
 		-- Bottom right, where Auto and Speed sit outside the tutorial: clear of the units and the team bar.
 		dialogue.place({ left = 0.655, x = 0.335, y = 0.19, top = 0.79 })
@@ -301,7 +318,7 @@ local function show(name: string)
 	if name == "turns" then lesson = "Turn order" end
 	dialogue.show({
 		name = if talking == you then Players.LocalPlayer.DisplayName else talking.hero,
-		who = talking.hero, text = new.text, left = talking ~= guard,
+		who = talking.hero, text = if name == "odds" then oddsLine() else new.text, left = talking ~= guard,
 		tap = new.tap, look = new.look, kind = kind, low = new.low,
 		chapter = "TUTORIAL", heading = lesson,
 	})
@@ -329,14 +346,16 @@ local function findLook(name: string): GuiObject?
 		lookCache = playerGui:FindFirstChild(name, true) :: GuiObject?
 	end
 	local target = lookCache
-	if not target then return nil end
 	local node: Instance? = target
 	while node and node ~= playerGui do
-		if node:IsA("GuiObject") and not node.Visible then return nil end
-		if node:IsA("ScreenGui") and not node.Enabled then return nil end
+		if (node:IsA("GuiObject") and not node.Visible) or (node:IsA("ScreenGui") and not node.Enabled) then
+			target = nil
+			break
+		end
 		node = node.Parent
 	end
-	return target
+	-- Pull10 is the styled hub's Summon 10 button, SummonTen the backup panel's.
+	return target or (if name == "Pull10" then findLook("SummonTen") else nil)
 end
 
 local function place(object: GuiObject, x0: number, y0: number, x1: number, y1: number)
@@ -344,6 +363,7 @@ local function place(object: GuiObject, x0: number, y0: number, x1: number, y1: 
 	object.Size = UDim2.fromOffset(math.max(0, x1 - x0), math.max(0, y1 - y0))
 end
 
+local lastSummon: GuiObject? = nil -- the Summon 10 button that ends the tutorial; the hub makes a new one on each redraw
 RunService.PreRender:Connect(function()
 	local now = step
 	if not now then
@@ -354,6 +374,13 @@ RunService.PreRender:Connect(function()
 	local w, h = root.AbsoluteSize.X, root.AbsoluteSize.Y
 	local x0, y0, x1, y1 = 0, 0, 0, 0
 	local target = if now.look then findLook(now.look) else nil
+	if stepName == "summon" and target and target ~= lastSummon then
+		lastSummon = target
+		local button = target :: TextButton
+		button.Activated:Once(function()
+			task.defer(close) -- after the hub has read that this is the guided summon
+		end)
+	end
 	if target then
 		local at = target.AbsolutePosition - root.AbsolutePosition
 		local pad = h * 0.008
@@ -407,7 +434,7 @@ end
 lens.Activated:Connect(goOn)
 -- Only the original covers and lens advance dialogue. The display card is passive.
 dialogue = DialogueUI.new(stage, function()
-	if stepName ~= "summon" and stepName ~= "legend" then
+	if stepName ~= "summon" and stepName ~= "legend" and stepName ~= "odds" then
 		battleAction:FireServer("endBattle")
 	end
 	close()
@@ -450,16 +477,11 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		end
 		step = nil
 		gui.Enabled = false
-		local button = playerGui:FindFirstChild("SummonTen", true)
 		local started = os.clock()
 		while gameGui:GetAttribute("Center") ~= "panel" and os.clock() - started < 8 do
 			task.wait(0.1)
 		end
-		if not button then
-			close()
-			return
-		end
-		(button :: TextButton).Activated:Once(close)
+		gui.DisplayOrder = 14 -- above the hub (12) and its veil (13)
 		show("legend")
 	end
 end)

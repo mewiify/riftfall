@@ -48,7 +48,7 @@ for id in AutoUse.Abilities do
 	assert(known[id], "AutoUse.luau has a condition for " .. id .. ", which is no hero or evolution ability")
 end
 -- The moves Auto never used before must have a real condition now.
-for _, id in { "Taunt", "EnGarde", "Snowglobe", "EvoMarionette", "EvoCollector", "EvoLastBastion" } do
+for _, id in { "Taunt", "EnGarde", "EvoMarionette", "EvoLastBastion", "Snowglobe" } do
 	assert(AutoUse.Abilities[id].when ~= "scored", id .. " needs a condition, or Auto never uses it")
 end
 
@@ -142,22 +142,7 @@ do
 	assert(has(events, "taunt") and warden.taunt > 0, "Auto's turn should Taunt")
 end
 
--- 3a. Control (Snowglobe): trap the strongest enemy when it acts before the Keeper's next turn.
-do
-	local b = BattleEngine.new({ Front = { "Guard" }, Back = { "SnowglobeKeeper", "Herbalist" } }, ENEMIES, { tieFirst = "P" })
-	local keeper = turnOf(b, "SnowglobeKeeper")
-	reset(b, keeper)
-	local globe = indexOf(keeper, "Snowglobe")
-	local strongest = strongestActsNext(b)
-	assert(table.find(b:readyAbilities(keeper), globe), "Snowglobe should be ready")
-	assert(SmartAuto.conditionMet(b, keeper, "Snowglobe"), "strongest enemy acts next: Snowglobe's condition is true")
-	assert(SmartAuto.choose(b, nil, true) ~= globe, "measured scores alone never pick Snowglobe (the old gap)")
-	assert(SmartAuto.choose(b) == globe, "Auto picks Snowglobe on the enemy that acts next")
-	local events = b:resolveAction(nil)
-	assert(has(events, "trapped") and strongest.trapped > 0, "Auto's turn should trap the strongest enemy")
-end
-
--- 3b. Control (Puppeteer's Marionette evolution): the strongest enemy skips its next turn.
+-- 3. Control (Puppeteer's Marionette evolution): the strongest enemy skips its next turn.
 do
 	local b = BattleEngine.new({ Front = { "Guard" }, Back = { "Puppeteer", "Herbalist" } }, ENEMIES, { tieFirst = "P", heroEvo = { Puppeteer = "A" } })
 	local puppeteer = turnOf(b, "Puppeteer")
@@ -173,13 +158,13 @@ end
 
 -- 4. Conditions false: the picks are the measured ones, exactly as before.
 do
-	-- One enemy left: Snowglobe's condition (at least 2 enemies) is false, so no trap that stalls the fight.
-	local b = BattleEngine.new({ Front = { "Guard" }, Back = { "SnowglobeKeeper" } }, { Front = { "Brute" }, Back = {} }, { tieFirst = "P" })
+	-- With every ally healthy, Snowglobe's condition is off, so the pick is the measured one.
+	local b = BattleEngine.new({ Front = { "Guard" }, Back = { "SnowglobeKeeper", "Herbalist" } }, ENEMIES, { tieFirst = "P" })
 	local keeper = turnOf(b, "SnowglobeKeeper")
 	reset(b, keeper)
 	strongestActsNext(b)
-	assert(not SmartAuto.conditionMet(b, keeper, "Snowglobe"), "one enemy left: Snowglobe's condition is false")
-	assert(SmartAuto.choose(b) == SmartAuto.choose(b, nil, true), "one enemy left: same pick as before")
+	assert(not SmartAuto.conditionMet(b, keeper, "Snowglobe"), "Snowglobe: no ally is badly hurt")
+	assert(SmartAuto.choose(b) == SmartAuto.choose(b, nil, true), "Snowglobe: the pick is the measured one")
 end
 do
 	-- Whole fights: on every turn where no ready ability's condition holds, Auto picks exactly as before.

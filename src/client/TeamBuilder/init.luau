@@ -13,7 +13,10 @@ local Rules = require(Shared.Progression.Rules) :: any
 local UnitFilter = require(Shared.Progression.UnitFilter)
 local Heroes = require(Shared.Combat.HeroData) :: { [string]: any }
 local Evolutions = require(Shared.Combat.Evolutions) :: any
+local Effects = require(Shared.Combat.Effects)
 local NewHeroes = require(Shared.Progression.NewHeroes)
+local SavedTeams = require(Shared.Progression.SavedTeams)
+local Campaign = require(Shared.Progression.Campaign) :: any
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Settings = require(script.Parent:WaitForChild("Settings")) -- reducedMotion(): the player's choice, or the device's
 local SketchCard = require(script.Parent:WaitForChild("SketchCard"))
@@ -24,9 +27,11 @@ local DragDrop = require(script:WaitForChild("DragDrop"))
 
 local pos = UDim2.fromOffset
 local WHITE, GOLD = Color3.fromHex("FFF8E9"), Color3.fromHex("FFDE93")
+local HEART = Color3.fromHex("E0464C")
 local MINT, MIST = Color3.fromHex("92FFF1"), Color3.fromHex("CEDDF4")
 
 local TEAMS = { { "team", "Campaign" }, { "towerTeam", "Tower" }, { "bossTeam", "Boss" }, { "duoTeam", "Duo" } }
+local EVENT_TEAMS: { [string]: string } = { winterTeam = "Event", weeklyTeam = "Weekly" } -- edited from their own pages, not with the arrows
 local OPEN = { towerTeam = "towerOpen", bossTeam = "bossOpen", duoTeam = "duoOpen" }
 
 local TeamBuilder = {}
@@ -77,6 +82,22 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			ui.picture(b, "Token" .. d.rarity, 0, 0, 129, 139, 1)
 			SketchCard.draw(b, d.rarity, { x = 8, y = 6, w = 113, h = 92, z = 1, tag = false })
 			ui.label(b, d.name, 9, 98, 111, 23, WHITE)
+		end
+	end
+
+	-- A heart drawn from a turned square and two circles (the fonts have no heart of their own). size = its width.
+	local function heart(p: GuiObject, x: number, y: number, size: number, color: Color3, z: number)
+		local side = size * 0.586 -- square side and circle width that together are `size` wide
+		local function part(cx: number, cy: number, turn: number): Frame
+			local f = ui.frame(p, "Heart", x + cx - side / 2, y + cy - side / 2, side, side, z)
+			f.BackgroundTransparency, f.BackgroundColor3, f.Rotation = 0, color, turn
+			return f
+		end
+		local reach = side * 0.3536 -- from the square's middle to the middle of its upper edges
+		local middle = side / 2 + reach
+		part(size / 2, middle, 45)
+		for _, way in { -1, 1 } do
+			UIKit.corner(0.5).Parent = part(size / 2 + way * reach, middle - reach, 0)
 		end
 	end
 
@@ -205,8 +226,12 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 
 	-- Left: the party ---------------------------------------------------------------------
 
-	local function party(p: Frame, c: any, fieldHeight: number)
+	local STRIP = 84 -- height of the next stage's enemies under the campaign party
+
+	local function party(p: Frame, c: any, space: number)
 		local draft = c.draft
+		local nextUp = c.which == "team" and not c.state.campaignDone -- only while there is a stage left to beat
+		local fieldHeight = if nextUp then space - STRIP else space
 		local page = 1
 		for i, team in TEAMS do
 			if team[1] == c.which then
@@ -214,14 +239,34 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			end
 		end
 		local count = #draft.Front + #draft.Back
-		ui.label(p, string.upper(TEAMS[page][2]) .. (if c.dirty then "   •   UNSAVED" else ""), 20, 2, 560, 24, GOLD, true)
-		ui.label(p, "Your party", 19, 32, 400, 51, WHITE, true, true)
+		local mode, number = EVENT_TEAMS[c.which] or TEAMS[page][2], c.state.teamNumber[c.which] or 1
+		ui.label(p, string.upper(mode) .. (if c.pass or number > 1 then "   •   TEAM " .. number else "") .. (if c.dirty then "   •   UNSAVED" else ""), 20, 2, 560, 24, GOLD, true)
+		ui.label(p, "Your party", 19, 32, 290, 51, WHITE, true, true)
+		-- The mode's saved teams: 1 is everyone's, 2 and 3 come with the Rift Pass (Earl, 2026-12-22).
+		for n = 1, SavedTeams.COUNT do
+			local open, on = c.pass or n == 1 or n == number, n == number
+			local b = ui.hit(p, "SavedTeam" .. n, 324 + (n - 1) * 86, 26, 80, 55, function()
+				if on then
+					return
+				elseif not open then
+					c.modal("Team " .. n, "Rift Pass owners keep 3 saved teams for every mode and switch between them here. The Rift Pass is in the Shop.")
+				else
+					c.useTeam(n)
+				end
+			end)
+			ui.picture(b, if on then "Tab_on" else "Tab_off", 0, 0, 80, 55, 1)
+			if open then
+				ui.label(b, n, 10, 12, 60, 30, if on then MINT else MIST)
+			else
+				ui.icon(b, "Lock", 25, 12, 30)
+			end
+		end
 		ui.picture(p, "Coin_bar", 590, 28, 149, 51, 2)
 		ui.label(p, count .. " / " .. c.state.slots, 590, 37, 149, 30, MINT)
 		local help = ui.hit(p, "Help", 757, 18, 84, 76, function()
 			c.modal(
 				"Your party",
-				"Your party practices on the dummies, so you can see how their effects work together. Drag a hero into your party, onto another hero to swap them, or back to the roster to remove them. Tap any hero to read about them. Save your party before leaving."
+				"Your party practices on the dummies, so you can see how their effects work together. Use the buttons over the fight to restart it, pick a stage you have cleared to practice against (no rewards), or swap to another saved team. Drag a hero into your party, onto another hero to swap them, or back to the roster to remove them. Tap any hero to read about them, and tap the heart on their card to keep them at the top of the list. Save your party before leaving."
 			)
 		end)
 		ui.picture(help, "Help", 12, 8, 58, 58, 1)
@@ -237,9 +282,16 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			health += math.floor(d.hp * mult[id] * (1 + (buff.hp or 0)))
 			attack += math.floor(d.atk * mult[id] * (1 + (buff.atk or 0)))
 		end
-		fight.show(slot, draft, mult)
 
 		local y = 98 + fieldHeight + 12
+		-- Who waits on the next campaign stage, so the party can be built against them (Earl, 2026-12-22).
+		if nextUp then
+			local stage = Campaign[c.state.stage]
+			ui.label(p, "NEXT STAGE", 30, y + 4, 200, 24, GOLD, true)
+			ui.label(p, stage.name, 30, y + 30, 200, 36, WHITE, true, true)
+			ui.enemies(p, ui.rowList(stage.enemies), 240, y, 600, stage, c.state.stage, STRIP - 12)
+			y += STRIP
+		end
 		local hint = if count < c.state.slots
 			then "You have room for " .. (c.state.slots - count) .. " more. Drag a hero in, or tap one to read about them."
 			else "Drag a hero onto another to swap them. Tap one to read about them."
@@ -253,9 +305,28 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 				c.modal(target[2] .. " locked", "Open Modes to see how to unlock this team.")
 				return
 			end
-			c.heading(step) -- which way the page slides
+			c.heading(if step > 0 then 1 else -1) -- which way the page slides
 			c.nav("units", target[1])
 		end
+		-- Swap team (practice toolbar): the next saved team that is open, if there is one.
+		local swapTo: number? = nil
+		for step = 1, #TEAMS - 1 do
+			local open = OPEN[TEAMS[(page - 1 + step) % #TEAMS + 1][1]]
+			if not open or c.state[open] then
+				swapTo = step
+				break
+			end
+		end
+		fight.show(slot, draft, {
+			owned = c.owned,
+			slots = c.state.slots,
+			stage = c.state.stage,
+			campaignDone = c.state.campaignDone,
+			swap = if swapTo then function()
+				turn(swapTo :: number)
+			end else nil,
+			swapName = if swapTo then TEAMS[(page - 1 + swapTo) % #TEAMS + 1][2] .. " team" else nil,
+		})
 		ui.picture(p, "Coin_bar", 23, y + 3, 193, 69, 2)
 		ui.arrow(p, "PreviousTeam", 12, y - 4, false, function()
 			turn(-1)
@@ -286,7 +357,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		for _, s in steps do
 			count += s.to - s.from
 		end
-		local b = ui.action(p, "StarUpAll", "Star up all", "StarUp", 380, 0, 330, 86, if count > 0
+		local b = ui.action(p, "StarUpAll", "Star up all", "StarUp", 24, 0, 330, 86, if count > 0
 			then function()
 				local names = {}
 				for _, s in steps do
@@ -307,7 +378,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			badge.BackgroundTransparency = 0
 			badge.ZIndex = 8
 			UIKit.make("UICorner", { CornerRadius = UDim.new(1, 0) }).Parent = badge
-			local n = ui.label(badge, tostring(count), 0, 7, 44, 30, WHITE, true)
+			local n = ui.label(badge, tostring(count), 0, 7, 44, 30, WHITE)
 			n.ZIndex = 9
 		end
 	end
@@ -372,28 +443,31 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		local sb = ui.hit(p, "SortButton", 578, 102, 104, 63, popup)
 		ui.picture(sb, "Tab_off", 0, 0, 104, 63, 1)
 		ui.label(sb, "By " .. string.lower(filters.sort), 6, 15, 92, 26, MIST)
-		-- Heroes in the party being edited come first (Gabr: equipped units at the top, not scattered).
-		local ids = UnitFilter.list(Heroes, owned, c.all, filters, UnitFilter.equipped(c.draft))
+		-- Heroes in the party being edited come first (Gabr: equipped units at the top, not scattered), then favorites.
+		local ids = UnitFilter.list(Heroes, owned, c.all, filters, UnitFilter.equipped(c.draft), c.state.favorites)
 		local mine = {} -- what the arrows on a card step through
 		for _, id in ids do
 			if owned[id] then
 				table.insert(mine, id)
 			end
 		end
+		-- Five heroes across, like the five party slots (Gabr). Tiles are drawn at 129 x 139 and scaled down to fit.
+		local ACROSS, FIT = 5, 0.868
+		local STEP_X, STEP_Y = 120, 129
 		local list = ui.make("ScrollingFrame", p, "Roster", 5, {
 			Position = pos(70, 182),
 			Size = pos(612, 438),
-			CanvasSize = pos(0, math.max(0, math.ceil(#ids / 4) * 148 - 8)),
+			CanvasSize = pos(0, math.max(0, math.ceil(#ids / ACROSS) * STEP_Y - 8)),
 			ScrollBarThickness = 8,
 			ScrollBarImageColor3 = MINT,
 			ScrollingDirection = Enum.ScrollingDirection.Y,
 		})
-		for i = 1, math.max(12, #ids) do
+		for i = 1, math.max(ACROSS * 3, #ids) do
 			local id = ids[i]
-			local x, y = (i - 1) % 4 * 150 + 4, math.floor((i - 1) / 4) * 148
+			local x, y = (i - 1) % ACROSS * STEP_X + 2, math.floor((i - 1) / ACROSS) * STEP_Y
 			if not id then
-				ui.picture(list, "Empty_slot", x, y, 129, 139, 1)
-				ui.icon(list, "Lock", x + 42, y + 42, 52)
+				ui.picture(list, "Empty_slot", x, y, 112, 121, 1)
+				ui.icon(list, "Lock", x + 37, y + 37, 45)
 				continue
 			end
 			local d = Heroes[id]
@@ -404,6 +478,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 					end
 				end
 				else nil)
+			UIKit.make("UIScale", { Scale = FIT }).Parent = b
 			tile(b, id)
 			if owned[id] then
 				b.InputBegan:Connect(function(input)
@@ -421,6 +496,10 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 				cover.BackgroundTransparency = 0.08
 				UIKit.make("UICorner", { CornerRadius = UDim.new(0, 16) }).Parent = cover
 				ui.icon(b, "Lock", 41, 46, 47).ZIndex = 7
+			end
+			if owned[id] and c.state.favorites[id] then
+				heart(b, 95, 33, 28, WHITE, 7)
+				heart(b, 98, 36, 22, HEART, 8)
 			end
 			if NewHeroes.isNew(id, workspace:GetServerTimeNow()) then -- heroes from the latest update (Update 1)
 				TeamBuilder.newTag(b, 70, 7, 52, 22, 8)
@@ -537,8 +616,8 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		label.FontFace = Font.new(font.Family, Enum.FontWeight.Bold, font.Style)
 	end
 
-	local function skills(face: Frame, d: any, c: any, accent: Color3)
-		local entries = { d.passive }
+	local function skills(face: Frame, d: any, stars: number, c: any, accent: Color3)
+		local entries: { any } = { { id = d.passive.id, text = Effects.passiveText(d.passive, stars) } }
 		for _, ability in d.abilities do
 			table.insert(entries, ability)
 		end
@@ -557,7 +636,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		for i, skill in entries do
 			local title = if i == 1 then "Passive" else skill.name
 			local key = if i == 1 then skill.id elseif i == #entries then "ATK" else UIKit.abilityKey(skill.id)
-			local font = if i == #entries then Enum.Font.GothamMedium else Enum.Font.GothamBold
+			local font = if i == #entries then Enum.Font.BuilderSansMedium else Enum.Font.BuilderSansBold
 			local textHeight = TextService:GetTextSize(skill.text, size, font, Vector2.new(if compact then 314 else 335, 3000)).Y + (if compact then 12 else 5)
 			local rowHeight = math.max(76, 42 + textHeight)
 			local row = ui.hit(list, "Skill" .. i, 2, at + 2, 420, rowHeight, function()
@@ -655,6 +734,13 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			ui.icon(face, stat[1], 393, y - 3, 36)
 			ui.label(face, ui.num(stat[2]), 379, y + 32, 63, 24, WHITE).TextStrokeTransparency = 0.35
 		end
+		-- The heart pins the hero to the top of the Units page.
+		local pinned = c.state.favorites[id] == true
+		local pin = ui.hit(face, "Favorite", 372, 312, 78, 78, function()
+			c.change("favorite", { id = id, on = not pinned })
+		end, 8)
+		heart(pin, 10, 11, 58, if pinned then WHITE else ivory, 1)
+		heart(pin, 15, 16, 48, if pinned then HEART else navy, 2)
 		if hasArt then
 			local open = ui.hit(face, "Showcase", 14, 111, 438, 335, function()
 				c.preview(id)
@@ -665,7 +751,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			ui.label(preview, "Preview", 45, 8, 94, 27, WHITE)
 		end
 		local kit = if h.evo then Evolutions.def(d, id .. "." .. h.evo) else d
-		skills(face, kit, c, accent)
+		skills(face, kit, h.stars, c, accent)
 
 		-- Keep the row bonus in sight when a long kit scrolls underneath the portrait.
 		local footer = panel(face, "RowBonus", 18, 802, 430, 46, 8, 14, navy, accent, 1, 0.45)
@@ -682,7 +768,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		portraitCard(right, c, d, h)
 		local p = panel(right, "Controls", 481, 5, 258, 866, 2, 20, ink, Color3.fromHex("766B72"), 2)
 		p.BackgroundTransparency = 0.18
-		ui.action(p, "Back", "All heroes", "Back", 0, 0, 258, 80, c.back, "Gold")
+		ui.action(p, "Back", "Back", "Back", 0, 0, 258, 80, c.back, "Gold") -- one step back, to all heroes
 		if #c.list > 1 then
 			local at = table.find(c.list, id) or 1
 			local function step(n: number)
@@ -735,6 +821,11 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			ui.label(star, if richEnough then "Star up" else "Needs gold", 65, 8, 177, 28, WHITE)
 			ui.icon(star, "Gold", 64, 37, 26)
 			ui.label(star, ui.num(starGold), 94, 38, 148, 23, if richEnough then MINT else MIST)
+		elseif not h.starCost and Evolutions.ByHero[id] and c.evolve then
+			-- At max stars the button becomes Evolve, as on the hero page (the same dialog: HubView evolve).
+			ui.action(p, "StarUp", if h.evo then "Path " .. h.evo else "Evolve", "StarUp", 0, 278, 258, 72, function()
+				c.evolve(id)
+			end)
 		else
 			ui.action(p, "StarUp", if h.starCost then "Star up" else "Max stars", "StarUp", 0, 278, 258, 72, ask("starUp", h.starCost and h.dupes >= h.starCost))
 		end
@@ -757,19 +848,20 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		else
 			ui.label(p, why or "Can't be bought", 12, 397, 234, 57, MIST).TextWrapped = true
 		end
-		ui.action(p, "Reset", "Reset", "Reset", 0, 469, 258, 68, ask("reset", h.level > 1))
-		ui.label(p, "FORMATION", 10, 551, 238, 22, MIST)
+		-- Upgrades first, then formation, then Reset and Story at the bottom (Gabr), as on the hero page.
+		ui.label(p, "FORMATION", 10, 474, 238, 22, MIST)
 		local row = if table.find(c.draft.Front, id) then "Front" elseif table.find(c.draft.Back, id) then "Back" else nil
 		for i, key in { "Front", "Back" } do
-			ui.action(p, key, key .. " row", key .. "Row", 0, 582 + (i - 1) * 70, 258, 68, function()
+			ui.action(p, key, key .. " row", key .. "Row", 0, 502 + (i - 1) * 70, 258, 68, function()
 				c.place(id, key)
 			end, if key == row then "Aqua" else "Quiet")
 		end
-		ui.action(p, "Remove", "Remove", "Remove", 0, 722, 258, 68, if row
+		ui.action(p, "Remove", "Remove", "Remove", 0, 642, 258, 68, if row
 			then function()
 				c.place(id)
 			end
 			else nil)
+		ui.action(p, "Reset", "Reset", "Reset", 0, 722, 258, 68, ask("reset", h.level > 1))
 		ui.action(p, "Story", "Story", "Index", 0, 792, 258, 70, if Backstory.has(id)
 			then function()
 				Backstory.open(id, h.stars)
@@ -790,7 +882,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			roster = nil
 			card(right, c)
 		else
-			ui.action(right, "Back", "Back", "Back", 24, 0, 330, 86, c.back, "Gold")
+			ui.action(right, "Back", "Back", "Back", 380, 0, 330, 86, c.back, "Gold")
 			starUpAll(right, c)
 			local body = ui.frame(right, "Body", 5, 98, 729, 768)
 			roster = body

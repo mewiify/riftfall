@@ -30,7 +30,6 @@ Art.Heroes = {
 	Tracker = 105655264994465,
 	Guard = 0, -- new look in art/LoadingScreen, waiting for upload (old picture was 92084381270678)
 	Herbalist = 75738148058787,
-	Stoker = 76157552475349,
 	Skater = 0, -- new look in art/LoadingScreen, waiting for upload (old picture was 70481370173329)
 	Drummer = 87980618278912,
 	Brawler = 77419805395296,

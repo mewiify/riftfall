@@ -135,6 +135,10 @@ local function run()
 			table.insert(order, random:NextInteger(1, #order + 1), hero.id)
 		end
 		for _, id in ipairs(order) do
+			if id == "Stoker" then
+				here[id] = stage:prepareStoker()
+				continue
+			end
 			load({ id }, Art.Heroes, function(name, ok)
 				here[name] = ok
 			end)

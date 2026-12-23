@@ -50,16 +50,7 @@ local gui = make("ScreenGui", {
 local stage = UIKit.stage(gui)
 
 local WIDTH, HEIGHT = 780, 560
-local shade = make("TextButton", {
-	Name = "Shade",
-	Size = UDim2.fromScale(1, 1),
-	BackgroundColor3 = Color3.new(0, 0, 0),
-	BackgroundTransparency = 0.45,
-	AutoButtonColor = false,
-	Text = "",
-})
-shade.Parent = gui
-shade.ZIndex = 0
+UIKit.dim(gui, Color3.new(0, 0, 0), 0.45).ZIndex = 0
 local window = make("Frame", {
 	Name = "Window",
 	AnchorPoint = Vector2.new(0.5, 0.5),
@@ -74,7 +65,8 @@ window.Parent = stage
 local scale = make("UIScale", {})
 scale.Parent = window
 
--- The same window everywhere: it shrinks to fit phones and grows on big monitors.
+-- The same window everywhere: it takes the big window size (UIKit.WINDOW_BIG), so it shrinks to fit
+-- phones and grows on big monitors.
 -- It stays below Roblox's top bar, so the menu and chat buttons don't cover the title on phones.
 local GuiService = game:GetService("GuiService")
 local function fit()
@@ -83,7 +75,10 @@ local function fit()
 		return
 	end
 	local top = GuiService.TopbarInset.Height
-	scale.Scale = math.clamp(math.min((size.X - 16) / WIDTH, (size.Y - 16 - top) / HEIGHT), 0.4, 2.2)
+	local big = UIKit.WINDOW_BIG
+	local fitX = math.min(size.X * big.X.Scale, size.X - 16) / WIDTH
+	local fitY = math.min(size.Y * big.Y.Scale, size.Y - 16 - top) / HEIGHT
+	scale.Scale = math.clamp(math.min(fitX, fitY), 0.4, 2.2)
 	window.Position = UDim2.new(0.5, 0, 0.5, top / 2)
 end
 stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
@@ -97,7 +92,7 @@ end
 local function text(props: { [string]: any }): TextLabel
 	local base: { [string]: any } = {
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamMedium,
+		Font = Enum.Font.BuilderSansMedium,
 		TextColor3 = COLORS.text,
 		TextSize = 18,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -114,7 +109,7 @@ local function button(caption: string, color: Color3?, width: number?): TextButt
 		Size = UDim2.fromOffset(width or 90, 34),
 		BackgroundColor3 = color or COLORS.panelLight,
 		BorderSizePixel = 0,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.BuilderSansBold,
 		TextColor3 = COLORS.text,
 		TextScaled = true,
 		Text = caption,
@@ -130,7 +125,7 @@ local function box(placeholder: string, width: number, maxLength: number): TextB
 		Size = UDim2.fromOffset(width, 34),
 		BackgroundColor3 = COLORS.inset,
 		BorderSizePixel = 0,
-		Font = Enum.Font.GothamMedium,
+		Font = Enum.Font.BuilderSansMedium,
 		TextColor3 = COLORS.text,
 		PlaceholderColor3 = COLORS.muted,
 		PlaceholderText = placeholder,
@@ -149,10 +144,7 @@ local function box(placeholder: string, width: number, maxLength: number): TextB
 end
 
 UIKit.icon("Social",{Position=UDim2.fromOffset(12,9),Size=UDim2.fromOffset(40,38)}).Parent=window
-text({Position=UDim2.fromOffset(57,8),Size=UDim2.fromOffset(95,36),Text="Social",Font=Enum.Font.Merriweather,TextColor3=COLORS.active,TextSize=23}).Parent=window
-local close = button("Close", COLORS.panelLight, 70)
-close.Position = UDim2.new(1, -85, 0, 10)
-close.Parent = window
+text({Position=UDim2.fromOffset(57,8),Size=UDim2.fromOffset(95,36),Text="Social",FontFace=UIKit.TITLE_FONT,TextColor3=COLORS.active,TextSize=23}).Parent=window
 
 local tabBar = make("Frame", { Position = UDim2.fromOffset(165, 10), Size = UDim2.fromOffset(520, 36), BackgroundTransparency = 1 }, {
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
@@ -307,7 +299,7 @@ local function note(parent: Instance, caption: string): TextLabel
 		TextSize = 16,
 		TextWrapped = true,
 		TextTruncate = Enum.TextTruncate.None,
-		Font = Enum.Font.GothamMedium,
+		Font = Enum.Font.BuilderSansMedium,
 		LayoutOrder = order,
 	})
 	n.Parent = parent
@@ -625,7 +617,7 @@ local function drawFriends()
 			Text = `{PLACE_TEXT[friend.place]}   •   {kind}`,
 			TextColor3 = COLORS.muted,
 			TextSize = 14,
-			Font = Enum.Font.GothamMedium,
+			Font = Enum.Font.BuilderSansMedium,
 		}).Parent = r
 		local list = {}
 		local look = button("Profile", COLORS.panelLight, 80)
@@ -717,7 +709,7 @@ local function drawGuildList(s: ScrollingFrame)
 			Text = if g.about and g.about ~= "" then g.about else (if g.open then "Anyone can join" else "Asks to join"),
 			TextColor3 = COLORS.muted,
 			TextSize = 14,
-			Font = Enum.Font.GothamMedium,
+			Font = Enum.Font.BuilderSansMedium,
 		}).Parent = r
 		local label, kind = GuildBrowse.joinButton(g, state.appliedTo)
 		local join = button(label, if kind == "asked" then COLORS.cooling elseif kind == "join" then COLORS.green else COLORS.blue, 130)
@@ -786,6 +778,68 @@ local function drawNoGuild()
 	drawGuildList(s)
 end
 
+-- "2d 5h" until the goals change (never less than "1h").
+local function timeLeft(seconds: number): string
+	local hours = math.max(1, math.ceil(seconds / 3600))
+	return if hours >= 24 then `{hours // 24}d {hours % 24}h` else `{hours}h`
+end
+
+-- This week's goals: the guild fills them together, and everyone who helped collects the coins.
+local function drawGoals(s: ScrollingFrame)
+	local goals = state.goals
+	if not goals or #goals.goals == 0 then
+		return
+	end
+	heading(s, `Weekly goals   •   New ones in {timeLeft(goals.resetIn)}`)
+	for _, goal in goals.goals do
+		local r = row(s, 58)
+		text({ Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -200, 0, 22), Text = goal.text }).Parent = r
+		text({
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -184, 0, 32),
+			Size = UDim2.fromOffset(230, 18),
+			Text = `{goal.progress} / {goal.goal}   •   You: {goal.mine}`,
+			TextColor3 = COLORS.muted,
+			TextSize = 14,
+			TextXAlignment = Enum.TextXAlignment.Right,
+		}).Parent = r
+		local bar = make("Frame", {
+			Position = UDim2.fromOffset(12, 36),
+			Size = UDim2.new(1, -440, 0, 10),
+			BackgroundColor3 = COLORS.bg,
+			BorderSizePixel = 0,
+		}, { corner(5) :: Instance })
+		bar.Parent = r
+		if goal.progress > 0 then
+			make("Frame", {
+				Size = UDim2.fromScale(math.clamp(goal.progress / goal.goal, 0.02, 1), 1),
+				BackgroundColor3 = if goal.done then COLORS.hp else COLORS.active,
+				BorderSizePixel = 0,
+			}, { corner(5) :: Instance }).Parent = bar
+		end
+		if goal.canClaim then
+			local collect = button(`Collect {goal.coins} coins`, COLORS.green, 160)
+			collect.Activated:Connect(function()
+				act("claimGuildGoal", goal.id)
+			end)
+			rowButtons(r, { collect })
+		else
+			text({
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -8, 0.5, 0),
+				Size = UDim2.fromOffset(160, 34),
+				Text = if goal.claimed then "Collected"
+					elseif goal.done then "You didn't help"
+					elseif goal.mine > 0 then `Reward: {goal.coins} coins`
+					else `Help for {goal.coins} coins`,
+				TextColor3 = COLORS.muted,
+				TextSize = 15,
+				TextXAlignment = Enum.TextXAlignment.Center,
+			}).Parent = r
+		end
+	end
+end
+
 local function drawGuild()
 	local g = state.guild
 	if not g then
@@ -815,7 +869,7 @@ local function drawGuild()
 			Text = `From play today: {state.pointsToday}/{Social.DailyPointCap}`,
 			TextColor3 = COLORS.muted,
 			TextSize = 15,
-			Font = Enum.Font.GothamMedium,
+			Font = Enum.Font.BuilderSansMedium,
 		}).Parent = r
 		local leave = confirmButton("leave", "Leave guild", 120, function()
 			guildFetchedAt = nil
@@ -823,6 +877,7 @@ local function drawGuild()
 		end)
 		rowButtons(r, { check, leave })
 	end
+	drawGoals(s)
 	if mine == "Leader" then
 		local r = row(s, 50)
 		local about = box("Change the About text", 380, Social.GuildAboutMax)
@@ -871,7 +926,7 @@ local function drawGuild()
 			Text = `{m.role}   •   {m.xp} guild XP   •   {PLACE_TEXT[m.place]}`,
 			TextColor3 = if m.role == "Leader" then COLORS.ready elseif m.role == "Officer" then COLORS.active else COLORS.muted,
 			TextSize = 14,
-			Font = Enum.Font.GothamMedium,
+			Font = Enum.Font.BuilderSansMedium,
 		}).Parent = r
 		local list = {}
 		if not me then
@@ -940,7 +995,7 @@ local function addChatLine(s: ScrollingFrame, m: any)
 		TextSize = 16,
 		TextWrapped = true,
 		TextTruncate = Enum.TextTruncate.None,
-		Font = Enum.Font.GothamMedium,
+		Font = Enum.Font.BuilderSansMedium,
 		TextColor3 = if mine then COLORS.active else COLORS.text,
 		LayoutOrder = order,
 	})
@@ -1021,7 +1076,7 @@ end
 local function drawShop()
 	local s = scroller(10)
 	heading(s, `Guild coins: {state.coins}`)
-	note(s, `Earn coins by checking in to your guild each day and by playing (1 coin for every {Social.PlayerXpPerPoint} player XP, up to {Social.DailyPointCap} a day). Limits reset every Monday.`)
+	note(s, `Earn coins by checking in to your guild each day, from weekly guild goals and by playing (1 coin for every {Social.PlayerXpPerPoint} player XP, up to {Social.DailyPointCap} a day). Limits reset every Monday.`)
 	if not state.guild then
 		note(s, "Join a guild to use the guild shop.")
 	end
@@ -1034,7 +1089,7 @@ local function drawShop()
 			Text = `{item.left}/{item.perWeek} this week`,
 			TextColor3 = COLORS.muted,
 			TextSize = 14,
-			Font = Enum.Font.GothamMedium,
+			Font = Enum.Font.BuilderSansMedium,
 		}).Parent = r
 		local can = state.guild and item.left > 0 and state.coins >= item.cost
 		local buy = button(`{item.cost} coins`, if can then COLORS.yellow else COLORS.cooling, 120)
@@ -1055,8 +1110,8 @@ draw = function()
 		local badge = 0
 		if state and name == "Friends" then
 			badge = #state.requests + #(state.partyInvites or {}) + (if state.gifts > 0 then 1 else 0)
-		elseif state and name == "Guild" and state.guild and (Social.RoleRank[state.guild.myRole] or 1) >= 2 then
-			badge = #state.guild.requests
+		elseif state and name == "Guild" and state.guild then
+			badge = (if (Social.RoleRank[state.guild.myRole] or 1) >= 2 then #state.guild.requests else 0) + (if state.goals and state.goals.hasClaim then 1 else 0)
 		end
 		b.Text = if badge > 0 then `{name} •` else name
 		UIKit.tab(b, name == tab)
@@ -1100,8 +1155,7 @@ local function hide()
 	armed = nil
 end
 
-close.Activated:Connect(hide)
-shade.Activated:Connect(hide)
+UIKit.closeButton(window, hide) -- the dark background no longer closes the window
 
 socialEvent.OnClientEvent:Connect(function(kind: string, data: any)
 	if kind == "chat" then

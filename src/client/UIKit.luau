@@ -33,13 +33,19 @@ UIKit.COLORS = {
 	pink = Color3.fromHex("874872"),
 }
 
+-- The hub's rarity colours (HubView: mist, mint, lilac, gold, rose), used on every screen.
 UIKit.RARITY_COLORS = {
-	Common = Color3.fromRGB(180, 180, 180),
-	Rare = Color3.fromRGB(80, 150, 255),
-	Epic = Color3.fromRGB(180, 90, 255),
-	Legendary = Color3.fromRGB(255, 170, 40),
-	Mythic = Color3.fromRGB(255, 80, 120),
+	Common = Color3.fromHex("CEDDF4"),
+	Rare = Color3.fromHex("92FFF1"),
+	Epic = Color3.fromHex("E4B5FF"),
+	Legendary = Color3.fromHex("FFDE93"),
+	Mythic = Color3.fromHex("FFB1C1"),
 }
+
+-- The two window sizes (share of the 16:9 stage). Big: Shop, Codex, Rewards, News, Social.
+-- Small: Settings, Welcome back, tips and other short notes.
+UIKit.WINDOW_BIG = UDim2.fromScale(0.66, 0.76)
+UIKit.WINDOW_SMALL = UDim2.fromScale(0.5, 0.6)
 
 UIKit.CLASS_COLORS = {
 	DPS = Color3.fromRGB(226, 78, 66),
@@ -53,10 +59,20 @@ UIKit.CLASS_COLORS = {
 UIKit.CENTER_POSITION = UDim2.fromScale(0.13, 0.165)
 UIKit.CENTER_SIZE = UDim2.fromScale(0.74, 0.56)
 
+-- The two fonts of the launch plan page (Gabr: "use the same fonts that the roadmap uses"): its titles are
+-- Cinzel bold, which Roblox doesn't have, so titles use Garamond bold, the closest serif; its body text is a
+-- plain system sans, so body text uses Builder Sans (BuilderSans, BuilderSansMedium, BuilderSansBold).
+UIKit.TITLE_FONT = Font.new(Font.fromEnum(Enum.Font.Garamond).Family, Enum.FontWeight.Bold)
+
 function UIKit.make(className: string, props: { [string]: any }, children: { Instance }?): any
 	local inst = Instance.new(className)
 	for k, v in props do
-		(inst :: any)[k] = v
+		if k ~= "FontFace" then
+			(inst :: any)[k] = v
+		end
+	end
+	if props.FontFace then -- after Font, which would replace it
+		(inst :: any).FontFace = props.FontFace
 	end
 	if children then
 		for _, child in children do
@@ -86,6 +102,22 @@ end
 -- monitor they would stretch. The stage stays centered and never gets wider than 16:9 (a little
 -- wider on phones), while the picture behind it still fills the whole screen.
 local WIDEST, WIDEST_PHONE, PHONE_HEIGHT = 16 / 9, 2.2, 600
+-- The dark cover behind a window. It reaches past the safe area, so notches and bars are dark too.
+function UIKit.dim(gui: ScreenGui, color: Color3, transparency: number): TextButton
+	gui.ClipToDeviceSafeArea = false
+	local cover = Instance.new("TextButton")
+	cover.Name = "Shade"
+	cover.Text = ""
+	cover.AutoButtonColor = false
+	cover.BorderSizePixel = 0
+	cover.BackgroundColor3 = color
+	cover.BackgroundTransparency = transparency
+	cover.Position = UDim2.fromOffset(-200, -200)
+	cover.Size = UDim2.new(1, 400, 1, 400)
+	cover.Parent = gui
+	return cover
+end
+
 function UIKit.stage(parent: any): Frame
 	local stage = UIKit.make("Frame", {
 		Name = "Stage",
@@ -196,7 +228,7 @@ function UIKit.label(props: { [string]: any }): TextLabel
 	local base = {
 		BackgroundTransparency = 1,
 		TextColor3 = UIKit.COLORS.text,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.BuilderSansBold,
 		TextScaled = true,
 	}
 	for k, v in props do
@@ -218,23 +250,27 @@ end
 
 -- A raised button. Text, TextColor3 and BackgroundColor3 can be set on it as usual.
 -- Icon = one of the InterfaceArt names. IconSide = "Top" (default), "Left" or "Only".
+-- The navy surface with a fine gold rim that the hub's sidebars use. Also the battle screen's hero bar.
+function UIKit.plate(frame: GuiObject)
+	frame.BackgroundColor3 = Color3.new(1,1,1)
+	frame.BackgroundTransparency = 0
+	UIKit.make("UIGradient", {
+		Rotation = 90,
+		Color = ColorSequence.new(Color3.fromHex("141E34"),Color3.fromHex("0A172E")),
+		Transparency = NumberSequence.new(0.14, 0.21),
+	}).Parent = frame
+	UIKit.make("UIStroke", {
+		Color = Color3.fromHex("D8C9A6"), Thickness = UIKit.px(1.35), Transparency = 0.45,
+	}).Parent = frame
+end
+
 -- Continuous navigation panels shared by the hub and the battle screen.
 function UIKit.ribbon(parent: Instance, name: string, at: UDim2, size: UDim2, count: number, horizontal: boolean, z: number): Frame
 	local gold = Color3.fromHex("EFCE8B")
 	local panel = UIKit.make("Frame", {
-		Name = name, Position = at, Size = size, BorderSizePixel = 0,
-		BackgroundColor3 = Color3.new(1,1,1), ZIndex = z, Active = false,
-	}, {
-		UIKit.corner(0.085),
-		UIKit.make("UIGradient", {
-			Rotation = 90,
-			Color = ColorSequence.new(Color3.fromHex("141E34"),Color3.fromHex("0A172E")),
-			Transparency = NumberSequence.new(0.14, 0.21),
-		}),
-		UIKit.make("UIStroke", {
-			Color = Color3.fromHex("D8C9A6"), Thickness = UIKit.px(1.35), Transparency = 0.45,
-		}),
-	})
+		Name = name, Position = at, Size = size, BorderSizePixel = 0, ZIndex = z, Active = false,
+	}, { UIKit.corner(0.085) :: Instance })
+	UIKit.plate(panel)
 	panel.Parent = parent
 	local function mark(x: number, y: number, side: number)
 		UIKit.make("Frame", {
@@ -243,22 +279,43 @@ function UIKit.ribbon(parent: Instance, name: string, at: UDim2, size: UDim2, co
 			BorderSizePixel = 0, Rotation = 45, ZIndex = 2,
 		}).Parent = panel
 	end
+	local lines: { Frame } = {}
+	-- Inside a scaled canvas (the hub) a fixed offset can shrink below one pixel and vanish, so the
+	-- dividers are resized to a whole screen pixel whenever the ribbon changes size.
+	local function fit()
+		local length = if horizontal then panel.Size.Y else panel.Size.X
+		local across = if horizontal then panel.AbsoluteSize.Y else panel.AbsoluteSize.X
+		local scale = if length.Offset > 0 and across > 0 then across / (length.Offset + length.Scale * across) else 1
+		local t = UIKit.hairline(scale)
+		for _, d in lines do
+			d.Size = if horizontal then UDim2.new(0,t,0.63,0) else UDim2.new(0.63,0,0,t)
+		end
+	end
 	for i=0,count do
 		local fraction = i/count
 		local x,y = if horizontal then fraction else 0.5, if horizontal then 0.5 else fraction
 		if i>0 and i<count then
-			UIKit.make("Frame", {
+			local d: Frame = UIKit.make("Frame", {
 				Name = "Divider", AnchorPoint = Vector2.new(0.5,0.5),
 				Position = UDim2.fromScale(x,y), BorderSizePixel = 0,
-				Size = if horizontal then UDim2.new(0,1.5,0.63,0) else UDim2.new(0.63,0,0,1.5),
 				BackgroundColor3 = gold, BackgroundTransparency = 0.5,
-			}).Parent = panel
+			})
+			d.Parent = panel
+			table.insert(lines, d)
 			mark(x,y,7)
 		else
 			mark(x,y,11)
 		end
 	end
+	fit()
+	panel:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	return panel
+end
+
+-- A line's thickness in a frame drawn at `scale` (screen pixels per unit): one or two whole screen pixels.
+function UIKit.hairline(scale: number): number
+	local s = if scale > 0 then scale else 1
+	return math.max(1, math.floor(UIKit.px(2))) / s
 end
 
 -- The small colored tag that says what a hero is for.
@@ -303,6 +360,7 @@ end
 
 function UIKit.panel(o: GuiObject)
 	o.BorderSizePixel = 0
+	o.BackgroundTransparency = 0
 	o.BackgroundColor3 = Color3.new(1,1,1)
 	local wash = o:FindFirstChildOfClass("UIGradient") or Instance.new("UIGradient")
 	wash.Rotation = 90
@@ -355,7 +413,7 @@ function UIKit.heading(o: GuiObject, key: string, title: string, height: number)
 	}).Parent = o
 	UIKit.label({
 		Name = "Title", Position = UDim2.fromScale(0.116,height*0.12), Size = UDim2.fromScale(0.36,height*0.76),
-		Font = Enum.Font.Merriweather, Text = title, TextColor3 = UIKit.COLORS.active, TextXAlignment = Enum.TextXAlignment.Left,
+		FontFace = UIKit.TITLE_FONT, Text = title, TextColor3 = UIKit.COLORS.active, TextXAlignment = Enum.TextXAlignment.Left,
 		MaxText = 34, Outline = false, ZIndex = o.ZIndex+2,
 	}).Parent = o
 	UIKit.rule(o,height)
@@ -365,7 +423,7 @@ function UIKit.button(props: { [string]: any }): TextButton
 	local base = {
 		BackgroundColor3 = UIKit.COLORS.panelLight,
 		TextColor3 = UIKit.COLORS.text,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.BuilderSansBold,
 		AutoButtonColor = true,
 		BorderSizePixel = 0,
 	}
@@ -430,7 +488,7 @@ function UIKit.button(props: { [string]: any }): TextButton
 		face.Visible = false
 		b.Outline.Enabled = false
 		b.TextColor3 = Color3.fromHex("FFF3D8")
-		caption.Font = Enum.Font.GothamMedium
+		caption.Font = Enum.Font.BuilderSansMedium
 		caption.Position = UDim2.fromScale(0.5, 0.81)
 		caption.Size = UDim2.fromScale(0.93, 0.21)
 		for _,child in caption:GetChildren() do
@@ -439,6 +497,26 @@ function UIKit.button(props: { [string]: any }): TextButton
 		b.MouseEnter:Connect(function() b.TextColor3 = Color3.fromHex("FFD488") end)
 		b.MouseLeave:Connect(function() b.TextColor3 = Color3.fromHex("FFF3D8") end)
 	end
+	return b
+end
+
+-- The one close button every window uses: the Close icon, in the window's top-right corner.
+-- Windows close only with it (or their own Cancel), never by a tap outside.
+function UIKit.closeButton(parent: GuiObject, onClose: () -> ()): TextButton
+	local b = UIKit.make("TextButton", {
+		Name = "Close",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -UIKit.px(6), 0, UIKit.px(6)),
+		Size = UDim2.fromScale(0.07, 0.07),
+		BackgroundTransparency = 1,
+		Text = "",
+		ZIndex = parent.ZIndex + 5,
+	}, { UIKit.make("UIAspectRatioConstraint", { AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height }) :: Instance })
+	-- Keep it a comfortable tap target on small screens.
+	UIKit.make("UISizeConstraint", { MinSize = Vector2.new(36, 36) }).Parent = b
+	UIKit.icon("Close", { Size = UDim2.fromScale(1, 1), ZIndex = b.ZIndex + 1 }).Parent = b
+	b.Activated:Connect(onClose)
+	b.Parent = parent
 	return b
 end
 

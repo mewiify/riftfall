@@ -1,4 +1,5 @@
 -- The Observatory • rotating Rift banner. Ownership and purchases stay with HubView.
+-- context.banner draws an event banner on the same page instead: its own title, currency, costs and theme.
 local Gate = require(script.Parent.Parent.SummonResults.GateArt)
 local TweenService = game:GetService("TweenService")
 local GuiService = game:GetService("GuiService")
@@ -39,6 +40,7 @@ end
 return function(ui, context)
  local frame,fill,label,icon,hit = ui.frame,ui.fill,ui.label,ui.icon,ui.hit
  local small = context.portrait
+ local banner = context.banner
  local w,h = context.width,context.height
  local cx = w/2
  local root = frame(context.screen,"Observatory",0,0,w,h,2)
@@ -94,7 +96,13 @@ return function(ui, context)
  local top = if small then 42 else 116
  local left = if small then 28 else 64
  pill("Back",if context.history then "‹  Rift Summon" elseif context.battle then "‹  Back to battle" else "‹  Back",left,top,small and 263 or 285,78,context.back)
- ui.chip(root,"Gems",ui.num(context.state.gems),w-left-229,top+9,229)
+ if banner then
+  ui.picture(root,"Coin_bar",w-left-229,top+9,229,59,2)
+  banner.theme.bell(root,w-left-223,top+14,48,3)
+  label(root,ui.num(banner.money),w-left-175,top+23,164,28)
+ else
+  ui.chip(root,"Gems",ui.num(context.state.gems),w-left-229,top+9,229)
+ end
  if context.history then
   history()
   return nil
@@ -103,16 +111,22 @@ return function(ui, context)
  local cy = if small then 487 else 523
  local size = if small then 542 else 676
  orbits(root,cx,cy,size,context.still)
+ if banner then
+  banner.theme.snow(root,w,h,2,context.still)
+ end
  local topText = if small then 161 else 83
- text(root,"F E A T U R E D   H E R O E S",cx-315,topText,630,28,gold)
+ text(root,if banner then banner.heading else "F E A T U R E D   H E R O E S",cx-315,topText,630,28,gold)
  local countdown = text(root,"",cx-305,topText+46,610,34,ivory)
  local coreSize = if small then 302 else 362
- local core = disk(root,"Star compass",cx,cy,coreSize,night,rim,3)
+ local core = disk(root,"Star compass",cx,cy,coreSize,if banner then banner.theme.colors.core else night,rim,3)
+ if banner then
+  banner.theme.wreath(root,cx,cy,coreSize/2+20,3)
+ end
  local symbol = coreSize*.48
  icon(core,"Summon",(coreSize-symbol)/2,coreSize*.13,symbol)
- text(core,"Rift Summon",14,coreSize*.64,coreSize-28,coreSize*.12,gold,true)
+ text(core,if banner then banner.title else "Rift Summon",14,coreSize*.64,coreSize-28,coreSize*.12,gold,true)
  local oddsW = if small then 352 else 336
- pill("HeroOdds","Summon odds   ›",cx-oddsW/2,if small then 689 else 748,oddsW,76,context.odds)
+ pill("HeroOdds",if banner then "Pull odds   ›" else "Summon odds   ›",cx-oddsW/2,if small then 689 else 748,oddsW,76,context.odds)
 
  local ids = context.ids
  local d = if small then 338 else 461
@@ -140,7 +154,22 @@ return function(ui, context)
   text(b,def.name,-10,d+40,d+20,if small then 52 else 67,ivory,true)
   local chance = context.chances[id]
   local rate = if chance then string.format("%.3f",chance):gsub("0+$",""):gsub("%.$","").."%" else "—"
-  text(b,rate.." per summon",0,d+(if small then 111 else 124),d,31,mist)
+  text(b,rate..(if banner then " per pull" else " per summon"),0,d+(if small then 111 else 124),d,31,mist)
+ end
+ -- An event banner has one hero on the left; the right side is the normal summon every other pull is.
+ if banner and #ids == 1 then
+  local center = if small then 651 else 1687
+  local b = frame(root,"NormalPull",center-d/2,heroY-d/2,d,d+190,3)
+  disk(b,"Rim",d/2,d/2,d+16,night,rim,1)
+  local face = disk(b,"Portrait",d/2,d/2,d,banner.theme.colors.core,gold,2)
+  icon(face,"SummonTen",d*.22,d*.2,d*.56)
+  local badge = fill(frame(b,"Rarity",d/2-132,d-29,264,54,4),night)
+  ui.curve(badge,27)
+  ui.stroke(badge,rim,2)
+  text(badge,"COMMON TO MYTHIC",10,12,244,28,ivory)
+  text(b,"Normal summon",-10,d+40,d+20,if small then 52 else 67,ivory,true)
+  text(b,string.format("%g",banner.normal).."% per pull",0,d+(if small then 111 else 124),d,31,mist)
+  if banner.featured then text(b,"More often: "..banner.featured,-40,d+(if small then 146 else 159),d+80,26,gold) end
  end
 
  local meterY = if small then 1392 else 896
@@ -166,18 +195,18 @@ return function(ui, context)
  local buttonW = if small then 393 else 449
  local buttonH = if small then 135 else 114
  for i,count in {1,10} do
-  local cost = if count==1 then ui.config.SummonCost else ui.config.SummonTenCost
+  local cost = if banner then banner.costs[count] elseif count==1 then ui.config.SummonCost else ui.config.SummonTenCost
   local x = if i==1 then cx-buttonW-14 else cx+14
   local b = ui.action(root,"Pull"..count,"",nil,x,buttonY,buttonW,buttonH,function()
    context.purchase(count,cost)
   end,if i==1 then "Quiet" else "Gold")
   local color = if i==1 then ivory else night
   local mid = buttonH/2
-  label(b,"Summon "..count,24,mid-21,buttonW-205,42,color)
-  icon(b,"Gems",buttonW-170,mid-25,50)
+  label(b,(if banner then "Pull " else "Summon ")..count,24,mid-21,buttonW-205,42,color)
+  if banner then banner.theme.bell(b,buttonW-170,mid-25,50,4) else icon(b,"Gems",buttonW-170,mid-25,50) end
   label(b,ui.num(cost),buttonW-119,mid-19,98,38,color)
  end
- if not context.state.firstTenDone then
+ if not banner and not context.state.firstTenDone then
   text(root,"First 10: "..ui.config.FirstTenGuarantee.." or better",cx-370,buttonY-58,740,33,gold)
  end
  if #context.pulls>0 then

@@ -6,6 +6,43 @@ export type Entry = { date: string, title: string, lines: { string } }
 
 local LOG: { Entry } = {
 	{
+		date = "December 22, 2026",
+		title = "Stars make passives stronger",
+		lines = {
+			"Every star now also makes that hero's passive stronger. Read the new numbers on their page in Units.",
+			"Enemy heroes in Duo Tower get this too, from floor 21.",
+		},
+	},
+	{
+		date = "December 22, 2026",
+		title = "A handier Units page",
+		lines = {
+			"Tap the heart on a hero's card to keep that hero at the top of your Units list.",
+			"Your campaign party shows the enemies of your next stage. Tap one to read what it does.",
+			"Rift Pass owners can keep 3 saved teams for every mode.",
+		},
+	},
+	{
+		date = "December 20, 2026",
+		title = "Two Mythics reworked",
+		lines = {
+			"Snowglobe Keeper now guards her team with globes and Shields, and Riftwalker spreads and spends enemy debuffs.",
+		},
+	},
+	{
+		date = "December 19, 2026",
+		title = "Hero balance",
+		lines = {
+			"Health, attack and abilities changed for almost every hero, so many more teams are worth playing.",
+			"17 heroes have a new or extra passive. Read it on their page in Units.",
+			"Beekeeper heals allies with Poison. Ice Fisher Marks enemies when their Chill runs out.",
+			"Snowglobe Keeper calls a blizzard every 4th time your team Chills an enemy.",
+			"Duelist strikes back for your whole front row, once per turn.",
+			"Enemies in chapters 1 to 3 and the last campaign boss are weaker.",
+			"Two Mythic heroes in one team now weaken each other by 25% (it was 15%).",
+		},
+	},
+	{
 		date = "December 17, 2026",
 		title = "A smoother start",
 		lines = {

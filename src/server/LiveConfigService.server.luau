@@ -5,9 +5,12 @@
 -- (LiveValues.client.luau) matches the server.
 
 local ConfigService = game:GetService("ConfigService")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local LiveValues = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("LiveValues"))
+local Progression = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression")
+local LiveValues = require(Progression:WaitForChild("LiveValues"))
+local LiveNews = require(Progression:WaitForChild("LiveNews"))
 
 local folder = Instance.new("Folder")
 folder.Name = "LiveValues"
@@ -23,10 +26,31 @@ publish(LiveValues.apply(function()
 	return nil -- the defaults until the live config arrives
 end))
 
+-- The News "Now" page (LiveNews.luau): the "news" JSON is sent to players as the "news" attribute (JSON
+-- text). Each player's copy checks and tidies it with LiveNews.clean, which also drops events outside their
+-- days, so an event starts and ends on time without a config change. Oversized or broken JSON sends nothing.
+local NEWS_LIMIT = 20000 -- characters
+local function publishNews(raw: any)
+	if typeof(raw) == "string" then -- saved as text instead of JSON
+		local ok, decoded = pcall(HttpService.JSONDecode, HttpService, raw)
+		raw = if ok then decoded else nil
+	end
+	local text = nil
+	if typeof(raw) == "table" then
+		local ok, encoded = pcall(HttpService.JSONEncode, HttpService, raw)
+		text = if ok and #encoded <= NEWS_LIMIT then encoded else nil
+	end
+	folder:SetAttribute(LiveNews.KEY, text)
+end
+
 local function load(snapshot: any)
 	publish(LiveValues.apply(function(key: string)
 		return snapshot:GetValue(key)
 	end))
+	local ok, raw = pcall(function()
+		return snapshot:GetValue(LiveNews.KEY)
+	end)
+	publishNews(if ok then raw else nil)
 end
 
 task.spawn(function()

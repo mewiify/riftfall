@@ -7,6 +7,7 @@
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local UIKit = require(script.Parent.Parent:WaitForChild("UIKit"))
 local Shop = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("Shop"))
@@ -56,44 +57,16 @@ end
 
 -- Window --------------------------------------------------------------------------------
 
--- In battle, keep Shop next to Units (only when the battle screen has no top-row Shop button).
--- It lives in the same screen layer as that button, so it scales and hides with it.
-local openButton = button({
-	Size = UDim2.fromOffset(100, 50),
-	Text = "Shop",
-	Icon = if UIKit.hasIcon("Shop") then "Shop" else nil,
-	IconSide = "Left",
-	BackgroundColor3 = COLORS.panel,
-	Visible = false,
-})
-openButton.Name = "OpenShop"
-UIKit.trim(openButton, COLORS.active, 0.24)
+-- The hub's side menu and the battle screen's Shop button open the window through OpenFromHub (below).
+-- (The old floating Shop button beside Units is gone: both screens have their own Shop button now.)
 
-local function unitsButton(): (GuiObject?, LayerCollector?)
-	local styled = playerGui:FindFirstChild("RiftfallHubView")
-	if styled and styled:IsA("ScreenGui") and styled.Enabled then
-		return nil, nil
-	end
-	local battle = playerGui:FindFirstChild("RiftfallGui")
-	if battle and battle:FindFirstChild("TopShop", true) then
-		return nil, nil -- the battle screen has its own Shop button in the top row now, as the hub does
-	end
-	local nav = battle and battle:FindFirstChild("NavUnits", true)
-	if battle and nav and nav:IsA("GuiObject") and nav.Visible and (nav.Parent :: GuiObject).Visible then
-		return nav, battle :: LayerCollector
-	end
-	return nil, nil
-end
-
-local shade = make("TextButton", {
-	Name = "Shade", BackgroundColor3 = COLORS.bg, BackgroundTransparency = 0.25,
-	Size = UDim2.fromScale(1,1), Text = "", BorderSizePixel = 0, AutoButtonColor = false, Visible = false, ZIndex = 4,
-})
-shade.Parent = gui
+local shade = UIKit.dim(gui, COLORS.bg, 0.25)
+shade.Visible = false
+shade.ZIndex = 4
 area.ZIndex = 5
 local window = make("Frame", {
 	Name = "ShopWindow", AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.52),
-	Size = UDim2.fromScale(0.74,0.82), Active = true, Visible = false, ZIndex = 5,
+	Size = UIKit.WINDOW_BIG, Active = true, Visible = false, ZIndex = 5,
 }, { corner(0.025) })
 window.Parent = area
 UIKit.panel(window)
@@ -107,10 +80,8 @@ local function blocked(): boolean
 end
 
 window:GetPropertyChangedSignal("Visible"):Connect(function()
-	shade.Visible = window.Visible
-	if window.Visible then openButton.Visible = false end
+	shade.Visible = window.Visible -- it only blocks the screen behind: the X closes the window
 end)
-shade.Activated:Connect(function() window.Visible = false end)
 
 local balance = make("Frame", {Position=UDim2.fromScale(0.54,0.026), Size=UDim2.fromScale(0.26,0.077), BackgroundColor3=COLORS.bg, ZIndex=7}, {corner(0.5)})
 balance.Parent = window
@@ -118,8 +89,9 @@ UIKit.trim(balance)
 icon("Gems",{Parent=balance,Position=UDim2.fromScale(0.045,0.1),Size=UDim2.fromScale(0.2,0.8),ZIndex=8})
 local gemsLabel = label({Position=UDim2.fromScale(0.25,0.1),Size=UDim2.fromScale(0.69,0.8),Text="",MaxText=22,Outline=false,ZIndex=8})
 gemsLabel.Parent = balance
-local closeButton = button({Name="Close",Position=UDim2.fromScale(0.824,0.023),Size=UDim2.fromScale(0.15,0.082),Text="Close",Icon="Back",IconSide="Left",MaxText=20,ZIndex=7})
-closeButton.Parent = window
+UIKit.closeButton(window, function()
+	window.Visible = false
+end)
 
 local PAGES = { "Pass", "Looks", "Track", "Gems" } -- looks first, gems last (blueprint: honest browsing)
 local page = "Pass"
@@ -180,6 +152,39 @@ local function request(action: string, arg: any?): { [string]: any }?
 	end
 	draw()
 	return res
+end
+
+-- Real Robux prices from Roblox, once loaded. Roblox charges its own price, so the button shows that one
+-- (Shop.robuxText). Each is asked for once per visit; if Roblox can't say, the price in Shop.luau stays.
+-- Keys are "pass:<id>" or "product:<id>", because Roblox numbers the two separately.
+local realPrice: { [string]: number } = {}
+local asked: { [string]: boolean } = {}
+local function robux(listed: number?, id: number?, isPass: boolean): string
+	if not id or id == 0 then
+		return Shop.robuxText(listed, nil)
+	end
+	local key = (if isPass then "pass:" else "product:") .. id
+	if not asked[key] then
+		asked[key] = true
+		task.spawn(function()
+			local infoType = if isPass then Enum.InfoType.GamePass else Enum.InfoType.Product
+			local ok, info = pcall(function()
+				return MarketplaceService:GetProductInfoAsync(id, infoType)
+			end)
+			local price = if ok and typeof(info) == "table" then (info :: any).PriceInRobux else nil
+			if typeof(price) ~= "number" or price <= 0 then
+				return
+			end
+			realPrice[key] = price
+			if Shop.priceDiffers(listed, price) and RunService:IsStudio() then
+				warn(string.format("[Shop] %d is %d Robux on Roblox but %s in Shop.luau. Players see and pay %d.", id, price, tostring(listed), price))
+			end
+			if window.Visible then
+				draw()
+			end
+		end)
+	end
+	return Shop.robuxText(listed, realPrice[key])
 end
 
 -- Robux items: Roblox's own prompt when the product exists, a free pretend buy in Studio otherwise.
@@ -253,7 +258,7 @@ local function title(parent: Instance, text: string, sub: string?)
 		TextColor3 = if sub then COLORS.active else COLORS.text }).Parent = parent
 	if sub then
 		label({ Position = UDim2.fromScale(x, 0.51), Size = UDim2.fromScale(span, 0.405), Text = sub, TextWrapped = true,
-			TextColor3 = COLORS.muted, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 17, ZIndex = 8, Outline = false }).Parent = parent
+			TextColor3 = COLORS.muted, Font = Enum.Font.BuilderSansMedium, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 17, ZIndex = 8, Outline = false }).Parent = parent
 	end
 end
 
@@ -297,9 +302,6 @@ local function card(parent: Instance, order: number, color: Color3): Frame
 	return f
 end
 
--- Perks that are sold in the list but not working yet.
-local SOON = { ["Extra saved teams"] = true }
-
 local function drawPass(v: { [string]: any })
 	local pass = Shop.Pass
 	local head = row(1, 105, "SeasonPass")
@@ -307,7 +309,7 @@ local function drawPass(v: { [string]: any })
 	UIKit.trim(head, COLORS.active, 0.32)
 	UIKit.shade(0.62).Parent = head
 	title(head, pass.name, "Pay once. Auto battle, 2x speed and auto-next stay free.")
-	price(if v.pass then "Owned" else string.format("%d Robux", pass.robux), COLORS.green, not v.pass, function()
+	price(if v.pass then "Owned" else robux(pass.robux, pass.gamePassId, true), COLORS.green, not v.pass, function()
 		buyWithRobux(pass.id, pass.gamePassId, true)
 	end).Parent = head
 	local perks = strip("Perks", 2, 1)
@@ -320,15 +322,12 @@ local function drawPass(v: { [string]: any })
 			icon(key, { Parent = c, Position = UDim2.fromScale(0.26, 0.04), Size = UDim2.fromScale(0.48, 0.28), ZIndex = 8 })
 		end
 		label({ Position = UDim2.fromScale(0.08, if hasIcon then 0.34 else 0.08), Size = UDim2.fromScale(0.84, if hasIcon then 0.39 else 0.66), Text = perk, MaxText = 22, ZIndex = 8 }).Parent = c
-		if SOON[perk] then
-			label({ Position = UDim2.fromScale(0.08, 0.78), Size = UDim2.fromScale(0.84, 0.14), Text = "Coming soon", TextColor3 = COLORS.muted, MaxText = 16, ZIndex = 8, Outline = false }).Parent = c
-		end
 	end
 	-- Gold boosts (Earl, 2026-12-18). Bonuses add up; gold never goes past 4x.
 	local booster = Shop.GoldBooster
 	local b = row(30, 90, "Gold")
 	title(b, booster.name, "2x gold from battles and AFK, forever. Adds to the Rift Pass bonus.")
-	price(if v.goldBooster then "Owned" else string.format("%d Robux", booster.robux), COLORS.green, not v.goldBooster, function()
+	price(if v.goldBooster then "Owned" else robux(booster.robux, booster.gamePassId, true), COLORS.green, not v.goldBooster, function()
 		buyWithRobux(booster.id, booster.gamePassId, true)
 	end).Parent = b
 	local timed = Shop.GoldBoost24h
@@ -337,7 +336,7 @@ local function drawPass(v: { [string]: any })
 	title(t, timed.name, if left > 0
 		then string.format("Active: %dh %dm left. Buying again adds 24 hours.", left // 3600, (left % 3600) // 60)
 		else "2x gold from battles and AFK for a day. Can be bought again.")
-	price(string.format("%d Robux", timed.robux), COLORS.green, true, function()
+	price(robux(timed.robux, timed.productId, false), COLORS.green, true, function()
 		buyWithRobux(timed.id, timed.productId, false)
 	end).Parent = t
 end
@@ -371,7 +370,7 @@ local function drawLooks(v: { [string]: any })
 				request("buyCosmetic", c.id)
 			end).Parent = r
 		elseif c.source == "shop" and c.robux then
-			price(string.format("%d Robux", c.robux), COLORS.green, c.ready, function()
+			price(robux(c.robux, c.productId, false), COLORS.green, c.ready, function()
 				buyWithRobux(c.id, c.productId or 0, false)
 			end).Parent = r
 		end
@@ -426,7 +425,7 @@ local function drawGems(v: { [string]: any })
 	for i, pack in Shop.Packs do
 		local r = row(i, 79, "GemPack")
 		title(r, pack.name, string.format("%d gems", pack.gems))
-		price(string.format("%d Robux", pack.robux), COLORS.green, true, function()
+		price(robux(pack.robux, pack.productId, false), COLORS.green, true, function()
 			buyWithRobux(pack.id, pack.productId, false)
 		end).Parent = r
 	end
@@ -464,79 +463,39 @@ end
 
 local function fit()
 	local small = area.AbsoluteSize.Y < 600
-	window.Size = if small then UDim2.fromScale(0.86,0.87) else UDim2.fromScale(0.72,0.82)
+	window.Size = if small then UDim2.fromScale(0.86,0.87) else UIKit.WINDOW_BIG
 	if window.Visible then draw() end
 end
 area:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 fit()
+local function turnTo(name: string)
+	page = name
+	body.CanvasPosition = Vector2.zero
+	draw()
+end
 for name, tab in tabs do
 	tab.Activated:Connect(function()
-		page = name
-		body.CanvasPosition = Vector2.zero
-		draw()
+		turnTo(name)
 	end)
 end
-local function openShop()
+-- start: the tab to open on ("Track" from the menu's Free Track button); nil keeps the last one.
+local function openShop(start: string?)
 	if blocked() or window.Visible then return end
 	window.Visible = true
+	if start and tabs[start] then turnTo(start) end
 	request("get")
 end
-openButton.Activated:Connect(openShop)
 local shortcut = Instance.new("BindableEvent")
 shortcut.Name = "OpenFromHub"
 shortcut.Event:Connect(openShop)
 shortcut.Parent = gui
-closeButton.Activated:Connect(function()
-	window.Visible = false
-end)
 
--- Keep the button next to Units. Hidden during the guided first battle and while a fight's results show.
-local function follow()
-	local target, layer = unitsButton()
-	if not target or not layer or window.Visible or blocked() then
-		openButton.Visible = false
-		if blocked() then
-			window.Visible = false
-		end
-		return
-	end
-	if openButton.Parent ~= layer then
-		openButton.Parent = layer
-	end
-	local at = target.AbsolutePosition - layer.AbsolutePosition
-	local size = target.AbsoluteSize
-	local h = math.max(28, math.floor(size.Y * 0.42))
-	local w = math.floor(size.X) -- never wider than the Units column, so it covers nothing beside it
-	local gap = 6
-	local below = at.Y + size.Y + gap + h <= layer.AbsoluteSize.Y
-	local x, y = at.X, if below then at.Y + size.Y + gap else at.Y - gap - h
-	-- Step right of the dev panel's tab (Studio and the owner only) when the two would touch.
-	local devGui = playerGui:FindFirstChild("DevGui")
-	local devTab = devGui and devGui:FindFirstChild("Open", true)
-	if devTab and devTab:IsA("GuiObject") and devTab.Visible then
-		local d0 = devTab.AbsolutePosition - layer.AbsolutePosition
-		local d1 = d0 + devTab.AbsoluteSize
-		if x < d1.X + gap and x + w > d0.X and y < d1.Y + gap and y + h > d0.Y - gap then
-			-- Stay inside the Units column so nothing to the right (like Edit party) gets covered:
-			-- narrow the button, or drop it below the tab when it would get too narrow.
-			local right = at.X + size.X
-			local left = d1.X + gap
-			if right - left >= math.max(60, size.X * 0.6) then
-				w = right - left
-				x = left
-			elseif below then
-				y = d1.Y + gap
-			end
-		end
-	end
-	openButton.Size = UDim2.fromOffset(w, h)
-	openButton.Position = UDim2.fromOffset(x, y)
-	openButton.ZIndex = 20
-	openButton.Visible = true
-end
+-- Close the window when a fight's results or the guided first battle need the screen.
 task.spawn(function()
 	while true do
-		pcall(follow)
+		if window.Visible and blocked() then
+			window.Visible = false
+		end
 		task.wait(0.2)
 	end
 end)

@@ -1,6 +1,7 @@
 --!strict
 -- The Codex (Earl, 2026-12-17): one button, four tabs.
---   Combos   the launch combos. Found ones show the rule; the rest show only their setup.
+--   Combos   the launch combos. Tap a found one for its page (ComboHints.page); missing ones show a
+--            hint that grows with the roster (ComboHints.hint, Earl 2026-12-20).
 --   Enemies  the Herbalist's Leftover notes, opened by meeting each enemy.
 --   Laws     the Laws of Moments: six laws and an empty seventh slot.
 --   Archive  replays the story scenes of every cleared campaign stage.
@@ -13,6 +14,7 @@ local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local StoryScene = require(script.Parent:WaitForChild("StoryScene"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Lore = require(Shared:WaitForChild("Codex"):WaitForChild("Lore"))
+local ComboHints = require(Shared:WaitForChild("Codex"):WaitForChild("ComboHints"))
 local HeroData = require(Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
 local EnemyData = require(Shared:WaitForChild("Combat"):WaitForChild("EnemyData"))
 local Campaign = require(Shared:WaitForChild("Progression"):WaitForChild("Campaign"))
@@ -39,7 +41,8 @@ local gui = make("ScreenGui", {
 })
 local stage = UIKit.stage(gui)
 
--- Side-menu button, right under Rewards wherever the hub draws it (same idea as the Shop button).
+-- In the hub the Codex icon sits in the side menu (HubView menu()) and fires OpenCodex.
+-- This button is only for a fight, where the hub is hidden: it sits under the right ribbon.
 -- Hidden during the guided first battle and while a fight's results show.
 local openButton = UIKit.button({
 	Name = "OpenCodex",
@@ -48,15 +51,9 @@ local openButton = UIKit.button({
 	MaxText = 22,
 	Visible = false,
 })
-local function rewardsButton(): (GuiObject?, LayerCollector?)
+local function hubShowing(): boolean
 	local styled = playerGui:FindFirstChild("RiftfallHubView")
-	if styled and styled:IsA("ScreenGui") and styled.Enabled then
-		local b = styled:FindFirstChild("GoRewards", true)
-		if b and b:IsA("GuiObject") then
-			return b, styled
-		end
-	end
-	return nil, nil
+	return styled ~= nil and styled:IsA("ScreenGui") and styled.Enabled
 end
 local function blocked(): boolean
 	local results = playerGui:FindFirstChild("RiftfallResults")
@@ -67,31 +64,17 @@ local function follow()
 		openButton.Visible = false
 		return
 	end
-	local target, layer = rewardsButton()
-	if not target or not layer then
-		-- No styled hub (for example during a fight): sit under the right ribbon (ends at 0.698),
-		-- above the Surrender button (starts at 0.795).
-		if openButton.Parent ~= stage then
-			openButton.Parent = stage
-		end
-		openButton.Position = UDim2.fromScale(0.89, 0.708)
-		openButton.Size = UDim2.fromScale(0.1, 0.075)
-		openButton.ZIndex = 1
-		openButton.Visible = true
+	if hubShowing() then
+		openButton.Visible = false -- the hub has its own Codex icon
 		return
 	end
-	if openButton.Parent ~= layer then
-		openButton.Parent = layer
+	-- During a fight: sit under the right ribbon (ends at 0.698), above the Surrender button (starts at 0.795).
+	if openButton.Parent ~= stage then
+		openButton.Parent = stage
 	end
-	local at = target.AbsolutePosition - layer.AbsolutePosition
-	local size = target.AbsoluteSize
-	local h = math.max(36, math.floor(size.Y * 0.42))
-	local w = math.max(90, math.floor(size.X))
-	local gap = 6
-	local below = at.Y + size.Y + gap + h <= layer.AbsoluteSize.Y
-	openButton.Size = UDim2.fromOffset(w, h)
-	openButton.Position = UDim2.fromOffset(at.X, if below then at.Y + size.Y + gap else at.Y - gap - h)
-	openButton.ZIndex = 20
+	openButton.Position = UDim2.fromScale(0.89, 0.708)
+	openButton.Size = UDim2.fromScale(0.1, 0.075)
+	openButton.ZIndex = 1
 	openButton.Visible = true
 end
 task.spawn(function()
@@ -105,12 +88,24 @@ local panel = make("Frame", {
 	Name = "Codex",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromScale(0.78, 0.86),
+	Size = UIKit.WINDOW_BIG,
 	BackgroundColor3 = COLORS.panel,
 	Visible = false,
+	Active = true, -- taps on the window don't fall through to the hub
 	ZIndex = 10,
 }, { UIKit.corner(0.04), UIKit.outline(3) })
 panel.Parent = stage
+-- A shade behind the window, like News and Shop: the hub can't be used (or another window opened) under it.
+-- Tapping the shade closes the Codex.
+local shade = UIKit.dim(gui, COLORS.bg, 0.35)
+shade.Visible = false
+stage.ZIndex = 2
+shade.Activated:Connect(function()
+	panel.Visible = false
+end)
+panel:GetPropertyChangedSignal("Visible"):Connect(function()
+	shade.Visible = panel.Visible
+end)
 
 UIKit.label({
 	Position = UDim2.fromScale(0.03, 0.02),
@@ -120,14 +115,6 @@ UIKit.label({
 	MaxText = 34,
 	ZIndex = 11,
 }).Parent = panel
-local closeButton = UIKit.button({
-	Position = UDim2.fromScale(0.86, 0.025),
-	Size = UDim2.fromScale(0.12, 0.08),
-	Text = "Close",
-	BackgroundColor3 = COLORS.red,
-	ZIndex = 11,
-})
-closeButton.Parent = panel
 local counter = UIKit.label({
 	Position = UDim2.fromScale(0.55, 0.03),
 	Size = UDim2.fromScale(0.29, 0.07),
@@ -197,7 +184,7 @@ local function text(parent: Instance, s: string, size: number, color: Color3?, f
 		TextYAlignment = Enum.TextYAlignment.Top,
 		TextSize = UIKit.px(size),
 		TextColor3 = color or COLORS.text,
-		Font = font or Enum.Font.Gotham,
+		Font = font or Enum.Font.BuilderSans,
 		LayoutOrder = nextOrder(),
 		ZIndex = 12,
 	})
@@ -238,25 +225,98 @@ end
 local view: any = nil
 local current = "Combos"
 
+local openCombo: string? = nil -- the found combo whose page is open
+local redraw: () -> ()
+
+-- The payoff hero's portrait, if the hero has art yet.
+local function portrait(parent: Instance, id: string)
+	local holder = make("Frame", {
+		Size = UDim2.new(0, UIKit.px(110), 0, UIKit.px(110)),
+		BackgroundColor3 = COLORS.panel,
+		LayoutOrder = nextOrder(),
+		ZIndex = 12,
+	}, { UIKit.corner(0.5) :: Instance })
+	holder.Parent = parent
+	local ok, shown = pcall(function()
+		local art = require(script.Parent:WaitForChild("HeroArt"))[id]
+		return art and art.ready and art.icon(holder, 0, 0.84)
+	end)
+	if not ok or not shown then
+		text(holder, heroName(id), 15, COLORS.muted)
+	end
+end
+
+local function drawComboPage(page: any)
+	local back = UIKit.button({
+		Size = UDim2.new(0.2, 0, 0, UIKit.px(40)),
+		Text = "Back",
+		BackgroundColor3 = COLORS.panelLight,
+		MaxText = 18,
+		ZIndex = 12,
+	})
+	back.LayoutOrder = nextOrder()
+	back.Parent = list
+	back.Activated:Connect(function()
+		openCombo = nil
+		redraw()
+	end)
+	local c = card(false)
+	text(c, page.name, 26, COLORS.active, Enum.Font.BuilderSansExtraBold)
+	portrait(c, page.hero)
+	text(c, page.rule, 18)
+	text(c, "Payoff hero: " .. page.heroName, 16, COLORS.muted)
+	if #page.setupHeroes > 0 then
+		text(c, "Your heroes who can set it up: " .. ComboHints.names(page.setupHeroes), 16)
+	else
+		text(c, "None of your heroes can set it up yet.", 16, COLORS.muted)
+	end
+end
+
 local function drawCombos()
 	local found = (view and view.combos) or {}
+	local heroes = (view and view.heroes) or {}
 	local count = 0
 	for _, combo in Lore.COMBOS do
-		local known = found[combo.name] == true
-		if known then
+		if found[combo.name] == true then
 			count += 1
-		end
-		local c = card(not known)
-		if known then
-			text(c, combo.name, 22, COLORS.active, Enum.Font.FredokaOne)
-			text(c, string.format("%s, then %s.", combo.setup, combo.payoff), 17)
-			text(c, "Payoff hero: " .. heroName(combo.hero), 15, COLORS.muted)
-		else
-			text(c, "???", 22, COLORS.muted, Enum.Font.FredokaOne)
-			text(c, combo.setup .. ", then...?", 17, COLORS.muted)
 		end
 	end
 	counter.Text = string.format("%d / %d found", count, #Lore.COMBOS)
+	local open = if openCombo then ComboHints.page(openCombo, found, heroes) else nil
+	if open then
+		drawComboPage(open)
+		return
+	end
+	openCombo = nil
+	for _, combo in Lore.COMBOS do
+		local page = ComboHints.page(combo.name, found, heroes)
+		local c = card(page == nil)
+		if page then
+			text(c, combo.name, 22, COLORS.active, Enum.Font.BuilderSansExtraBold)
+			text(c, page.rule, 17)
+			text(c, "Payoff hero: " .. page.heroName, 15, COLORS.muted)
+			local tap = UIKit.button({
+				Size = UDim2.new(0.22, 0, 0, UIKit.px(34)),
+				Text = "Open page",
+				BackgroundColor3 = COLORS.purple,
+				MaxText = 16,
+				ZIndex = 12,
+			})
+			tap.LayoutOrder = nextOrder()
+			tap.Parent = c
+			tap.Activated:Connect(function()
+				openCombo = combo.name
+				redraw()
+			end)
+		else
+			local hint = ComboHints.hint(combo.name, found, heroes)
+			text(c, if hint then hint.title else "???", 22, COLORS.muted, Enum.Font.BuilderSansExtraBold)
+			local lines: { string } = if hint then hint.lines else {}
+			for i, line in lines do
+				text(c, line, if i == 1 then 17 else 15, COLORS.muted)
+			end
+		end
+	end
 	text(list, string.format("Each new combo you land in battle pays %d gems.", Lore.COMBO_GEMS), 15, COLORS.muted)
 end
 
@@ -290,11 +350,11 @@ local function drawEnemies()
 		local c = card(not met[id])
 		if met[id] then
 			count += 1
-			text(c, name, 22, COLORS.active, Enum.Font.FredokaOne)
+			text(c, name, 22, COLORS.active, Enum.Font.BuilderSansExtraBold)
 			text(c, "<i>\"" .. Lore.LEFTOVERS[id] .. "\"</i>", 18)
 			text(c, "Leftover note, written by the Herbalist", 14, COLORS.muted)
 		else
-			text(c, "???", 22, COLORS.muted, Enum.Font.FredokaOne)
+			text(c, "???", 22, COLORS.muted, Enum.Font.BuilderSansExtraBold)
 			text(c, "Meet this enemy to read its note.", 16, COLORS.muted)
 		end
 	end
@@ -302,17 +362,17 @@ local function drawEnemies()
 end
 
 local function drawLaws()
-	text(list, "The Laws of Moments", 22, COLORS.active, Enum.Font.FredokaOne)
+	text(list, "The Laws of Moments", 22, COLORS.active, Enum.Font.BuilderSansExtraBold)
 	for i = 1, Lore.LAW_SLOTS do
 		local law = Lore.LAWS[i]
 		local c = card(law == nil)
 		if law then
-			text(c, string.format("%d. %s", i, law.title), 19, COLORS.text, Enum.Font.GothamBold)
+			text(c, string.format("%d. %s", i, law.title), 19, COLORS.text, Enum.Font.BuilderSansBold)
 			if law.text ~= "" then
 				text(c, law.text, 17, COLORS.muted)
 			end
 		else
-			text(c, string.format("%d.", i), 19, COLORS.muted, Enum.Font.GothamBold)
+			text(c, string.format("%d.", i), 19, COLORS.muted, Enum.Font.BuilderSansBold)
 		end
 	end
 	counter.Text = string.format("%d laws", #Lore.LAWS)
@@ -330,7 +390,7 @@ local function drawArchive()
 		if hasBefore or hasAfter then
 			if chapter ~= lastChapter then
 				lastChapter = chapter
-				text(list, string.format("Chapter %d: %s", chapter, Story.place(chapter) or ""), 22, COLORS.active, Enum.Font.FredokaOne)
+				text(list, string.format("Chapter %d: %s", chapter, Story.place(chapter) or ""), 22, COLORS.active, Enum.Font.BuilderSansExtraBold)
 			end
 			local row = make("Frame", {
 				Size = UDim2.new(1, 0, 0, UIKit.px(46)),
@@ -377,7 +437,7 @@ end
 
 local DRAW = { Combos = drawCombos, Enemies = drawEnemies, Laws = drawLaws, Archive = drawArchive }
 
-local function redraw()
+function redraw()
 	for _, child in list:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
@@ -403,10 +463,11 @@ end
 for name, b in tabButtons do
 	b.Activated:Connect(function()
 		current = name
+		openCombo = nil
 		redraw()
 	end)
 end
-openButton.Activated:Connect(function()
+local function toggle()
 	if panel.Visible then
 		panel.Visible = false
 		return
@@ -414,8 +475,12 @@ openButton.Activated:Connect(function()
 	refresh()
 	panel.Visible = true
 	redraw()
-end)
-closeButton.Activated:Connect(function()
+end
+openButton.Activated:Connect(toggle)
+local openEvent = make("BindableEvent", { Name = "OpenCodex" }) -- fired by the hub's Codex icon
+openEvent.Event:Connect(toggle)
+openEvent.Parent = playerGui
+UIKit.closeButton(panel, function()
 	panel.Visible = false
 end)
 
@@ -454,7 +519,8 @@ battleEvent.OnClientEvent:Connect(function(message: any)
 		return
 	end
 	-- A fight that ends closes the Codex, so the hub isn't covered when the player comes back.
-	if message.type == "end" then
+	-- Not when Auto retry or Auto next starts another fight right away: the player may be reading.
+	if message.type == "end" and not message.replay then
 		panel.Visible = false
 	end
 	if type(message.codex) ~= "table" then

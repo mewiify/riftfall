@@ -77,9 +77,9 @@ AutoUse.Abilities = {
 	FastForward = SCORED,
 	Rewind = SCORED,
 	SlowTime = SCORED,
-	Snowglobe = { when = "enemyActsNext", atLeast = 2 }, -- trap the strongest enemy before it hits; not the last one, or the fight stalls
+	Snowglobe = { when = "allyLow", below = 0.33 }, -- hide a badly hurt ally
 	FlurryShake = SCORED,
-	Keepsake = { when = "allyLow", below = 0.3 }, -- hide a badly hurt ally
+	SnowDome = SCORED,
 
 	-- Evolution abilities (Evolutions)
 	EvoRallytheRanks = SCORED,
@@ -105,8 +105,6 @@ AutoUse.Abilities = {
 	EvoRiftAnchor = SCORED,
 	EvoParadox = SCORED,
 	EvoHourglass = { when = "enemyCount", atLeast = 2 },
-	EvoBlizzardGlobe = { when = "enemyCount", atLeast = 2 },
-	EvoCollector = { when = "enemyActsNext", atLeast = 3 }, -- second globe, while 2 others still stand
 } :: { [string]: Condition }
 
 return AutoUse

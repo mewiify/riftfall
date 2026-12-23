@@ -124,6 +124,9 @@ local function claim(player: Player, otherKey: string): boolean
 			if typeof(old) ~= "table" or old.code or os.time() - (old.at or 0) > EchoDuels.QUEUE_ENTRY_TTL then
 				return nil -- gone, already matched, or stale: leave it alone
 			end
+			if not player.Parent or not EchoQueue.isQueued(player) then
+				return nil -- our player stopped looking or left while the server was being reserved
+			end
 			taken = true
 			old.code, old.match = code, matchId
 			return old

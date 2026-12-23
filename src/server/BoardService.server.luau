@@ -27,6 +27,7 @@ local BoardRules = require(script.Parent:WaitForChild("BoardRules"))
 local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
 local RateLimit = require(script.Parent:WaitForChild("RateLimit"))
 local SocialBoards = require(script.Parent:WaitForChild("SocialBoards"))
+local SocialServer = require(script.Parent:WaitForChild("SocialServer"))
 local Stores = require(script.Parent:WaitForChild("SocialStores"))
 
 local CHECK_SECONDS = 60
@@ -37,6 +38,12 @@ local function socialRecord(userId: number): any
 	local record = Stores.getSocial(userId) -- errors when the store fails
 	return if type(record) == "table" then record else {}
 end
+
+-- A leaving player's Tower best, read before PlayerData closes the save (its leave handler may run first).
+local leavingScore: { [number]: number } = {}
+PlayerData.beforeLeave(function(player: Player, data: any)
+	leavingScore[player.UserId] = PlayerData.towerSeasonBest(data)
+end)
 
 local boards = SocialBoards.new({
 	season = function(): number
@@ -53,13 +60,16 @@ local boards = SocialBoards.new({
 		return DataStoreService:GetRequestBudgetForRequestType(Enum.DataStoreRequestType.GetAsync)
 	end,
 	scoreOf = function(userId: number): number?
+		if leavingScore[userId] then
+			return leavingScore[userId] -- read just before the save closed (the player is leaving)
+		end
 		local player = Players:GetPlayerByUserId(userId)
 		local data = if player then PlayerData.get(player) else nil
 		return if data then PlayerData.towerSeasonBest(data) else nil
 	end,
 	guildIdOf = function(userId: number): string?
-		local id = socialRecord(userId).guild
-		return if type(id) == "string" then id else nil
+		local player = assert(Players:GetPlayerByUserId(userId), "Player left")
+		return SocialServer.guildId(player) -- from memory: this runs every minute
 	end,
 	guild = function(id: string): { name: string, members: { string } }?
 		local guild = Stores.getGuild(id) -- errors when the store fails
@@ -137,6 +147,7 @@ end
 
 Players.PlayerRemoving:Connect(function(player)
 	pcall(boards.refresh, player.UserId)
+	leavingScore[player.UserId] = nil
 	boards.forget(player.UserId)
 end)
 

@@ -14,6 +14,7 @@ local GoldBoost = require(script.Parent:WaitForChild("Shop"):WaitForChild("GoldB
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Progression.Config)
 local Rules = require(Shared.Progression.Rules)
+local SavedTeams = require(Shared.Progression.SavedTeams)
 local Featured = require(Shared.Progression.Featured)
 local Summoning = require(Shared.Progression.Summoning)
 local Tower = require(Shared.Progression.Tower)
@@ -33,12 +34,13 @@ hubRequest.Parent = remotes
 
 local rng = Random.new()
 local allow = RateLimit.new(20, 1)
+local allowFill = RateLimit.new(1, 1) -- the search is slow with every hero owned
 
 -- One summon, with pity per rarity (D-032). Returns the hero id and whether it was new.
--- featuredAt = the time that decides the featured heroes, or nil for none (the event banner).
-local function summonOne(data: PlayerData.Data, forceAtLeast: string?, featuredAt: number?): (string, string, boolean, number)
+-- featuredAt = the time that decides the featured heroes; an event banner gives its event instead.
+local function summonOne(data: PlayerData.Data, forceAtLeast: string?, featuredAt: number?, event: Events.Event?): (string, string, boolean, number)
 	local rarity, fromPity = Summoning.rollRarity(data.pity, rng, forceAtLeast)
-	local heroId = Featured.pick(rarity, featuredAt, rng, fromPity)
+	local heroId = if event then EventTower.pickNormal(event, rarity, rng) else Featured.pick(rarity, featuredAt, rng, fromPity)
 	local isNew, spare = Rules.grantHero(data.heroes, heroId, data) -- spare: Rift Cores from a spare max-star copy
 	return heroId, rarity, isNew, spare
 end
@@ -99,16 +101,20 @@ handlers.summon = function(player, data, arg)
 		data.firstTenDone = true
 	end
 	joinParty(data, results)
+	DailyRewards.record(player, "summon", count) -- the "Summon a hero" daily task
 	return true, results
 end
 
 -- Event banner: event currency only, no pity (Earl, 2026-12-17). Each pull has a small chance at an
 -- event hero; otherwise it is a normal summon (which still counts toward normal pity).
-handlers.winterSummon = function(_player, data, count)
+handlers.winterSummon = function(player, data, count)
 	local event = Events.shown(os.time())
 	local cost = EventTower.pullCost(event, count)
 	if not cost then
 		return false, "Bad summon"
+	end
+	if not PlayerData.winterOpen(data) then
+		return false, "This event isn't running now"
 	end
 	local save = PlayerData.eventSave(data, event)
 	if save.bells < cost then
@@ -122,11 +128,12 @@ handlers.winterSummon = function(_player, data, count)
 			local isNew, spare = Rules.grantHero(data.heroes, eventId, data)
 			table.insert(results, { id = eventId, rarity = HeroData[eventId].rarity, new = isNew, event = true, spare = if spare > 0 then spare else nil })
 		else
-			local heroId, rarity, isNew, spare = summonOne(data, nil, nil)
+			local heroId, rarity, isNew, spare = summonOne(data, nil, nil, event)
 			table.insert(results, { id = heroId, rarity = rarity, new = isNew, spare = if spare > 0 then spare else nil })
 		end
 	end
 	joinParty(data, results)
+	DailyRewards.record(player, "summon", count) -- the "Summon a hero" daily task
 	return true, results
 end
 
@@ -233,7 +240,13 @@ handlers.reset = function(player, data, heroId)
 	return true, { gold = gold, cores = cores }
 end
 
-for action, key in { setTeam = "team", setTowerTeam = "towerTeam", setBossTeam = "bossTeam", setDuoTeam = "duoTeam", setWinterTeam = "winterTeam", setWeeklyTeam = "weeklyTeam" } do
+-- The save key of a mode's own team. "winterTeam" is whichever seasonal event is being shown.
+local function teamKey(key: string): string
+	return if key == "winterTeam" then Events.shown(os.time()).save.team else key
+end
+
+local SET_TEAM: { [string]: string } = { setTeam = "team", setTowerTeam = "towerTeam", setBossTeam = "bossTeam", setDuoTeam = "duoTeam", setWinterTeam = "winterTeam", setWeeklyTeam = "weeklyTeam" }
+for action, key in SET_TEAM do
 	handlers[action] = function(_player, data, team)
 		local slots = Config.teamSlots(Rules.playerLevel(data.xp))
 		if not Rules.validTeam(team, data.heroes, slots, true) then
@@ -247,13 +260,63 @@ for action, key in { setTeam = "team", setTowerTeam = "towerTeam", setBossTeam =
 			end
 		end
 		local saved: any = data
-		local saveKey = if key == "winterTeam" then Events.shown(os.time()).save.team else key
-		saved[saveKey] = { Front = table.clone(team.Front), Back = table.clone(team.Back) }
+		saved[teamKey(key)] = { Front = table.clone(team.Front), Back = table.clone(team.Back) }
 		return true, nil
 	end
 end
 
-handlers.autoFill = function(_player, data)
+-- Rift Pass owners keep three teams per mode and switch between them (Earl, 2026-12-22). arg = { which = a team key, n = 1 to 3 }.
+local SWITCHABLE: { [string]: boolean } = {}
+for _, key in SET_TEAM do
+	SWITCHABLE[key] = true
+end
+handlers.useTeam = function(player, data, arg)
+	if typeof(arg) ~= "table" or typeof(arg.which) ~= "string" or not SWITCHABLE[arg.which] or not SavedTeams.valid(arg.n) then
+		return false, "Unknown team"
+	end
+	local n: number = arg.n
+	-- Team 1 is everyone's, so someone without the pass can always get back to it.
+	if n ~= 1 and player:GetAttribute("RiftPass") ~= true then
+		return false, "Extra saved teams come with the Rift Pass"
+	end
+	local key = teamKey(arg.which)
+	if n == SavedTeams.active(data.savedTeams, key) then
+		return true, nil
+	end
+	local slots = Config.teamSlots(Rules.playerLevel(data.xp))
+	local current = PlayerData.modeTeam(data, key)
+	local team = SavedTeams.peek(data.savedTeams, key, n, current, function(saved)
+		return Rules.validTeam(saved, data.heroes, slots, true)
+	end)
+	if key == "towerTeam" then
+		local problem = Tower.saveProblem(Tower.floor(PlayerData.towerSeasonBest(data) + 1), current, if Rules.teamSize(team) > 0 then team else data.team)
+		if problem then
+			return false, problem
+		end
+	end
+	local saves: any = data
+	SavedTeams.switch(data.savedTeams, key, n, saves[key])
+	saves[key] = team
+	return true, nil
+end
+
+-- Pin a hero to the top of the Units page, or unpin it (Earl, 2026-12-22). arg = { id = hero id, on = boolean }.
+handlers.favorite = function(_player, data, arg)
+	if typeof(arg) ~= "table" or typeof(arg.id) ~= "string" or typeof(arg.on) ~= "boolean" then
+		return false, "Unknown hero"
+	end
+	local id: string = arg.id
+	if not data.heroes[id] then
+		return false, "Unknown hero"
+	end
+	data.favorites[id] = if arg.on then true else nil :: any
+	return true, nil
+end
+
+handlers.autoFill = function(player, data)
+	if not allowFill(player) then
+		return false, "Slow down a little"
+	end
 	data.team = Rules.autoFill(data.heroes, Config.teamSlots(Rules.playerLevel(data.xp)))
 	return true, nil
 end
