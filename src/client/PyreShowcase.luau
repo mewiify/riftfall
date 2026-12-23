@@ -172,8 +172,8 @@ return function(root,hero)
 			row.Activated:Connect(function() play(clip) end)
 		end
 	elseif furnace then
-		local names = {"Hammer sweep", "Forge", "Eruption"}
-		local hints = {"Normal attack   /   Applies Burn", "Alternate normal attack   /   Applies Burn", "Double damage against Burning enemies"}
+		local names = {"Blast punch", "Forge", "Eruption"}
+		local hints = {"Normal attack   /   Applies Burn", "Alternate normal attack   /   Applies Burn", "Extra damage to enemies an ally Burned"}
 		for i,clip in {"Attack","Forge","Empowered"} do
 			local row = btn(right,0,.318+(i-1)*.15,1,.135,"",plum)
 			row.Name = clip

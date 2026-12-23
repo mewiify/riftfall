@@ -8,7 +8,7 @@ return {
 	{ id = "Tracker", name = "Tracker", nudge = 0, tip = "Every hit Poisons and Marks the target. Volley strikes all enemies together." },
 	{ id = "Guard", name = "Guard", nudge = 0, tip = "Shrugs off part of every hit. Protect gives your weakest ally a Shield." },
 	{ id = "Herbalist", name = "Herbalist", nudge = 0, tip = "Every attack also gives your weakest ally Regen." },
-	{ id = "Stoker", name = "Stoker", nudge = 0, tip = "Attacks Burn the target, and Burning enemies take double damage from Stoker." },
+	{ id = "Stoker", name = "Stoker", nudge = 0, tip = "Attacks Burn the target. Enemies another ally Burned take at least double damage from Stoker." },
 	{ id = "Skater", name = "Skater", nudge = 0, tip = "Attacks Chill the target. Act before the target and the Chill lasts longer." },
 	{ id = "Drummer", name = "Drummer", nudge = 0, tip = "Opens every battle by giving the front row Rally." },
 	{ id = "Brawler", name = "Brawler", nudge = 0, tip = "The more health Brawler has lost, the harder every hit lands." },
