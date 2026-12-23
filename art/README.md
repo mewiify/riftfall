@@ -13,6 +13,7 @@ Do not replace or delete another person's art without asking (see `CLAUDE.md`).
 | `Summon/` (and `Summon/Gate/`) | Summon reveal art | `src/client/SummonResults` via `Pack.cjs` |
 | `Hub/` | Hub screen art | `src/client/HubView` via `Pack.cjs` and `PackMoonfall.cjs` |
 | `Battlefields/` | Chapter backgrounds (`Archive/` keeps the old abbey) | `src/client/Battlefields` via `Pack.cjs` |
+| `MotionKit/`, `HeroSheets/<Hero>/Motion/` | Full motion sets for Guard and Skater | `src/client/GuardArt` and `src/client/SkaterMotion` via `MotionKit/export.js` |
 | `HeroSheets/`, `EnemySheets/` | Hero and enemy picture sheets | Uploaded to Roblox; IDs in `src/client/ArtImages.luau` |
 | `LoadingScreen/` | Loading screen pictures | Uploaded; IDs in `src/first/Loading/Art.luau`, see its README |
 | `Shortlists/`, `pyre-handoff/`, `pyre-concept-*` | Concept and review drafts | Not used by the game |
