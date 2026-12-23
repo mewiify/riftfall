@@ -16,6 +16,8 @@ local Evolutions = require(Shared.Combat.Evolutions) :: any
 local Effects = require(Shared.Combat.Effects)
 local NewHeroes = require(Shared.Progression.NewHeroes)
 local SavedTeams = require(Shared.Progression.SavedTeams)
+local SeasonClock = require(Shared.Progression.SeasonClock)
+local ChallengeTeam = require(Shared.Progression.ChallengeTeam)
 local Campaign = require(Shared.Progression.Campaign) :: any
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Settings = require(script.Parent:WaitForChild("Settings")) -- reducedMotion(): the player's choice, or the device's
@@ -230,8 +232,12 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 
 	local function party(p: Frame, c: any, space: number)
 		local draft = c.draft
-		local nextUp = c.which == "team" and not c.state.campaignDone -- only while there is a stage left to beat
-		local fieldHeight = if nextUp then space - STRIP else space
+		local daily = c.challenge -- the Daily Challenge: its own heroes and enemies, no saved teams
+		-- The campaign's next stage (while there is one left to beat), or the challenge's enemies.
+		local foes: any = if daily then { enemies = daily.enemies, scale = daily.enemyPower }
+			elseif c.which == "team" and not c.state.campaignDone then Campaign[c.state.stage]
+			else nil
+		local fieldHeight = if foes then space - STRIP else space
 		local page = 1
 		for i, team in TEAMS do
 			if team[1] == c.which then
@@ -240,10 +246,10 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		end
 		local count = #draft.Front + #draft.Back
 		local mode, number = EVENT_TEAMS[c.which] or TEAMS[page][2], c.state.teamNumber[c.which] or 1
-		ui.label(p, string.upper(mode) .. (if c.pass or number > 1 then "   •   TEAM " .. number else "") .. (if c.dirty then "   •   UNSAVED" else ""), 20, 2, 560, 24, GOLD, true)
-		ui.label(p, "Your party", 19, 32, 290, 51, WHITE, true, true)
+		ui.label(p, if daily then "DAILY CHALLENGE" else string.upper(mode) .. (if c.pass or number > 1 then "   •   TEAM " .. number else "") .. (if c.dirty then "   •   UNSAVED" else ""), 20, 2, 560, 24, GOLD, true)
+		ui.label(p, if daily then daily.name else "Your party", 19, 32, if daily then 555 else 290, 51, WHITE, true, true)
 		-- The mode's saved teams: 1 is everyone's, 2 and 3 come with the Rift Pass (Earl, 2026-12-22).
-		for n = 1, SavedTeams.COUNT do
+		for n = 1, if daily then 0 else SavedTeams.COUNT do
 			local open, on = c.pass or n == 1 or n == number, n == number
 			local b = ui.hit(p, "SavedTeam" .. n, 324 + (n - 1) * 86, 26, 80, 55, function()
 				if on then
@@ -265,8 +271,9 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		ui.label(p, count .. " / " .. c.state.slots, 590, 37, 149, 30, MINT)
 		local help = ui.hit(p, "Help", 757, 18, 84, 76, function()
 			c.modal(
-				"Your party",
-				"Your party practices on the dummies, so you can see how their effects work together. Use the buttons over the fight to restart it, pick a stage you have cleared to practice against (no rewards), or swap to another saved team. Drag a hero into your party, onto another hero to swap them, or back to the roster to remove them. Tap any hero to read about them, and tap the heart on their card to keep them at the top of the list. Save your party before leaving."
+				if daily then "Daily Challenge" else "Your party",
+				if daily then "Beat today's enemies with 5 of today's 10 heroes: 2 in front and 3 in back. Everyone gets the same heroes at the same power, owned or not. Drag a hero onto the field, onto another hero to swap them, or back to the list to remove them. Tap a hero or an enemy to read what they do. The fight plays itself with Smart Auto, so your choice is the team."
+				else "Your party practices on the dummies, so you can see how their effects work together. Use the buttons over the fight to restart it, pick a stage you have cleared to practice against (no rewards), or swap to another saved team. Drag a hero into your party, onto another hero to swap them, or back to the roster to remove them. Tap any hero to read about them, and tap the heart on their card to keep them at the top of the list. Save your party before leaving."
 			)
 		end)
 		ui.picture(help, "Help", 12, 8, 58, 58, 1)
@@ -285,14 +292,15 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 
 		local y = 98 + fieldHeight + 12
 		-- Who waits on the next campaign stage, so the party can be built against them (Earl, 2026-12-22).
-		if nextUp then
-			local stage = Campaign[c.state.stage]
-			ui.label(p, "NEXT STAGE", 30, y + 4, 200, 24, GOLD, true)
-			ui.label(p, stage.name, 30, y + 30, 200, 36, WHITE, true, true)
-			ui.enemies(p, ui.rowList(stage.enemies), 240, y, 600, stage, c.state.stage, STRIP - 12)
+		if foes then
+			ui.label(p, if daily then "TODAY'S ENEMIES" else "NEXT STAGE", 30, y + 4, 200, 24, GOLD, true)
+			ui.label(p, foes.name or "Tap one to read it", 30, y + 30, 200, if daily then 26 else 36, if daily then MIST else WHITE, true, not daily)
+			ui.enemies(p, ui.rowList(foes.enemies), 240, y, 600, foes, c.state.stage, STRIP - 12)
 			y += STRIP
 		end
-		local hint = if count < c.state.slots
+		local hint = if daily and daily.solved then "You beat today's challenge."
+			elseif daily and count < c.state.slots then count .. " of " .. c.state.slots .. " picked. You need 2 in front and 3 in back."
+			elseif count < c.state.slots
 			then "You have room for " .. (c.state.slots - count) .. " more. Drag a hero in, or tap one to read about them."
 			else "Drag a hero onto another to swap them. Tap one to read about them."
 		ui.label(p, hint, 30, y, 800, 26, MIST)
@@ -310,7 +318,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		end
 		-- Swap team (practice toolbar): the next saved team that is open, if there is one.
 		local swapTo: number? = nil
-		for step = 1, #TEAMS - 1 do
+		for step = 1, if daily then 0 else #TEAMS - 1 do
 			local open = OPEN[TEAMS[(page - 1 + step) % #TEAMS + 1][1]]
 			if not open or c.state[open] then
 				swapTo = step
@@ -327,16 +335,18 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			end else nil,
 			swapName = if swapTo then TEAMS[(page - 1 + swapTo) % #TEAMS + 1][2] .. " team" else nil,
 		})
-		ui.picture(p, "Coin_bar", 23, y + 3, 193, 69, 2)
-		ui.arrow(p, "PreviousTeam", 12, y - 4, false, function()
-			turn(-1)
-		end)
-		ui.label(p, page .. " / " .. #TEAMS, 75, y + 21, 88, 30)
-		ui.arrow(p, "NextTeam", 148, y - 4, true, function()
-			turn(1)
-		end)
-		ui.chip(p, "HP", ui.num(health), 226, y + 7, 178)
-		ui.chip(p, "ATK", ui.num(attack), 407, y + 7, 157)
+		if not daily then
+			ui.picture(p, "Coin_bar", 23, y + 3, 193, 69, 2)
+			ui.arrow(p, "PreviousTeam", 12, y - 4, false, function()
+				turn(-1)
+			end)
+			ui.label(p, page .. " / " .. #TEAMS, 75, y + 21, 88, 30)
+			ui.arrow(p, "NextTeam", 148, y - 4, true, function()
+				turn(1)
+			end)
+		end
+		ui.chip(p, "HP", ui.num(health), if daily then 23 else 226, y + 7, 178)
+		ui.chip(p, "ATK", ui.num(attack), if daily then 204 else 407, y + 7, 157)
 		ui.action(p, "Bonus", "Row bonuses", "Info", 571, y, 270, 76, function()
 			c.modal("Row bonuses", "", nil, nil, nil, function(box: Frame)
 				rowTable(box, draft)
@@ -383,10 +393,13 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		end
 	end
 
-	local function grid(p: Frame, c: any)
-		local owned = c.owned
-		ui.picture(p, "Roster_panel", 24, 0, 693, 752, 1)
-		ui.label(p, if c.all then "Hero index" else "Roster", 78, 36, 363, 46, WHITE, true, true)
+	local function note(p: GuiObject, text: string, y: number, h: number, color: Color3): TextLabel
+		local l = ui.label(p, text, 78, y, 596, h, color, true)
+		l.TextScaled, l.TextWrapped, l.TextSize = false, true, 26
+		return l
+	end
+
+	local function filterBar(p: Frame, c: any)
 		ui.action(p, "Index", if c.all then "Owned" else "Index", "Index", 475, 25, 192, 69, c.toggleAll)
 		local filters: UnitFilter.Filters = c.filters
 		-- Row tabs, then Filter and Sort buttons that both open one popup (like the unit inventory in tower defense
@@ -443,6 +456,30 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		local sb = ui.hit(p, "SortButton", 578, 102, 104, 63, popup)
 		ui.picture(sb, "Tab_off", 0, 0, 104, 63, 1)
 		ui.label(sb, "By " .. string.lower(filters.sort), 6, 15, 92, 26, MIST)
+	end
+
+	local function grid(p: Frame, c: any)
+		local owned, daily = c.owned, c.challenge
+		local filters: UnitFilter.Filters = c.filters
+		ui.picture(p, "Roster_panel", 24, 0, 693, 752, 1)
+		ui.label(p, if daily then "Today's heroes" elseif c.all then "Hero index" else "Roster", 78, 36, 363, 46, WHITE, true, true)
+		if not daily then
+			filterBar(p, c)
+		elseif daily.trait then
+			note(p, daily.trait.name .. ": " .. daily.trait.text, 92, 82, GOLD)
+		end
+		if daily and daily.solved then
+			ui.label(p, "Done for today", 78, 270, 596, 56, MINT, false, true)
+			ui.label(p, "A new Daily Challenge comes tomorrow.", 78, 340, 596, 32, WHITE)
+			local clock = ui.label(p, "", 78, 384, 596, 28, MIST)
+			task.spawn(function()
+				repeat
+					clock.Text = "New day in " .. SeasonClock.format(daily.resetAt - os.clock())
+					task.wait(30)
+				until not clock.Parent
+			end)
+			return
+		end
 		-- Heroes in the party being edited come first (Gabr: equipped units at the top, not scattered), then favorites.
 		local ids = UnitFilter.list(Heroes, owned, c.all, filters, UnitFilter.equipped(c.draft), c.state.favorites)
 		local mine = {} -- what the arrows on a card step through
@@ -456,13 +493,13 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		local STEP_X, STEP_Y = 120, 129
 		local list = ui.make("ScrollingFrame", p, "Roster", 5, {
 			Position = pos(70, 182),
-			Size = pos(612, 438),
+			Size = pos(612, if daily then 258 else 438),
 			CanvasSize = pos(0, math.max(0, math.ceil(#ids / ACROSS) * STEP_Y - 8)),
 			ScrollBarThickness = 8,
 			ScrollBarImageColor3 = MINT,
 			ScrollingDirection = Enum.ScrollingDirection.Y,
 		})
-		for i = 1, math.max(ACROSS * 3, #ids) do
+		for i = 1, if daily then #ids else math.max(ACROSS * 3, #ids) do
 			local id = ids[i]
 			local x, y = (i - 1) % ACROSS * STEP_X + 2, math.floor((i - 1) / ACROSS) * STEP_Y
 			if not id then
@@ -509,6 +546,9 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		list:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
 			c.scrolled(list.CanvasPosition.Y)
 		end)
+		if daily then
+			note(p, "Every hero here has the same power today, even ones you don't own. The fight plays itself with Smart Auto: your choice is the team.", 460, 150, MIST)
+		end
 		local campaign = c.which == "team" -- only the campaign party has auto-fill
 		if campaign then
 			ui.action(p, "AutoFill", "Auto-fill", "AutoFill", 64, 639, 200, 79, function()
@@ -520,6 +560,10 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 				c.fill({ Front = {}, Back = {} })
 			end
 			else nil)
+		if daily then
+			ui.action(p, "ChallengeFight", "Fight!", "Attack", 357, 639, 310, 79, if ChallengeTeam.ready(c.draft) then c.fight else nil, "Gold")
+			return
+		end
 		ui.action(p, "SaveParty", "Save party", "Confirm", if campaign then 472 else 357, 639, if campaign then 208 else 310, 79, c.save, "Gold")
 	end
 
@@ -735,12 +779,14 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			ui.label(face, ui.num(stat[2]), 379, y + 32, 63, 24, WHITE).TextStrokeTransparency = 0.35
 		end
 		-- The heart pins the hero to the top of the Units page.
-		local pinned = c.state.favorites[id] == true
-		local pin = ui.hit(face, "Favorite", 372, 312, 78, 78, function()
-			c.change("favorite", { id = id, on = not pinned })
-		end, 8)
-		heart(pin, 10, 11, 58, if pinned then WHITE else ivory, 1)
-		heart(pin, 15, 16, 48, if pinned then HEART else navy, 2)
+		if not c.challenge then
+			local pinned = c.state.favorites[id] == true
+			local pin = ui.hit(face, "Favorite", 372, 312, 78, 78, function()
+				c.change("favorite", { id = id, on = not pinned })
+			end, 8)
+			heart(pin, 10, 11, 58, if pinned then WHITE else ivory, 1)
+			heart(pin, 15, 16, 48, if pinned then HEART else navy, 2)
+		end
 		if hasArt then
 			local open = ui.hit(face, "Showcase", 14, 111, 438, 335, function()
 				c.preview(id)
@@ -760,6 +806,21 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		ui.hit(footer, "ExplainBonus", 0, 0, 430, 46, function()
 			c.modal("Row bonus", d.rowBuffText)
 		end)
+	end
+
+	local function formation(p: Frame, c: any, id: string, y: number)
+		ui.label(p, "FORMATION", 10, y, 238, 22, MIST)
+		local row = if table.find(c.draft.Front, id) then "Front" elseif table.find(c.draft.Back, id) then "Back" else nil
+		for i, key in { "Front", "Back" } do
+			ui.action(p, key, key .. " row", key .. "Row", 0, y + 28 + (i - 1) * 70, 258, 68, function()
+				c.place(id, key)
+			end, if key == row then "Aqua" else "Quiet")
+		end
+		ui.action(p, "Remove", "Remove", "Remove", 0, y + 168, 258, 68, if row
+			then function()
+				c.place(id)
+			end
+			else nil)
 	end
 
 	local function card(right: Frame, c: any)
@@ -786,6 +847,12 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			ui.label(p, "1 / 1", 12, 97, 234, 29, MIST)
 		end
 		ui.label(p, ui.num(h.power or Rules.power(id, h)) .. " power", 13, 156, 232, 34, GOLD, false, true)
+		if c.challenge then -- no upgrades here: today's heroes are not the player's own
+			if not c.challenge.solved then
+				formation(p, c, id, 210)
+			end
+			return
+		end
 		-- The shared level button is positioned for the wide hero page. Align it inside this column.
 		local level = ui.frame(p, "Upgrade", 0, 198, 258, 75)
 		c.levelButton(level, 0, id)
@@ -849,18 +916,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			ui.label(p, why or "Can't be bought", 12, 397, 234, 57, MIST).TextWrapped = true
 		end
 		-- Upgrades first, then formation, then Reset and Story at the bottom (Gabr), as on the hero page.
-		ui.label(p, "FORMATION", 10, 474, 238, 22, MIST)
-		local row = if table.find(c.draft.Front, id) then "Front" elseif table.find(c.draft.Back, id) then "Back" else nil
-		for i, key in { "Front", "Back" } do
-			ui.action(p, key, key .. " row", key .. "Row", 0, 502 + (i - 1) * 70, 258, 68, function()
-				c.place(id, key)
-			end, if key == row then "Aqua" else "Quiet")
-		end
-		ui.action(p, "Remove", "Remove", "Remove", 0, 642, 258, 68, if row
-			then function()
-				c.place(id)
-			end
-			else nil)
+		formation(p, c, id, 474)
 		ui.action(p, "Reset", "Reset", "Reset", 0, 722, 258, 68, ask("reset", h.level > 1))
 		ui.action(p, "Story", "Story", "Index", 0, 792, 258, 70, if Backstory.has(id)
 			then function()
@@ -871,7 +927,8 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 
 	-- c: what to show and what to call back (see `team` in HubView).
 	local function paint(left: Frame, right: Frame, portrait: boolean, c: any)
-		now = { draft = c.draft, owned = c.owned, state = c.state, fill = c.fill, right = right }
+		-- A beaten challenge has nowhere left to drag a hero.
+		now = { draft = c.draft, owned = if c.challenge and c.challenge.solved then {} else c.owned, state = c.state, fill = c.fill, right = right }
 		targets = nil -- the page was redrawn: a hero still being dragged gets fresh places to go
 		-- This page has no title bar, so both columns start higher than on the other pages.
 		left.Position, left.Size = pos(if portrait then 10 else 240, 160), pos(860, if portrait then 760 else 877)
@@ -883,9 +940,16 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			card(right, c)
 		else
 			ui.action(right, "Back", "Back", "Back", 380, 0, 330, 86, c.back, "Gold")
-			starUpAll(right, c)
+			if c.challenge then
+				local reward = c.challenge.reward
+				ui.label(right, "First win today", 30, 0, 320, 24, GOLD, true)
+				ui.chip(right, "Gems", ui.num(reward.gems), 24, 27, 160)
+				ui.chip(right, "Gold", ui.num(reward.gold), 192, 27, 170)
+			else
+				starUpAll(right, c)
+			end
 			local body = ui.frame(right, "Body", 5, 98, 729, 768)
-			roster = body
+			roster = if c.challenge and c.challenge.solved then nil else body
 			grid(body, c)
 		end
 	end

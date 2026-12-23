@@ -197,6 +197,20 @@ DailyChallenge.claim(won, Dailies.dayNumber(now))
 check("view shows solved", DailyChallenge.view(won, now).solved)
 check("view resets tomorrow", not DailyChallenge.view(won, now + 86400).solved and DailyChallenge.view(won, now).resetIn == 86400 - 60)
 
+-- The Units page's copy of the pool (Progression/ChallengeTeam).
+local ChallengeTeam = require(Shared.Progression.ChallengeTeam)
+check("the page shows the power the server fights with", ChallengeTeam.POWER == DailyChallenge.POWER)
+for i, e in LIST do
+	local heroes, n = ChallengeTeam.heroes(e.pool), 0
+	for id, h in heroes do
+		n += 1
+		check("challenge " .. i .. " pool hero " .. id, table.find(e.pool, id) ~= nil and h.id == id and h.mult == DailyChallenge.POWER)
+	end
+	check("challenge " .. i .. " shows 10 heroes", n == 10)
+	check("challenge " .. i .. ": a team the page lets fight is one the server takes", ChallengeTeam.ready(e.answer) and Rules.validTeam(e.answer, heroes, ChallengeTeam.SIZE))
+end
+check("4 heroes can't fight", not ChallengeTeam.ready({ Front = { "Guard" }, Back = { "Pyre", "Mason", "Sniper" } }))
+
 if fails > 0 then
 	error(fails .. " Daily Challenge checks failed")
 end

@@ -2027,6 +2027,7 @@ function redraw()
 				warn("Using standard hub panels", reason)
 			end
 			if current == "events" or current == "banner" then current = "campaign" end -- the banner page is styled-only
+			if current == "challenge" then current = "modes" end -- so is the Daily Challenge
 		else
 			lastHubError = nil
 		end
@@ -2136,7 +2137,7 @@ local function goBack()
 		open("weekly")
 	elseif current == "winter" or current == "banner" then
 		open("events")
-	elseif current == "tower" or current == "boss" or current == "duo" or current == "expeditions" or current == "weekly" then
+	elseif current == "tower" or current == "boss" or current == "duo" or current == "expeditions" or current == "weekly" or current == "challenge" then
 		open("modes")
 	else
 		open("campaign")
@@ -2896,12 +2897,42 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 	end
 end)
 
+-- The Daily Challenge page (HubView): today's challenge as the server last sent it.
+do
+	local function keep(daily: any): boolean
+		local challenge = typeof(daily) == "table" and daily.challenge
+		if not challenge then
+			return false
+		end
+		challenge.resetAt = os.clock() + challenge.resetIn
+		Exp.challenge = challenge
+		if current == "challenge" then
+			redraw()
+		end
+		task.delay(challenge.resetIn + 2, function() -- a new day while the page is open
+			if Exp.challenge == challenge and current == "challenge" then
+				Exp.loadChallenge()
+			end
+		end)
+		return true
+	end
+	Exp.loadChallenge = function(): boolean
+		local ok, res = pcall(function()
+			return (remotes:WaitForChild("DailyRequest") :: RemoteFunction):InvokeServer("get")
+		end)
+		return ok and typeof(res) == "table" and keep(res.daily)
+	end
+	task.spawn(function()
+		(remotes:WaitForChild("DailyUpdate") :: RemoteEvent).OnClientEvent:Connect(keep)
+	end)
+end
+
 do
 	local saves: { [string]: number } = {} -- saves per team key, so a late save knows when it is out of date
 	local function dispatch(key: string, arg: any?): any
 		if key == "fallback" then -- this page broke in the styled hub: it shows on the plain panels until the player moves on
-			if current == "events" then
-				current = "campaign"
+			if current == "events" or current == "challenge" then
+				current = if current == "events" then "campaign" else "modes"
 				redraw()
 			end
 		elseif key == "back" then
@@ -2922,12 +2953,18 @@ do
 			Exp.open()
 		elseif key == "weekly" then
 			Exp.ev.open("weekly")
-		elseif key == "dailyChallenge" then -- the challenge window (RewardsUI), on its own without the Rewards tabs
-			local rewards = player.PlayerGui:FindFirstChild("RewardsGui")
-			local openRewards = rewards and rewards:FindFirstChild("OpenRewards")
-			if openRewards and openRewards:IsA("BindableFunction") then
-				task.spawn(function() openRewards:Invoke("challenge") end)
-			end
+		elseif key == "dailyChallenge" then
+			task.spawn(function()
+				if not Exp.loadChallenge() then
+					showToast("Couldn't load the Daily Challenge. Try again in a moment.")
+				elseif current == "modes" then
+					open("challenge")
+				end
+			end)
+		elseif key == "challenge" then
+			return Exp.challenge
+		elseif key == "challengeFight" then
+			battleAction:FireServer("startChallenge", arg)
 		elseif key == "summonPull" then
 			return summonFromHub((arg :: any).count, (arg :: any).featured)
 		elseif key == "lastPull" then

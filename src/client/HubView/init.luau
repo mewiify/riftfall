@@ -54,6 +54,7 @@ end
 
 local Rules=require(Shared.Progression.Rules)
 local UnitFilter=require(Shared.Progression.UnitFilter)
+local ChallengeTeam=require(Shared.Progression.ChallengeTeam)
 local Featured=require(Shared.Progression.Featured)
 local Evolution=require(Shared.Progression.Evolution)
 local Evolutions=require(Shared.Combat.Evolutions)
@@ -100,7 +101,8 @@ local Motion={
 }
 -- Where tabs sit relative to each other, so the same trip always moves the same way.
 local ORDER={modes=1,units=2,events=3,campaign=4,summon=5}
-local PARENT={tower="modes",boss="modes",duo="modes",expeditions="modes",weekly="modes",winter="events",banner="events"}
+local BUILDER={units=true,challenge=true} -- pages drawn by TeamBuilder
+local PARENT={tower="modes",boss="modes",duo="modes",expeditions="modes",weekly="modes",challenge="modes",winter="events",banner="events"}
 function Motion.tab(mode) -- the menu button a page belongs to
  local key=PARENT[mode] or mode
  return "Go"..key:sub(1,1):upper()..key:sub(2)
@@ -429,6 +431,7 @@ function View.new(player,dispatch,battleGui,legacy)
  bg.Size=UDim2.new(1,1000,1,1000)
  local state,mode,which,stage,result,battle
  local draft,dirty,owned,detail,fromList,folio,filters,all,scroll,dialog
+ local picks:any={} -- the Daily Challenge team: { day, team }. Kept here only, never saved
  local width,height,portrait,offset
  local unitsSeen=false
  -- Where a new player should go next, worked out from their progress (Earl, 2026-12-17): Campaign after the
@@ -658,6 +661,10 @@ function View.new(player,dispatch,battleGui,legacy)
   detail=id
   draw()
  end
+ local function edit(t)
+  draft=t
+  if mode=="challenge" then picks.team=t else dirty=true end
+ end
  local function place(id,row)
   local t=clone(draft)
   local old=rowOf(t,id)
@@ -667,7 +674,7 @@ function View.new(player,dispatch,battleGui,legacy)
    modal("Check your formation","Remove a hero to free a slot. The front row holds two heroes and the back row holds three.")
    return
   end
-  draft=t dirty=true detail=nil draw()
+  edit(t) detail=nil draw()
  end
  local function control(key)
   local controls=battleGui:FindFirstChild("HubControls")
@@ -785,7 +792,7 @@ function View.new(player,dispatch,battleGui,legacy)
   local dots=NavAlerts.compute(state,workspace:GetServerTimeNow()) -- Update 1: something waiting on that page
   for i,pair in navs do
    local key,id=pair[1],pair[2]
-   local active=if overlay then key==overlay else key==mode or (key=="modes" and (mode=="tower" or mode=="boss" or mode=="duo" or mode=="expeditions" or mode=="weekly")) or (key=="events" and (mode=="winter" or mode=="banner"))
+   local active=if overlay then key==overlay else key==mode or (key=="modes" and (mode=="tower" or mode=="boss" or mode=="duo" or mode=="expeditions" or mode=="weekly" or mode=="challenge")) or (key=="events" and (mode=="winter" or mode=="banner"))
    local west=i<=5
    local w=if portrait then 876/#navs else 170
    local h=if portrait then 136 else 160
@@ -826,7 +833,7 @@ function View.new(player,dispatch,battleGui,legacy)
   end
   if portrait then controls(screen,429,1951,211,84)
   else controls(screen,1576,1090,233,94) end -- the second row (Attack, Surrender, Back to battle) clears the sidebar
-  if not legacy[mode] and mode~="battle" and (folio or mode~="units") then
+  if not legacy[mode] and mode~="battle" and (folio or not BUILDER[mode]) then
    local header=surface(screen,"PageBar",x,153,panelW,86,"2A2C4C","151932",hex("857E86"),13,3)
    -- Back sits at the top left on every page (Gabr), then the page's icon and title, and Help at the right.
    action(header,"Back",if battle and not detail then "Back to battle" else "Back","Back",6,6,271,77,back)
@@ -1135,13 +1142,18 @@ function View.new(player,dispatch,battleGui,legacy)
    end)
   else switch() end
  end
+ local function challengeFight()
+  if battle then modal("Finish your current fight first","The Daily Challenge can start once it is over.")
+  else dispatch("challengeFight",draft) end
+ end
  local function team(l,r)
   builder.paint(l,r,portrait,{state=state,owned=owned,which=which,draft=draft,dirty=dirty,detail=detail,list=fromList,all=all,filters=filters,scroll=scroll,
    select=selectHero,heading=function(n) heading=n end,place=place,change=change,levelButton=levelButton,evolve=evolve,modal=modal,nav=nav,back=back,
    filterBy=function(kind,value) if kind then filters[kind]=value end scroll=0 draw() end,
    toggleAll=function() all=not all scroll=0 draw() end,
    scrolled=function(y) scroll=y end,
-   fill=function(t) draft=t dirty=true draw() end,
+   fill=function(t) edit(t) draw() end,
+   challenge=if mode=="challenge" then dispatch("challenge") else nil,fight=challengeFight,
    pass=player:GetAttribute("RiftPass")==true,useTeam=useTeam,
    preview=function(id) if not gui:FindFirstChild("PyreShowcase") then preview(gui,Heroes[id]) end end,
    save=function() if change("save",draft) then dirty=false dispatch("back") end end})
@@ -1390,11 +1402,11 @@ function View.new(player,dispatch,battleGui,legacy)
    length=Motion.Delay+Motion.Stagger*2+math.max(Motion.Enter,Motion.Flight)}
   if not before then return end
   -- Opening a hero on the Units page changes the right side only: the practice fight stays put.
-  trip.hold=before.mode=="units" and here.mode=="units" and before.which==here.which and before.folio==here.folio
+  trip.hold=BUILDER[here.mode] and before.mode==here.mode and before.which==here.which and before.folio==here.folio
   local dx=if kind=="tab" and not calm then -dir*Motion.Slide*.45 else 0
   local dy=if (kind=="depth" or kind=="hero") and not calm then -dir*Motion.Rise*.5 else 0
   local bar=screen:FindFirstChild("PageBar",true)
-  local function barred(at) return not ((at.mode=="summon" or at.mode=="banner") and not at.detail) and legacy[at.mode]==nil and (at.folio~=nil or at.mode~="units") end
+  local function barred(at) return not ((at.mode=="summon" or at.mode=="banner") and not at.detail) and legacy[at.mode]==nil and (at.folio~=nil or not BUILDER[at.mode]) end
   trip.swapBar=barred(before)~=barred(here)
   if bar and not trip.swapBar and bar.Parent==screen then
    trip.title=bar.Caption.Text
@@ -1575,7 +1587,7 @@ function View.new(player,dispatch,battleGui,legacy)
  local function paint()
   local here={mode=mode,detail=detail,folio=folio,which=which,stage=if mode=="campaign" then stage else nil}
   -- The practice fight is drawn beside the page, so it can't fade out with it: take it down first.
-  if shown and shown.mode=="units" and (mode~="units" or folio) then builder.stop() end
+  if shown and BUILDER[shown.mode] and (mode~=shown.mode or folio) then builder.stop() end
   if not still then
    local kind,dir
    -- Into or out of the fight's frame: the battle is the page, so nothing slides.
@@ -1668,7 +1680,7 @@ function View.new(player,dispatch,battleGui,legacy)
   elseif folio then
    local h=if portrait then 1410 else 797
    picture(screen,"Folio",(width-h*.6)/2,249,h*.6,h,3)
-  elseif mode=="units" then team(l,r)
+  elseif BUILDER[mode] then team(l,r)
   elseif detail then hero(l,r)
   elseif mode=="summon" then summon()
   elseif mode=="banner" then winterBanner()
@@ -1770,7 +1782,7 @@ function View.new(player,dispatch,battleGui,legacy)
     window=window:FindFirstChild(windowName,true)
    end
    window:GetPropertyChangedSignal(prop):Connect(function()
-    cover(if key=="shop" then shopKey elseif key=="claim" and window:GetAttribute("Challenge") then "modes" else key,window[prop])
+    cover(if key=="shop" then shopKey else key,window[prop])
    end)
   end)
  end
@@ -1801,12 +1813,20 @@ function View.new(player,dispatch,battleGui,legacy)
   state,mode,which,stage,result,battle=data,pageKey,team,selected,last,playing
   owned={}
   for _,h in data.heroes do owned[h.id]=h end
+  local challenge=if pageKey=="challenge" then dispatch("challenge") else nil
+  if challenge then
+   if picks.day~=challenge.day then picks={day=challenge.day,team={Front={},Back={}}} end
+   owned=ChallengeTeam.heroes(challenge.pool)
+   state=table.clone(data)
+   state.slots,state.favorites=ChallengeTeam.SIZE,{}
+  end
   if reset then
    showLast=false
    detail=nil folio=nil dirty=false dialog=nil filters=UnitFilter.fresh(filters and filters.sort) all=page=="index" scroll=0
    failed=false -- a page that broke falls back only until the player opens another page
   end
-  if not dirty then draft=clone(data[team] or data.team)
+  if challenge then draft=picks.team
+  elseif not dirty then draft=clone(data[team] or data.team)
   else
    -- An unsaved party can still hold a hero the fresh data no longer has (the dev panel removed it or reset the
    -- save): the Units page reads each party hero's stats and would break.
@@ -1817,7 +1837,7 @@ function View.new(player,dispatch,battleGui,legacy)
    end
   end
   -- Same for an open unit card: the Units page's card needs the hero's own levels and stars.
-  if detail and pageKey=="units" and not owned[detail] then detail=nil end
+  if detail and BUILDER[pageKey] and not owned[detail] then detail=nil end
   if not gui.Enabled and not failed and pageKey~="battle" then dip() end
   draw()
   gui.Enabled=not failed

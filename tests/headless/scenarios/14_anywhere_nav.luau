@@ -284,8 +284,7 @@ return {
 			sam:tap(cards[1])
 		end
 		u:advance(1)
-		local rewards = sam.gui:FindFirstChild("RewardsGui")
-		t.check(rewards and rewards.Enabled, "the Daily Challenge card did not open the challenge")
+		t.check(shown(sam, "ChallengeFight") ~= nil, "the Daily Challenge card did not open the challenge")
 		t.check(sam:button("Challenge") == nil or not sam.visible(sam:button("Challenge")), "Rewards still has a Challenge tab")
 		closeWindows(sam)
 		press(sam, "GoRewards")
