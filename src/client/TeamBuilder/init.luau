@@ -72,16 +72,29 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		end,
 	})
 
-	-- Draws a hero's tile into a 129 x 139 box.
+	local now: any = nil -- what the page shows, as last handed to paint
+
+	-- Draws a hero's tile into a 129 x 139 box. On a phone the name is larger, and a long one takes two lines.
 	local function tile(b: GuiObject, id: string)
 		local d = Heroes[id]
+		local phone = now ~= nil and now.phone
+		local function name(y: number, h: number): TextLabel
+			if not phone then
+				return ui.label(b, d.name, 9, y, 111, h, WHITE)
+			end
+			local caption = ui.label(b, d.name, 4, 88, 121, 44, WHITE)
+			caption.TextYAlignment = Enum.TextYAlignment.Bottom
+			caption.TextStrokeTransparency = 0.35
+			UIKit.make("UITextSizeConstraint", { MaxTextSize = 28 }).Parent = caption
+			return caption
+		end
 		if ui.hasPicture("Tile" .. id) then
 			ui.picture(b, "Tile" .. id, 0, 0, 129, 139, 1)
-			ui.label(b, d.name, 9, 102, 111, 21, WHITE).TextStrokeTransparency = 0.5
+			name(102, 21).TextStrokeTransparency = if phone then 0.35 else 0.5
 		else
 			ui.picture(b, "Token" .. d.rarity, 0, 0, 129, 139, 1)
 			SketchCard.draw(b, d.rarity, { x = 8, y = 6, w = 113, h = 92, z = 1, tag = false })
-			ui.label(b, d.name, 9, 98, 111, 23, WHITE)
+			name(98, 23)
 		end
 	end
 
@@ -103,7 +116,6 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 
 	-- Dragging heroes -----------------------------------------------------------------------
 
-	local now: any = nil -- what the page shows, as last handed to paint
 	local roster: Frame? = nil -- the hero grid while it is open
 	local targets: { any }? = nil -- where the hero being dragged can go
 
@@ -245,7 +257,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		-- The mode's saved teams: 1 is everyone's, 2 and 3 come with the Rift Pass (Earl, 2026-12-22).
 		for n = 1, SavedTeams.COUNT do
 			local open, on = c.pass or n == 1 or n == number, n == number
-			local b = ui.hit(p, "SavedTeam" .. n, 324 + (n - 1) * 86, 26, 80, 55, function()
+			local b = ui.hit(p, "SavedTeam" .. n, 324 + (n - 1) * 86, if c.phone then 14 else 26, 80, if c.phone then 76 else 55, function()
 				if on then
 					return
 				elseif not open then
@@ -254,11 +266,12 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 					c.useTeam(n)
 				end
 			end)
-			ui.picture(b, if on then "Tab_on" else "Tab_off", 0, 0, 80, 55, 1)
+			local tabH = if c.phone then 76 else 55
+			ui.picture(b, if on then "Tab_on" else "Tab_off", 0, 0, 80, tabH, 1)
 			if open then
-				ui.label(b, n, 10, 12, 60, 30, if on then MINT else MIST)
+				ui.label(b, n, 10, (tabH - 31) / 2, 60, 30, if on then MINT else MIST)
 			else
-				ui.icon(b, "Lock", 25, 12, 30)
+				ui.icon(b, "Lock", 25, (tabH - 31) / 2, 30)
 			end
 		end
 		ui.picture(p, "Coin_bar", 590, 28, 149, 51, 2)
@@ -292,7 +305,9 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			ui.enemies(p, ui.rowList(stage.enemies), 240, y, 600, stage, c.state.stage, STRIP - 12)
 			y += STRIP
 		end
-		local hint = if count < c.state.slots
+		local hint = if c.phone
+			then (if count < c.state.slots then "Room for " .. (c.state.slots - count) .. " more. Drag a hero in, or tap one." else "Drag heroes to swap them. Tap one to read more.")
+			elseif count < c.state.slots
 			then "You have room for " .. (c.state.slots - count) .. " more. Drag a hero in, or tap one to read about them."
 			else "Drag a hero onto another to swap them. Tap one to read about them."
 		ui.label(p, hint, 30, y, 800, 26, MIST)
@@ -337,7 +352,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		end)
 		ui.chip(p, "HP", ui.num(health), 226, y + 7, 178)
 		ui.chip(p, "ATK", ui.num(attack), 407, y + 7, 157)
-		ui.action(p, "Bonus", "Row bonuses", "Info", 571, y, 270, 76, function()
+		ui.action(p, "Bonus", "Row bonuses", "Info", 571, if c.phone then y - 4 else y, 270, if c.phone then 96 else 76, function()
 			c.modal("Row bonuses", "", nil, nil, nil, function(box: Frame)
 				rowTable(box, draft)
 			end)
@@ -387,16 +402,18 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		local owned = c.owned
 		ui.picture(p, "Roster_panel", 24, 0, 693, 752, 1)
 		ui.label(p, if c.all then "Hero index" else "Roster", 78, 36, 363, 46, WHITE, true, true)
-		ui.action(p, "Index", if c.all then "Owned" else "Index", "Index", 475, 25, 192, 69, c.toggleAll)
+		ui.action(p, "Index", if c.all then "Owned" else "Index", "Index", 475, if c.phone then 10 else 25, 192, if c.phone then 84 else 69, c.toggleAll)
 		local filters: UnitFilter.Filters = c.filters
+		local tabY, tabH = if c.phone then 98 else 102, if c.phone then 80 else 63 -- taller to tap on phones
+		local capY = if c.phone then 25 else 13
 		-- Row tabs, then Filter and Sort buttons that both open one popup (like the unit inventory in tower defense
 		-- games): classes and rarities switch on and off, several at once, and the sort order is picked there.
 		for i, key in UnitFilter.ROWS do
-			local b = ui.hit(p, "Filter" .. key, 70 + (i - 1) * 132, 102, 132, 63, function()
+			local b = ui.hit(p, "Filter" .. key, 70 + (i - 1) * 132, tabY, 132, tabH, function()
 				c.filterBy("row", key)
 			end)
-			ui.picture(b, if filters.row == key then "Tab_on" else "Tab_off", 0, 0, 132, 63, 1)
-			ui.label(b, key, 5, 13, 122, 30, if filters.row == key then MINT else MIST)
+			ui.picture(b, if filters.row == key then "Tab_on" else "Tab_off", 0, 0, 132, tabH, 1)
+			ui.label(b, key, 5, capY, 122, 30, if filters.row == key then MINT else MIST)
 		end
 		local function chips(box: Frame, title: string, y: number, list: { string }, on: (string) -> boolean, tap: (string) -> ())
 			ui.label(box, title, 60, y, 300, 30, GOLD, false, true)
@@ -437,12 +454,12 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			end)
 		end
 		local active = UnitFilter.count(filters) > 0
-		local fb = ui.hit(p, "FilterButton", 472, 102, 104, 63, popup)
-		ui.picture(fb, if active then "Tab_on" else "Tab_off", 0, 0, 104, 63, 1)
-		ui.label(fb, UnitFilter.caption(filters), 6, 15, 92, 26, if active then MINT else MIST)
-		local sb = ui.hit(p, "SortButton", 578, 102, 104, 63, popup)
-		ui.picture(sb, "Tab_off", 0, 0, 104, 63, 1)
-		ui.label(sb, "By " .. string.lower(filters.sort), 6, 15, 92, 26, MIST)
+		local fb = ui.hit(p, "FilterButton", 472, tabY, 104, tabH, popup)
+		ui.picture(fb, if active then "Tab_on" else "Tab_off", 0, 0, 104, tabH, 1)
+		ui.label(fb, UnitFilter.caption(filters), 6, capY + 2, 92, 26, if active then MINT else MIST)
+		local sb = ui.hit(p, "SortButton", 578, tabY, 104, tabH, popup)
+		ui.picture(sb, "Tab_off", 0, 0, 104, tabH, 1)
+		ui.label(sb, if c.phone then filters.sort else "By " .. string.lower(filters.sort), 6, capY + 2, 92, 26, MIST)
 		-- Heroes in the party being edited come first (Gabr: equipped units at the top, not scattered), then favorites.
 		local ids = UnitFilter.list(Heroes, owned, c.all, filters, UnitFilter.equipped(c.draft), c.state.favorites)
 		local mine = {} -- what the arrows on a card step through
@@ -452,8 +469,13 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			end
 		end
 		-- Five heroes across, like the five party slots (Gabr). Tiles are drawn at 129 x 139 and scaled down to fit.
+		-- Phones show four, so names can be read and tiles tapped.
 		local ACROSS, FIT = 5, 0.868
 		local STEP_X, STEP_Y = 120, 129
+		if c.phone then
+			ACROSS, FIT = 4, 1.108
+			STEP_X, STEP_Y = 150, 162
+		end
 		local list = ui.make("ScrollingFrame", p, "Roster", 5, {
 			Position = pos(70, 182),
 			Size = pos(612, 438),
@@ -466,8 +488,9 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			local id = ids[i]
 			local x, y = (i - 1) % ACROSS * STEP_X + 2, math.floor((i - 1) / ACROSS) * STEP_Y
 			if not id then
-				ui.picture(list, "Empty_slot", x, y, 112, 121, 1)
-				ui.icon(list, "Lock", x + 37, y + 37, 45)
+				local w, h = math.round(129 * FIT), math.round(139 * FIT)
+				ui.picture(list, "Empty_slot", x, y, w, h, 1)
+				ui.icon(list, "Lock", x + (w - 45) / 2, y + (h - 45) / 2, 45)
 				continue
 			end
 			local d = Heroes[id]
@@ -489,7 +512,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 				ui.picture(b, "Selected_tile", 0, 0, 129, 139, 6)
 			end
 			if owned[id] then
-				UIKit.classTag(d.class, { Position = pos(7, 7), Size = pos(62, 22), ZIndex = 7, MaxText = 100 }).Parent = b
+				UIKit.classTag(d.class, { Position = pos(7, 7), Size = if c.phone then pos(94, 31) else pos(62, 22), ZIndex = 7, MaxText = 100 }).Parent = b
 			else -- heroes the player does not own are blacked out and cannot be opened
 				local cover = ui.frame(b, "Unknown", 0, 0, 129, 139, 6)
 				cover.BackgroundColor3 = Color3.new(0, 0, 0)
@@ -502,22 +525,23 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 				heart(b, 98, 36, 22, HEART, 8)
 			end
 			if NewHeroes.isNew(id, workspace:GetServerTimeNow()) then -- heroes from the latest update (Update 1)
-				TeamBuilder.newTag(b, 70, 7, 52, 22, 8)
+				TeamBuilder.newTag(b, if c.phone then 7 else 70, if c.phone then 41 else 7, if c.phone then 66 else 52, if c.phone then 28 else 22, 8)
 			end
 		end
 		list.CanvasPosition = Vector2.new(0, c.scroll)
 		list:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
 			c.scrolled(list.CanvasPosition.Y)
 		end)
-		ui.action(p, "AutoFill", "Auto-fill", "AutoFill", 64, 639, 200, 79, function()
+		local footH = if c.phone then 96 else 79
+		ui.action(p, "AutoFill", "Auto-fill", "AutoFill", 64, 639, 200, footH, function()
 			c.fill(c.autoFill()) -- for this mode, within its next floor's rules
 		end)
-		ui.action(p, "ClearParty", "Remove all", "Remove", 268, 639, 200, 79, if #c.draft.Front + #c.draft.Back > 0
+		ui.action(p, "ClearParty", "Remove all", "Remove", 268, 639, 200, footH, if #c.draft.Front + #c.draft.Back > 0
 			then function()
 				c.fill({ Front = {}, Back = {} })
 			end
 			else nil)
-		ui.action(p, "SaveParty", "Save party", "Confirm", 472, 639, 208, 79, c.save, "Gold")
+		ui.action(p, "SaveParty", "Save party", "Confirm", 472, 639, 208, footH, c.save, "Gold")
 	end
 
 	-- Right: one hero's unit card -------------------------------------------------------------
@@ -649,7 +673,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 				abilityShimmer(heading)
 			end
 			if skill.cooldown then
-				ui.label(row, "Every " .. skill.cooldown .. " turns", 298, 9, 111, 22, accent)
+				ui.label(row, (if c.phone then "" else "Every ") .. skill.cooldown .. " turns", 298, 9, 111, 22, accent)
 			end
 			local text = ui.label(row, "", 70, 39, 341, textHeight, WHITE, true)
 			text.Font = font
@@ -754,7 +778,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		local footer = panel(face, "RowBonus", 18, 802, 430, 46, 8, 14, navy, accent, 1, 0.45)
 		local bonus = d.rowBuffText:gsub(" row", ""):gsub("health", "HP"):gsub("attack", "ATK"):gsub("%. ", "    /    "):gsub("%.$", "")
 		ui.label(footer, bonus, 8, 9, 414, 28, accent)
-		ui.hit(footer, "ExplainBonus", 0, 0, 430, 46, function()
+		ui.hit(footer, "ExplainBonus", 0, if c.phone then -16 else 0, 430, if c.phone then 74 else 46, function()
 			c.modal("Row bonus", d.rowBuffText)
 		end)
 	end
@@ -868,7 +892,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 
 	-- c: what to show and what to call back (see `team` in HubView).
 	local function paint(left: Frame, right: Frame, portrait: boolean, c: any)
-		now = { draft = c.draft, owned = c.owned, state = c.state, fill = c.fill, right = right }
+		now = { draft = c.draft, owned = c.owned, state = c.state, fill = c.fill, right = right, phone = c.phone }
 		targets = nil -- the page was redrawn: a hero still being dragged gets fresh places to go
 		-- This page has no title bar, so both columns start higher than on the other pages.
 		left.Position, left.Size = pos(if portrait then 10 else 240, 160), pos(860, if portrait then 760 else 877)

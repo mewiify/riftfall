@@ -292,9 +292,16 @@ local function setParent(inst: any, parent: any)
 	if parent then
 		table.insert(state[parent].children, inst)
 		fire(parent, "ChildAdded", inst)
+		-- like Roblox, for the added instance and everything already inside it
+		local added = { inst }
+		for _, d in added do
+			table.move(state[d].children, 1, #state[d].children, #added + 1, added)
+		end
 		local a = parent
 		while a do
-			fire(a, "DescendantAdded", inst)
+			for _, d in added do
+				fire(a, "DescendantAdded", d)
+			end
 			a = state[a].parent
 		end
 		-- anyone waiting on WaitForChild for this name

@@ -69,12 +69,26 @@ scale.Parent = window
 -- phones and grows on big monitors.
 -- It stays below Roblox's top bar, so the menu and chat buttons don't cover the title on phones.
 local GuiService = game:GetService("GuiService")
+local small = false
+local fitted: () -> () = function() end -- moves the parts that differ on phones, once they exist
 local function fit()
 	local size = stage.AbsoluteSize
 	if size.X <= 0 then
 		return
 	end
 	local top = GuiService.TopbarInset.Height
+	-- Phones: the window takes the whole screen below the top bar. It gets shorter instead of smaller, and the lists
+	-- in it scroll, so text and buttons stay close to their full size.
+	small = size.Y < 600 and size.X > size.Y
+	if small then
+		scale.Scale = math.clamp((size.X - 12) / WIDTH, 0.4, 1.2)
+		window.Size = UDim2.fromOffset(WIDTH, (size.Y - top - 8) / scale.Scale)
+		window.Position = UDim2.new(0.5, 0, 0.5, top / 2)
+		fitted()
+		return
+	end
+	window.Size = UDim2.fromOffset(WIDTH, HEIGHT)
+	fitted()
 	local big = UIKit.WINDOW_BIG
 	local fitX = math.min(size.X * big.X.Scale, size.X - 16) / WIDTH
 	local fitY = math.min(size.Y * big.Y.Scale, size.Y - 16 - top) / HEIGHT
@@ -183,6 +197,14 @@ local toast = text({
 	Text = "",
 })
 toast.Parent = window
+-- On phones the list runs to the bottom of the window, and a message shows on top of it for a moment.
+UIKit.corner(0.3).Parent = toast
+toast.BackgroundColor3 = COLORS.bg
+toast.ZIndex = 20
+local function showToast(message: string)
+	toast.Text = message
+	toast.BackgroundTransparency = if small and message ~= "" then 0.08 else 1
+end
 local toastId = 0
 local function say(message: string?)
 	if not message then
@@ -190,10 +212,10 @@ local function say(message: string?)
 	end
 	toastId += 1
 	local mine = toastId
-	toast.Text = message
+	showToast(message)
 	task.delay(4, function()
 		if toastId == mine then
-			toast.Text = ""
+			showToast("")
 		end
 	end)
 end
@@ -1155,7 +1177,13 @@ local function hide()
 	armed = nil
 end
 
-UIKit.closeButton(window, hide) -- the dark background no longer closes the window
+local close = UIKit.closeButton(window, hide) -- the dark background no longer closes the window
+fitted = function()
+	body.Size = UDim2.new(1, -28, 1, if small then -66 else -104)
+	local least = close:FindFirstChildOfClass("UISizeConstraint") :: UISizeConstraint
+	least.MinSize = if small then Vector2.new(46, 46) else Vector2.new(36, 36)
+end
+fitted()
 
 socialEvent.OnClientEvent:Connect(function(kind: string, data: any)
 	if kind == "chat" then

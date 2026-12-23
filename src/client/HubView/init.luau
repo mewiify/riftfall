@@ -154,7 +154,16 @@ local function fill(f,c,t)
  f.BackgroundTransparency=t or 0
  return f
 end
+-- A phone held sideways draws the hub canvas at about a third of its size (set in View.new's layout). There, small
+-- text gets a taller box around the same middle line, so it can grow into the room beside it.
+local phone=false
+local function readable(y,h)
+ if not phone or h>=40 then return y,h end
+ local tall=math.clamp(h*1.25,31,40)
+ return y-(tall-h)/2,tall
+end
 local function label(p,s,x,y,w,h,c,left,title)
+ y,h=readable(y,h)
  local l=make("TextLabel",p,"Caption",5,{Position=pos(x,y),Size=pos(w,h),Text=tostring(s),TextColor3=c or white,
  TextScaled=true,Font=Enum.Font.BuilderSansBold,TextXAlignment=if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center})
  if title then l.FontFace=UIKit.TITLE_FONT; l.TextStrokeTransparency=.6; l.TextStrokeColor3=Color3.fromHex("050C1D") end
@@ -234,8 +243,8 @@ local function action(p,name,title,ico,x,y,w,h,cb,style)
  style=if not cb then "Disabled" else style or "Quiet"
  local b=hit(p,name,x,y,w,h,cb)
  local plate=picture(b,style.."_Rest",0,0,w,h,1)
- local s=math.min(h*.58,w*.24)
- local t=math.min(h*.42,30)
+ local s=if phone then math.min(h*.5,w*.2) else math.min(h*.58,w*.24)
+ local t=if phone then math.min(h*.48,40) else math.min(h*.42,30)
  if ico=="Campaign" and style=="Gold" then
   local inset=fill(frame(b,"MapSeal",w*.09-4,(h-s)*.46-4,s+8,s+8,2),ink)
   local corner=Instance.new("UICorner")
@@ -244,7 +253,7 @@ local function action(p,name,title,ico,x,y,w,h,cb,style)
  end
  if ico then icon(b,ico,w*.09,(h-s)*.46,s) end
  local margin=if ico then w*.1+s else w*.08
- label(b,title,margin,(h-t)*.45,w*.93-margin,t,if style=="Gold" or style=="Aqua" then ink else white)
+ label(b,title,margin,(h-t)*.45,w*(if phone then .97 else .93)-margin,t,if style=="Gold" or style=="Aqua" then ink else white)
  if cb then
   -- Keep both button states available while the control is mounted.
   local resting=plate.ImageContent
@@ -264,11 +273,12 @@ end
 local function chip(p,key,s,x,y,w)
  picture(p,"Coin_bar",x,y,w,59,2)
  icon(p,key,x+6,y+5,48)
- label(p,s,x+54,y+14,w-65,28)
+ if phone then label(p,s,x+50,y+12,w-57,34) else label(p,s,x+54,y+14,w-65,28) end
 end
 local function arrow(p,name,x,y,right,cb)
- local b=hit(p,name,x,y,79,85,cb)
- picture(b,if right then "Next" else "Arrow",15,18,48,48,2)
+ local more=if phone then 10 else 0 -- a wider tap area around the same arrow
+ local b=hit(p,name,x-more,y-more,79+2*more,85+2*more,cb)
+ picture(b,if right then "Next" else "Arrow",15+more,18+more,48,48,2)
 end
 local function section(p,title,x,y,w)
  label(p,title,x,y,w*.45,31,white,true,true)
@@ -394,9 +404,9 @@ local drawTitle = require(script:WaitForChild("MoonfallTitle"))
 local function deckButton(p,id,txt,key,x,y,w,h,fn,active)
  local b=hit(p,id,x,y,w,h,fn)
  surface(b,"Plate",0,0,w,h,if active then "287D85" else "344969",if active then "124652" else "101A32",if active then mint else hex("DFCA99"),16)
- local size=if txt=="" then math.min(h*.82,w*.8) else math.min(h*.72,w*.31)
+ local size=if txt=="" then math.min(h*.82,w*.8) elseif phone then math.min(h*.6,w*.25) else math.min(h*.72,w*.31)
  icon(b,key,if txt=="" then (w-size)/2 else 14,(h-size)/2,size)
- if txt~="" then label(b,txt,size+20,(h-34)/2,w-size-32,34,if active then mint else white) end
+ if txt~="" then label(b,txt,size+20,(h-34)/2,w-size-(if phone then 26 else 32),34,if active then mint else white) end
  pressable(b)
  return b
 end
@@ -429,7 +439,8 @@ function View.new(player,dispatch,battleGui,legacy)
  bg.Size=UDim2.new(1,1000,1,1000)
  local state,mode,which,stage,result,battle
  local draft,dirty,owned,detail,fromList,folio,filters,all,scroll,dialog
- local width,height,portrait,offset
+ local width,height,portrait,offset,dense
+ local short=false
  local unitsSeen=false
  -- Where a new player should go next, worked out from their progress (Earl, 2026-12-17): Campaign after the
  -- first summon, then Units after clearing 1-3, until they open it or have leveled a hero.
@@ -549,14 +560,18 @@ function View.new(player,dispatch,battleGui,legacy)
   local bar=game:GetService("GuiService").TopbarInset
   local extra=math.clamp(bar.Max.Y,0,80)
   local narrow=v.X<v.Y+extra
-  width,height=if narrow then 880 else 2080,if narrow then 2050 else 1200
+  phone=not narrow and math.min(v.X/2080,(v.Y+extra)/1200)<.45
+  -- On a phone the strip under the pages goes (Auto and Speed move to the top row), so everything is drawn larger.
+  -- A fight keeps the full height, because the battle screen lines up with it. So do the summon pages.
+  short=phone and mode~="battle" and ((mode~="summon" and mode~="banner") or detail~=nil)
+  width,height=if narrow then 880 else 2080,if narrow then 2050 elseif short then 1055 else 1200
   screen.Size=pos(width,height)
   local k=math.max(.01,math.min(v.X/width,(v.Y+(if narrow then 0 else extra))/height))
   screen.Position=UDim2.new(.5,0,.5,if narrow then 0 else -extra/2)
   scale.Scale=k
   local left=if narrow then 0 else math.clamp(math.ceil((bar.Min.X+9-(v.X-width*k)/2)/k),30,590)
-  if narrow~=portrait or offset~=left then
-   portrait,offset=narrow,left
+  if narrow~=portrait or offset~=left or dense~=phone then
+   portrait,offset,dense=narrow,left,phone
    if gui.Enabled and draw then task.defer(function() if gui.Enabled then draw() end end) end
   end
  end
@@ -679,7 +694,7 @@ function View.new(player,dispatch,battleGui,legacy)
   deckButton(p,"Auto","Auto: "..(if auto then "ON" else "OFF"),"Auto",x,y,w,h,function() control("Auto") end,auto)
   deckButton(p,"Speed","Speed: "..speed.."x","Speed",x+w+16,y,w,h,function() control("Speed") end,speed>1)
   -- In a fight: Surrender above Speed (BattleUI asks for a second tap). On a page opened mid-fight: the way back.
-  local up=y-h-8
+  local up=if short then y else y-h-8
   if mode=="battle" then
    if battleGui:GetAttribute("CanAttack") then
     action(p,"Attack","Attack","Attack",x,up,w,h,function() control("Attack") end,"Gold")
@@ -689,7 +704,8 @@ function View.new(player,dispatch,battleGui,legacy)
     deckButton(p,"Surrender",if asking then "Tap again" else "Surrender","End",x+w+16,up,w,h,function() control("Surrender") end,asking)
    end
   elseif battle then
-   action(p,"BackToBattle","Back to battle","Attack",x,up,2*w+16,h,function() dispatch("back") end,"Gold")
+   local wide=if short then 420 else 2*w+16
+   action(p,"BackToBattle","Back to battle","Attack",if short then x-16-wide else x,up,wide,h,function() dispatch("back") end,"Gold")
   end
  end
  local function launch(key)
@@ -728,8 +744,9 @@ function View.new(player,dispatch,battleGui,legacy)
   local step=toolWidth+(if portrait then 8 else 22)
   local left=if portrait then sx+step*2 else math.max(506,sx+step*2)
   local right=if portrait then 873 else 1515
-  local titleH=if portrait then 72 else 120
-  if mode~="battle" then -- in a fight the turn banner sits there
+  local titleH=if portrait then 72 elseif short then 112 else 120
+  if short then right=1040 end -- Auto and Speed, or the way back to a fight, sit right of the title
+  if mode~="battle" and not (short and battle) then -- in a fight the turn banner sits there
    local brand=surface(screen,"Banner",left,if portrait then 4 else 8,right-left,titleH,"34315D","171936",hex("F8D692"),16,3)
    drawTitle(brand,right-left,titleH)
   end
@@ -814,7 +831,7 @@ function View.new(player,dispatch,battleGui,legacy)
    local cy=if portrait then 49 else 63
    icon(b,pair[4] or id,(w-size)/2,cy-size/2,size)
    local ty=if portrait then 102 else 124
-   local caption=label(b,pair[3] or id,9,ty-14,w-18,28,if active then hex("F9D893") else hex("FFF3D8"))
+   local caption=label(b,pair[3] or id,if phone then 4 else 9,ty-14,if phone then w-8 else w-18,28,if active then hex("F9D893") else hex("FFF3D8"))
    caption.Font=Enum.Font.BuilderSansMedium
    local rewardsGui=player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("RewardsGui")
    if (key=="claim" and ((state.offline and state.offline.minutes>=1) or (rewardsGui and rewardsGui:GetAttribute("HasClaim")==true))) or (dots[key] and not active) then
@@ -825,17 +842,19 @@ function View.new(player,dispatch,battleGui,legacy)
    if key==goal and key~=mode then point(b,w,h,if portrait then "top" elseif west then "right" else "left") end
   end
   if portrait then controls(screen,429,1951,211,84)
+  elseif short then controls(screen,1056,16,224,100)
   else controls(screen,1576,1090,233,94) end -- the second row (Attack, Surrender, Back to battle) clears the sidebar
   if not legacy[mode] and mode~="battle" and (folio or mode~="units") then
-   local header=surface(screen,"PageBar",x,153,panelW,86,"2A2C4C","151932",hex("857E86"),13,3)
+   local barY,barH=if phone then 136 else 153,if phone then 106 else 86
+   local header=surface(screen,"PageBar",x,barY,panelW,barH,"2A2C4C","151932",hex("857E86"),13,3)
    -- Back sits at the top left on every page (Gabr), then the page's icon and title, and Help at the right.
-   action(header,"Back",if battle and not detail then "Back to battle" else "Back","Back",6,6,271,77,back)
-   icon(header,if detail then "Units" elseif mode=="campaign" then "Campaign" elseif mode=="modes" then "Modes" elseif mode=="summon" then "Summon" elseif mode=="units" then "Units" else "Events",296,10,65)
-   label(header,title,377,19,panelW-480,46,gold,true,true)
-   local help=hit(header,"Help",panelW-96,3,84,80,function()
+   action(header,"Back",if battle and not detail then "Back to battle" else "Back","Back",6,6,271,barH-9,back)
+   icon(header,if detail then "Units" elseif mode=="campaign" then "Campaign" elseif mode=="modes" then "Modes" elseif mode=="summon" then "Summon" elseif mode=="units" then "Units" else "Events",296,(barH-66)/2,65)
+   label(header,title,377,(barH-48)/2,panelW-480,46,gold,true,true)
+   local help=hit(header,"Help",panelW-96,3,84,barH-6,function()
     modal(title,if detail then Heroes[detail].rowBuffText elseif mode=="units" then "Select a hero to assign a row. Save your party before leaving." elseif mode=="summon" then "Each draw advances the guarantee counters. Pulling that rarity or better resets its counter." elseif mode=="modes" then "Clear campaign stages to unlock the Tower and Boss Challenge." else "Select the stage name to choose a stage. Select a hero to see skills and stats.")
    end)
-   picture(help,"Help",12,10,58,58,1)
+   picture(help,"Help",12,(barH-66)/2,58,58,1)
   end
  end
  -- The rotating featured heroes. tickFeatured updates the countdown on the open Summon page.
@@ -1027,15 +1046,16 @@ function View.new(player,dispatch,battleGui,legacy)
    fade.Transparency=NumberSequence.new(.3,1)
    fade.Parent=tint
    local mid=w/2
-   local seal=fill(frame(b,"Crest",mid-70,16,140,140,2),ink,.38)
-   curve(seal,70) stroke(seal,rim,2,.16)
-   icon(b,e[9],mid-58,24,116)
-   label(b,e[2],14,164,w-28,40,white,false,true)
-   local desc=label(b,e[3],22,206,w-44,52,mist)
+   local round=if phone then 104 else 140 -- a smaller crest on phones leaves room for larger text
+   local seal=fill(frame(b,"Crest",mid-round/2,if phone then 12 else 16,round,round,2),ink,.38)
+   curve(seal,round/2) stroke(seal,rim,2,.16)
+   icon(b,e[9],mid-(round-24)/2,if phone then 24 else 24,round-24)
+   label(b,e[2],14,if phone then 118 else 164,w-28,if phone then 46 else 40,white,false,true)
+   local desc=label(b,e[3],if phone then 14 else 22,if phone then 164 else 206,if phone then w-28 else w-44,if phone then 88 else 52,mist)
    desc.TextWrapped=true
    desc.Font=Enum.Font.BuilderSansMedium
    local limit=Instance.new("UITextSizeConstraint")
-   limit.MaxTextSize=24 limit.Parent=desc
+   limit.MaxTextSize=if phone then 31 else 24 limit.Parent=desc
    do
     local status=if not e[4] then e[5]
      elseif e[6]=="tower" then "Best floor  "..state.towerBest
@@ -1083,7 +1103,7 @@ function View.new(player,dispatch,battleGui,legacy)
     tile.ImageColor3=(d.color or ink):Lerp(white,.55)
     icon(b,({Mender="Heal",Shieldbearer="Shield",Brute="ATK",Lurker="JumpToBack",Spitter="Poison",Boss="BossChallenge"})[id] or "Attack",7,7,size-14)
    end
-   if not small then label(b,name,0,size+7,size,24) end
+   if not small then label(b,name,if phone then -6 else 0,size+7,if phone then size+12 else size,24) end
   end
  end
  local function chooseStage(i)
@@ -1104,22 +1124,24 @@ function View.new(player,dispatch,battleGui,legacy)
   action(l,"EditParty","Edit party","EditTeam",42,664,246,78,function() nav("units") end)
   local msg=label(l,if result=="" then "Select a hero to view their skills." else result,310,657,if Results.last then 290 else 510,81,white,true)
   if Results.last then action(l,"LastBattle","Last battle","Info",606,664,222,78,Results.reopen) end
-  msg.TextScaled=false msg.TextSize=23 msg.TextWrapped=true msg.Font=Enum.Font.BuilderSansMedium msg.RichText=true
+  msg.TextScaled=false msg.TextSize=if phone then 30 else 23 msg.TextWrapped=true msg.Font=Enum.Font.BuilderSansMedium msg.RichText=true
   picture(r,"Stage_panel",34,18,668,738,1)
   label(r,"CHAPTER "..st.name:match("^%d+").."   /   "..(Story.place(Fields.chapter(stage)) or "Campaign"),115,60,505,28,gold)
   arrow(r,"PreviousStage",79,93,false,function() chooseStage(stage-1) end)
   label(r,Story.stageTitle(stage),157,101,419,59,white,false,true)
   hit(r,"Stages",155,52,420,126,function() dialog={chapter=Fields.chapter(stage)} draw() end)
   -- Stage stars: best so far, and the three goals (StageStars.luau).
-  local goals=frame(r,"StageStars",94,166,545,28)
+  local goals=frame(r,"StageStars",94,if phone then 164 else 166,545,28)
   starRow(goals,state.stageStars and state.stageStars.stages[StageStars.key(stage)] or 0,0,1,26)
-  label(goals,StageStars.goalText(st.roundLimit),96,2,449,24,mist,true)
+  -- On a phone the goals take two lines, and the enemies and rewards sit a little lower.
+  label(goals,StageStars.goalText(st.roundLimit),96,if phone then -2 else 2,449,if phone then 60 else 24,mist,true)
+  local down=if phone then 26 else 0
   arrow(r,"NextStage",575,93,true,function() chooseStage(stage+1) end)
-  section(r,"Enemies",94,198,545)
-  enemies(r,rowList(st.enemies),94,249,548,st,stage)
-  section(r,"Rewards",94,425,545)
+  section(r,"Enemies",94,198+down,545)
+  enemies(r,rowList(st.enemies),94,249+down*.7,548,st,stage)
+  section(r,"Rewards",94,425+down*.4,545)
   local first=stage==state.stage and not state.campaignDone
-  local items={{"Gold",num(pay.gold+(if first then pay.firstGold or 0 else 0))},{"XP",pay.xp.." XP"}}
+  local items={{"Gold",num(pay.gold+(if first then pay.firstGold or 0 else 0))},{"XP",if phone then num(pay.xp) else pay.xp.." XP"}}
   if pay.cores>0 then table.insert(items,{"Cores",pay.cores}) end
   table.insert(items,{"Gems",if first then pay.gems else Config.ReplayGems})
   local w=math.min(185,559/#items)
@@ -1152,6 +1174,7 @@ function View.new(player,dispatch,battleGui,legacy)
   builder.paint(l,r,portrait,{state=state,owned=owned,which=which,draft=draft,dirty=dirty,detail=detail,list=fromList,all=all,filters=filters,scroll=scroll,
    select=selectHero,heading=function(n) heading=n end,place=place,change=change,levelButton=levelButton,evolve=evolve,modal=modal,nav=nav,back=back,
    filterBy=function(kind,value) if kind then filters[kind]=value end scroll=0 draw() end,
+   phone=phone,
    toggleAll=function() all=not all scroll=0 draw() end,
    scrolled=function(y) scroll=y end,
    fill=function(t) draft=t dirty=true draw() end,
@@ -1206,8 +1229,8 @@ function View.new(player,dispatch,battleGui,legacy)
    local x=44+(i-1)*217
    picture(r,"Stats_panel",x,88,208,83,2)
    icon(r,a[1],x+15,106,49)
-   label(r,a[1],x+80,99,106,19,mist,true)
-   label(r,num(a[2]),x+80,124,118,31,white,true)
+   label(r,a[1],x+80,if phone then 97 else 99,106,19,mist,true)
+   label(r,num(a[2]),x+80,if phone then 128 else 124,118,31,white,true)
   end
   label(r,"Normal attack: 100% of attack   •   "..d.rowBuffText,50,182,628,26,mint,true)
   -- An evolved hero shows its path: the passive names it, and Epic+ heroes list the new ability.
@@ -1229,7 +1252,7 @@ function View.new(player,dispatch,battleGui,legacy)
    desc.Font=Enum.Font.BuilderSansMedium
    desc.TextWrapped=true
    local limit=Instance.new("UITextSizeConstraint")
-   limit.MaxTextSize=24 limit.Parent=desc
+   limit.MaxTextSize=if phone then 30 else 24 limit.Parent=desc
   end
   if not h then
    label(r,"Not owned",60,560,606,31,mist)
@@ -1684,6 +1707,7 @@ function View.new(player,dispatch,battleGui,legacy)
    borrowed.Position=pos(if portrait then 4 else 240,165)
    borrowed.Size=pos(if portrait then 872 else 1600,if portrait then 1500 else 862)
    borrowed.Parent=screen
+   UIKit.growCaps(borrowed,if phone then scale.Scale else 1)
    restore.shown={Position=borrowed.Position,Size=borrowed.Size,AnchorPoint=borrowed.AnchorPoint}
   elseif mode=="modes" then modes()
   elseif folio then

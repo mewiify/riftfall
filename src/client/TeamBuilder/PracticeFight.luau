@@ -392,6 +392,14 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		end
 	end
 	stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	-- Phones: taller toolbar buttons, along the empty grass at the bottom instead of over the back row's heads.
+	local function fitBar()
+		local small = UIKit.isPhone()
+		bar.Position = UDim2.fromScale(0.5, if small then 0.82 else 0.1)
+		bar.Size = UDim2.fromScale(0.96, if small then 0.155 else 0.085)
+	end
+	field:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitBar)
+	fitBar()
 
 	local function clear()
 		for _, card in cards do
@@ -510,8 +518,8 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 			actor = actor,
 			fit = function()
 				local small = isSmall()
-				name.Position = UDim2.fromScale(-0.1, if small then 0.57 else 0.6)
-				name.Size = UDim2.fromScale(1.2, if small then 0.22 else 0.14)
+				name.Position = UDim2.fromScale(-0.1, if UIKit.isPhone() then 0.53 elseif small then 0.57 else 0.6)
+				name.Size = UDim2.fromScale(1.2, if UIKit.isPhone() then 0.27 elseif small then 0.22 else 0.14)
 				back.Position = UDim2.fromScale(0.05, if small then 0.8 else 0.76)
 				back.Size = UDim2.fromScale(0.9, if small then 0.1 else 0.075)
 				badges.Position = UDim2.fromScale(0, if small then 0.92 else 0.87)

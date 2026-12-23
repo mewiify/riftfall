@@ -7,6 +7,7 @@ local Instance = require("./Instance")
 local Net = require("./Net")
 local Signal = require("./Signal")
 local Base64 = require("./Base64")
+local Layout = require("./Layout")
 
 local Vector2 = roblox.Vector2
 local VIEWPORT = Vector2.new(1280, 720)
@@ -787,7 +788,11 @@ Instance.define("GuiService", {
 		end,
 	},
 	get = {
-		TopbarInset = function()
+		TopbarInset = function(self)
+			local screen = world(self).universe.screen
+			if screen then
+				return roblox.Rect.new(screen.menus, 0, screen.width - 2 * screen.notch, screen.topbar)
+			end
 			return roblox.Rect.new(0, 0, 1280, 58)
 		end,
 		MenuIsOpen = function()
@@ -955,7 +960,11 @@ Instance.define("Sound", {
 })
 
 -- GUI sizes: worked out from Size and the parent's size, on a 1280x720 screen.
+-- On a universe with device = "phone" the real layout rules are used instead (Layout.luau).
 local function absSize(inst: any): any
+	if world(inst).universe.screen then
+		return Layout.size(inst)
+	end
 	local parent = Instance.state[inst].parent
 	local ps = VIEWPORT
 	if parent and parent:IsA("GuiObject") then
@@ -965,6 +974,9 @@ local function absSize(inst: any): any
 	return Vector2.new(ps.X * size.X.Scale + size.X.Offset, ps.Y * size.Y.Scale + size.Y.Offset)
 end
 local function absPos(inst: any): any
+	if world(inst).universe.screen then
+		return Layout.position(inst)
+	end
 	local parent = Instance.state[inst].parent
 	local pp, ps = Vector2.zero, VIEWPORT
 	if parent and parent:IsA("GuiObject") then
@@ -987,11 +999,11 @@ Instance.define("GuiObject", {
 })
 Instance.define("LayerCollector", {
 	get = {
-		AbsoluteSize = function()
-			return VIEWPORT
+		AbsoluteSize = function(self)
+			return if world(self).universe.screen then Layout.size(self) else VIEWPORT
 		end,
-		AbsolutePosition = function()
-			return Vector2.zero
+		AbsolutePosition = function(self)
+			return if world(self).universe.screen then Layout.position(self) else Vector2.zero
 		end,
 	},
 })
@@ -1042,8 +1054,8 @@ Instance.define("ScrollingFrame", {
 })
 Instance.define("Camera", {
 	get = {
-		ViewportSize = function()
-			return VIEWPORT
+		ViewportSize = function(self)
+			return if world(self).universe.screen then Layout.viewport(self) else VIEWPORT
 		end,
 	},
 	methods = {
