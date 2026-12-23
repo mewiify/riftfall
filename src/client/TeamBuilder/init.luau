@@ -509,18 +509,15 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		list:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
 			c.scrolled(list.CanvasPosition.Y)
 		end)
-		local campaign = c.which == "team" -- only the campaign party has auto-fill
-		if campaign then
-			ui.action(p, "AutoFill", "Auto-fill", "AutoFill", 64, 639, 200, 79, function()
-				c.fill(Rules.autoFill(owned, c.state.slots))
-			end)
-		end
-		ui.action(p, "ClearParty", "Remove all", "Remove", if campaign then 268 else 64, 639, if campaign then 200 else 265, 79, if #c.draft.Front + #c.draft.Back > 0
+		ui.action(p, "AutoFill", "Auto-fill", "AutoFill", 64, 639, 200, 79, function()
+			c.fill(c.autoFill()) -- for this mode, within its next floor's rules
+		end)
+		ui.action(p, "ClearParty", "Remove all", "Remove", 268, 639, 200, 79, if #c.draft.Front + #c.draft.Back > 0
 			then function()
 				c.fill({ Front = {}, Back = {} })
 			end
 			else nil)
-		ui.action(p, "SaveParty", "Save party", "Confirm", if campaign then 472 else 357, 639, if campaign then 208 else 310, 79, c.save, "Gold")
+		ui.action(p, "SaveParty", "Save party", "Confirm", 472, 639, 208, 79, c.save, "Gold")
 	end
 
 	-- Right: one hero's unit card -------------------------------------------------------------

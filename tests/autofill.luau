@@ -184,4 +184,62 @@ for slots = 1, 5 do
 	assert(string.find(heroSet(Rules.autoFill(owned, slots)), "Skater"), slots .. " slots: the much stronger hero is in")
 end
 
+-- Every mode (Earl, 2026-12-23): the fill always fits the floor's team rules, and is a team the server takes
+local Tower = require(Shared.Progression.Tower)
+local WeeklyChallenge = require(Shared.Progression.WeeklyChallenge)
+local everyone = roster(allIds)
+local function fits(floor: any, name: string, owned: any, slots: number)
+	local team = Tower.autoFill(floor, owned, slots)
+	assert(Tower.teamProblem(floor, team) == nil, name .. ": auto-fill breaks the floor's rules: " .. show(team))
+	assert(Rules.validTeam(team, owned, slots), name .. ": auto-fill made a team that doesn't fit: " .. show(team))
+	return team
+end
+local seenRules = {}
+for n = 1, 200 do
+	local floor = Tower.floor(n)
+	for _, rule in floor.rules do
+		if (rule.id == "Humble" or rule.id == "Sealed") and not seenRules[rule.id] then
+			seenRules[rule.id] = true
+			local team = fits(floor, floor.name, everyone, 5)
+			assert(#team.Front + #team.Back == (if rule.id == "Sealed" then Tower.SEALED_SLOTS else 5), rule.id .. ": auto-fill leaves a slot empty")
+			fits(floor, floor.name .. " for a new player", roster({ "Guard", "Stoker", "Herbalist" }), 3)
+		end
+	end
+end
+assert(seenRules.Humble and seenRules.Sealed, "the first 200 floors have a Humble and a Sealed one")
+assert(same(Tower.autoFill(Tower.floor(1), everyone, 5), Rules.autoFill(everyone, 5)), "a floor without team rules gets the campaign's team")
+for week = 1, 200 do
+	local fight = WeeklyChallenge.week(week)
+	for _, rule in fight.rules do
+		if rule.id == "Humble" then
+			fits(fight, fight.name, everyone, 5)
+			seenRules.week = true
+			break
+		end
+	end
+	if seenRules.week then
+		break
+	end
+end
+assert(seenRules.week, "a weekly fight with the Humble rule was checked")
+
+-- Expeditions: as many asks as three free heroes can meet, never a hero who is away
+local Expeditions = require(Shared.Progression.Expeditions)
+local noTeam = { Front = {}, Back = {} }
+for day = 1, 20 do
+	for _, mission in Expeditions.board(day * 31, day, 20, everyone) do
+		local heroes = Expeditions.autoFill(mission, everyone, {}, noTeam)
+		local pay = Expeditions.pay(mission, heroes, noTeam)
+		assert(pay.met == #mission.asks, mission.name .. ": auto-fill meets every ask when every hero is owned")
+		assert(pay.bench, mission.name .. ": auto-fill earns the bench bonus")
+		local next = Expeditions.autoFill(mission, everyone, { { heroes = heroes } :: any }, noTeam)
+		for _, id in next do
+			assert(not table.find(heroes, id), id .. " is away and was picked again")
+		end
+		local save = { day = day, sent = {}, away = {} }
+		assert(Expeditions.sendProblem(save, { mission }, 1, heroes, everyone) == nil, mission.name .. ": the server takes the auto-fill")
+	end
+end
+assert(#Expeditions.autoFill(Expeditions.board(1, 1, 20, everyone)[1], {}, {}, noTeam) == 0, "no heroes, nobody picked")
+
 print("auto-fill checks passed")
