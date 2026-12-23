@@ -315,6 +315,28 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		note.BackgroundTransparency = if note.Text == "" then 1 else 0.35
 	end)
 	note.Parent = stage
+	-- Phones have no room for that strip between the toolbar and the back row's heads. The line under the fight
+	-- (the page's hint) shows combos and results for a moment instead.
+	local hintLine: TextLabel? = nil
+	local captionText, captionColor = "", COLORS.text
+	local said = 0
+	local function say(text: string, color: Color3)
+		note.Text = text
+		note.TextColor3 = color
+		if not hintLine or not UIKit.isPhone() then
+			return
+		end
+		said += 1
+		local mine = said
+		hintLine.Text = text
+		hintLine.TextColor3 = color
+		task.delay(3, function()
+			if said == mine and hintLine then
+				hintLine.Text = captionText
+				hintLine.TextColor3 = captionColor
+			end
+		end)
+	end
 	local cover = make("Frame", { Name = "Cover", BackgroundColor3 = COLORS.bg, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 30 })
 	cover.Parent = stage
 
@@ -394,12 +416,12 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		end
 	end
 	stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-	-- Phones: taller toolbar buttons at the very top, with the note under them, so they stay clear of the units.
+	-- Phones: taller toolbar buttons at the very top, and no note strip, so both stay clear of the units.
 	local function fitBar()
 		local small = UIKit.isPhone()
 		bar.Position = UDim2.fromScale(0.5, if small then 0.01 else 0.1)
 		bar.Size = UDim2.fromScale(0.96, if small then 0.15 else 0.085)
-		note.Position = UDim2.fromScale(0.5, if small then 0.165 else 0.02)
+		note.Visible = not small
 	end
 	field:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitBar)
 	fitBar()
@@ -612,8 +634,12 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		end
 		combo = named or combo
 		if combo or line then
-			note.Text = combo or line :: string
-			note.TextColor3 = if combo then COLORS.ready else COLORS.text
+			if combo then
+				say(combo, COLORS.ready)
+			else
+				note.Text = line :: string
+				note.TextColor3 = COLORS.text
+			end
 		end
 	end
 
@@ -627,8 +653,7 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 			clear()
 			local battle = Practice.start(team, setup.owned, setup.slots, enemy, setup.stage, setup.campaignDone)
 			if not battle then
-				note.Text = "Add heroes to start practicing"
-				note.TextColor3 = COLORS.text
+				say("Add heroes to start practicing", COLORS.text)
 				return
 			end
 			-- The boss goes by its chapter's name, as in the campaign.
@@ -679,8 +704,7 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 				cards[u.id].show(u, nil)
 			end
 			if not standing then
-				note.Text = "Practice: " .. enemyName(enemy) .. ". No rewards."
-				note.TextColor3 = COLORS.text
+				say("Practice: " .. enemyName(enemy) .. ". No rewards.", COLORS.text)
 			end
 			if not rest(START_DELAY) then
 				return
@@ -711,13 +735,11 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 			if not standing then -- a stage: the result stays up until Restart, a new enemy or a team change
 				local outcome = Practice.outcome(battle, enemy)
 				if outcome then
-					note.Text = outcome.text
-					note.TextColor3 = if outcome.result == "win" then COLORS.ready else COLORS.hpEnemy
+					say(outcome.text, if outcome.result == "win" then COLORS.ready else COLORS.hpEnemy)
 				end
 				return
 			end
-			note.Text = "Dummy down! Setting up again..."
-			note.TextColor3 = COLORS.ready
+			say("Dummy down! Setting up again...", COLORS.ready)
 			if not rest(RESET_DELAY) then
 				return
 			end
@@ -1001,6 +1023,11 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 			return stage.Visible
 		end,
 		restart = restart,
+		-- The page's hint line, drawn again with the page. On phones it also shows what the note would.
+		setCaption = function(line: TextLabel)
+			said += 1
+			hintLine, captionText, captionColor = line, line.Text, line.TextColor3
+		end,
 		pickEnemy = pickEnemy,
 	}
 end

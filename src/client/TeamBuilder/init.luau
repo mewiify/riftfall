@@ -310,7 +310,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			elseif count < c.state.slots
 			then "You have room for " .. (c.state.slots - count) .. " more. Drag a hero in, or tap one to read about them."
 			else "Drag a hero onto another to swap them. Tap one to read about them."
-		ui.label(p, hint, 30, y, 800, 26, MIST)
+		fight.setCaption(ui.label(p, hint, 30, y, 800, 26, MIST))
 		y += 40
 
 		local function turn(step: number)

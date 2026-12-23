@@ -1018,6 +1018,25 @@ local function buildPortraits(state: { [string]: any })
 		p.frame:Destroy()
 	end
 	portraits = {}
+	-- Phones: heroes with more ability buttons get wider cards, so each button stays big enough for a thumb. The
+	-- whole row ends before the Attack button.
+	local small = isSmallScreen()
+	local widths: { [string]: number } = {}
+	if small then
+		local total, count = 0, 0
+		for _, u in state.units do
+			if u.side == "P" and not (you and u.owner ~= you) then
+				local abilities = #defFor(u.defId, u.evo).abilities
+				widths[u.id] = if abilities <= 1 then 0.165 elseif abilities == 2 then 0.185 elseif abilities == 3 then 0.25 else 0.32
+				total += widths[u.id]
+				count += 1
+			end
+		end
+		local fit = math.min(1, (0.92 - 0.015 * (count - 1)) / total)
+		for id, width in widths do
+			widths[id] = width * fit
+		end
+	end
 	local order = 0
 	for _, u in state.units do
 		-- In Duo Tower the bar shows only our own 5 heroes (D-063).
@@ -1031,7 +1050,7 @@ local function buildPortraits(state: { [string]: any })
 			Text = "",
 			AutoButtonColor = false,
 			LayoutOrder = order,
-			Size = UDim2.fromScale(0.185, 0.9),
+			Size = UDim2.fromScale(widths[u.id] or 0.185, 0.9),
 			BackgroundColor3 = (RARITY_COLORS[def.rarity] or COLORS.panelLight):Lerp(COLORS.panel, 0.7),
 		}, {
 			corner(0.12),
@@ -1039,9 +1058,9 @@ local function buildPortraits(state: { [string]: any })
 			UIKit.shade(0.68),
 		})
 		-- On phones the name sits beside the face, which leaves room for ability buttons a thumb can hit.
-		local small = isSmallScreen()
+		local faceShare = if small then math.min(0.4, 0.074 / widths[u.id]) else 0.4 -- a wider card keeps its face small
 		local face = make("Frame", {
-			Size = UDim2.fromScale(0.4, if small then 0.34 else 0.3),
+			Size = UDim2.fromScale(faceShare, if small then 0.34 else 0.3),
 			Position = UDim2.fromScale(if small then 0 else 0.3, 0.03),
 			BackgroundTransparency = 1,
 		})
@@ -1053,8 +1072,8 @@ local function buildPortraits(state: { [string]: any })
 			UIKit.token({ name = u.name, color = def.color }).Parent = face
 		end
 		local nameLabel = label({
-			Size = if small then UDim2.fromScale(0.62, 0.32) else UDim2.fromScale(0.96, 0.13),
-			Position = if small then UDim2.fromScale(0.36, 0.04) else UDim2.fromScale(0.02, 0.33),
+			Size = if small then UDim2.fromScale(1.02 - faceShare, 0.32) else UDim2.fromScale(0.96, 0.13),
+			Position = if small then UDim2.fromScale(faceShare - 0.04, 0.04) else UDim2.fromScale(0.02, 0.33),
 			Text = u.name,
 			MaxText = if small then 14 else 18,
 		})

@@ -24,6 +24,10 @@ return {
 				data.heroes[id] = Rules.newHero()
 			end
 		end
+		-- A full team, with an evolved hero who has four ability buttons.
+		data.xp = 1e6
+		data.heroes.Riftwalker.stars, data.heroes.Riftwalker.evo = 5, "A"
+		data.team.Front, data.team.Back = { "Guard", "Duelist" }, { "Riftwalker", "Puppeteer", "Falconer" }
 		client:loadScreens()
 		u:advance(10)
 		client:fire("BattleAction", "ready")
@@ -139,6 +143,7 @@ return {
 			rewards.Enabled = false
 		end
 		measure("Fight", { "RiftfallGui", "RiftfallHubView.Content" })
+		t.check(find("Convergence") ~= nil, "The evolved hero's fourth ability button is missing")
 		t.clean(u)
 	end,
 }
