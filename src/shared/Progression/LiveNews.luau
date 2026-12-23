@@ -3,7 +3,7 @@
 -- on the Creator Hub (Configs page), so the team can change them without a game update.
 --
 -- Add a key "news" of type JSON, for example:
---   { "events": [ { "title": "Winter Tower", "text": "Climb the winter floors for bells.",
+--   { "events": [ { "title": "Winter Tower", "text": "Climb the winter floors for Snowflakes.",
 --                   "starts": "2026-12-20", "ends": "2026-12-31" } ],
 --     "known": [ "Summon sounds ignore the volume slider. A fix is coming." ] }
 -- starts and ends are UTC days and both optional; an event shows from its first day through its last.

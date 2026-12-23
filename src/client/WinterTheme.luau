@@ -1,6 +1,6 @@
 --!strict
--- Placeholder winter look for the Christmas Banner page, drawn in code until Earl or Astra make the final art:
--- falling snow, a wreath of lights round the summon circle, a bell for the currency, and the page's colors.
+-- Placeholder winter look for the Frostfall Banner page, drawn in code until Earl or Astra make the final art:
+-- falling snow, a ring of ice round the summon circle, a snowflake for the currency, and the page's colors.
 local TweenService = game:GetService("TweenService")
 local GuiService = game:GetService("GuiService")
 
@@ -8,9 +8,9 @@ local WinterTheme = {}
 
 WinterTheme.colors = {
 	core = Color3.fromRGB(22, 44, 78), -- night blue inside the summon circle
-	wreath = Color3.fromRGB(38, 102, 62), -- pine green
-	bell = Color3.fromRGB(240, 196, 84), -- gold
-	lights = { Color3.fromRGB(226, 72, 72), Color3.fromRGB(246, 206, 86), Color3.fromRGB(110, 170, 240), Color3.fromRGB(240, 240, 255) },
+	ring = Color3.fromRGB(92, 148, 206), -- ice blue
+	flake = Color3.fromRGB(214, 238, 255), -- pale ice
+	lights = { Color3.fromRGB(240, 248, 255), Color3.fromRGB(176, 220, 250), Color3.fromRGB(206, 200, 250) },
 }
 
 local function dot(parent: Instance, x: number, y: number, size: number, color: Color3, z: number): Frame
@@ -48,37 +48,50 @@ function WinterTheme.snow(root: Instance, w: number, h: number, z: number, still
 	end
 end
 
--- A ring of pine and colored lights around the point (cx, cy).
-function WinterTheme.wreath(root: Instance, cx: number, cy: number, radius: number, z: number)
+-- A ring of ice and pale lights around the point (cx, cy).
+function WinterTheme.ring(root: Instance, cx: number, cy: number, radius: number, z: number)
 	local n = 28
 	for i = 1, n do
 		local a = (i - 1) / n * math.pi * 2
 		local x, y = cx + math.cos(a) * radius, cy + math.sin(a) * radius
-		dot(root, x, y, 34, WinterTheme.colors.wreath, z)
+		dot(root, x, y, 34, WinterTheme.colors.ring, z)
 		dot(root, x + math.cos(a) * 6, y + math.sin(a) * 6, 14, WinterTheme.colors.lights[(i - 1) % #WinterTheme.colors.lights + 1], z + 1)
 	end
 end
 
--- The event currency's icon: a gold bell in an s x s square at (x, y).
-function WinterTheme.bell(parent: Instance, x: number, y: number, s: number, z: number)
-	local body = Instance.new("Frame")
-	body.Position = UDim2.fromOffset(x + s * 0.2, y + s * 0.12)
-	body.Size = UDim2.fromOffset(s * 0.6, s * 0.66)
-	body.BackgroundColor3 = WinterTheme.colors.bell
-	body.BorderSizePixel = 0
-	body.ZIndex = z
-	local round = Instance.new("UICorner", body)
-	round.CornerRadius = UDim.new(0.5, 0)
-	body.Parent = parent
-	local rim = Instance.new("Frame")
-	rim.Position = UDim2.fromOffset(x + s * 0.1, y + s * 0.66)
-	rim.Size = UDim2.fromOffset(s * 0.8, s * 0.14)
-	rim.BackgroundColor3 = WinterTheme.colors.bell
-	rim.BorderSizePixel = 0
-	rim.ZIndex = z
-	Instance.new("UICorner", rim).CornerRadius = UDim.new(0.5, 0)
-	rim.Parent = parent
-	dot(parent, x + s / 2, y + s * 0.86, s * 0.18, Color3.fromRGB(150, 110, 40), z + 1)
+-- The event currency's icon: a snowflake on a night-blue coin (so it reads on the gold button too), s x s at (x, y).
+function WinterTheme.money(parent: Instance, x: number, y: number, s: number, z: number)
+	local cx, cy = x + s / 2, y + s / 2
+	local color = WinterTheme.colors.flake
+	dot(parent, cx, cy, s, WinterTheme.colors.core, z)
+	s *= 0.82
+	z += 1
+	local function bar(px: number, py: number, long: number, turn: number)
+		local b = Instance.new("Frame")
+		b.AnchorPoint = Vector2.new(0.5, 0.5)
+		b.Position = UDim2.fromOffset(px, py)
+		b.Size = UDim2.fromOffset(s * 0.09, long)
+		b.Rotation = turn
+		b.BackgroundColor3 = color
+		b.BorderSizePixel = 0
+		b.ZIndex = z
+		Instance.new("UICorner", b).CornerRadius = UDim.new(1, 0)
+		b.Parent = parent
+	end
+	for i = 0, 2 do
+		bar(cx, cy, s * 0.9, i * 60)
+	end
+	for i = 0, 5 do -- two short twigs near the end of each arm
+		local a = math.rad(i * 60)
+		local out = Vector2.new(math.sin(a), -math.cos(a))
+		local tip = Vector2.new(cx, cy) + out * s * 0.29
+		for _, side in { -1, 1 } do
+			local lean = a + side * math.rad(45)
+			local twig = tip + Vector2.new(math.sin(lean), -math.cos(lean)) * s * 0.08
+			bar(twig.X, twig.Y, s * 0.2, math.deg(lean))
+		end
+	end
+	dot(parent, cx, cy, s * 0.2, Color3.new(1, 1, 1), z + 1)
 end
 
 return WinterTheme

@@ -112,7 +112,7 @@ local function oddsCheck(event: any)
 			assert(not (HeroData :: any)[hero.id].event, `{hero.id} has event = true, so normal pulls never give it`)
 		end
 	end
-	assert(math.abs(total - 100) < 1e-9, `the Christmas Banner odds add up to {total}%, not 100%`)
+	assert(math.abs(total - 100) < 1e-9, `the Frostfall Banner odds add up to {total}%, not 100%`)
 	local want = if #W.pool(event) > 0 then Summoning.chance(event.id, "Event") else 0
 	assert(math.abs(eventTotal - want) < 1e-9, "event heroes share the banner's Event chance")
 	return odds

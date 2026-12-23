@@ -917,7 +917,7 @@ function View.new(player,dispatch,battleGui,legacy)
    tickFeatured()
   end
  end
- -- The event banner (Christmas Banner): the Summon page with the event's title, currency, odds and winter theme.
+ -- The event banner (Frostfall Banner): the Summon page with the event's title, currency, odds and winter theme.
  local function winterBanner()
   local EventTower=require(Shared.Progression.EventTower)
   local event=require(Shared.Events).get(state.winter.id)
