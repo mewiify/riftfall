@@ -619,7 +619,7 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 			end
 			-- The boss goes by its chapter's name, as in the campaign.
 			for _, u in battle.units do
-				if u.defId == "Boss" and enemy ~= Practice.DUMMIES then
+				if u.def.id == "Boss" and enemy ~= Practice.DUMMIES then
 					u.name = Story.bossName(enemy) or u.name
 				end
 			end
