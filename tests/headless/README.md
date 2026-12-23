@@ -26,6 +26,9 @@ own checks. Warnings fail too unless the scenario lists them in `ignoreWarnings`
 - `lib/Stores.luau`: DataStore, OrderedDataStore and MemoryStore fakes with Roblox's 6 second
   write cooldown and atomic UpdateAsync. `u:failStores({ service = "DataStore", times = 50, message = "503: ..." })`
   makes them fail; `u:clearFailures()` ends the outage.
+- `lib/Layout.luau`: works out where the GUI ends up on a phone screen, for universes made with
+  `device = "phone"` (iPhone 16 held sideways). `21_phone_sizes` uses it to check text and button sizes.
+  Text sizes are estimates; Studio's device emulator has the last word.
 - `lib/Scheduler.luau`: the virtual clock. A thread that pauses on something the fake doesn't run
   (a raw `coroutine.yield` or a Lune call) is reported as an error, so a missing fake is loud.
 - `api/members.json`: the Roblox class list the fake checks property names against.

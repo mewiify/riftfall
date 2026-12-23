@@ -640,7 +640,7 @@ local function drawTower()
 		local f = Tower.floor(n)
 		local cleared = n < nextFloor
 		local b = button({
-			Size = UDim2.new(1, -14, 0, 42),
+			Size = UDim2.new(1, -14, 0, if UIKit.isPhone() then 84 else 42), -- the hub draws this at a third of its size on phones
 			Text = f.name .. (if cleared then "" elseif f.boss then "  Boss" elseif f.rules[1] then "  " .. f.rules[1].name else ""),
 			Icon = if n > nextFloor then "Lock" elseif cleared then "Confirm" elseif f.boss then "BossChallenge" else "Floor",
 			IconSide = "Left",

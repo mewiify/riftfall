@@ -984,12 +984,14 @@ local function buildCards(state: { [string]: any })
 end
 -- Crossing between phone and full size (a rotated or resized screen) lays the units out again.
 local wasSmall = isSmallScreen()
+local rebuildPortraits: () -> () = function() end -- set below, once the bottom bar can be drawn
 root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 	if isSmallScreen() ~= wasSmall then
 		wasSmall = not wasSmall
 		for _, card in cards do
 			card.refit()
 		end
+		rebuildPortraits()
 	end
 end)
 
@@ -1036,9 +1038,11 @@ local function buildPortraits(state: { [string]: any })
 			UIKit.outline(3),
 			UIKit.shade(0.68),
 		})
+		-- On phones the name sits beside the face, which leaves room for ability buttons a thumb can hit.
+		local small = isSmallScreen()
 		local face = make("Frame", {
-			Size = UDim2.fromScale(0.4, 0.3),
-			Position = UDim2.fromScale(0.3, 0.03),
+			Size = UDim2.fromScale(0.4, if small then 0.34 else 0.3),
+			Position = UDim2.fromScale(if small then 0 else 0.3, 0.03),
 			BackgroundTransparency = 1,
 		})
 		face.Parent = frame
@@ -1048,12 +1052,17 @@ local function buildPortraits(state: { [string]: any })
 		else
 			UIKit.token({ name = u.name, color = def.color }).Parent = face
 		end
-		local nameLabel = label({ Size = UDim2.fromScale(0.96, 0.13), Position = UDim2.fromScale(0.02, 0.33), Text = u.name, MaxText = 18 })
+		local nameLabel = label({
+			Size = if small then UDim2.fromScale(0.62, 0.32) else UDim2.fromScale(0.96, 0.13),
+			Position = if small then UDim2.fromScale(0.36, 0.04) else UDim2.fromScale(0.02, 0.33),
+			Text = u.name,
+			MaxText = if small then 14 else 18,
+		})
 		nameLabel.Parent = frame
 		-- Health bar, like the one under each unit on the battlefield.
 		local hpBack = make("Frame", {
 			Name = "Health",
-			Position = UDim2.fromScale(0.08, 0.48),
+			Position = UDim2.fromScale(0.08, if small then 0.4 else 0.48),
 			Size = UDim2.fromScale(0.84, 0.065),
 			BackgroundColor3 = COLORS.outline,
 		}, { corner(0.5) :: Instance })
@@ -1065,8 +1074,8 @@ local function buildPortraits(state: { [string]: any })
 		}, { corner(0.5) :: Instance })
 		hpFill.Parent = hpBack
 		local dotsRow = make("Frame", {
-			Size = UDim2.fromScale(0.98, 0.4),
-			Position = UDim2.fromScale(0.01, 0.57),
+			Size = UDim2.fromScale(0.98, if small then 0.5 else 0.4),
+			Position = UDim2.fromScale(0.01, if small then 0.49 else 0.57),
 			BackgroundTransparency = 1,
 		}, {
 			make("UIListLayout", {
@@ -1080,7 +1089,7 @@ local function buildPortraits(state: { [string]: any })
 		dotsRow.Parent = frame
 		local dots = {}
 		-- Up to three keep their full size; an evolved hero's fourth makes all of them a little smaller, so they fit the card.
-		local dotWidth = math.min(0.32, 1.02 / math.max(1, #def.abilities) - 0.02)
+		local dotWidth = math.min(if small then 0.48 else 0.32, 1.02 / math.max(1, #def.abilities) - 0.02)
 		for i, ability in def.abilities do
 			local dot = button({
 				Name = ability.name,
@@ -1243,6 +1252,13 @@ local function render(state: { [string]: any })
 		table.remove(slots, i)
 	end
 	setRound(state.round)
+end
+
+rebuildPortraits = function()
+	if snapshot and next(portraits) then
+		buildPortraits(snapshot)
+		render(snapshot)
+	end
 end
 
 -- Animations --------------------------------------------------------------------------
