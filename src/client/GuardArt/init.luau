@@ -229,6 +229,6 @@ function Art.cast(field,src,dest,move,speed)
 	end)
 	return cue
 end
-return Art
 
-
+-- Full motion set: 26 moves on one embedded sheet (art/HeroSheets/Guard/Motion). The four moves above stay as the fallback.
+return require(script.Parent:WaitForChild("MotionPlayer")).dress(Art, script, "Guard")
