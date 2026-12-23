@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Gabr (Claude) | `xcreativenamex/challenge-units-ui` | Daily Challenge picks its team on the Units page | The Daily Challenge parts of `src/client/HubView/init.luau`, `HubUI.client.luau`, `RewardsUI.client.luau` and `TeamBuilder/init.luau`; new `src/shared/Progression/ChallengeTeam.luau`; `tests/challenge.luau` | 2026-12-22 |
