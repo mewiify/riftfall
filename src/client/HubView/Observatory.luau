@@ -98,7 +98,7 @@ return function(ui, context)
  pill("Back",if context.history then "‹  Rift Summon" elseif context.battle then "‹  Back to battle" else "‹  Back",left,top,small and 263 or 285,78,context.back)
  if banner then
   ui.picture(root,"Coin_bar",w-left-229,top+9,229,59,2)
-  banner.theme.bell(root,w-left-223,top+14,48,3)
+  banner.theme.money(root,w-left-223,top+14,48,3)
   label(root,ui.num(banner.money),w-left-175,top+23,164,28)
  else
   ui.chip(root,"Gems",ui.num(context.state.gems),w-left-229,top+9,229)
@@ -120,7 +120,7 @@ return function(ui, context)
  local coreSize = if small then 302 else 362
  local core = disk(root,"Star compass",cx,cy,coreSize,if banner then banner.theme.colors.core else night,rim,3)
  if banner then
-  banner.theme.wreath(root,cx,cy,coreSize/2+20,3)
+  banner.theme.ring(root,cx,cy,coreSize/2+20,3)
  end
  local symbol = coreSize*.48
  icon(core,"Summon",(coreSize-symbol)/2,coreSize*.13,symbol)
@@ -203,7 +203,7 @@ return function(ui, context)
   local color = if i==1 then ivory else night
   local mid = buttonH/2
   label(b,(if banner then "Pull " else "Summon ")..count,24,mid-21,buttonW-205,42,color)
-  if banner then banner.theme.bell(b,buttonW-170,mid-25,50,4) else icon(b,"Gems",buttonW-170,mid-25,50) end
+  if banner then banner.theme.money(b,buttonW-170,mid-25,50,4) else icon(b,"Gems",buttonW-170,mid-25,50) end
   label(b,ui.num(cost),buttonW-119,mid-19,98,38,color)
  end
  if not banner and not context.state.firstTenDone then

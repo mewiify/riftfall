@@ -76,7 +76,7 @@ local TEMPLATE = {
 	-- board: the day's missions, made once a day (audit 2026-12-22; nil until the first look of the day)
 	expeditions = { day = 0, sent = {} :: { number }, away = {} :: { any }, board = nil :: { any }? },
 	-- Winter Tower event (Earl OK'd this save entry 2026-12-17): best = highest floor ever cleared,
-	-- bells = Christmas bells to spend on the winter banner. Bells are kept when a run is lost.
+	-- bells = the event's bells to spend on the winter banner. Bells are kept when a run is lost.
 	winter = { best = 0, bells = 0 },
 	winterTeam = { Front = {} :: { string }, Back = {} :: { string } },
 	-- Weekly rule challenge: paid = the last finished week whose reward was handed out.

@@ -1,29 +1,27 @@
 --!strict
--- Winter event: the Winter Tower and its Christmas banner (D-138). Data only; how to make a new event: docs/EVENTS.md.
--- Approved by Earl 2026-12-17: endless tower, heroes heal between floors, a loss ends the run but bells are
+-- Winter event: the Winter Tower and its Frostfall banner (D-138). Data only; how to make a new event: docs/EVENTS.md.
+-- Approved by Earl 2026-12-17: endless tower, heroes heal between floors, a loss ends the run but Snowflakes are
 -- kept, no pity on the banner. The rules themselves are in Progression/EventTower.luau.
 -- Every number below is a placeholder to tune in playtests.
 
 return {
 	id = "Winter",
 
-	-- When the event runs, for example os.time({ year = 2026, month = 12, day = 20, hour = 0 }) (UTC).
-	-- nil = not scheduled: only Studio can play it.
-	-- MUST BE SET BEFORE LAUNCH (Gabr, 2026-12-19): left empty on purpose. Set both here or in live config
-	-- (docs/EVENTS.md), or players never see the event run.
-	start = nil :: number?,
-	finish = nil :: number?,
+	-- When the event runs, in UTC seconds: January 10 to the end of January 24, 2027, US Eastern time (Earl,
+	-- 2026-12-22: a launch event without Christmas). Live config can still move both (docs/EVENTS.md).
+	start = 1799557200 :: number?, -- 2027-01-10 05:00 UTC
+	finish = 1800853200 :: number?, -- 2027-01-25 05:00 UTC
 
 	-- Where progress is saved (PlayerData.luau). Never change these once players have the event.
 	save = { entry = "winter", team = "winterTeam" },
 
 	-- name: the full name; one and many: in a sentence; label: in front of a number.
-	currency = { name = "Christmas bells", one = "bell", many = "bells", label = "Bells" },
+	currency = { name = "Snowflakes", one = "Snowflake", many = "Snowflakes", label = "Snowflakes" }, -- Earl, 2026-12-22
 
 	tower = {
 		name = "Winter Tower",
 		floorName = "Winter Floor",
-		text = "Climb forever. Higher floors pay more Christmas bells. Lose and start again.",
+		text = "Climb forever. Higher floors pay more Snowflakes. Lose and start again.",
 		color = Color3.fromRGB(53, 95, 144), -- UIKit blue
 		icon = "Tower",
 
@@ -36,8 +34,8 @@ return {
 		growth = 1.0165, -- each floor is 1.65% stronger than the one before (exponential)
 		bossScale = 0.55, -- the boss enemy is already much tougher, same as the Tower
 
-		-- Gabr 2026-12-20: 100 bells a floor, and every 5th floor (floor / 5) x 500 more, every climb. A 10-pull is
-		-- 1,000 bells, so a first climb to floor 5 pays one.
+		-- Gabr 2026-12-20: 100 Snowflakes a floor, and every 5th floor (floor / 5) x 500 more, every climb. A 10-pull is
+		-- 1,000 Snowflakes, so a first climb to floor 5 pays one.
 		payPerFloor = 100,
 		bonusEvery = 5,
 		bonusPer = 500,
@@ -65,8 +63,8 @@ return {
 	},
 
 	banner = {
-		name = "Christmas Banner",
-		text = "Spend bells for a chance at the winter Mythic.",
+		name = "Frostfall Banner",
+		text = "Spend Snowflakes for a chance at the winter Mythic.",
 		color = Color3.fromRGB(102, 81, 142), -- UIKit purple
 		icon = "Summon",
 		heroKind = "a winter event hero", -- "Each pull has a 0.5% chance at ..."
