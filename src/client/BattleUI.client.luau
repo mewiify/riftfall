@@ -384,7 +384,7 @@ logLabel.Parent = root
 local function placeLog()
 	local scale = UIKit.textScale()
 	logLabel.Size = UDim2.fromScale(0.19 * scale, 0.12 * scale)
-	logLabel.Position = UDim2.fromScale(0.5 - 0.095 * scale, 0.785 - 0.12 * scale) -- grows upward, clear of the hero bar
+	logLabel.Position = UDim2.fromScale(0.5 - 0.095 * scale, 0.765 - 0.12 * scale) -- grows upward, clear of the hero bar
 end
 placeLog()
 local function placeToast()

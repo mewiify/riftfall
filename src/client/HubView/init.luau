@@ -855,6 +855,12 @@ function View.new(player,dispatch,battleGui,legacy)
    label(p,"Chance per summon, rounded. Together exactly 100%. Guarantees come on top.",40,421,696,22,mist)
   end)
  end
+ -- Where the space right of Roblox's own top-left buttons starts, for something drawn at height y. 0 when
+ -- they don't reach down that far.
+ local function barEnd(y)
+  local bar=game:GetService("GuiService").TopbarInset
+  return if portrait or y*scale.Scale>=bar.Max.Y then 0 else offset
+ end
  local showLast=false
  local function summon()
   local now=workspace:GetServerTimeNow()
@@ -904,7 +910,7 @@ function View.new(player,dispatch,battleGui,legacy)
    heroes=Heroes,config=Config,hasPicture=function(id) return index.Rects[id]~=nil end,
    isNew=NewHeroes.isNew,newTag=TeamBuilder.newTag,
   },{
-   screen=screen,width=width,height=height,portrait=portrait,still=still,battle=battle,
+   screen=screen,width=width,height=height,portrait=portrait,still=still,battle=battle,barEnd=barEnd(116),
    now=now,state=state,ids=ids,chances=chances,pulls=pulls,history=showLast,
    odds=oddsForEach,purchase=purchase,inspect=selectHero,
    last=function() showLast=true draw() end,
@@ -972,7 +978,7 @@ function View.new(player,dispatch,battleGui,legacy)
    heroes=Heroes,config=Config,hasPicture=function(id) return index.Rects[id]~=nil end,
    isNew=NewHeroes.isNew,newTag=TeamBuilder.newTag,
   },{
-   screen=screen,width=width,height=height,portrait=portrait,still=still,battle=battle,
+   screen=screen,width=width,height=height,portrait=portrait,still=still,battle=battle,barEnd=barEnd(116),
    now=workspace:GetServerTimeNow(),state=state,ids=w.heroes,chances=chances,pulls=pulls,history=showLast,
    odds=odds,purchase=purchase,inspect=selectHero,
    last=function() showLast=true; draw() end,
@@ -1358,7 +1364,14 @@ function View.new(player,dispatch,battleGui,legacy)
   mask.Active=true
   if item.chapter then chapters(mask,item,dismiss,art) return end
   local h=if item[5] or item[6] or item[7] then 570 else 458
-  local p=frame(mask,"Dialog",(width-776)/2,(height-h)/2,776,h)
+  -- On a phone the page is drawn very small, so a window there is drawn larger to keep its text readable.
+  local zoom=math.clamp(.55/k,1,math.max(1,math.min(1.7,(width-40)/776,(height-60)/h)))
+  local holder=frame(mask,"Window",width/2,height/2,776,h)
+  holder.AnchorPoint=Vector2.new(.5,.5)
+  local larger=Instance.new("UIScale")
+  larger.Scale=zoom
+  larger.Parent=holder
+  local p=frame(holder,"Dialog",0,0,776,h)
   UIKit.panel(p)
   curve(p,20)
   UIKit.rule(p,104/h,.89)
@@ -1565,7 +1578,7 @@ function View.new(player,dispatch,battleGui,legacy)
  end
  local function popIn()
   local mask=screen:FindFirstChild("Dismiss")
-  local p=mask and (mask:FindFirstChild("Dialog") or mask:FindFirstChild("Chapters"))
+  local p=mask and (mask:FindFirstChild("Dialog",true) or mask:FindFirstChild("Chapters"))
   if not p then return end
   local info=TweenInfo.new(Motion.Pop,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)
   local shade=mask.BackgroundTransparency

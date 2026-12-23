@@ -94,7 +94,7 @@ return function(ui, context)
  end
 
  local top = if small then 42 else 116
- local left = if small then 28 else 64
+ local left = if small then 28 else math.max(64,context.barEnd or 0) -- clear of Roblox's own buttons on phones
  pill("Back",if context.history then "‹  Rift Summon" elseif context.battle then "‹  Back to battle" else "‹  Back",left,top,small and 263 or 285,78,context.back)
  if banner then
   ui.picture(root,"Coin_bar",w-left-229,top+9,229,59,2)
