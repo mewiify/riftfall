@@ -295,6 +295,7 @@ local function drawCalendar()
 	label({ Position = UDim2.fromScale(0, 0), Size = UDim2.fromScale(1, 0.09), ZIndex = 3, MaxText = 20, TextColor3 = COLORS.muted, Outline = false,
 		Text = "One reward for every day you log in. Missed days are never lost." }).Parent = body
 	local columns, rows = 7, 4
+	local phone = UIKit.isPhone() -- the picture goes beside the amount there, so both lines of text can be larger
 	for day = 1, #state.calendar do
 		local reward = state.calendar[day]
 		local col, rowIndex = (day - 1) % columns, (day - 1) // columns
@@ -309,9 +310,9 @@ local function drawCalendar()
 			ZIndex = 3,
 		}, { UIKit.corner(0.15) :: Instance, UIKit.outline(if isToday then 4 else 2.5, if isToday then COLORS.active else nil), UIKit.shade(0.85) })
 		tile.Parent = body
-		label({ Position = UDim2.fromScale(0.05, 0.02), Size = UDim2.fromScale(0.9, 0.28), ZIndex = 4, Text = "Day " .. day, MaxText = 16 }).Parent = tile
-		UIKit.icon(if reward.cores > 0 then "Cores" else "Gems", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(0.42, 0.36), ZIndex = 4 }).Parent = tile
-		label({ Position = UDim2.fromScale(0.05, 0.7), Size = UDim2.fromScale(0.9, 0.26), ZIndex = 4, MaxText = 16,
+		label({ Position = UDim2.fromScale(0.05, 0.02), Size = UDim2.fromScale(0.9, if phone then 0.44 else 0.28), ZIndex = 4, Text = "Day " .. day, MaxText = 16 }).Parent = tile
+		UIKit.icon(if reward.cores > 0 then "Cores" else "Gems", { AnchorPoint = Vector2.new(0.5, 0.5), Position = if phone then UDim2.fromScale(0.18, 0.72) else UDim2.fromScale(0.5, 0.52), Size = if phone then UDim2.fromScale(0.3, 0.42) else UDim2.fromScale(0.42, 0.36), ZIndex = 4 }).Parent = tile
+		label({ Position = if phone then UDim2.fromScale(0.34, 0.49) else UDim2.fromScale(0.05, 0.7), Size = if phone then UDim2.fromScale(0.62, 0.46) else UDim2.fromScale(0.9, 0.26), ZIndex = 4, MaxText = 16,
 			Text = if reward.cores > 0 then string.format("%d + %d", reward.gems, reward.cores) else tostring(reward.gems) }).Parent = tile
 		if claimed then
 			label({ Size = UDim2.fromScale(1, 1), ZIndex = 5, Text = "✓", TextColor3 = COLORS.hp, MaxText = 40 }).Parent = tile
