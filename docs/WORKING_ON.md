@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude) | `earl/news-event` | News lists the running event | `NewsUI.client.luau`, `LiveNews.luau`, `live_events.luau` (test) | 2026-12-23 |
