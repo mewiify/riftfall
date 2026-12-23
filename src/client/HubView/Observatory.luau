@@ -94,14 +94,15 @@ return function(ui, context)
  end
 
  local top = if small then 42 else 116
- local left = if small then 28 else 64
+ local margin = if small then 28 else 64
+ local left = math.max(margin,context.barEnd or 0) -- clear of Roblox's own buttons on phones
  pill("Back",if context.history then "‹  Rift Summon" elseif context.battle then "‹  Back to battle" else "‹  Back",left,top,small and 263 or 285,78,context.back)
  if banner then
-  ui.picture(root,"Coin_bar",w-left-229,top+9,229,59,2)
-  banner.theme.money(root,w-left-223,top+14,48,3)
-  label(root,ui.num(banner.money),w-left-175,top+23,164,28)
+  ui.picture(root,"Coin_bar",w-margin-229,top+9,229,59,2)
+  banner.theme.money(root,w-margin-223,top+14,48,3)
+  label(root,ui.num(banner.money),w-margin-175,top+23,164,28)
  else
-  ui.chip(root,"Gems",ui.num(context.state.gems),w-left-229,top+9,229)
+  ui.chip(root,"Gems",ui.num(context.state.gems),w-margin-229,top+9,229)
  end
  if context.history then
   history()

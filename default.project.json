@@ -24,6 +24,11 @@
         }
       }
     },
+    "StarterGui": {
+      "$properties": {
+        "ScreenOrientation": "LandscapeSensor"
+      }
+    },
     "Players": {
       "$properties": {
         "CharacterAutoLoads": false

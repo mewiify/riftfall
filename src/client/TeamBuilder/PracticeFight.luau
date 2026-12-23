@@ -15,6 +15,7 @@ local Effects = require(Combat:WaitForChild("Effects"))
 local HeroData = require(Combat:WaitForChild("HeroData"))
 local EnemyData = require(Combat:WaitForChild("EnemyData")) :: any
 local Practice = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("Practice"))
+local Story = require(ReplicatedStorage.Shared.Progression:WaitForChild("Story"))
 local Client = script.Parent.Parent
 local UIKit = require(Client:WaitForChild("UIKit"))
 local FloatText = require(Client:WaitForChild("FloatText"))
@@ -52,6 +53,7 @@ local START_DELAY, TURN_DELAY, ACTION_DELAY, RESET_DELAY = 0.8, 0.45, 1.05, 1.8
 local FIELD_SHAPE = 2.35 -- width / height of the battlefield on a 16:9 screen
 local FIELD_WIDTH, FIELD_HEIGHT = 0.83, 1.14 -- the part of it that has to fit
 local FIELD_MIDDLE = 0.39
+local WIDE_ENEMIES = 0.06 -- the extra field shown on the right when three enemies stand in the back row
 local CARD_WIDTH, CARD_HEIGHT, FEET = 0.13, 0.27, 0.58
 local BODY_SCALE = 1.5
 local BODY_SIZE = UDim2.fromScale(0.7 * BODY_SCALE, 0.55 * BODY_SCALE)
@@ -305,6 +307,12 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		MaxText = 24,
 		ZIndex = 21,
 	})
+	-- A dark strip behind the line, so it reads over any scenery.
+	note.BackgroundColor3 = COLORS.bg
+	UIKit.corner(0.3).Parent = note
+	note:GetPropertyChangedSignal("Text"):Connect(function()
+		note.BackgroundTransparency = if note.Text == "" then 1 else 0.35
+	end)
 	note.Parent = stage
 	local cover = make("Frame", { Name = "Cover", BackgroundColor3 = COLORS.bg, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 30 })
 	cover.Parent = stage
@@ -373,12 +381,13 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		return field.AbsoluteSize.Y < SMALL_FIELD
 	end
 
+	local extra = 0 -- WIDE_ENEMIES or nothing, for the fight on the field
 	local function fit()
 		local area = stage.AbsoluteSize
-		local height = math.min(area.Y / FIELD_HEIGHT, area.X / (FIELD_WIDTH * FIELD_SHAPE))
+		local height = math.min(area.Y / FIELD_HEIGHT, area.X / ((FIELD_WIDTH + extra) * FIELD_SHAPE))
 		local width = height * FIELD_SHAPE
 		field.Size = UDim2.fromOffset(width, height)
-		field.Position = UDim2.fromOffset(area.X / 2 - FIELD_MIDDLE * width, (area.Y - height * FIELD_HEIGHT) / 2 + area.Y * 0.02)
+		field.Position = UDim2.fromOffset(area.X / 2 - (FIELD_MIDDLE + extra / 2) * width, (area.Y - height * FIELD_HEIGHT) / 2 + area.Y * 0.02)
 		for _, card in cards do
 			card.fit()
 		end
@@ -608,10 +617,21 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 				note.TextColor3 = COLORS.text
 				return
 			end
+			-- The boss goes by its chapter's name, as in the campaign.
+			for _, u in battle.units do
+				if u.def.id == "Boss" and enemy ~= Practice.DUMMIES then
+					u.name = Story.bossName(enemy) or u.name
+				end
+			end
 			local state = battle:snapshot()
 			local counts: { [string]: number } = {}
 			for _, u in state.units do
 				counts[u.side .. u.row] = (counts[u.side .. u.row] or 0) + 1
+			end
+			local needed = if (counts.EBack or 0) > 2 then WIDE_ENEMIES else 0
+			if needed ~= extra then
+				extra = needed
+				fit()
 			end
 			for _, u in state.units do
 				buildCard(u, counts[u.side .. u.row])

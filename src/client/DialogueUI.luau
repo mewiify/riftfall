@@ -169,7 +169,7 @@ local function highlighted(text, key)
 end
 
 function Dialogue.new(stage, onSkip, tutorial)
-	local self = {history={}, modal=nil, burst=nil, box=nil}
+	local self = {history={}, modal=nil, burst=nil, box=nil, last=nil :: any}
 	local card = frame(stage,"Dialogue",0,0,1,1,6)
 	-- A caller that knows where its speakers stand can give the box its own spot, so they never
 	-- cover each other: {x = width, y = height, top = top edge}, as shares of the stage, centred.
@@ -254,6 +254,24 @@ function Dialogue.new(stage, onSkip, tutorial)
 		title.Position, title.Size = pos(.016, y), if tall then pos(.56, .055) else pos(.205, .081)
 		log.Position, log.Size = if tall then pos(.6, y) else pos(.809, top), if tall then pos(.18, .05) else pos(.081, .073)
 		skip.Position, skip.Size = if tall then pos(.8, y) else pos(.902, top), if tall then pos(.184, .05) else pos(.082, .073)
+		if tutorial and self.last and self.last.low then
+			-- The Summon page is behind these lines: the buttons sit in its gap between the titles and the gem
+			-- count, or on a phone held upright between Back and the gem count. Sizes are the hub page's own.
+			-- The page's own place on the screen counts notches, Roblox's top bar and the home bar.
+			local hub = game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("RiftfallHubView")
+			local page = hub and hub:FindFirstChild("Content")
+			if page and page.AbsoluteSize.X > 1 then
+				local upright = page.Size.X.Offset < 1000
+				local k = page.AbsoluteSize.X / page.Size.X.Offset
+				local at = page.AbsolutePosition - stage.AbsolutePosition
+				local width, gap = if upright then 152 else 180, 10
+				local fromLeft, fromTop = if upright then 300 else 1400, if upright then 42 else 116
+				for i, b in { log, skip } do
+					b.Position = pos((at.X + (fromLeft + (i - 1) * (width + gap)) * k) / size.X, (at.Y + fromTop * k) / size.Y)
+					b.Size = pos(width * k / size.X, 78 * k / size.Y)
+				end
+			end
+		end
 	end
 	stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitTop)
 	fitTop()
