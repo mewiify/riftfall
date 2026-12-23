@@ -225,6 +225,22 @@ if book.heroes.Pyre then
 	dancer.impact = spells.impact
 	dancer.attackCue = spells.impact("Attack")
 end
+-- Skater's full motion set: 25 moves on one embedded sheet (art/HeroSheets/Skater/Motion).
+local slingshot: any = (book.heroes :: any).Skater
+if slingshot then
+	local skater = require(script.Parent:WaitForChild("MotionPlayer")).dress(slingshot, script.Parent:WaitForChild("SkaterMotion"), "Skater")
+	if skater.motion then
+		-- Frost on the target when the Chill really lands, and a gust behind the ally who was sped up.
+		local function later(field, body, effect, move, speed)
+			task.delay(skater.impact(move) / speed, function()
+				if field.Parent and body.Parent then skater.effect(field, body, effect, speed) end
+			end)
+			return skater.impact(move) / speed
+		end
+		function skater.chill(field, body, move, speed) return later(field, body, "Chill", move, speed) end
+		function skater.boost(field, body, move, speed) return later(field, body, "Boost", move, speed) end
+	end
+end
 function book.forUnit(u)
 	if u.defId=="Brute" and (u.slot or 1)%2==0 then return book.enemies.BruteBreaker end
 	return book.enemies[u.defId] or book.heroes[u.defId]
