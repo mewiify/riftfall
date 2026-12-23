@@ -2531,7 +2531,7 @@ Exp.wireEvents = function()
 	b.startSkip.Activated:Connect(function()
 		startWinter(if ev.run then "one" else "skip")
 	end)
-	-- The Christmas Banner page (HubView) confirms first, then this shows the same reveal screen (SummonResults),
+	-- The event banner page (HubView) confirms first, then this shows the same reveal screen (SummonResults),
 	-- with no Repeat there because its Repeat is priced in gems.
 	function ev.pull(count: number): any
 		local res = request("winterSummon", count)

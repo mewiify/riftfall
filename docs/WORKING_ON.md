@@ -6,4 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Claude (Earl) | earl/art-audit | Outdated art audit | src/client/GuardArt/init.luau, src/client/ArtImages.luau, src/first/Loading/Art.luau, src/first/Loading/Heroes.luau, art/LoadingScreen/Hero*.png | 2026-12-22 |
+| Earl (Claude) | `earl/winter-launch-event` | Winter event: Jan 10 to 24, no Christmas | `Events/Winter.luau`, `Tips.luau`, `WinterTheme.luau`, event banner text | 2026-12-22 |
