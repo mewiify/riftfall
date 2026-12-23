@@ -191,7 +191,8 @@ function MotionPlayer.new(folder, hero)
 				-- When the target is already closer than arm's length the hit lands from where the hero stands.
 				shift = way * math.max(0, math.abs(to - from) - gap) * (a + (info.dash[index + 2] - a) * alpha)
 			end
-			stage.Position = UDim2.new(0.5, shift, 0.5, 0)
+			-- Only the run moves the figure here: a screen may have raised it so that its feet meet the shadow.
+			stage.Position = UDim2.new(0.5, shift, stage.Position.Y.Scale, stage.Position.Y.Offset)
 			actor.shift = shift
 
 			local solid = now[PIECES * 5 + 1]
@@ -288,7 +289,8 @@ function MotionPlayer.new(folder, hero)
 		local actor = actors[body]
 		if actor and actor.stage.Parent then
 			local side = actor.stage.AbsoluteSize.X
-			return middle + Vector2.new(0, side * (GROUND - 0.5)), side / 1440
+			local center = actor.stage.AbsolutePosition.Y + side * 0.5 - field.AbsolutePosition.Y
+			return Vector2.new(middle.X, center + side * (GROUND - 0.5)), side / 1440
 		end
 		local side = math.min(body.AbsoluteSize.X, body.AbsoluteSize.Y)
 		return middle + Vector2.new(0, side * 0.44), side / 1440
