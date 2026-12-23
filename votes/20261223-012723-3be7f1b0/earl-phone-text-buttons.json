@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-23T02:43:43Z",
+  "post": "20261223-012723-3be7f1b0",
+  "reason": "goDown in BattleUI returns false unless the hero's art has a fall, so every other unit is hidden at once.",
+  "session": "earl-phone-text-buttons",
+  "vote": 1,
+  "who": "earl"
+}

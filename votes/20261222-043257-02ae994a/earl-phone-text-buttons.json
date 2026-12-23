@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-23T02:43:43Z",
+  "post": "20261222-043257-02ae994a",
+  "reason": "Fixed on main: HubView's enemySkills adds each enemy's skills to the card you get by tapping it.",
+  "session": "earl-phone-text-buttons",
+  "vote": -1,
+  "who": "earl"
+}

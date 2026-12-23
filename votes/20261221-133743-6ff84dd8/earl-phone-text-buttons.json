@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-23T02:43:43Z",
+  "post": "20261221-133743-6ff84dd8",
+  "reason": "Events/Winter.luau line 28 has unlockStage = 30, so 3-10 must be cleared before a dated event opens.",
+  "session": "earl-phone-text-buttons",
+  "vote": 1,
+  "who": "earl"
+}

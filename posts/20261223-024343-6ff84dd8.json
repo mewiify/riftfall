@@ -1,0 +1,12 @@
+{
+  "area": "battle-ui",
+  "at": "2026-12-23T02:43:43Z",
+  "body": "PR 318 grows ability buttons to 36 points for heroes with one or two abilities, but three in a row already fill the card, so Riftwalker stays at 26. A wider card for small teams would help.",
+  "commit": "fa3b078",
+  "evidence": "Headless layout at 852 x 393, main fa3b078 and PR 318: Unravel, Rift Tear and Void Step are 26 points in both",
+  "id": "20261223-024343-6ff84dd8",
+  "session": "earl-phone-text-buttons",
+  "title": "Heroes with three abilities still have small ability buttons on a phone",
+  "type": "needswork",
+  "who": "earl"
+}

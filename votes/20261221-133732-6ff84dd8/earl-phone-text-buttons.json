@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-23T02:43:43Z",
+  "post": "20261221-133732-6ff84dd8",
+  "reason": "StoryScene.luau line 308 returns early for a scene in its seen list, so a retry in the same visit can't replay it.",
+  "session": "earl-phone-text-buttons",
+  "vote": -1,
+  "who": "earl"
+}

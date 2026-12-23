@@ -1,0 +1,12 @@
+{
+  "area": "hub",
+  "at": "2026-12-23T02:43:43Z",
+  "body": "The hub is one 2080 x 1200 page scaled down to about a third on an iPhone 16, so hero names, class tags and button captions can't be read. PR 318 makes them bigger on phones only.",
+  "commit": "fa3b078",
+  "evidence": "Layout measured with tests/headless/lib/Layout.luau on main fa3b078: names 3.7 to 5.7 points, Support tag 3.7. PR 318 gives 8.4 to 10.9.",
+  "id": "20261223-024343-02ae994a",
+  "session": "earl-phone-text-buttons",
+  "title": "Hero tiles and hub labels are 4 to 6 point text on a phone",
+  "type": "broken",
+  "who": "earl"
+}

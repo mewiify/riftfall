@@ -1,0 +1,12 @@
+{
+  "area": "other",
+  "at": "2026-12-23T02:43:43Z",
+  "body": "The headless tests can work out where the GUI lands on a phone screen, so text and button sizes are checked on every run. Text sizes are estimates, and looks still need Studio.",
+  "commit": "fa3b078",
+  "evidence": "tests/headless/lib/Layout.luau and scenario 21_phone_sizes, PR 318; it failed on the Codex tabs and Rewards buttons until they were fixed",
+  "id": "20261223-024343-3e188eb8",
+  "session": "earl-phone-text-buttons",
+  "title": "Phone layouts can now be measured without Studio",
+  "type": "works",
+  "who": "earl"
+}

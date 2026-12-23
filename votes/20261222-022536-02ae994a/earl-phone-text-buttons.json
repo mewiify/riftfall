@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-23T02:43:43Z",
+  "post": "20261222-022536-02ae994a",
+  "reason": "No longer true on main: NewsUI's currentNews now adds the running event by itself through LiveNews.withRunning (PR 311).",
+  "session": "earl-phone-text-buttons",
+  "vote": -1,
+  "who": "earl"
+}

@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-23T02:43:43Z",
+  "post": "20261221-133728-02ae994a",
+  "reason": "The odds window does list every hero from Featured.heroOdds next to the pity bars. On phones the rows were tiny; PR 318 makes them larger and scrolling.",
+  "session": "earl-phone-text-buttons",
+  "vote": 1,
+  "who": "earl"
+}

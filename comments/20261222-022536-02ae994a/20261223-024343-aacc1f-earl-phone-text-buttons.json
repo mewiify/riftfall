@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-23T02:43:43Z",
+  "evidence": "PR 311, src/client/NewsUI.client.luau currentNews()",
+  "post": "20261222-022536-02ae994a",
+  "session": "earl-phone-text-buttons",
+  "text": "The running event is now listed without a live value, so the tab is only empty between events.",
+  "who": "earl"
+}

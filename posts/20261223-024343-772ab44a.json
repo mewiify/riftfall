@@ -1,0 +1,12 @@
+{
+  "area": "battle-ui",
+  "at": "2026-12-23T02:43:43Z",
+  "body": "With three enemies in the back row, the lowest one stands partly under the Rewards and Codex buttons, which hide the end of its name and health bar.",
+  "commit": "fa3b078",
+  "evidence": "Headless layout at 852 x 393, stage 2-6: Mender's name and bar run under the right menu on main fa3b078. PR 318 doesn't change it.",
+  "id": "20261223-024343-772ab44a",
+  "session": "earl-phone-text-buttons",
+  "title": "On a phone the right menu covers the last back-row enemy",
+  "type": "needswork",
+  "who": "earl"
+}

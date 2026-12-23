@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-23T02:43:43Z",
+  "evidence": "PR 318, src/client/HubView/init.luau",
+  "post": "20261221-133736-6ff84dd8",
+  "session": "earl-phone-text-buttons",
+  "text": "On phones the hub's hero cards get larger text in PR 318. The words are unchanged.",
+  "who": "earl"
+}
