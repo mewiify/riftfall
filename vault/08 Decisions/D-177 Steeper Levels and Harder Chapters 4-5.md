@@ -1,18 +1,18 @@
 ---
 type: decision
 id: D-177
-status: proposed
+status: approved
 date: 2026-12-19
 tags: [decision, campaign, economy]
 ---
 # D-177 Steeper Levels and Harder Chapters 4-5
 
-## Decision (Gabr, 2026-12-19; Earl to confirm)
+## ✅ Decision (Gabr, 2026-12-19; Earl confirmed the same day)
 Every 10 levels costs a lot more gold, and chapters 4-5 are a little harder:
 - Levels 10-19 cost 2x the old gold, levels 20-29 cost 3x (`Config.LevelGoldTiers`).
 - Chapter 4 enemies are 3% stronger, chapter 5 enemies 6% (`CHAPTER_HARDER` in `Campaign.luau`).
 
-This replaces [[D-158 Campaign Length Unchanged]] once Earl agrees, since D-158 kept level costs flat after level 10.
+Earl answered "keep" when asked about [PR 213](https://github.com/mewiify/riftfall/pull/213) (2026-12-19, 23:02 UTC). It replaces [[D-158 Campaign Length Unchanged]], since D-158 kept level costs flat after level 10.
 
 ## Why
 A launch playtest sim with all open PRs merged (2026-12-19) found heavy players clearing all 50 stages in about
@@ -34,5 +34,5 @@ Heavy players still reach Winter floor 59 and Tower 150 by day 28.
 
 ## Consequences
 - More gold goes into levels, so the paid gold boosts in [[D-176 Paid Gold Boosts]] speed up the campaign more.
-- After merging, the nightly baseline and `StagePower.luau` (recommended power on the defeat screen) need
+- Done after merging (PR 227): the nightly baseline and `StagePower.luau` (recommended power on the defeat screen) were refreshed with
   `--update-baseline` and `lune run tests/lune/stage_power`.

@@ -14,7 +14,7 @@ Earl said these while commenting on the draft [[Game Blueprint]]. They are not d
 - [x] **Gear and traits:** Earl wants gear eventually; traits were dropped ([[D-166 Gear Replaces Traits]]).
 
 ## Master plan, 2026-12-17
-- [ ] 21 questions for Earl are in Part 9 of the [master plan](https://claude.ai/artifact/Ht3VrSgLWxmbEGxFvg9NDS). Campaign length is settled ([[D-158 Campaign Length Unchanged]]).
+- [ ] 21 questions for Earl are in Part 9 of the [master plan](https://claude.ai/artifact/Ht3VrSgLWxmbEGxFvg9NDS). Campaign length is settled ([[D-177 Steeper Levels and Harder Chapters 4-5]]).
 
 ## Hero evolution, 2026-12-17
 - [ ] What did "start with every unit" mean: every hero can evolve at launch, or PvP players start with every hero? ([[D-154 Hero Evolution]]) PvP questions wait for the PvP update ([[D-175 Later Work on Hold]]).
