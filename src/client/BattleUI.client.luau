@@ -927,9 +927,9 @@ local function buildCards(state: { [string]: any })
 		fitInfo()
 		frame.Parent = battlefield
 		info.Parent = battlefield
-		-- The art stands taller than the card, so taps on the head and chest count too. Less of it in
-		-- Duo Tower, where the units stand closer together.
-		local reach = if compact then 0.3 else 0.5
+		-- The art stands taller than the card, so taps on the head and chest count too, up to the
+		-- top of the face. In Duo Tower the units stand closer: the one in front gets the tap, as it is drawn.
+		local reach = 0.55
 		local head = make("TextButton", {
 			Name = "Head",
 			Text = "",

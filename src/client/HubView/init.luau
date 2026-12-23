@@ -938,15 +938,18 @@ function View.new(player,dispatch,battleGui,legacy)
    modal("Odds for each hero","",nil,nil,nil,function(p)
     local list=EventTower.heroOdds(event)
     local rows=math.ceil(#list/3)
-    local step=math.min(40,270/rows)
-    label(p,"Each pull: "..percent(chips[1].chance).." "..event.banner.heroCaption..", otherwise a normal summon. No guarantee on event heroes.",40,112,696,25,gold)
+    local step=math.min(40,250/rows)
+    -- Two lines each, so they stay readable on a phone.
+    local intro=label(p,"Each pull: "..percent(chips[1].chance).." "..event.banner.heroCaption..", otherwise a normal summon. No guarantee on event heroes.",40,107,696,44,gold)
+    intro.TextWrapped=true
     for i,o in list do
-     local x,y=44+(i-1)//rows*234,145+(i-1)%rows*step
+     local x,y=44+(i-1)//rows*234,155+(i-1)%rows*step
      label(p,Heroes[o.id].name,x,y,136,step*.8,if o.event then gold else colors[o.rarity],true)
      label(p,string.format("%.3f%%",o.chance),x+140,y,76,step*.8,if o.event then gold else white)
     end
     local more=EventTower.featuredNames(event)
-    label(p,"Chance per pull, rounded. Together exactly 100%. "..(if more then "Normal pulls favor "..more.." and count" else "Normal pulls count").." toward your guarantees.",40,421,696,22,mist)
+    local note=label(p,"Chance per pull, rounded. Together exactly 100%. "..(if more then "Normal pulls favor "..more.." and count" else "Normal pulls count").." toward your guarantees.",40,405,696,44,mist)
+    note.TextWrapped=true
    end)
   end
   local function purchase(count,cost)
@@ -1071,13 +1074,13 @@ function View.new(player,dispatch,battleGui,legacy)
     modal(name,math.floor(d.hp*(st.hpScale or st.scale)).." HP      "..math.floor(d.atk*st.scale).." ATK      "..d.spd.." SPD\n\n"..enemySkills(d))
    end)
    local face=Shortlist.enemies[id]
-   if index.Rects["Enemy"..id] then picture(b,"Enemy"..id,0,0,size,size,1)
-   elseif face and face.ready then
-    -- Its battle art, on the same kind of tile the pictures above have.
+   if face and face.ready then
+    -- Its battle art, so it looks the same here as in the fight.
     local tile=picture(b,if id=="Boss" then "TokenLegendary" else "TokenCommon",0,0,size,size,1)
     tile.ImageColor3=(d.color or ink):Lerp(white,.55)
     local art=frame(b,"Face",0,0,size,size,2)
     face.icon(art,0,.86)
+   elseif index.Rects["Enemy"..id] then picture(b,"Enemy"..id,0,0,size,size,1)
    else
     local tile=picture(b,if id=="Boss" then "TokenLegendary" else "TokenCommon",0,0,size,size,1)
     tile.ImageColor3=(d.color or ink):Lerp(white,.55)

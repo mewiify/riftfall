@@ -15,6 +15,7 @@ local Effects = require(Combat:WaitForChild("Effects"))
 local HeroData = require(Combat:WaitForChild("HeroData"))
 local EnemyData = require(Combat:WaitForChild("EnemyData")) :: any
 local Practice = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("Practice"))
+local Story = require(ReplicatedStorage.Shared.Progression:WaitForChild("Story"))
 local Client = script.Parent.Parent
 local UIKit = require(Client:WaitForChild("UIKit"))
 local FloatText = require(Client:WaitForChild("FloatText"))
@@ -615,6 +616,12 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 				note.Text = "Add heroes to start practicing"
 				note.TextColor3 = COLORS.text
 				return
+			end
+			-- The boss goes by its chapter's name, as in the campaign.
+			for _, u in battle.units do
+				if u.defId == "Boss" and enemy ~= Practice.DUMMIES then
+					u.name = Story.bossName(enemy) or u.name
+				end
 			end
 			local state = battle:snapshot()
 			local counts: { [string]: number } = {}
