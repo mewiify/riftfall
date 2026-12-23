@@ -63,22 +63,66 @@ def globe(c):
     c.save(); c.translate(735,296); c.scale(118,17); c.arc(0,0,1,0,2*math.pi); c.restore(); rgb(c,(70,34,70)); c.fill_preserve(); rgb(c,(206,142,84)); c.set_line_width(7); c.stroke_preserve(); rgb(c,INK); c.set_line_width(2); c.stroke()
 GL=[(round(728+249*math.cos(a/24*math.pi)),round(452+180*math.sin(a/24*math.pi))) for a in range(48)]
 cut('Globe',GL,under(globe,grown(LID,5)|grown(TORSO,7)|grown(FAR,7)|grown(BOIL,5)))
-# --- faces: paint the eyes and mouth out, then draw new ones over the same skin
-X0,Y0,X1,Y1=704,446,912,574; near=[(712,502),(720,491),(770,477),(798,472),(804,482),(796,516),(772,530),(735,524)]; far=[(840,467),(870,457),(890,451),(901,457),(892,490),(870,501),(844,498)]; mouth=[(820,552),(834,532),(850,530),(851,552),(838,568),(823,567)]
+# --- faces: her own painted lashes are lifted off the portrait and bent into each expression, over skin filled in behind them.
+# Everything here is in portrait pixels x8, measured from (X0,Y0).
+X0,Y0,X1,Y1=690,430,910,578; Q=8; W8,H8=(X1-X0)*Q,(Y1-Y0)*Q
 def over_(a,b): A_=b[...,3:4]/255.; al=A_+a[...,3:4]/255.*(1-A_); c=(b[...,:3]*A_+a[...,:3]*(a[...,3:4]/255.)*(1-A_))/np.maximum(al,1e-4); return np.dstack([np.clip(c,0,255),al*255]).astype(np.uint8)
-def face(n,fn,areas=(near,far,mouth)):
-    im=M[Y0:Y1,X0:X1].copy(); mk=np.zeros(im.shape[:2],np.uint8)
-    for a in areas: cv2.fillPoly(mk,[np.array(a)-np.array([X0,Y0])],255)
-    im[...,:3]=np.median(M[482:500,812:832,:3].reshape(-1,3),0); im[...,3]=cv2.GaussianBlur(mk,(5,5),0); o=over_(im,canvas(X1-X0,Y1-Y0,lambda c:(c.translate(-X0,-Y0),fn(c)))); out[n]=small(o); box[n]=[(X0+X1)/2,(Y0+Y1)/2,X1-X0,Y1-Y0]
-def lids(c): line(c,7.5,[(724,498),(744,518),(778,518),(798,496)]); line(c,6.5,[(846,478),(858,494),(880,490),(892,470)]); [line(c,3.4,q) for q in ([(730,508),(722,516)],[(742,515),(737,525)],[(888,480),(896,485)])]
-def asleep(c): lids(c); line(c,4.5,[(830,552),(836,556),(842,554),(846,549)])
-def yawn(c): lids(c); c.save(); c.translate(838,547); c.scale(16,22); c.arc(0,0,1,0,2*math.pi); c.restore(); rgb(c,(96,28,40)); c.fill_preserve(); rgb(c,INK); c.set_line_width(4.4); c.stroke(); c.save(); c.translate(836,558); c.scale(10,8); c.arc(0,0,1,0,2*math.pi); c.restore(); rgb(c,(222,120,120)); c.fill()
-def eye(c,x,y,w,h):
-    c.save(); c.translate(x,y); c.scale(w,h); c.arc(0,0,1,0,2*math.pi); c.restore(); rgb(c,(250,240,232)); c.fill_preserve(); rgb(c,INK); c.set_line_width(4.6); c.stroke(); c.save(); c.translate(x+3,y+1); c.scale(w*.66,h*.74); c.arc(0,0,1,0,2*math.pi); c.restore(); rgb(c,(236,160,48)); c.fill_preserve(); rgb(c,(110,60,30)); c.set_line_width(3); c.stroke(); c.arc(x+4,y+2,w*.26,0,7); rgb(c,(70,36,30)); c.fill(); c.arc(x-2,y-h*.36,w*.2,0,7); rgb(c,(255,255,255)); c.fill()
-def awake(c): eye(c,764,500,29,27); eye(c,870,478,19,24); line(c,7,[(728,488),(746,470),(780,466),(800,484)]); line(c,6,[(848,464),(858,452),(882,450),(894,464)]); c.save(); c.translate(838,549); c.scale(8,10); c.arc(0,0,1,0,2*math.pi); c.restore(); rgb(c,(96,28,40)); c.fill_preserve(); rgb(c,INK); c.set_line_width(4); c.stroke()
-def smile(c): line(c,7.5,[(726,514),(742,484),(782,482),(800,506)]); line(c,6.5,[(846,494),(856,466),(882,464),(892,484)]); c.move_to(820,544); c.curve_to(832,548,844,546,852,538); c.curve_to(852,562,826,568,820,544); c.close_path(); rgb(c,(96,28,40)); c.fill_preserve(); rgb(c,INK); c.set_line_width(4); c.stroke()
-def hurt(c): line(c,7.5,[(728,480),(792,504),(732,522)]); line(c,6.5,[(894,460),(852,482),(892,498)]); c.move_to(822,552); c.curve_to(832,540,844,538,852,546); c.curve_to(846,558,834,562,822,552); c.close_path(); rgb(c,(250,240,232)); c.fill_preserve(); rgb(c,INK); c.set_line_width(4); c.stroke()
-face('FaceSleep',asleep); face('FaceYawn',yawn); face('FaceAwake',awake); face('FaceSmile',smile); face('FaceHurt',hurt)
+def m1(pts): return cv2.resize(cv2.fillPoly(np.zeros((H8,W8),np.uint8),[np.array(pts,np.int32)],255),(X1-X0,Y1-Y0),interpolation=cv2.INTER_AREA)>8
+P1=M[Y0:Y1,X0:X1,:3].astype(np.float32); BIG=cv2.resize(M[Y0:Y1,X0:X1,:3],(W8,H8),interpolation=cv2.INTER_CUBIC)
+LN=[(30,600),(170,508),(250,530),(740,345),(880,350),(935,420),(880,500),(765,482),(560,540),(300,642),(215,690)]; LF=[(1175,300),(1440,205),(1575,140),(1705,228),(1580,335),(1500,322),(1350,335),(1230,385),(1180,425)] # upper lashes
+EN=[(30,606),(80,480),(170,480),(740,335),(890,345),(945,420),(885,505),(850,560),(835,690),(690,790),(530,805),(330,780),(190,700),(75,625)]; EF=[(1170,295),(1440,200),(1575,135),(1715,225),(1590,345),(1625,470),(1540,525),(1440,565),(1300,560),(1200,440)]; EM=[(1060,1040),(1080,930),(1190,825),(1255,830),(1258,930),(1200,1040),(1110,1072)]
+CREASE=[(350,490),(560,345),(735,268),(790,300),(800,350),(740,370),(420,510)]
+CN=[(84,440),(108,560),(150,665),(215,748)]; CF=[(1512,150),(1532,280),(1542,420),(1590,530)] # the edge of the face behind the lashes
+HAIR_=(P1[...,2]>P1[...,1]+22)&(P1[...,2]>P1[...,0]*.78) # her fringe over the skin
+def fill(img,hole,side): # smooth colour in from around the hole, never across the edge of the face
+    r=img.copy(); k=~hole; [r.__setitem__((hole&s),img[(cv2.dilate((hole&s).astype(np.uint8),np.ones((9,9)))>0)&k&s&(img.sum(2)>230)].mean(0)) for s in side]
+    for _ in range(1500):
+        n=np.zeros_like(r); w=np.zeros(r.shape[:2]+(1,),np.float32)
+        for s in side:
+            s1=s.astype(np.float32)[...,None]*(((img.sum(2)>230)&~(HAIR_&(s is side[0])))|hole)[...,None]; a=sum(np.roll(r*s1,d,x) for x in(0,1) for d in(1,-1)); b=sum(np.roll(s1,d,x) for x in(0,1) for d in(1,-1)); h=(hole&s)[...,None]; n+=np.where(h,a,0); w+=np.where(h,b,0)
+        r=np.where(w>0,n/np.maximum(w,1),r)
+    return r
+FACE=m1(CN+[(300,815),(440,830),(700,1180),(1300,1080),(1660,700)]+CF[::-1]+[(1500,0),(180,0)])
+def plate(areas):
+    h=np.zeros(P1.shape[:2],bool)
+    for a in areas: h|=m1(a)
+    h=dil(h.astype(np.uint8),3)>0; q=fill(P1,h,(FACE,~FACE)); e=canvas(W8,H8,lambda c:(line(c,34,CN),line(c,30,CF))); e=cv2.resize(e,(X1-X0,Y1-Y0),interpolation=cv2.INTER_AREA); a=e[...,3:4]/255.*h[...,None]; return q*(1-a)+np.array(INK)*a,h
+def lash(pts): m=cv2.fillPoly(np.zeros((H8,W8),np.uint8),[np.array(pts,np.int32)],255); L=BIG.astype(np.float32).mean(2); return np.dstack([np.full((H8,W8,3),(30,14,24),np.uint8),(np.clip((92-L)/50,0,1)*cv2.GaussianBlur(m,(5,5),0)).astype(np.uint8)])
+UN,UF=lash(LN),lash(LF); yy,xx=np.mgrid[0:H8,0:W8].astype(np.float32)
+MN=lambda x:610-(x-200)*.328; MF=lambda x:345-(x-1200)*.26 # middle of each painted lash
+def bend(L,mid,at,s): # move the painted lash so its middle runs through the points in `at`
+    p=np.array(at,float); f=np.polyfit(p[:,0],p[:,1],min(len(p)-1,3)); x=np.clip(xx,p[0,0],p[-1,0]); t=np.polyval(f,x)+np.where(xx>p[-1,0],np.polyval(np.polyder(f),p[-1,0])*(xx-p[-1,0])*.35,np.polyval(np.polyder(f),p[0,0])*(xx-p[0,0])*.35*(xx<p[0,0])); return cv2.remap(L,xx,(mid(xx)+(yy-t)/s).astype(np.float32),cv2.INTER_LINEAR,borderValue=(30,14,24,0))
+def shape(c,pts): c.move_to(*pts[0]); [c.curve_to(*pts[i],*pts[i+1],*pts[i+2]) for i in range(1,len(pts),3)]; c.close_path()
+def tint(c,y0,y1,cols):
+    g=cairo.LinearGradient(0,y0,0,y1); [g.add_color_stop_rgba(p,q[0]/255,q[1]/255,q[2]/255,1) for p,q in cols]; c.set_source(g)
+def openeye(c,white,x,y,rx,ry,px): # the same eye with the lid up: whites, iris and pupil carried on above the painted half
+    c.save(); shape(c,white); tint(c,y-ry-20,y+ry,[(0,(188,158,164)),(.34,(200,172,176)),(.4,(240,224,222)),(1,(250,238,232))]); c.fill_preserve(); c.clip()
+    c.save(); c.translate(x,y); c.rotate(-.12); c.scale(rx,ry); c.arc(0,0,1,0,7); c.restore(); tint(c,y-ry,y+ry,[(0,(112,62,46)),(.46,(160,98,54)),(.52,(216,138,56)),(.78,(242,166,68)),(1,(252,190,96))]); c.fill_preserve(); rgb(c,(62,26,34)); c.set_line_width(17); c.stroke()
+    for a,l in ((.5,.3),(1.0,.36),(1.6,.3),(2.2,.36),(2.7,.28)): c.move_to(x+math.cos(a)*rx*.5,y+math.sin(a)*ry*.52); c.line_to(x+math.cos(a)*rx*(.5+l),y+math.sin(a)*ry*(.52+l)); rgb(c,(255,208,124),.42); c.set_line_width(15); c.stroke()
+    c.save(); c.translate(px,y-6); c.rotate(-.12); c.scale(rx*.26,ry*.36); c.arc(0,0,1,0,7); c.restore(); rgb(c,(70,36,40)); c.fill()
+    c.save(); c.translate(x-rx*.36,y-ry*.16); c.rotate(-.4); c.scale(rx*.17,ry*.1); c.arc(0,0,1,0,7); c.restore(); rgb(c,(255,246,236),.92); c.fill(); c.restore()
+def maw(c,pts,tongue): # a mouth painted like hers: plum inside, soft tongue, thin brown edge
+    shape(c,pts); ys=[q[1] for q in pts]; tint(c,min(ys),max(ys),[(0,(104,40,54)),(1,(150,62,72))]); c.save(); c.fill_preserve(); c.clip(); x,y,w,h=tongue; c.save(); c.translate(x,y); c.scale(w,h); c.arc(0,0,1,0,7); c.restore(); rgb(c,(214,98,96)); c.fill(); c.save(); c.translate(x-w*.3,y-h*.45); c.scale(w*.3,h*.16); c.arc(0,0,1,0,7); c.restore(); rgb(c,(240,150,140),.8); c.fill(); c.restore(); shape(c,pts); rgb(c,(84,30,42)); c.set_line_width(17); c.stroke()
+def face(n,areas,lashes,fn):
+    q,h=plate(areas); art=canvas(W8,H8,fn)
+    for L in lashes: art=over_(art,L)
+    f=art.astype(np.float32); f[...,:3]*=f[...,3:4]/255; f=cv2.resize(f,(X1-X0,Y1-Y0),interpolation=cv2.INTER_AREA); al=f[...,3:4]/255
+    keep=np.maximum(cv2.GaussianBlur(dil(h.astype(np.uint8)*255,5),(5,5),0),np.clip(f[...,3]*1.6,0,255)); out[n]=small(np.dstack([np.clip(q*(1-al)+f[...,:3],0,255),keep]).astype(np.uint8)); box[n]=[(X0+X1)/2,(Y0+Y1)/2,X1-X0,Y1-Y0]
+fold=lambda c,*L:[line(c,9,q,(140,74,68)) for q in L]
+SHUT=[bend(UN,MN,[(130,622),(320,712),(520,738),(700,690),(850,590)],-.78),bend(UF,MF,[(1195,450),(1300,520),(1420,525),(1555,440)],-.78)]
+LIDS=((300,600),(440,640),(600,620),(740,540)),((1240,420),(1310,455),(1400,450),(1480,395))
+def asleep(c): fold(c,*LIDS); line(c,20,[(1105,985),(1140,1015),(1185,1005),(1215,965)],(84,30,42))
+def yawn(c): fold(c,*LIDS); maw(c,[(1035,985),(1050,860),(1170,775),(1262,800),(1310,900),(1250,1085),(1130,1095),(1055,1090),(1030,1050),(1035,985)],(1135,1060,105,80))
+def awake(c): openeye(c,[(268,655),(300,470),(500,380),(690,385),(800,410),(850,500),(828,600),(810,690),(700,740),(560,755),(440,762),(340,745),(268,655)],600,560,184,192,618); openeye(c,[(1205,400),(1210,290),(1300,225),(1400,225),(1480,225),(1530,300),(1520,400),(1510,500),(1440,540),(1360,545),(1280,545),(1215,490),(1205,400)],1338,382,122,162,1328); line(c,14,[(300,705),(440,775),(690,775),(812,655)],(40,18,28)); line(c,13,[(1218,470),(1270,560),(1440,560),(1518,470)],(40,18,28)); [line(c,9,q,(40,18,28)) for q in ([(400,745),(385,782)],[(480,760),(478,790)],[(545,765),(552,795)],[(1465,525),(1490,545)])]
+def smile(c): maw(c,[(1010,905),(1090,945),(1200,930),(1290,860),(1290,1000),(1220,1075),(1140,1070),(1060,1060),(1015,1000),(1010,905)],(1155,1060,85,60))
+def hurt(c):
+    for a,b,d,w in (((215,470),(745,600),(250,765),62),((1530,250),(1235,420),(1530,545),52)): # squeezed shut, thick at the corner like her lashes
+        for e in (a,d): x,y=b; nx,ny=-(e[1]-y),e[0]-x; l=math.hypot(nx,ny); nx,ny=nx/l*w/2,ny/l*w/2; c.move_to(x+nx,y+ny); c.curve_to(x+(e[0]-x)*.5+nx,y+(e[1]-y)*.5+ny,x+(e[0]-x)*.8+nx*.5,y+(e[1]-y)*.8+ny*.5,*e); c.curve_to(x+(e[0]-x)*.8-nx*.7,y+(e[1]-y)*.8-ny*.7,x+(e[0]-x)*.5-nx,y+(e[1]-y)*.5-ny,x-nx,y-ny); c.close_path(); rgb(c,(30,14,24)); c.fill()
+        c.arc(*b,w/2,0,7); c.fill()
+    line(c,20,[(1050,1005),(1100,930),(1190,1010),(1250,920)],(84,30,42))
+E1=[EN,EF]; face('FaceSleep',E1+[EM,CREASE],SHUT,asleep); face('FaceYawn',E1+[EM,CREASE],SHUT,yawn)
+face('FaceAwake',E1+[CREASE],[bend(UN,MN,[(150,628),(270,532),(440,435),(620,392),(780,412),(860,455)],1),bend(UF,MF,[(1195,345),(1290,268),(1410,228),(1540,240)],1)],awake)
+face('FaceSmile',E1+[EM,CREASE],[bend(UN,MN,[(180,670),(330,560),(520,508),(690,535),(820,625)],.78),bend(UF,MF,[(1200,455),(1290,372),(1410,345),(1540,390)],.78)],smile); face('FaceHurt',E1+[EM,CREASE],[],hurt)
 # --- drawn pieces
 def leg(c): c.new_path(); c.arc(42,42,37,math.pi,0); c.line_to(79,170); c.line_to(5,170); c.close_path(); rgb(c,(76,40,62)); c.fill_preserve(); rgb(c,INK); c.set_line_width(4.6); c.stroke(); poly(c,[(9,50),(28,40),(30,166),(9,166)],(56,28,48))
 out['Leg']=small(canvas(84,174,leg))
