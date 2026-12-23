@@ -393,11 +393,12 @@ function PracticeFight.new(options: { gui: ScreenGui, speed: () -> number, pick:
 		end
 	end
 	stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-	-- Phones: taller toolbar buttons, along the empty grass at the bottom instead of over the back row's heads.
+	-- Phones: taller toolbar buttons at the very top, with the note under them, so they stay clear of the units.
 	local function fitBar()
 		local small = UIKit.isPhone()
-		bar.Position = UDim2.fromScale(0.5, if small then 0.82 else 0.1)
-		bar.Size = UDim2.fromScale(0.96, if small then 0.155 else 0.085)
+		bar.Position = UDim2.fromScale(0.5, if small then 0.01 else 0.1)
+		bar.Size = UDim2.fromScale(0.96, if small then 0.15 else 0.085)
+		note.Position = UDim2.fromScale(0.5, if small then 0.165 else 0.02)
 	end
 	field:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitBar)
 	fitBar()

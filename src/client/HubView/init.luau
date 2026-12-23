@@ -704,8 +704,9 @@ function View.new(player,dispatch,battleGui,legacy)
     deckButton(p,"Surrender",if asking then "Tap again" else "Surrender","End",x+w+16,up,w,h,function() control("Surrender") end,asking)
    end
   elseif battle then
-   local wide=if short then 420 else 2*w+16
-   action(p,"BackToBattle","Back to battle","Attack",if short then x-16-wide else x,up,wide,h,function() dispatch("back") end,"Gold")
+   -- On phones it fills the room between Social, which moves with Roblox's own buttons, and Auto.
+   local wide=if short then math.min(420,x-32-(offset+270)) else 2*w+16
+   action(p,"BackToBattle",if wide<300 then "Battle" else "Back to battle","Attack",if short then x-16-wide else x,up,wide,h,function() dispatch("back") end,"Gold")
   end
  end
  local function launch(key)
@@ -859,18 +860,29 @@ function View.new(player,dispatch,battleGui,legacy)
  end
  -- The rotating featured heroes. tickFeatured updates the countdown on the open Summon page.
  local tickFeatured
+ -- Every hero's odds in three columns. A phone gets taller rows that scroll.
+ local function oddsRows(p,list,top,room,special)
+  local rows=math.ceil(#list/3)
+  local step=math.min(40,room/rows)
+  local left=44
+  if phone and step<36 then
+   step=36
+   p=make("ScrollingFrame",p,"OddsList",5,{Position=pos(left,top),Size=pos(710,room),CanvasSize=pos(0,rows*step),BackgroundTransparency=1,
+    BorderSizePixel=0,ScrollBarThickness=6,ScrollBarImageColor3=gold,ScrollingDirection=Enum.ScrollingDirection.Y})
+   left,top=0,0
+  end
+  for i,o in list do
+   local x,y=left+(i-1)//rows*234,top+(i-1)%rows*step
+   label(p,Heroes[o.id].name,x,y,136,step*.8,if o[special] then gold else colors[o.rarity],true)
+   label(p,string.format("%.3f%%",o.chance),x+140,y,76,step*.8,if o[special] then gold else white)
+  end
+ end
  local function oddsForEach()
   modal("Odds for each hero","",nil,nil,nil,function(p)
    local now=workspace:GetServerTimeNow()
    local list=Featured.heroOdds(now)
-   local rows=math.ceil(#list/3)
-   local step=math.min(40,270/rows)
    label(p,"Featured: "..Featured.names(Featured.current(now))..". Up next: "..Featured.names(Featured.upNext(now)),40,112,696,25,gold)
-   for i,o in list do
-    local x,y=44+(i-1)//rows*234,145+(i-1)%rows*step
-    label(p,Heroes[o.id].name,x,y,136,step*.8,if o.featured then gold else colors[o.rarity],true)
-    label(p,string.format("%.3f%%",o.chance),x+140,y,76,step*.8,if o.featured then gold else white)
-   end
+   oddsRows(p,list,145,270,"featured")
    label(p,"Chance per summon, rounded. Together exactly 100%. Guarantees come on top.",40,421,696,22,mist)
   end)
  end
@@ -956,16 +968,10 @@ function View.new(player,dispatch,battleGui,legacy)
   local function odds()
    modal("Odds for each hero","",nil,nil,nil,function(p)
     local list=EventTower.heroOdds(event)
-    local rows=math.ceil(#list/3)
-    local step=math.min(40,250/rows)
     -- Two lines each, so they stay readable on a phone.
     local intro=label(p,"Each pull: "..percent(chips[1].chance).." "..event.banner.heroCaption..", otherwise a normal summon. No guarantee on event heroes.",40,107,696,44,gold)
     intro.TextWrapped=true
-    for i,o in list do
-     local x,y=44+(i-1)//rows*234,155+(i-1)%rows*step
-     label(p,Heroes[o.id].name,x,y,136,step*.8,if o.event then gold else colors[o.rarity],true)
-     label(p,string.format("%.3f%%",o.chance),x+140,y,76,step*.8,if o.event then gold else white)
-    end
+    oddsRows(p,list,155,250,"event")
     local more=EventTower.featuredNames(event)
     local note=label(p,"Chance per pull, rounded. Together exactly 100%. "..(if more then "Normal pulls favor "..more.." and count" else "Normal pulls count").." toward your guarantees.",40,405,696,44,mist)
     note.TextWrapped=true

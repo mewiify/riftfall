@@ -984,12 +984,14 @@ local function buildCards(state: { [string]: any })
 end
 -- Crossing between phone and full size (a rotated or resized screen) lays the units out again.
 local wasSmall = isSmallScreen()
+local rebuildPortraits: () -> () = function() end -- set below, once the bottom bar can be drawn
 root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 	if isSmallScreen() ~= wasSmall then
 		wasSmall = not wasSmall
 		for _, card in cards do
 			card.refit()
 		end
+		rebuildPortraits()
 	end
 end)
 
@@ -1250,6 +1252,13 @@ local function render(state: { [string]: any })
 		table.remove(slots, i)
 	end
 	setRound(state.round)
+end
+
+rebuildPortraits = function()
+	if snapshot and next(portraits) then
+		buildPortraits(snapshot)
+		render(snapshot)
+	end
 end
 
 -- Animations --------------------------------------------------------------------------
