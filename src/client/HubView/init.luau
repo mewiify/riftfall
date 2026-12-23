@@ -855,6 +855,12 @@ function View.new(player,dispatch,battleGui,legacy)
    label(p,"Chance per summon, rounded. Together exactly 100%. Guarantees come on top.",40,421,696,22,mist)
   end)
  end
+ -- Where the space right of Roblox's own top-left buttons starts, for something drawn at height y. 0 when
+ -- they don't reach down that far.
+ local function barEnd(y)
+  local bar=game:GetService("GuiService").TopbarInset
+  return if portrait or y*scale.Scale>=bar.Max.Y then 0 else offset
+ end
  local showLast=false
  local function summon()
   local now=workspace:GetServerTimeNow()
@@ -904,7 +910,7 @@ function View.new(player,dispatch,battleGui,legacy)
    heroes=Heroes,config=Config,hasPicture=function(id) return index.Rects[id]~=nil end,
    isNew=NewHeroes.isNew,newTag=TeamBuilder.newTag,
   },{
-   screen=screen,width=width,height=height,portrait=portrait,still=still,battle=battle,
+   screen=screen,width=width,height=height,portrait=portrait,still=still,battle=battle,barEnd=barEnd(116),
    now=now,state=state,ids=ids,chances=chances,pulls=pulls,history=showLast,
    odds=oddsForEach,purchase=purchase,inspect=selectHero,
    last=function() showLast=true draw() end,
@@ -932,15 +938,18 @@ function View.new(player,dispatch,battleGui,legacy)
    modal("Odds for each hero","",nil,nil,nil,function(p)
     local list=EventTower.heroOdds(event)
     local rows=math.ceil(#list/3)
-    local step=math.min(40,270/rows)
-    label(p,"Each pull: "..percent(chips[1].chance).." "..event.banner.heroCaption..", otherwise a normal summon. No guarantee on event heroes.",40,112,696,25,gold)
+    local step=math.min(40,250/rows)
+    -- Two lines each, so they stay readable on a phone.
+    local intro=label(p,"Each pull: "..percent(chips[1].chance).." "..event.banner.heroCaption..", otherwise a normal summon. No guarantee on event heroes.",40,107,696,44,gold)
+    intro.TextWrapped=true
     for i,o in list do
-     local x,y=44+(i-1)//rows*234,145+(i-1)%rows*step
+     local x,y=44+(i-1)//rows*234,155+(i-1)%rows*step
      label(p,Heroes[o.id].name,x,y,136,step*.8,if o.event then gold else colors[o.rarity],true)
      label(p,string.format("%.3f%%",o.chance),x+140,y,76,step*.8,if o.event then gold else white)
     end
     local more=EventTower.featuredNames(event)
-    label(p,"Chance per pull, rounded. Together exactly 100%. "..(if more then "Normal pulls favor "..more.." and count" else "Normal pulls count").." toward your guarantees.",40,421,696,22,mist)
+    local note=label(p,"Chance per pull, rounded. Together exactly 100%. "..(if more then "Normal pulls favor "..more.." and count" else "Normal pulls count").." toward your guarantees.",40,405,696,44,mist)
+    note.TextWrapped=true
    end)
   end
   local function purchase(count,cost)
@@ -972,7 +981,7 @@ function View.new(player,dispatch,battleGui,legacy)
    heroes=Heroes,config=Config,hasPicture=function(id) return index.Rects[id]~=nil end,
    isNew=NewHeroes.isNew,newTag=TeamBuilder.newTag,
   },{
-   screen=screen,width=width,height=height,portrait=portrait,still=still,battle=battle,
+   screen=screen,width=width,height=height,portrait=portrait,still=still,battle=battle,barEnd=barEnd(116),
    now=workspace:GetServerTimeNow(),state=state,ids=w.heroes,chances=chances,pulls=pulls,history=showLast,
    odds=odds,purchase=purchase,inspect=selectHero,
    last=function() showLast=true; draw() end,
@@ -1064,7 +1073,14 @@ function View.new(player,dispatch,battleGui,legacy)
    local b=hit(p,"Enemy"..i,x+(i-1)*(size+14),y,size,if small then size else size+42,function()
     modal(name,math.floor(d.hp*(st.hpScale or st.scale)).." HP      "..math.floor(d.atk*st.scale).." ATK      "..d.spd.." SPD\n\n"..enemySkills(d))
    end)
-   if index.Rects["Enemy"..id] then picture(b,"Enemy"..id,0,0,size,size,1)
+   local face=Shortlist.enemies[id]
+   if face and face.ready then
+    -- Its battle art, so it looks the same here as in the fight.
+    local tile=picture(b,if id=="Boss" then "TokenLegendary" else "TokenCommon",0,0,size,size,1)
+    tile.ImageColor3=(d.color or ink):Lerp(white,.55)
+    local art=frame(b,"Face",0,0,size,size,2)
+    face.icon(art,0,.86)
+   elseif index.Rects["Enemy"..id] then picture(b,"Enemy"..id,0,0,size,size,1)
    else
     local tile=picture(b,if id=="Boss" then "TokenLegendary" else "TokenCommon",0,0,size,size,1)
     tile.ImageColor3=(d.color or ink):Lerp(white,.55)
@@ -1142,8 +1158,9 @@ function View.new(player,dispatch,battleGui,legacy)
    toggleAll=function() all=not all scroll=0 draw() end,
    scrolled=function(y) scroll=y end,
    fill=function(t) draft=t dirty=true draw() end,
+   autoFill=function() return dispatch("autoTeam",owned) end,
    pass=player:GetAttribute("RiftPass")==true,useTeam=useTeam,
-   preview=function(id) if not gui:FindFirstChild("PyreShowcase") then preview(gui,Heroes[id]) end end,
+   preview=function(id) if not gui:FindFirstChild("PyreShowcase") then preview(gui,Heroes[id],owned[id]) end end,
    save=function() if change("save",draft) then dirty=false dispatch("back") end end})
  end
  local function hero(l,r)
@@ -1174,7 +1191,7 @@ function View.new(player,dispatch,battleGui,legacy)
   local under={}
   if index.Rects["Card"..id] then
    table.insert(under,{"Showcase","Preview","Preview",function()
-    if not gui:FindFirstChild("PyreShowcase") then preview(gui,d) end
+    if not gui:FindFirstChild("PyreShowcase") then preview(gui,d,h) end
    end})
   end
   if id=="Pyre" then
@@ -1351,7 +1368,14 @@ function View.new(player,dispatch,battleGui,legacy)
   mask.Active=true
   if item.chapter then chapters(mask,item,dismiss,art) return end
   local h=if item[5] or item[6] or item[7] then 570 else 458
-  local p=frame(mask,"Dialog",(width-776)/2,(height-h)/2,776,h)
+  -- On a phone the page is drawn very small, so a window there is drawn larger to keep its text readable.
+  local zoom=math.clamp(.55/k,1,math.max(1,math.min(1.7,(width-40)/776,(height-60)/h)))
+  local holder=frame(mask,"Window",width/2,height/2,776,h)
+  holder.AnchorPoint=Vector2.new(.5,.5)
+  local larger=Instance.new("UIScale")
+  larger.Scale=zoom
+  larger.Parent=holder
+  local p=frame(holder,"Dialog",0,0,776,h)
   UIKit.panel(p)
   curve(p,20)
   UIKit.rule(p,104/h,.89)
@@ -1558,7 +1582,7 @@ function View.new(player,dispatch,battleGui,legacy)
  end
  local function popIn()
   local mask=screen:FindFirstChild("Dismiss")
-  local p=mask and (mask:FindFirstChild("Dialog") or mask:FindFirstChild("Chapters"))
+  local p=mask and (mask:FindFirstChild("Dialog",true) or mask:FindFirstChild("Chapters"))
   if not p then return end
   local info=TweenInfo.new(Motion.Pop,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)
   local shade=mask.BackgroundTransparency

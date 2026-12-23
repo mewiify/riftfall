@@ -384,7 +384,7 @@ logLabel.Parent = root
 local function placeLog()
 	local scale = UIKit.textScale()
 	logLabel.Size = UDim2.fromScale(0.19 * scale, 0.12 * scale)
-	logLabel.Position = UDim2.fromScale(0.5 - 0.095 * scale, 0.785 - 0.12 * scale) -- grows upward, clear of the hero bar
+	logLabel.Position = UDim2.fromScale(0.5 - 0.095 * scale, 0.765 - 0.12 * scale) -- grows upward, clear of the hero bar
 end
 placeLog()
 local function placeToast()
@@ -679,6 +679,7 @@ local ROWS = {
 	Back = { x = 0.27, top = 0.4375, pitch = 0.286, spread = 0.572 },
 }
 local ROW_STEP = 0.108 -- how far each lower unit steps back
+local BAR_TOP = (BAR_Y - UIKit.CENTER_POSITION.Y.Scale) / UIKit.CENTER_SIZE.Y.Scale -- where the hero cards begin
 local INFO_LAYER = 10 -- above the units, below hit effects
 -- Phones: names, HP bars and effects are drawn larger, and everyone stands a little higher to make room.
 local SMALL_SCREEN = 600 -- screen height in pixels
@@ -914,13 +915,32 @@ local function buildCards(state: { [string]: any })
 			nameLabel.Size = UDim2.fromScale(1, if small then 0.24 else 0.14)
 			hpBack.Position = UDim2.fromScale(0.05, if small then 0.81 else 0.76)
 			hpBack.Size = UDim2.fromScale(0.9, if small then 0.1 else 0.075)
-			badges.Position = UDim2.fromScale(0, if small then 0.94 else 0.88)
-			badges.Size = UDim2.fromScale(1, if small then 0.21 else 0.11)
+			local badgeY, badgeH = if small then 0.94 else 0.88, if small then 0.21 else 0.11
+			-- The lowest back unit's effects would end up behind the hero cards: they go above its name instead.
+			local top = cardPosition(u.side, u.row, u.slot, rowCounts[u.side .. u.row]).Y.Scale
+			if top + (badgeY + badgeH) * frame.Size.Y.Scale > BAR_TOP then
+				badgeY = nameLabel.Position.Y.Scale - badgeH
+			end
+			badges.Position = UDim2.fromScale(0, badgeY)
+			badges.Size = UDim2.fromScale(1, badgeH)
 		end
 		fitInfo()
 		frame.Parent = battlefield
 		info.Parent = battlefield
-		frame.Activated:Connect(function()
+		-- The art stands taller than the card, so taps on the head and chest count too, up to the
+		-- top of the face. In Duo Tower the units stand closer: the one in front gets the tap, as it is drawn.
+		local reach = 0.55
+		local head = make("TextButton", {
+			Name = "Head",
+			Text = "",
+			AutoButtonColor = false,
+			Selectable = false,
+			BackgroundTransparency = 1,
+			Position = UDim2.fromScale(0.2, -reach),
+			Size = UDim2.fromScale(0.6, reach),
+		})
+		head.Parent = frame
+		local function tapped()
 			if u.side == "E" and signals.pick(u.id) then
 				return
 			end
@@ -930,7 +950,9 @@ local function buildCards(state: { [string]: any })
 				return
 			end
 			showCard(u.defId, unitById[u.id])
-		end)
+		end
+		frame.Activated:Connect(tapped)
+		head.Activated:Connect(tapped)
 		cards[u.id] = {
 			frame = frame,
 			refit = function()
@@ -1057,11 +1079,13 @@ local function buildPortraits(state: { [string]: any })
 		})
 		dotsRow.Parent = frame
 		local dots = {}
+		-- Up to three keep their full size; an evolved hero's fourth makes all of them a little smaller, so they fit the card.
+		local dotWidth = math.min(0.32, 1.02 / math.max(1, #def.abilities) - 0.02)
 		for i, ability in def.abilities do
 			local dot = button({
 				Name = ability.name,
 				LayoutOrder = i,
-				Size = UDim2.fromScale(0.32, 1),
+				Size = UDim2.fromScale(dotWidth, 1),
 				Text = string.sub(ability.name, 1, 1),
 				BackgroundColor3 = COLORS.ready,
 				MaxText = 24,
@@ -1398,6 +1422,14 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 							if prior.id==event.target and prior.chill then move="Glide" break end
 						end
 					end
+					if card.art == HeroArt.Mason and card.art.wall and move == "Attack" and snapshot then
+						for _, prior in snapshot.units do -- the big swing, while Mason has a Shield
+							if prior.id == event.source and prior.shield > 0 then
+								move = "WallSlam"
+								break
+							end
+						end
+					end
 					card.actor.play(move,speed,true)
 					if move=="Rewind" then impact=card.art.cast(fx(),card.body,card.body,move,speed) end
 				elseif card.art == Pyre then
@@ -1500,6 +1532,8 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 				Skater.chill(fx(),cards[event.target].body,move,speed)
 			elseif cards[source].art == Skater and event.type == "hasteGain" and Skater.boost then
 				Skater.boost(fx(),cards[event.target].body,move,speed)
+			elseif event.type == "shieldGain" and cards[source].art == HeroArt.Mason and HeroArt.Mason.wall then
+				HeroArt.Mason.wall(fx(), cards[event.target].body, move, speed)
 			elseif cards[source].art == Herbalist and event.type == "regenGain" then
 				Herbalist.regen(fx(), cards[event.target].body, speed)
 			elseif (move == "Protect" and event.type == "shieldGain")
