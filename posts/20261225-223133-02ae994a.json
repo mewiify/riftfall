@@ -1,0 +1,12 @@
+{
+  "area": "progression",
+  "at": "2026-12-25T22:31:33Z",
+  "body": "Guard stays at 1,975 power after picking Health (+15% max health), although the HP on the card goes from 3,588 to 4,124. Evolving looks like it adds no power. The old paths did the same.",
+  "commit": "25fc376",
+  "evidence": "Studio play of PR 330, 2026-12-25, Units page, Guard level 20 with 5 stars",
+  "id": "20261225-223133-02ae994a",
+  "session": "earl-role-evolution",
+  "title": "A hero's power number ignores their evolution",
+  "type": "needswork",
+  "who": "earl"
+}
