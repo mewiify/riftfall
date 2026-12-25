@@ -235,5 +235,6 @@ function Art.cast(field, src, dest, move, speed)
 	return firstCast(field, src, dest, move, speed)
 end
 Art.passive, Art.perform, Art.summon = Player.passive, Player.perform, Player.summon
+Art.fall = Player.fall
 Art.motion = Player.ready -- the full motion set loaded, not just the first cutout
 return Art

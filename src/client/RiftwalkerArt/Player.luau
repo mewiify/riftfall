@@ -8,6 +8,7 @@ local clipFolder, fxFolder = script.Parent:WaitForChild("Clips"), script.Parent:
 local Player = {}
 -- The 1440 px artboard places him exactly where the first v2 rig stood.
 local GROUND_X, GROUND_Y, FIGURE = 724.5, 1394, 0.9
+local OTHERS_GROUND = 1306 -- where the other heroes' feet stand on their artboards
 local DRAWN = 0.27 -- screen pixels per art pixel when the effects were drawn on a 1280 x 720 stage
 local BONES = #Rig.bones
 local HIPS, TORSO, SWORD, WRIST, ELBOW
@@ -94,6 +95,7 @@ function Player.actor(parent, scale, static)
 	Instance.new("UIAspectRatioConstraint", stage).AspectRatio = 1
 	stage.Parent = parent
 
+	local raised = false
 	local views, swords = {}, {}
 	for i, piece in Rig.pieces do
 		local view = label(stage, piece[3], i * 2)
@@ -200,7 +202,14 @@ function Player.actor(parent, scale, static)
 			local way = if to >= from then 1 else -1
 			shift = (to - from - way * clip.stop * unit / DRAWN) * sample(clip.dash, t)
 		end
-		stage.Position = UDim2.new(0.5, shift, 0.5, 0)
+		-- Only the run moves him here: a screen may have raised the figure so that its feet meet the shadow. That
+		-- is worked out for the other heroes, who stand higher on their artboards, so he goes up a little more.
+		local high = stage.Position.Y.Scale
+		if high < 0.5 and not raised then
+			raised = true
+			high -= (GROUND_Y - OTHERS_GROUND) / 1440 * stage.Size.Y.Scale
+		end
+		stage.Position = UDim2.new(0.5, shift, high, 0)
 		actor.shift = shift
 
 		local pose = nil
@@ -375,7 +384,9 @@ local function ground(body, field)
 	for _, child in body:GetChildren() do
 		if child:IsA("Frame") and child:FindFirstChildWhichIsA("UIAspectRatioConstraint") then
 			local side = child.AbsoluteSize.X
-			return point + Vector2.new(0, side * 0.46), side * FIGURE / 1440
+			local center = child.AbsolutePosition.Y + side * 0.5 - field.AbsolutePosition.Y
+			local feet = (if actors[body] then GROUND_Y else OTHERS_GROUND) / 1440 - 0.5
+			return Vector2.new(point.X, center + side * feet), side * FIGURE / 1440
 		end
 	end
 	return point + Vector2.new(0, body.AbsoluteSize.Y * 0.464), nil
@@ -533,6 +544,11 @@ function Player.perform(field, source, move, speed)
 	local actor = actors[source]
 	if actor then actor.play(move, speed or 1, true) end
 	return playEffect(field, move, speed or 1, { source = source, targets = {}, loop = move == "Empowered" })
+end
+
+-- Seconds he takes to fall, or nil for a body the full set didn't draw.
+function Player.fall(source)
+	return if actors[source] then load("Defeat").length else nil
 end
 
 -- The full card-tearing summon, then the looping pose. Returns a function that ends it.

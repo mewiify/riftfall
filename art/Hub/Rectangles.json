@@ -698,5 +698,19 @@
     0,
     256,
     522
+  ],
+  "TileSnowglobeKeeper": [
+    "SpotlightP6_",
+    288,
+    522,
+    144,
+    156
+  ],
+  "CardSnowglobeKeeper": [
+    "SpotlightP6_",
+    512,
+    0,
+    256,
+    522
   ]
 }
