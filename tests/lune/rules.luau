@@ -13,6 +13,7 @@ end
 require("./events")
 require("./erasure_stores")
 load("tests/passives.luau")
+load("tests/evolutions.luau") -- every 5-star option, in a fight and on the save
 require("./replays")
 require("./roblox")("tests/weekly_board.luau") -- weekly board reads (src/server/WeeklyBoard.luau)
 load("tests/summoning.luau")

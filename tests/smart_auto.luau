@@ -4,7 +4,6 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local BattleEngine = require(Shared.Combat.BattleEngine)
 local HeroData = require(Shared.Combat.HeroData)
-local Evolutions = require(Shared.Combat.Evolutions)
 local SmartAuto = require(Shared.Combat.SmartAuto)
 local AutoUse = require(Shared.Combat.AutoUse)
 
@@ -40,15 +39,11 @@ for _, def in HeroData do
 		known[ability.id] = true
 	end
 end
-for id in Evolutions.Abilities do
-	checkCondition(id)
-	known[id] = true
-end
 for id in AutoUse.Abilities do
-	assert(known[id], "AutoUse.luau has a condition for " .. id .. ", which is no hero or evolution ability")
+	assert(known[id], "AutoUse.luau has a condition for " .. id .. ", which is no hero ability")
 end
 -- The moves Auto never used before must have a real condition now.
-for _, id in { "Taunt", "EnGarde", "EvoMarionette", "EvoLastBastion", "Snowglobe" } do
+for _, id in { "Taunt", "EnGarde", "Snowglobe" } do
 	assert(AutoUse.Abilities[id].when ~= "scored", id .. " needs a condition, or Auto never uses it")
 end
 
@@ -142,21 +137,7 @@ do
 	assert(has(events, "taunt") and warden.taunt > 0, "Auto's turn should Taunt")
 end
 
--- 3. Control (Puppeteer's Marionette evolution): the strongest enemy skips its next turn.
-do
-	local b = BattleEngine.new({ Front = { "Guard" }, Back = { "Puppeteer", "Herbalist" } }, ENEMIES, { tieFirst = "P", heroEvo = { Puppeteer = "A" } })
-	local puppeteer = turnOf(b, "Puppeteer")
-	reset(b, puppeteer)
-	local marionette = indexOf(puppeteer, "EvoMarionette")
-	local strongest = strongestActsNext(b)
-	assert(table.find(b:readyAbilities(puppeteer), marionette), "Marionette should be ready")
-	assert(SmartAuto.choose(b, nil, true) ~= marionette, "measured scores alone never pick Marionette (the old gap)")
-	assert(SmartAuto.choose(b) == marionette, "Auto picks Marionette on the enemy that acts next")
-	local events = b:resolveAction(nil)
-	assert(has(events, "frozen") and strongest.frozen, "Auto's turn should stop the strongest enemy")
-end
-
--- 4. Conditions false: the picks are the measured ones, exactly as before.
+-- 3. Conditions false: the picks are the measured ones, exactly as before.
 do
 	-- With every ally healthy, Snowglobe's condition is off, so the pick is the measured one.
 	local b = BattleEngine.new({ Front = { "Guard" }, Back = { "SnowglobeKeeper", "Herbalist" } }, ENEMIES, { tieFirst = "P" })
@@ -170,7 +151,7 @@ do
 	-- Whole fights: on every turn where no ready ability's condition holds, Auto picks exactly as before.
 	local fights = {
 		{ { Front = { "Warden", "Duelist" }, Back = { "SnowglobeKeeper", "Herbalist", "Stoker" } }, nil },
-		{ { Front = { "Guard", "Warden" }, Back = { "Puppeteer", "Lamplighter", "Pyre" } }, { Puppeteer = "A", Warden = "B" } },
+		{ { Front = { "Guard", "Warden" }, Back = { "Puppeteer", "Lamplighter", "Pyre" } }, { Puppeteer = "Extra", Warden = "Tough" } },
 		{ { Front = { "Guard" }, Back = { "Tracker", "Pyre", "Herbalist" } }, nil },
 	}
 	local checked, plainTurns = 0, 0

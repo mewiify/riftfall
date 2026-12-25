@@ -45,7 +45,8 @@ local function teams(seed: number, n: number)
 		end
 		local evo = {}
 		for _, id in ids do
-			evo[id] = if rng:NextInteger(1, 2) == 1 then "A" else "B"
+			local options = Evolutions.ByHero[id]
+			evo[id] = options[rng:NextInteger(1, #options)].key
 		end
 		t.evo = evo
 		table.insert(list, t)

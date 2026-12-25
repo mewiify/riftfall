@@ -14,6 +14,7 @@ StatLines.KINDS = {
 	{ key = "burn", name = "Burn" },
 	{ key = "poison", name = "Poison" },
 	{ key = "thorns", name = "Thorns" },
+	{ key = "bodyguard", name = "To a Bodyguard" },
 }
 
 local function n(v: any): number

@@ -202,8 +202,8 @@ handlers.buyCopy = function(_player, data, heroId)
 	return true, nil
 end
 
--- Hero evolution: the first pick pays duplicates and Rift Cores; swapping paths later is free.
--- arg = { id = hero id, path = "A" or "B" }
+-- Hero evolution: the first pick pays duplicates and Rift Cores; swapping options later is free.
+-- arg = { id = hero id, path = option key, for example "Tough" }
 handlers.evolve = function(_player, data, arg)
 	local heroId = typeof(arg) == "table" and arg.id or nil
 	local hero = typeof(heroId) == "string" and data.heroes[heroId]

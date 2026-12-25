@@ -89,7 +89,7 @@ From the team checklist of December 18, 2026 ("Riftfall checklist: now through l
 - [x] Friday night, December 18: read the balancer result; rework Snowglobe Keeper if it and Riftwalker still trail Timekeeper (Gabr: both reworked, D-178)
 - [x] Decide Riftwalker: buff, rework or nothing (Gabr: rework, D-178)
 - [x] Agree how star scaling works for passives, and whether it differs by rarity; the testing software sets the amounts (Earl, December 22: every star adds the same amount, same goal for every rarity)
-- [ ] Agree the role evolution options listed in section 3 (Needs OK)
+- [x] Agree the role evolution options listed in section 3 (Earl, December 25: https://claude.ai/artifact/HeWoctqfGjjnxT8TjLytau)
 - [ ] Agree how much summoning the first 3 hours should allow, as a goal for the testing software (Needs OK)
 - [ ] Confirm the launch mode list in section 4 and the Weekly Challenge shape (Needs OK)
 - [ ] Agree the wipe plus beta title and border plan (Needs OK, save data)
@@ -98,8 +98,8 @@ From the team checklist of December 18, 2026 ("Riftfall checklist: now through l
 
 ### Before beta: hero systems (BE)
 - [x] Star scaling: each star boosts the hero's passive, data-driven per hero
-- [ ] Role-based evolution system replacing paths A and B
-- [ ] Plan for heroes already evolved on A or B in dev and beta saves (Needs OK, save data)
+- [x] Role-based evolution system replacing paths A and B
+- [x] Plan for heroes already evolved on A or B in dev and beta saves (Earl, December 25: they stay paid and pick a new option for free)
 - [ ] Implement the 19 new passives, with a Lune rule test for each
 - [x] Rework Snowglobe Keeper if the Friday checkpoint calls for it (D-178)
 - [ ] Rerun the balancer after passives, stars and evolutions land
