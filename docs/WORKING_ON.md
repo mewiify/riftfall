@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Claude (Earl) | earl/snowglobe-keeper-throws | Snowglobe Keeper throws forwards | src/client/ShortlistArt/USnowglobeKeeper/Clips1.luau, art/HeroSheets/SnowglobeKeeper/ | 2026-12-22 |
