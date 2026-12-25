@@ -5,7 +5,7 @@
 -- It prints the best weights found; copy them into SmartAuto.WEIGHTS by hand.
 local process = require("@lune/process")
 local game = require("./roblox")("tests/lune/Game.luau")
-local BattleEngine, HeroData, EnemyData, SmartAuto = game.BattleEngine, game.HeroData, game.EnemyData, game.SmartAuto
+local BattleEngine, HeroData, EnemyData, SmartAuto, Evolutions = game.BattleEngine, game.HeroData, game.EnemyData, game.SmartAuto, game.Evolutions
 
 local FIGHTS = tonumber(process.args[1]) or 200
 local PASSES = tonumber(process.args[2]) or 2

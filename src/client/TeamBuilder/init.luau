@@ -873,7 +873,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			ui.label(buy, "Buy copy", 65, 9, 177, 28, WHITE)
 			ui.label(buy, ui.num(price) .. " Rift Cores", 65, 39, 177, 23, if enough then MINT else MIST)
 		else
-			ui.label(p, why or "Can't be bought", 12, 397, 234, 57, MIST).TextWrapped = true
+			ui.label(p, why or "Can't be bought", 12, 384, 234, 86, MIST).TextWrapped = true
 		end
 		-- Upgrades first, then formation, then Reset and Story at the bottom (Gabr), as on the hero page.
 		ui.label(p, "FORMATION", 10, 474, 238, 22, MIST)
