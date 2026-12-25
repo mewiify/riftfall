@@ -130,7 +130,7 @@ local tabButtons: { [string]: TextButton } = {}
 for i, name in TABS do
 	local b = UIKit.button({
 		Position = UDim2.fromScale(0.03 + (i - 1) * 0.16, 0.13),
-		Size = UDim2.fromScale(0.15, 0.08),
+		Size = UDim2.fromScale(0.15, if UIKit.isPhone() then 0.1 else 0.08),
 		Text = name,
 		ZIndex = 11,
 	})
@@ -182,7 +182,7 @@ local function text(parent: Instance, s: string, size: number, color: Color3?, f
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Top,
-		TextSize = UIKit.px(size),
+		TextSize = math.max(UIKit.px(size), math.min(size, 11)), -- phones would shrink the small lines to half
 		TextColor3 = color or COLORS.text,
 		Font = font or Enum.Font.BuilderSans,
 		LayoutOrder = nextOrder(),
@@ -248,7 +248,7 @@ end
 
 local function drawComboPage(page: any)
 	local back = UIKit.button({
-		Size = UDim2.new(0.2, 0, 0, UIKit.px(40)),
+		Size = UDim2.new(0.2, 0, 0, math.max(30, UIKit.px(40))),
 		Text = "Back",
 		BackgroundColor3 = COLORS.panelLight,
 		MaxText = 18,
@@ -296,7 +296,7 @@ local function drawCombos()
 			text(c, page.rule, 17)
 			text(c, "Payoff hero: " .. page.heroName, 15, COLORS.muted)
 			local tap = UIKit.button({
-				Size = UDim2.new(0.22, 0, 0, UIKit.px(34)),
+				Size = UDim2.new(0.22, 0, 0, math.max(30, UIKit.px(34))),
 				Text = "Open page",
 				BackgroundColor3 = COLORS.purple,
 				MaxText = 16,

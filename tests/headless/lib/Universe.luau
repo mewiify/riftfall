@@ -19,7 +19,10 @@ Universe.__index = Universe
 
 -- opts: studio (default false), apiAccess (default true; Studio only), epoch (Unix time at the start; default now),
 -- placeId, placeVersion, products ({ [id] = { name, price } }), config (ConfigService values), frames (default true),
--- verbose (print game output), device ("pc" or "phone").
+-- verbose (print game output), device ("pc" or "phone"), screen (phone only: its size, see SCREEN).
+-- An iPhone 16 held sideways. notch = unusable strip at each end, home = the bar at the bottom, topbar = height of
+-- Roblox's own buttons, menus = how far they reach from the left.
+local SCREEN = { width = 852, height = 393, notch = 59, home = 21, topbar = 58, menus = 104 }
 function Universe.new(opts: any?): any
 	opts = opts or {}
 	require("./Files").preload()
@@ -34,6 +37,7 @@ function Universe.new(opts: any?): any
 	self.creatorId = opts.creatorId or 1
 	self.maxPlayers = opts.maxPlayers or 12
 	self.device = opts.device or "pc"
+	self.screen = if self.device == "phone" then opts.screen or SCREEN else nil
 	self.verbose = opts.verbose == true
 	self.products = opts.products or {}
 	self.config = opts.config or {}
