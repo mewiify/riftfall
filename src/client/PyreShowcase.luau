@@ -103,15 +103,15 @@ return function(root,hero,owned)
 	local title = label(right,0,.065,.43,.145,hero.name,if storm or rift then 41 else 54,ivory)
 	title.Font = Enum.Font.Antique
 	label(right,.42,.075,.57,.1,string.format("%d HP    %d ATK    %d SPD",math.floor(hero.hp*mult),math.floor(hero.atk*mult),hero.spd),18,light)
-	if Art.shortlist or duelist or rift or storm or drummer or keeper or frost or acrobat then
+	if Art == HeroArt.Baker or Art.shortlist or duelist or rift or storm or drummer or keeper or frost or acrobat then
 		local box = add(right,UI.make("Frame",{BackgroundTransparency=1,Position=UDim2.fromScale(.01,.195),Size=UDim2.fromScale(.1,.11)}))
 		Art.icon(box,Art.passiveIndex or (if rift then 4 else 3))
-		if Art.shortlist or duelist then
+		if Art == HeroArt.Baker or Art.shortlist or duelist then
 			local trigger = add(box,UI.make("TextButton",{Name="PreviewCounter",Text="",BackgroundTransparency=1,Size=UDim2.fromScale(1,1),ZIndex=5}))
 			trigger.Activated:Connect(function() play(hero.passive.id) end)
 		end
 	end
-	local passive = label(right,if Art.shortlist or duelist or rift or storm or drummer or keeper or frost or acrobat then .125 else 0,.205,if Art.shortlist or duelist or rift or storm or drummer or keeper or frost or acrobat then .87 else 1,.09,Keywords.mark(passiveText),18,ivory)
+	local passive = label(right,if Art == HeroArt.Baker or Art.shortlist or duelist or rift or storm or drummer or keeper or frost or acrobat then .125 else 0,.205,if Art == HeroArt.Baker or Art.shortlist or duelist or rift or storm or drummer or keeper or frost or acrobat then .87 else 1,.09,Keywords.mark(passiveText),18,ivory)
 	passive.RichText = true
 	Keywords.attach(passive)
 	for i,ability in hero.abilities do
@@ -128,7 +128,7 @@ return function(root,hero,owned)
 		desc.RichText = true
 		Keywords.attach(desc)
 		desc.Font = Enum.Font.BuilderSans
-		row.Activated:Connect(function() play(if Art.shortlist or duelist or rift or storm or keeper or acrobat or frost or alchemist or sniper or guardian or guard or Art == Pyre then ability.id else "Ability") end)
+		row.Activated:Connect(function() play(if Art == HeroArt.Baker or Art.shortlist or duelist or rift or storm or keeper or acrobat or frost or alchemist or sniper or guardian or guard or Art == Pyre then ability.id else "Ability") end)
 	end
 	if drummer then
 		local row = btn(right,0,.34,1,.16,"",plum)

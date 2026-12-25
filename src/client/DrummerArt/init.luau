@@ -2,12 +2,55 @@
 local Art = {}
 local run = game:GetService("RunService")
 local tween = game:GetService("TweenService")
-local images = require(script.Parent:WaitForChild("ArtImages"))
-local ok, parts = pcall(function()
-	return images.content("Drummer", "Parts")
-end)
-Art.ready = ok
-if not ok then warn("Drummer art unavailable. Using the original controls. ", parts) end
+Art.ready = true
+local motion = require(script:WaitForChild("Motion"))
+local parts, atlas
+local users = 0
+
+local function scarletPixels()
+	local enc = game:GetService("EncodingService")
+	local chunks = {}
+	for i = 1, 12 do
+		chunks[i] = require(script:WaitForChild("Scarlet" .. i, 8))
+	end
+	local packed = enc:Base64Decode(buffer.fromstring(table.concat(chunks)))
+	local rgba = enc:DecompressBuffer(packed, (Enum :: any).CompressionAlgorithm.Zstd)
+	assert(buffer.len(rgba) == 832*832*4, "Drummer atlas has the wrong size")
+	return rgba, 832
+end
+-- The small portrait is cropped into its own image, so lists and summons don't hold the whole atlas.
+local cropRegion = require(script.Parent:WaitForChild("CardRegions"))(scarletPixels,"Drummer portrait")
+
+local function build()
+	local rgba = scarletPixels()
+	local size = Vector2.new(832, 832)
+	local img = assert(require(script.Parent:WaitForChild("ImageMemory")).create(size, "Unit sheet Drummer"), "Drummer image memory unavailable")
+	img:WritePixelsBuffer(Vector2.zero, size, rgba)
+	atlas, parts = img, Content.fromObject(img)
+end
+
+local function acquire(view)
+	if not atlas then
+		local loaded, err = pcall(build)
+		if not loaded then
+			warn(err)
+			return false
+		end
+	end
+	users += 1
+	view.Destroying:Once(function()
+		users -= 1
+		if users == 0 then
+			task.delay(1.5, function()
+				if users == 0 and atlas then
+					require(script.Parent:WaitForChild("ImageMemory")).free(atlas)
+					atlas, parts = nil, nil
+				end
+			end)
+		end
+	end)
+	return true
+end
 
 local function image(parent, content, edge, pos, size)
 	local view = Instance.new("ImageLabel")
@@ -23,12 +66,8 @@ local function image(parent, content, edge, pos, size)
 	return view
 end
 
--- Crop the face and shako from the resting cutout.
-local PORTRAIT = {x=507,y=390,size=446}
-local PORTRAIT_LAYERS = {Head=true,Hat=true,Plume=true,Back=true,Fringe=true,LockL=true,LockR=true,Body=true}
-local portraitMotion = nil
+-- Portrait and active actors have independent image lifetimes.
 local function portrait(parent, scale)
-	portraitMotion = portraitMotion or require(script:WaitForChild("Motion"))
 	local frame = Instance.new("Frame")
 	frame.Name = "DrummerVisual"
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -37,116 +76,149 @@ local function portrait(parent, scale)
 	frame.BackgroundTransparency = 1
 	frame.ClipsDescendants = true
 	Instance.new("UIAspectRatioConstraint", frame).AspectRatio = 1
-	for layerIndex, pose in portraitMotion.Idle[1] do
-		if PORTRAIT_LAYERS[pose[1]] then
-			local rect = portraitMotion.regions[pose[1]]
-			-- No rotation here: rotated images ignore clipping.
-			local view = image(
-				frame,
-				parts,
-				1,
-				UDim2.fromScale((pose[2] - PORTRAIT.x) / PORTRAIT.size, (pose[3] - PORTRAIT.y) / PORTRAIT.size),
-				UDim2.fromScale(pose[4] / PORTRAIT.size, pose[5] / PORTRAIT.size)
-			)
-			view.Name = pose[1]
-			view.ZIndex = layerIndex
-			view.ScaleType = Enum.ScaleType.Stretch
-			view.ImageRectOffset = Vector2.new(rect[1], rect[2])
-			view.ImageRectSize = Vector2.new(rect[3], rect[4])
-		end
+	local rect = motion.regions.Portrait
+	local loaded, content, release = pcall(cropRegion, "Scarlet", "DrummerPortrait", {"Scarlet", rect[1], rect[2], rect[3], rect[4] or rect[3]})
+	if not loaded then
+		warn(content)
+		frame:Destroy()
+		return nil
 	end
+	local v = image(frame, content, rect[3], UDim2.fromScale(.5,.5), UDim2.fromScale(1,1))
+	v.ImageRectSize = Vector2.zero -- the crop is the whole image
+	frame.Destroying:Once(release)
 	frame.Parent = parent
 	return frame
 end
 
-local motion = require(script:WaitForChild("Motion"))
-
+-- Keep the ability icon in a small independent crop between battles.
 function Art.icon(parent, number, scale)
-	if not ok then return nil end
 	if not number or number == 0 then return portrait(parent,scale) end
-	local key="RallyFrontAtStart"
-	local r=motion.regions[key]
-	local v=image(parent,parts,r[3],UDim2.fromScale(.5,.5),UDim2.fromScale(scale or 1,scale or 1))
-	v.ImageRectOffset=Vector2.new(r[1],r[2])
-	v.Name=key
+	local rect = motion.regions.RallyFrontAtStart
+	local loaded, content, release = pcall(cropRegion,"Scarlet","RallyFrontAtStart",{"Scarlet",rect[1],rect[2],rect[3],rect[4]})
+	if not loaded then
+		warn(content)
+		return nil
+	end
+	local v = image(parent, content, rect[3], UDim2.fromScale(.5,.5), UDim2.fromScale(scale or 1,scale or 1))
+	v.Name = "RallyFrontAtStart"
+	v.ImageRectSize = Vector2.zero
+	v.Destroying:Once(release)
 	return v
 end
 
--- The first actor has 0.45s before their action starts. Reuse the key poses at 24 fps.
-motion.Pickup = {}
-for _,i in {0,4,8,12,16,18,22,27,32,38,47} do
-	table.insert(motion.Pickup,motion.Rally[i+1])
-end
-local cues={Attack=10,Rally=16,Pickup=5}
-local releases={Attack=7,Rally=8,Pickup=2}
+local cues = { Attack = 10, Rally = 16, Pickup = 5 }
+local launches = { Attack = 7, Rally = 10, Pickup = 2 }
+local seconds = { Idle = 48/24, Attack = 36/24, Rally = 48/24, Pickup = 11/24, Hit = 12/24 }
 
-function Art.actor(parent, scale, static)
-	if not ok then return nil end
+local function interpolate(a, b, t)
+	return a + (b - a) * t
+end
+
+local function turn(a,b,t)
+	return a + ((b-a+180)%360-180)*t
+end
+
+function Art.actor(parent, scale, manual)
+	local battle = false
 	local stage = Instance.new("Frame")
 	stage.Name = "Drummer"
+	stage.AnchorPoint = Vector2.new(0.5, 0.5)
+	stage.Position = UDim2.fromScale(0.5, 0.5)
+	stage.Size = UDim2.fromScale(scale or 1, scale or 1)
 	stage.BackgroundTransparency = 1
-	stage.AnchorPoint = Vector2.new(.5,.5)
-	stage.Size = UDim2.fromScale(scale or 1,scale or 1)
-	stage.Position = UDim2.fromScale(.5,.5)
-	Instance.new("UIAspectRatioConstraint",stage).AspectRatio=1
-	stage.Parent=parent
-	local layers = {}
-	for i,p in motion.Idle[1] do
-		local v=image(stage,parts,1,UDim2.new(),UDim2.new())
-		v.Name=p[1]
-		v.ScaleType=Enum.ScaleType.Stretch
-		v.ZIndex=i
-		layers[i]=v
+	Instance.new("UIAspectRatioConstraint", stage).AspectRatio = 1
+	if not acquire(stage) then
+		stage:Destroy()
+		return nil
 	end
-	local clip, frame, rate, last = "Idle",0,1,-1
-	
-	local battle=false
-	local function draw(i)
-		if last==i then return end
-		last=i
-		for j,p in motion[clip][i+1] do
-			local v=layers[j]
-			v.Visible=p[4]>.1 and p[5]>.1 and not (battle and (p[1]=="Flash" or (clip=="Attack" and p[1]=="NoteA")))
-			if not v.Visible then continue end
-			local r=motion.regions[p[1]]
-			v.ImageRectOffset=Vector2.new(r[1],r[2])
-			v.ImageRectSize=Vector2.new(r[3],r[4])
-			v.Size=UDim2.fromScale(p[4]/1440,p[5]/1440)
-			v.Position=UDim2.fromScale(p[2]/1440,p[3]/1440)
-			v.Rotation=p[6]
-		end
+	stage.Parent = parent
+
+	local views = {}
+	local layerNames = { [5]="SleeveR", [6]="SleeveL" }
+	for layerIndex, pose in motion.Idle[1] do
+		local view = image(stage, parts, 1, UDim2.new(), UDim2.new())
+		view.Name = layerNames[layerIndex] or pose[1]
+		view.ZIndex = layerIndex
+		view.ScaleType = Enum.ScaleType.Stretch
+		views[layerIndex] = view
 	end
-	local actor={}
-	function actor.play(move,speed,inBattle)
-		battle=inBattle==true
-		clip=if motion[move] then move else "Idle"
-		frame,rate,last=0,speed or 1,-1
-		draw(0)
-	end
-	draw(0)
-	if static then return actor end
-	local conn=run.PreRender:Connect(function(dt)
-		if not stage.Parent or not parent.Visible or (parent.Parent and parent.Parent:IsA("GuiObject") and not parent.Parent.Visible) then return end
-		local old=frame
-		frame+=dt*rate*24
-		local cue=cues[clip]
-		local release=releases[clip]
-		if release and old<release and frame>=release and frame<cue then
-			draw(release)
-		elseif cue and old<cue and frame>=cue then
-			draw(cue)
-		elseif frame>=#motion[clip] then
-			if clip=="Idle" then
-				frame%=#motion.Idle
-				draw(math.floor(frame))
-			else
-				actor.play("Idle",1)
+
+	local clip, elapsed, rate = "Idle", 0, 1
+	local previous, blendTime = {}, 0
+	local function draw()
+		local frames = motion[clip]
+		local frame = math.min(elapsed / seconds[clip], 0.999999) * #frames
+		local index = math.floor(frame)
+		local current = frames[index + 1]
+		local following = frames[index + 2] or motion.Idle[1]
+		local alpha = frame - index
+		local weight = if blendTime > 0 then math.clamp(elapsed/blendTime,0,1) else 1
+		weight = weight*weight*(3-2*weight)
+		if weight >= 1 then blendTime = 0 end
+		for i, view in views do
+			local pose = current[i]
+			view.Visible = pose ~= nil
+			if not pose then continue end
+			local nextPose = following[i] or pose
+			-- Expressions only switch the atlas rectangle. Keep following the moving head.
+			local rect = motion.regions[pose[1]]
+			view.ImageRectOffset = Vector2.new(rect[1], rect[2])
+			view.ImageRectSize = Vector2.new(rect[3], rect[4])
+			local x = interpolate(pose[2], nextPose[2], alpha)
+			local y = interpolate(pose[3], nextPose[3], alpha)
+			local width = interpolate(pose[4], nextPose[4], alpha)
+			local height = interpolate(pose[5], nextPose[5], alpha)
+			local angle = turn(pose[6], nextPose[6], alpha)
+			local from = previous[i]
+			if weight < 1 and from then
+				x = interpolate(from[1],x,weight)
+				y = interpolate(from[2],y,weight)
+				angle = turn(from[3],angle,weight)
+				width = interpolate(from[4],width,weight)
+				height = interpolate(from[5],height,weight)
 			end
-		else
-			draw(math.floor(frame))
+			view.Position = UDim2.fromScale(x / 1440, y / 1440)
+			view.Visible = width > 0.5 and not (battle and (pose[1] == "Flash" or (clip == "Attack" and pose[1] == "NoteA")))
+			view.Size = UDim2.fromScale(width / 1440, height / 1440)
+			view.Rotation = angle
 		end
+	end
+	local actor = {}
+	function actor.play(name, speed, inBattle)
+		battle = inBattle == true
+		-- Ease from the current breathing pose without resetting the neck on frame one.
+		blendTime = if name == "Pickup" then .04 elseif name == "Hit" then .03 else .095
+		for i, view in views do
+			previous[i] = {view.Position.X.Scale*1440, view.Position.Y.Scale*1440, view.Rotation, view.Size.X.Scale*1440, view.Size.Y.Scale*1440}
+		end
+		clip = if seconds[name] then name else "Idle"
+		rate, elapsed = math.max(speed or 1, 0), 0
+		draw()
+	end
+	function actor.seconds(name)
+		return seconds[name] or seconds.Idle
+	end
+	function actor.sample(name, phase)
+		battle = false
+		clip = if seconds[name] then name else "Idle"
+		elapsed = math.clamp(phase, 0, 0.999999) * seconds[clip]
+		blendTime = 0
+		draw()
+	end
+	draw()
+	if manual then return actor end
+	local connection = run.PreRender:Connect(function(dt)
+		if not parent.Visible or (parent.Parent and parent.Parent:IsA("GuiObject") and not parent.Parent.Visible) then
+			return
+		end
+		elapsed += dt * rate
+		if elapsed >= seconds[clip] then
+			elapsed = (elapsed % seconds[clip]) % seconds.Idle
+			clip, rate = "Idle", 1
+		end
+		draw()
 	end)
-	stage.Destroying:Once(function() conn:Disconnect() end)
+	stage.Destroying:Once(function() connection:Disconnect() end)
 	return actor
 end
 
@@ -155,15 +227,16 @@ function Art.impact(move)
 end
 
 function Art.cast(field,src,dest,move,speed)
+	speed = math.max(speed or 1, .01)
 	local cue=Art.impact(move)/speed
-	local launch=(if move=="Pickup" then 2 elseif move=="Rally" then 10 else 7)/(24*speed)
+	local launch=(launches[move] or 7)/(24*speed)
 	local stage=src:FindFirstChild("Drummer")
-	if stage and ok and cues[move] then
-		-- The sticks meet the drum at frame 7. Launch from the same drumhead in the baked rig.
+	if stage and parts and cues[move] then
+		-- Start the note at stick contact, before the existing combat cue.
 		local origin=Vector2.new(720,900)
-		for _,p in motion[move][if move=="Pickup" then 3 elseif move=="Rally" then 11 else 8] do
+		for _,p in motion[move][launches[move]+1] do
 			if p[1]=="Drum" then
-				origin=Vector2.new(p[2],p[3]-p[5]*.28)
+				origin=Vector2.new(p[2],p[3]-p[5]*.33)
 				break
 			end
 		end
@@ -171,6 +244,7 @@ function Art.cast(field,src,dest,move,speed)
 		local r=motion.regions.NoteA
 		local d=math.clamp(stage.AbsoluteSize.X*.18,15,44)
 		local note=image(field,parts,r[3],UDim2.new(),UDim2.fromOffset(d,d))
+		acquire(note)
 		note.ImageRectOffset=Vector2.new(r[1],r[2])
 		note.ImageRectSize=Vector2.new(r[3],r[4])
 		note.ScaleType=Enum.ScaleType.Stretch
@@ -199,10 +273,11 @@ function Art.cast(field,src,dest,move,speed)
 	end
 	
 	task.delay(cue,function()
-		if not (ok and field.Parent and src.Parent and dest.Parent) then return end
+		if not (parts and field.Parent and src.Parent and dest.Parent) then return end
 		local p=dest.AbsolutePosition+dest.AbsoluteSize*.5-field.AbsolutePosition
 		local d=math.clamp(dest.AbsoluteSize.Y*.64,25,100)
 		local v=image(field,parts,1,UDim2.fromOffset(p.X,p.Y),UDim2.fromOffset(d,d))
+		acquire(v)
 		v.ZIndex=20
 		local r=motion.regions.Flash
 		v.ImageRectOffset=Vector2.new(r[1],r[2])

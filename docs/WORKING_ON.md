@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl | `earl/drummer-baker-art` | Drummer and Baker art (PRs 328 and 329 brought up to date) | `src/client/DrummerArt/`, `src/client/BakerArt/`, `src/first/Loading/`, `HubView/SpotlightP6_`, `ArrivalPlan` | 2026-12-25 |
