@@ -593,8 +593,8 @@ function View.new(player,dispatch,battleGui,legacy)
  player:GetAttributeChangedSignal("AutoReplay"):Connect(refreshControls) -- campaign auto replay (CampaignAuto.client.luau)
  player:GetAttributeChangedSignal("RiftPass"):Connect(refreshControls) -- bought: the Units page opens saved teams 2 and 3
  player:GetAttributeChangedSignal("AutoNext"):Connect(refreshControls) -- campaign auto next stage
- local function modal(title,body,confirm,fn,explained,paint)
-  dialog={title,body,confirm,fn,nil,explained,paint} -- paint draws its own content
+ local function modal(title,body,confirm,fn,explained,paint,tall)
+  dialog={title,body,confirm,fn,nil,explained,paint,tall} -- paint draws its own content, in a window this tall
   draw()
  end
  local function askLeave(fn)
@@ -661,8 +661,9 @@ function View.new(player,dispatch,battleGui,legacy)
   local options=Evolutions.ByHero[id]
   local dupes,cores=Evolution.cost(id)
   local able=Evolution.unaffordable(id,h,state.cores)==nil
+  local step=133 -- room for two full-size lines of text in each row
+  local height=#options*step+260
   modal(if h.evo then "Change "..d.name.."'s evolution" else "Evolve "..d.name,"",nil,nil,nil,function(p)
-   local step=310/#options
    for i,option in options do
     local mine=h.evo==option.key
     local tall=step-8
@@ -678,8 +679,8 @@ function View.new(player,dispatch,battleGui,legacy)
     action(row,"Pick"..option.key,if mine then "Chosen" else "Choose",nil,524,(tall-70)/2,160,70,
      if mine or not able then nil else function() dialog=nil draw() change("evolve",{id=id,path=option.key}) end,"Gold")
    end
-   label(p,if h.evo then "Changing it is free." else string.format("Costs %d spare copies (you have %d) and %d Rift Cores (you have %s).",dupes,h.dupes,cores,num(state.cores)),40,424,696,28,if able then mist else gold)
-  end)
+   label(p,if h.evo then "Changing it is free." else string.format("Costs %d spare copies (you have %d) and %d Rift Cores (you have %s).",dupes,h.dupes,cores,num(state.cores)),40,height-152,696,28,if able then mist else gold)
+  end,height)
  end
  local function selectHero(id,list)
   fromList=list
@@ -1409,7 +1410,7 @@ function View.new(player,dispatch,battleGui,legacy)
   pad.Parent=mask
   mask.Active=true
   if item.chapter then chapters(mask,item,dismiss,art) return end
-  local h=if item[5] or item[6] or item[7] then 570 else 458
+  local h=item[8] or if item[5] or item[6] or item[7] then 570 else 458
   -- On a phone the page is drawn very small, so a window there is drawn larger to keep its text readable.
   local zoom=math.clamp(.55/k,1,math.max(1,math.min(1.7,(width-40)/776,(height-60)/h)))
   local holder=frame(mask,"Window",width/2,height/2,776,h)
