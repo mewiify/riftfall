@@ -300,6 +300,14 @@ function MotionPlayer.new(folder, hero)
 			local center = actor.stage.AbsolutePosition.Y + side * 0.5 - field.AbsolutePosition.Y
 			return Vector2.new(middle.X, center + side * (GROUND - 0.5)), side / 1440
 		end
+		-- A unit without a motion set. Battles draw its art about twice as large as its body, so measure the art.
+		for _, art in body:GetChildren() do
+			if art:IsA("Frame") and art:FindFirstChildWhichIsA("UIAspectRatioConstraint") and art.AbsoluteSize.X > 0 then
+				local side = art.AbsoluteSize.X
+				local center = art.AbsolutePosition.Y + side * 0.5 - field.AbsolutePosition.Y
+				return Vector2.new(middle.X, center + side * 0.405), side / 1440 -- feet 90.5% of the way down
+			end
+		end
 		local side = math.min(body.AbsoluteSize.X, body.AbsoluteSize.Y)
 		return middle + Vector2.new(0, side * 0.44), side / 1440
 	end
