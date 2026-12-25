@@ -163,12 +163,15 @@ local function drawDaily()
 	-- Offline rewards stay one tap away here, since the Rewards button opens this page.
 	-- Rows: offline rewards, up to 5 tasks, then the all-done bonus, all in the body's height.
 	local ROW, STEP, TOP = 0.118, 0.13, 0.13
+	-- Phones: the buttons fill their row, and the progress bar is tall enough to read the count in it.
+	local phone = UIKit.isPhone()
+	local buttonY, buttonH = if phone then 0.02 else 0.15, if phone then 0.96 else 0.7
 	local row = make("Frame", { Size = UDim2.fromScale(1, ROW), BackgroundColor3 = COLORS.inset, ZIndex = 3 }, { UIKit.corner(0.2) :: Instance, UIKit.outline(2.5) })
 	row.Parent = body
 	local minutes = if offline then offline.minutes else 0
 	label({ Position = UDim2.fromScale(0.03, 0.1), Size = UDim2.fromScale(0.6, 0.8), ZIndex = 4, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 22,
 		Text = if minutes >= 1 then string.format("Offline rewards: %d gold (%d min)", offline.gold, minutes) else "Offline rewards: building up" }).Parent = row
-	local collect = button({ Position = UDim2.fromScale(0.74, 0.12), Size = UDim2.fromScale(0.24, 0.76), ZIndex = 4, Text = "Collect", BackgroundColor3 = if minutes >= 1 then COLORS.yellow else COLORS.cooling, MaxText = 20 })
+	local collect = button({ Position = UDim2.fromScale(0.74, if phone then 0.02 else 0.12), Size = UDim2.fromScale(0.24, if phone then 0.96 else 0.76), ZIndex = 4, Text = "Collect", BackgroundColor3 = if minutes >= 1 then COLORS.yellow else COLORS.cooling, MaxText = 20 })
 	collect.Parent = row
 	collect.Activated:Connect(function()
 		if busy then
@@ -199,15 +202,15 @@ local function drawDaily()
 		local y = TOP + (i - 1) * STEP
 		local card = make("Frame", { Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, ROW), BackgroundColor3 = COLORS.panelLight, ZIndex = 3 }, { UIKit.corner(0.2) :: Instance, UIKit.outline(2.5), UIKit.shade(0.85) })
 		card.Parent = body
-		label({ Position = UDim2.fromScale(0.03, 0.06), Size = UDim2.fromScale(0.5, 0.5), ZIndex = 4, Text = item.text, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 24 }).Parent = card
-		local barBack = make("Frame", { Position = UDim2.fromScale(0.03, 0.62), Size = UDim2.fromScale(0.5, 0.26), BackgroundColor3 = COLORS.inset, ZIndex = 4 }, { UIKit.corner(0.4) :: Instance, UIKit.outline(2) })
+		label({ Position = UDim2.fromScale(0.03, 0.06), Size = UDim2.fromScale(0.5, if phone then 0.46 else 0.5), ZIndex = 4, Text = item.text, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 24 }).Parent = card
+		local barBack = make("Frame", { Position = UDim2.fromScale(0.03, if phone then 0.53 else 0.62), Size = UDim2.fromScale(0.5, if phone then 0.42 else 0.26), BackgroundColor3 = COLORS.inset, ZIndex = 4 }, { UIKit.corner(0.4) :: Instance, UIKit.outline(2) })
 		barBack.Parent = card
 		make("Frame", { Size = UDim2.fromScale(math.clamp(item.progress / item.goal, 0, 1), 1), BackgroundColor3 = if item.done then COLORS.green else COLORS.blue, ZIndex = 5 }, { UIKit.corner(0.4) :: Instance }).Parent = barBack
 		label({ Size = UDim2.fromScale(1, 1), ZIndex = 6, Text = string.format("%d/%d", item.progress, item.goal), MaxText = 16 }).Parent = barBack
 		UIKit.icon("Gems", { Position = UDim2.fromScale(0.56, 0.2), Size = UDim2.fromScale(0.06, 0.6), ZIndex = 4 }).Parent = card
 		label({ Position = UDim2.fromScale(0.62, 0.2), Size = UDim2.fromScale(0.08, 0.6), ZIndex = 4, Text = tostring(item.gems), MaxText = 22 }).Parent = card
 
-		local action = button({ Position = UDim2.fromScale(0.74, 0.15), Size = UDim2.fromScale(0.24, 0.7), ZIndex = 4, MaxText = 20, Text = "" })
+		local action = button({ Position = UDim2.fromScale(0.74, buttonY), Size = UDim2.fromScale(0.24, buttonH), ZIndex = 4, MaxText = 20, Text = "" })
 		action.Parent = card
 		if item.claimed then
 			action.Text = "Done"
@@ -257,7 +260,7 @@ local function drawDaily()
 		end
 		label({ Position = UDim2.fromScale(0.03, 0.08), Size = UDim2.fromScale(0.68, 0.84), ZIndex = 4, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 22,
 			Text = string.format("All tasks done (%d/%d): %s", finished, #state.tasks, rewardText(bonus.reward)) }).Parent = card
-		local action = button({ Position = UDim2.fromScale(0.74, 0.12), Size = UDim2.fromScale(0.24, 0.76), ZIndex = 4, MaxText = 20, Text = "" })
+		local action = button({ Position = UDim2.fromScale(0.74, if phone then 0.02 else 0.12), Size = UDim2.fromScale(0.24, if phone then 0.96 else 0.76), ZIndex = 4, MaxText = 20, Text = "" })
 		action.Parent = card
 		if bonus.claimed then
 			action.Text = "Done"
@@ -292,6 +295,7 @@ local function drawCalendar()
 	label({ Position = UDim2.fromScale(0, 0), Size = UDim2.fromScale(1, 0.09), ZIndex = 3, MaxText = 20, TextColor3 = COLORS.muted, Outline = false,
 		Text = "One reward for every day you log in. Missed days are never lost." }).Parent = body
 	local columns, rows = 7, 4
+	local phone = UIKit.isPhone() -- the picture goes beside the amount there, so both lines of text can be larger
 	for day = 1, #state.calendar do
 		local reward = state.calendar[day]
 		local col, rowIndex = (day - 1) % columns, (day - 1) // columns
@@ -306,9 +310,9 @@ local function drawCalendar()
 			ZIndex = 3,
 		}, { UIKit.corner(0.15) :: Instance, UIKit.outline(if isToday then 4 else 2.5, if isToday then COLORS.active else nil), UIKit.shade(0.85) })
 		tile.Parent = body
-		label({ Position = UDim2.fromScale(0.05, 0.02), Size = UDim2.fromScale(0.9, 0.28), ZIndex = 4, Text = "Day " .. day, MaxText = 16 }).Parent = tile
-		UIKit.icon(if reward.cores > 0 then "Cores" else "Gems", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(0.42, 0.36), ZIndex = 4 }).Parent = tile
-		label({ Position = UDim2.fromScale(0.05, 0.7), Size = UDim2.fromScale(0.9, 0.26), ZIndex = 4, MaxText = 16,
+		label({ Position = UDim2.fromScale(0.05, 0.02), Size = UDim2.fromScale(0.9, if phone then 0.44 else 0.28), ZIndex = 4, Text = "Day " .. day, MaxText = 16 }).Parent = tile
+		UIKit.icon(if reward.cores > 0 then "Cores" else "Gems", { AnchorPoint = Vector2.new(0.5, 0.5), Position = if phone then UDim2.fromScale(0.18, 0.72) else UDim2.fromScale(0.5, 0.52), Size = if phone then UDim2.fromScale(0.3, 0.42) else UDim2.fromScale(0.42, 0.36), ZIndex = 4 }).Parent = tile
+		label({ Position = if phone then UDim2.fromScale(0.34, 0.49) else UDim2.fromScale(0.05, 0.7), Size = if phone then UDim2.fromScale(0.62, 0.46) else UDim2.fromScale(0.9, 0.26), ZIndex = 4, MaxText = 16,
 			Text = if reward.cores > 0 then string.format("%d + %d", reward.gems, reward.cores) else tostring(reward.gems) }).Parent = tile
 		if claimed then
 			label({ Size = UDim2.fromScale(1, 1), ZIndex = 5, Text = "✓", TextColor3 = COLORS.hp, MaxText = 40 }).Parent = tile
@@ -332,6 +336,9 @@ local function drawCalendar()
 end
 
 local function drawWeekly()
+	-- Phones: the same larger bars and buttons as the daily page.
+	local phone = UIKit.isPhone()
+	local buttonY, buttonH = if phone then 0.02 else 0.15, if phone then 0.96 else 0.7
 	local left = state.weekResetIn or 0
 	label({ Position = UDim2.fromScale(0, 0), Size = UDim2.fromScale(1, 0.06), ZIndex = 3, MaxText = 18, TextColor3 = COLORS.muted, Outline = false,
 		Text = string.format("The same goals every week. New week in %dd %dh.", left // 86400, (left % 86400) // 3600) }).Parent = body
@@ -339,14 +346,14 @@ local function drawWeekly()
 		local y = 0.07 + (i - 1) * 0.185
 		local card = make("Frame", { Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, 0.165), BackgroundColor3 = COLORS.panelLight, ZIndex = 3 }, { UIKit.corner(0.2) :: Instance, UIKit.outline(2.5), UIKit.shade(0.85) })
 		card.Parent = body
-		label({ Position = UDim2.fromScale(0.03, 0.06), Size = UDim2.fromScale(0.5, 0.5), ZIndex = 4, Text = item.text, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 24 }).Parent = card
-		local barBack = make("Frame", { Position = UDim2.fromScale(0.03, 0.62), Size = UDim2.fromScale(0.5, 0.26), BackgroundColor3 = COLORS.inset, ZIndex = 4 }, { UIKit.corner(0.4) :: Instance, UIKit.outline(2) })
+		label({ Position = UDim2.fromScale(0.03, 0.06), Size = UDim2.fromScale(0.5, if phone then 0.46 else 0.5), ZIndex = 4, Text = item.text, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 24 }).Parent = card
+		local barBack = make("Frame", { Position = UDim2.fromScale(0.03, if phone then 0.53 else 0.62), Size = UDim2.fromScale(0.5, if phone then 0.42 else 0.26), BackgroundColor3 = COLORS.inset, ZIndex = 4 }, { UIKit.corner(0.4) :: Instance, UIKit.outline(2) })
 		barBack.Parent = card
 		make("Frame", { Size = UDim2.fromScale(math.clamp(item.progress / item.goal, 0, 1), 1), BackgroundColor3 = if item.done then COLORS.green else COLORS.blue, ZIndex = 5 }, { UIKit.corner(0.4) :: Instance }).Parent = barBack
 		label({ Size = UDim2.fromScale(1, 1), ZIndex = 6, Text = string.format("%d/%d", item.progress, item.goal), MaxText = 16 }).Parent = barBack
 		UIKit.icon("Gems", { Position = UDim2.fromScale(0.56, 0.2), Size = UDim2.fromScale(0.06, 0.6), ZIndex = 4 }).Parent = card
 		label({ Position = UDim2.fromScale(0.62, 0.2), Size = UDim2.fromScale(0.08, 0.6), ZIndex = 4, Text = tostring(item.gems), MaxText = 22 }).Parent = card
-		local action = button({ Position = UDim2.fromScale(0.74, 0.15), Size = UDim2.fromScale(0.24, 0.7), ZIndex = 4, MaxText = 20, Text = "" })
+		local action = button({ Position = UDim2.fromScale(0.74, buttonY), Size = UDim2.fromScale(0.24, buttonH), ZIndex = 4, MaxText = 20, Text = "" })
 		action.Parent = card
 		if item.claimed then
 			action.Text = "Done"

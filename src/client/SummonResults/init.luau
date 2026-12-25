@@ -87,7 +87,11 @@ local function card(root, result, position)
 	local reveal = "Reveal"..id
 	local hasPortrait = index.Rects[reveal] ~= nil
 	picture(holder,if hasPortrait then reveal else "Base"..tier,0,0,134,426,2)
-	label(holder,string.upper(tier),9,23,116,16,3)
+	if UIKit.isPhone() then
+		label(holder,string.upper(tier),6,17,122,30,3) -- the page is drawn at under half its size there
+	else
+		label(holder,string.upper(tier),9,23,116,16,3)
+	end
 	local passive = def.passive.id
 	local skill = def.abilities[1] and UIKit.abilityKey(def.abilities[1].id)
 	if not hasPortrait then -- no art yet: a pencil sketch with an "Art coming" tag

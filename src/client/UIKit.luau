@@ -102,6 +102,10 @@ end
 -- monitor they would stretch. The stage stays centered and never gets wider than 16:9 (a little
 -- wider on phones), while the picture behind it still fills the whole screen.
 local WIDEST, WIDEST_PHONE, PHONE_HEIGHT = 16 / 9, 2.2, 600
+-- A phone-sized screen, where small text and buttons need more room.
+function UIKit.isPhone(): boolean
+	return workspace.CurrentCamera.ViewportSize.Y < PHONE_HEIGHT
+end
 -- The dark cover behind a window. It reaches past the safe area, so notches and bars are dark too.
 function UIKit.dim(gui: ScreenGui, color: Color3, transparency: number): TextButton
 	gui.ClipToDeviceSafeArea = false
@@ -144,8 +148,8 @@ local Settings = if settingsModule then require(settingsModule) :: any else nil
 function UIKit.textScale(): number
 	return if Settings then Settings.textScale() else 1
 end
-local function textSize(size: number): number
-	return math.min(100, math.round(size * UIKit.textScale() * math.max(1, workspace.CurrentCamera.ViewportSize.Y / 900)))
+local function textSize(size: number, shrunk: number?): number
+	return math.min(100, math.round(size / (shrunk or 1) * UIKit.textScale() * math.max(1, workspace.CurrentCamera.ViewportSize.Y / 900)))
 end
 function UIKit.textCap(size: number): UITextSizeConstraint
 	local cap = UIKit.make("UITextSizeConstraint", { MaxTextSize = textSize(size) })
@@ -155,7 +159,35 @@ function UIKit.textCap(size: number): UITextSizeConstraint
 end
 local function refreshCaps()
 	for _, cap in CollectionService:GetTagged("TextCap") do
-		(cap :: UITextSizeConstraint).MaxTextSize = textSize(cap:GetAttribute("Base") :: number)
+		(cap :: UITextSizeConstraint).MaxTextSize = textSize(cap:GetAttribute("Base") :: number, cap:GetAttribute("Shrunk") :: number?)
+	end
+end
+-- A panel drawn inside a shrunken canvas (the hub on a phone) has its text limits shrunk with it, which leaves tiny
+-- text in roomy boxes. This raises the limits in it to what they would be outside. scale = the canvas's; 1 = off.
+function UIKit.growCaps(panel: GuiObject, scale: number)
+	local function fit(o: Instance)
+		if o:IsA("UITextSizeConstraint") and o:GetAttribute("Base") then
+			local now = panel:GetAttribute("TextShrunk") :: number?
+			o:SetAttribute("Shrunk", now)
+			o.MaxTextSize = textSize(o:GetAttribute("Base") :: number, now)
+		end
+	end
+	local before = panel:GetAttribute("TextShrunk")
+	local now = if scale < 1 then scale else nil
+	if before == now then
+		return
+	end
+	panel:SetAttribute("TextShrunk", now)
+	for _, o in panel:GetDescendants() do
+		fit(o)
+	end
+	if not panel:GetAttribute("TextWatched") then
+		panel:SetAttribute("TextWatched", true)
+		panel.DescendantAdded:Connect(function(o)
+			if panel:GetAttribute("TextShrunk") then
+				fit(o)
+			end
+		end)
 	end
 end
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(refreshCaps)
@@ -392,7 +424,8 @@ function UIKit.dock(b: TextButton, stage: Frame, dev: boolean)
 			local canvas = content.AbsoluteSize
 			if size.X < 1 or size.Y < 1 then return end
 			if hub.Enabled and canvas.X > canvas.Y then
-				local sx, sy = canvas.X / 2080, canvas.Y / 1200
+				local sx = canvas.X / 2080 -- the canvas is shorter than 1200 on phones, at the same scale both ways
+				local sy = sx
 				b.Position = UDim2.fromOffset((size.X-canvas.X)/2+31*sx,(size.Y-canvas.Y)/2+(if dev then 1001 else 882)*sy)
 				b.Size = UDim2.fromOffset(170*sx,(if dev then 77 else 99)*sy)
 			else
