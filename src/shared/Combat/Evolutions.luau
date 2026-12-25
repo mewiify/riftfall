@@ -66,14 +66,14 @@ local EXTRA_TEXT: { [string]: string } = {
 }
 -- What Effects makes stronger, for heroes who don't give Rally, Shield or both.
 local EFFECTS_TEXT: { [string]: string } = {
-	Brewer = "Rally I give",
-	Drummer = "Rally I give",
-	Bellringer = "Rally I give",
-	Conductor = "Rally I give",
-	IceFisher = "Marks I leave",
-	Puppeteer = "Burn and Poison I copy",
-	Timekeeper = "Shields I give",
-	SnowglobeKeeper = "Shields I give",
+	Brewer = "The Rally I give is",
+	Drummer = "The Rally I give is",
+	Bellringer = "The Rally I give is",
+	Conductor = "The Rally I give is",
+	IceFisher = "Marks I leave are",
+	Puppeteer = "Burn and Poison I copy are",
+	Timekeeper = "Shields I give are",
+	SnowglobeKeeper = "Shields I give are",
 }
 
 type Option = { key: string, name: string, text: (def: UnitDef, number: number) -> string, number: number?, needsAbility: boolean? }
@@ -103,7 +103,7 @@ local ROLES: { [string]: { Option } } = {
 	},
 	Support = {
 		{ key = "Effects", name = "Stronger effects", number = T.EFFECTS, text = function(def, n)
-			return `{EFFECTS_TEXT[def.id] or "Rally, Shield and Mark I give"} {if n == 1 then "are twice as strong" else `are {percent(n)} stronger`}.`
+			return `{EFFECTS_TEXT[def.id] or "Rally, Shield and Mark I give are"} {if n == 1 then "twice as strong" else `{percent(n)} stronger`}.`
 		end },
 		{ key = "Quick", name = "Quick", number = T.QUICK, needsAbility = true, text = function(_, n)
 			return `My ability cooldowns are {n} turn shorter.`
