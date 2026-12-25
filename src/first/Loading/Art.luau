@@ -32,7 +32,6 @@ Art.Heroes = {
 	Herbalist = 75738148058787,
 	Skater = 114538105728795,
 	Drummer = 87980618278912,
-	Brawler = 77419805395296,
 	Acrobat = 109406803675468,
 	Beekeeper = 73329595919632,
 	StormCaller = 107124559804231,
