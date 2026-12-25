@@ -4,7 +4,7 @@ return {
         Kit = {1024, 1024, 6},
         Album = {1024, 1024, 19},
         Spotlight = {1024, 678, 14},
-        SpotlightP1_ = {1024, 678, 15},
+        SpotlightP1_ = {1024, 678, 14},
         SpotlightP2_ = {1024, 678, 15},
         SpotlightP3_ = {1024, 678, 16},
         SpotlightP4_ = {1024, 678, 14},
