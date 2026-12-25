@@ -18,7 +18,7 @@ P.cast={
 	Brawler={"Slam","stone",rgb(255,161,68),806,548,2.1,"flex"},
 	Stoker={"Empowered","forge",rgb(255,145,54),764,540,2.1,"coal"},
 	Skater={"Glide","trail",rgb(94,219,255),780,540,2.15,"spin"},
-	Drummer={"Rally","rhythm",rgb(255,169,86),712,618,2.15,"tap"},
+	Drummer={"Rally","rhythm",rgb(255,169,86),808,574,2.15,"tap"},
 	Herbalist={"Regen","leaves",rgb(125,231,159),735,563,2.1,"sprout"},
 }
 function P.ease(a,b,t)
