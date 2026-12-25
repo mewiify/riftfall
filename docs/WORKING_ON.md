@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl | earl/brawler-12-prizefighter | Brawler art | BrawlerArt, Brawler portraits, loading and arrival | 2026-12-25 |

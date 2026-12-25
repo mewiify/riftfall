@@ -8,7 +8,6 @@ local sockets={
 	Alchemist={Near={131/482,105/625,263/312,81/320},Far={356/482,137/625,45/292,49/327},
 		CastNear={131/482,105/625,62/319,55/269},CastFar={356/482,137/625,252/310,52/266}},
 }
-local elbows={Forearm={78/216,86/298},Raise={83/192,298/365},Punch={88/447,123/248},SlamFist={106/246,76/490}}
 local function offset(v,x,y)
 	local a=math.rad(v.Rotation)
 	local dx,dy=v.Size.X.Scale*(x-.5),v.Size.Y.Scale*(y-.5)
@@ -19,10 +18,7 @@ local function pin(part,target,x,y,u,v)
 	part.Position=uv(p.X,p.Y)
 end
 local function attach(id,p,d)
-	if id=="Brawler" then
-		local joint=elbows[d.Forearm]
-		pin(p.Forearm,p.Upper,56/157,202/225,joint[1],joint[2])
-	elseif id=="Warden" then
+	if id=="Warden" then
 		pin(p.Shield,p["Arm-shield"],247/315,400/474,309/457,402/898)
 	elseif id=="Sniper" then
 		pin(p.Near,p.Gloves,185/921,170/212,248/282,239/284)

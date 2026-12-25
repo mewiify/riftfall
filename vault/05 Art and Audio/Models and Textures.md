@@ -550,6 +550,14 @@ Checked 1,536 samples for layer contact and verified both atlas decodes. In thre
 
 ## Brawler
 
+### Brawler 12 · Hooded Prizefighter · Selected 2026-12-25
+
+Earl selected design 12. The cream-edged indigo hood, red cords, wrapped fists and scar replace the bronze helmet design for this revision. The original v1 record below stays available for comparison.
+
+[Full illustration](../../art/UnitPortraits/Brawler.png) · [Roster, party and summon](Assets/Brawler/12/Portraits.png) · [Five motions](Assets/Brawler/12/Motion.webp) · [Battle atlas](../../art/HeroSheets/Brawler/Parts.png) · [Loading artwork](../../art/LoadingScreen/HeroBrawler.png)
+
+The [actor](../../src/client/BrawlerArt/init.luau) and [keyframes](../../src/client/BrawlerArt/Motion.luau) share the same clock for battle and summon sampling. The straight punch lands at 0.315 seconds, Fury at 0.4 seconds and the slam at 0.44 seconds. StrongWhileHurt and the 75% and 50% visual thresholds are unchanged. The 2026-12-25 source pack includes Brawler.psd, the rests, expressions, atlas coordinates, animation sheets and a code snapshot. Offline checks cover all five motions. Main-place playback still needs verification.
+
 ### Brawler v1 · Approved and playable · 2026-12-15
 
 Earl approved the bronze armor and crimson plume design in [[D-103 Brawler v1]] under [[D-095 Guard Art Standard]]. Keep his amber eyes, scar, wrapped forearms, bare knuckles, split cape and worn bronze trim. The top-left pose sets the idle. The lower row guides the three attack variants.
