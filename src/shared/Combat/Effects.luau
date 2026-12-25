@@ -135,9 +135,6 @@ function Effects.passiveText(passive: any, stars: number?): string
 		return passive.text
 	end
 	local grown = Effects.atStars(passive, stars)
-	for key, value in passive.fixed or {} do
-		grown[key] = value
-	end
 	local text = passive.template .. (if passive.starText then " " .. passive.starText else "")
 	return Effects.fillText(text, grown) .. (passive.evolvedText or "")
 end
