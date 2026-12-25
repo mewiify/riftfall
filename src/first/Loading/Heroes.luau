@@ -10,6 +10,7 @@ return {
 	{ id = "Herbalist", name = "Herbalist", nudge = 0, tip = "Every attack also gives your weakest ally Regen." },
 	{ id = "Stoker", name = "Stoker", nudge = 0, tip = "Attacks Burn the target. Enemies another ally Burned take at least double damage from Stoker." },
 	{ id = "Skater", name = "Skater", nudge = 0, tip = "Attacks Chill the target. Act before the target and the Chill lasts longer." },
+	{ id = "Baker", name = "Baker", nudge = 0, tip = "Fresh Bread heals the whole team and grants Regen." },
 	{ id = "Drummer", name = "Drummer", nudge = 0, tip = "Opens every battle by giving the front row Rally." },
 	{ id = "Brawler", name = "Brawler", nudge = 0, tip = "The more health Brawler has lost, the harder every hit lands." },
 	{ id = "Acrobat", name = "Acrobat", nudge = 0, tip = "Attacks jump past the front row to hit the back. Ribbon Dance strikes whoever has the least health." },

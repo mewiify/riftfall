@@ -167,11 +167,20 @@ local function animate(cards: { [string]: any }, layer: Frame, events: { any }, 
 	local source: any = nil
 	local move = ""
 	local cheered = false
+	local baked = {}
 	local flurryHit = 0
 	local attacker: any = nil
 	for _, e in events do
 		local from, to = cards[e.source], cards[e.target]
-		if e.type == "rallyGain" and from and from.unit.defId == "Drummer" and from.actor and to then
+		if e.type == "regenGain" and from and from.unit.defId == "Baker" and from.actor and to then
+			local fresh = from == source and move == "FreshBread"
+			if not fresh and not baked[e.source] then
+				baked[e.source] = true
+				from.actor.play("Regen",speed,true)
+			end
+			local cue = from.art.cast(layer, from.body, to.body, if fresh then "FreshBread" else "Regen", speed)
+			impact = math.max(impact, cue)
+		elseif e.type == "rallyGain" and from and from.unit.defId == "Drummer" and from.actor and to then
 			local opening = if events[1].unit == e.source then "Pickup" else "Rally"
 			if not cheered then
 				cheered = true

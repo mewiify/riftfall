@@ -135,7 +135,7 @@ local function run()
 			table.insert(order, random:NextInteger(1, #order + 1), hero.id)
 		end
 		for _, id in ipairs(order) do
-			if id == "Stoker" or id == "Brawler" or id == "Drummer" then
+			if id == "Stoker" or id == "Brawler" or id == "Drummer" or id == "Baker" then
 				here[id] = stage:prepareEmbedded(id)
 				continue
 			end
