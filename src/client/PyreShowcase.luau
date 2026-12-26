@@ -5,6 +5,8 @@ local Pyre, Guard, Drummer, Alchemist, Sniper = HeroArt.Pyre, HeroArt.Guard, Her
 local Skater, Herbalist, Stoker, Warden, Tracker = HeroArt.Skater, HeroArt.Herbalist, HeroArt.Stoker, HeroArt.Warden, HeroArt.Tracker
 -- Heroes whose title says more than their suggested row.
 local ROLES = {Pyre="FIRE MAGE", Warden="GUARDIAN", Herbalist="SUPPORT", FrostKnight="EITHER ROW", Riftwalker="EITHER ROW"}
+-- Heroes whose moves reach past the picture panel: a smaller size and a new centre keep them inside it.
+local WIDE = {Lancer={scale=.78, position=UDim2.fromScale(.385,.61)}}
 local Keywords = require(script.Parent.Keywords)
 local Combat = game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Combat")
 local Effects = require(Combat:WaitForChild("Effects"))
@@ -69,7 +71,10 @@ return function(root,hero,owned)
 	local resize = root:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 	pane.Destroying:Once(function() resize:Disconnect() end)
 	local stage = add(left,UI.make("Frame",{Size=UDim2.fromScale(1,.84),BackgroundTransparency=1}))
-	local actor = Art.actor(stage,if frost then .9 else 1.08)
+	local wide = WIDE[hero.id]
+	local actor = Art.actor(stage,if wide then wide.scale elseif frost then .9 else 1.08)
+	local body = wide and stage:FindFirstChild(hero.id)
+	if wide and body and body:IsA("GuiObject") then body.Position = wide.position end
 	if not actor then
 		label(stage,.08,.18,.84,.6,"Art unavailable. Check Studio Output for the image error.",21,ivory)
 	end
