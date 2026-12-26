@@ -30,6 +30,7 @@ local UNUSED: { [string]: { [string]: boolean } } = {
 	Sniper = { Parts = true, Icons = true },
 	StormCaller = { Parts = true },
 	Guard = { Parts = true },
+	Tracker = { Parts = true },
 	Pyre = { Parts = true, Icons = true, Body1 = true, Body2 = true }, -- the Fire Dancer keeps only the spell sheets
 }
 
