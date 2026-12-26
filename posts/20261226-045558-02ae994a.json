@@ -1,0 +1,12 @@
+{
+  "area": "performance",
+  "at": "2026-12-26T04:55:58Z",
+  "body": "The generated art modules are sent to every player as part of the game. On a slow phone that is a long first load. Moving the biggest sheets to uploaded images would shrink it.",
+  "commit": "66a238d",
+  "evidence": "Estimate from the packed art modules in src/client on main 66a238d, Dec 26 audit item 8. Not timed on a real phone.",
+  "id": "20261226-045558-02ae994a",
+  "session": "earl-audit-2-server",
+  "title": "About 62 MB of images to download on the first join",
+  "type": "needswork",
+  "who": "earl"
+}
