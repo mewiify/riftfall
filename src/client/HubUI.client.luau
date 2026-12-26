@@ -413,13 +413,13 @@ local redraw: () -> ()
 
 -- For low cards on phones: a smaller picture, so the two lines of text under it can be larger.
 local function largerText(card: TextButton)
-	local y = 0.36
+	local y = 0.48
 	for _, child in card:GetChildren() do
 		if child:IsA("Frame") then
-			child.Position, child.Size = UDim2.fromScale(0.06, 0.02), UDim2.fromScale(0.88, 0.42)
+			child.Position, child.Size = UDim2.fromScale(0.06, 0.02), UDim2.fromScale(0.88, 0.48)
 		elseif child:IsA("TextLabel") then
-			child.Position, child.Size = UDim2.fromScale(0.02, y), UDim2.fromScale(0.96, 0.32)
-			y += 0.32
+			child.Position, child.Size = UDim2.fromScale(0.02, y), UDim2.fromScale(0.96, 0.26)
+			y += 0.25
 		end
 	end
 end
@@ -1041,7 +1041,12 @@ function drawDuo()
 	local extra = if #ruleLines > 1 then 0.05 else 0
 	duoRuleLabel.Size = UDim2.fromScale(0.51, 0.055 + extra)
 	duoEnemyRow.Position = UDim2.fromScale(0.33, 0.17 + extra)
-	duoEnemyRow.Size = UDim2.fromScale(0.65, 0.235 - extra)
+	-- Phones: the enemies (always six or more) get more of the page, and your own team a little less.
+	local phone = UIKit.isPhone()
+	duoEnemyRow.Size = UDim2.fromScale(0.65, (if phone then 0.285 else 0.235) - extra)
+	duoTeamTitle.Position, duoTeamTitle.Size = UDim2.fromScale(0.33, if phone then 0.452 else 0.4), UDim2.fromScale(0.22, if phone then 0.06 else 0.07)
+	duoProblemLabel.Position = UDim2.fromScale(0.56, if phone then 0.455 else 0.41)
+	duoTeamRow.Position, duoTeamRow.Size = UDim2.fromScale(0.33, if phone then 0.515 else 0.47), UDim2.fromScale(0.65, if phone then 0.2 else 0.235)
 	drawEnemies(duoEnemyRow, f)
 	drawTeam(duoTeamRow, duoTeamTitle, "duoTeam")
 	clear(duoRewardRow)

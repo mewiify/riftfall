@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl | `earl/phone-duo-faces` | Phones: bigger enemy faces in Duo Tower, Daily Challenge swap hint | `HubUI.client.luau`, `RewardsUI` | 2026-12-26 |

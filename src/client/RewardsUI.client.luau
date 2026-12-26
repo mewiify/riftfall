@@ -592,11 +592,13 @@ local function drawChallenge()
 					local b = indexOf(layout[row.key], id) :: number
 					layout[from][a], layout[row.key][b] = id, selected
 					selected = nil
+					toast.Text = "" -- done, so the "Now tap" hint goes away at once
 				elseif id and selected ~= id then
 					selected = id
 					say("Now tap a hero in the other row to swap them.")
 				else
 					selected = nil
+					toast.Text = ""
 				end
 				redraw()
 			end)
