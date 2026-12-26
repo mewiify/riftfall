@@ -43,7 +43,7 @@ export type Deps = {
 	delays: { start: number, turn: number, action: number },
 }
 
-type Fight = { players: { Session }, seat: (number) -> (), battle: any, speed: number }
+type Fight = { players: { Session }, seat: (number) -> (), surrender: (number) -> (), battle: any, speed: number }
 local live: { [number]: Fight } = {} -- running fights by UserId
 
 -- info: the floor number, its name and its rule text. Returns the sessions that held the seats at the end.
@@ -57,16 +57,72 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 	local function duoSpeed(): number
 		return fight.speed
 	end
+	local out = {} -- players who surrendered; auto plays their heroes on, like after someone leaves the game
+	local function away(i: number): boolean
+		return out[i] == true or players[i].closed
+	end
 	local function both(message: { [string]: any })
-		for _, s in players do
-			send(s, message)
+		for i, s in players do
+			if not out[i] then
+				send(s, message)
+			end
 		end
 	end
-	local function gone(s: Session): boolean
-		return s.closed or s.duoPartner == nil
+
+	-- The fight is over for player i: pays them and gives them their screen back.
+	local function release(i: number, final: string)
+		local s = players[i]
+		local mine = {}
+		for _, row in stats:summary() do
+			if row.side == "P" and row.owner == i then
+				table.insert(mine, row)
+			end
+		end
+		local flawless = true
+		for _, u in battle.units do
+			if u.side == "P" and u.owner == i and not u.alive then
+				flawless = false
+			end
+		end
+		local rewards, firstClear = deps.finish(s, players[3 - i].player.Name, final, battle.round, mine, flawless)
+		send(s, {
+			type = "end",
+			result = final,
+			mode = "duo",
+			fight = info.index,
+			rewards = rewards,
+			firstClear = firstClear,
+			turns = battle.round,
+			hitLimit = final == "lose" and battle.round > battle.roundLimit,
+			stats = stats:summary(),
+			you = i,
+		})
+		send(s, { type = "auto", auto = s.auto, speed = s.speed }) -- back to their own speed
+		s.running = false
+		s.inDuo = false
+		s.aim = nil
+		s.codexUnits = nil
+		deps.setFighting(s.player, false)
 	end
-	local function quit(): boolean
-		return players[1].quit or players[2].quit
+
+	-- One player taps Surrender: the fight ends for them alone, and the partner plays on.
+	local function surrender(i: number)
+		if away(i) then
+			return
+		end
+		local s, partner = players[i], players[3 - i]
+		out[i] = true
+		live[s.player.UserId] = nil
+		battle:setFocus(i, nil)
+		local waiting = s.waitToken ~= nil
+		s.waitToken, s.waitingFor = nil, nil
+		release(i, "quit")
+		if not away(3 - i) then
+			send(partner, { type = "duoNote", text = s.player.DisplayName .. " gave up. Auto plays their heroes, so you can go on." })
+		end
+		if waiting then
+			s.choiceSignal:Fire(nil) -- auto picks this turn
+		end
 	end
 
 	-- Puts a player into the fight as it stands now.
@@ -93,7 +149,7 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 		})
 		send(s, { type = "auto", auto = s.auto, speed = fight.speed }) -- their speed button shows the shared speed
 	end
-	fight = { players = players, seat = seat, battle = battle, speed = math.clamp(host.speed, 1, 2) }
+	fight = { players = players, seat = seat, surrender = surrender, battle = battle, speed = math.clamp(host.speed, 1, 2) }
 	for i, s in players do
 		live[s.player.UserId] = fight
 		seat(i)
@@ -101,34 +157,38 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 	task.wait(delays.start)
 
 	local result: string? = nil
-	while not (players[1].closed and players[2].closed) do
+	while not (away(1) and away(2)) do
 		local events, canAct = battle:startTurn()
 		stats:record(events)
 		both({ type = "turn", events = events, state = battle:snapshot() })
 		task.wait(delays.turn / duoSpeed())
 
-		if canAct and not quit() then
+		if canAct and not (away(1) and away(2)) then
 			local choice: number? = nil
 			local unit = battle.current :: BattleEngine.Unit
 			local owner = if unit.side == "P" then players[unit.owner] else nil
-			-- A player who left the fight has their heroes played by auto.
-			if owner and not gone(owner) and battle:needsChoice(owner.auto) then
+			-- A player who left or gave up has their heroes played by auto.
+			if owner and not away(unit.owner) and battle:needsChoice(owner.auto) then
 				local watcher = players[3 - unit.owner]
 				local token = {}
 				owner.waitToken = token
 				owner.waitingFor = unit.id
 				send(owner, { type = "await", unit = unit.id, ready = battle:readyAbilities(unit), seconds = DuoTower.TURN_SECONDS })
-				send(watcher, { type = "partnerTurn", unit = unit.id, seconds = DuoTower.TURN_SECONDS })
+				if not out[3 - unit.owner] then
+					send(watcher, { type = "partnerTurn", unit = unit.id, seconds = DuoTower.TURN_SECONDS })
+				end
 				task.delay(DuoTower.TURN_SECONDS, function()
 					if owner.waitToken == token then
 						owner.choiceSignal:Fire(nil) -- time is up: auto picks
 					end
 				end)
 				choice = owner.choiceSignal.Event:Wait()
-				owner.waitToken = nil
-				owner.waitingFor = nil
+				if owner.waitToken == token then -- not one from a fight they started after giving up
+					owner.waitToken = nil
+					owner.waitingFor = nil
+				end
 			end
-			if not quit() then
+			if not (away(1) and away(2)) then
 				local actionEvents = battle:resolveAction(choice)
 				stats:record(actionEvents)
 				both({ type = "action", events = actionEvents, state = battle:snapshot() })
@@ -137,9 +197,6 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 		end
 
 		result = battle:endTurn()
-		if not result and quit() then
-			result = "quit"
-		end
 		if result then
 			break
 		end
@@ -151,48 +208,18 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 			live[id] = nil
 		end
 	end
-	local final = result or "quit"
-	for i, s in players do
-		if s.closed then
-			continue -- not here at the end: no rewards
+	for i in players do
+		if not away(i) then -- not here at the end: no rewards
+			release(i, result or "quit")
 		end
-		local mine = {}
-		for _, row in stats:summary() do
-			if row.side == "P" and row.owner == i then
-				table.insert(mine, row)
-			end
-		end
-		local flawless = true
-		for _, u in battle.units do
-			if u.side == "P" and u.owner == i and not u.alive then
-				flawless = false
-			end
-		end
-		local rewards, firstClear = deps.finish(s, players[3 - i].player.Name, final, battle.round, mine, flawless)
-		send(s, {
-			type = "end",
-			result = final,
-			mode = "duo",
-			fight = info.index,
-			rewards = rewards,
-			firstClear = firstClear,
-			turns = battle.round,
-			hitLimit = result == "lose" and battle.round > battle.roundLimit,
-			stats = stats:summary(),
-			you = i,
-		})
-		send(s, { type = "auto", auto = s.auto, speed = s.speed }) -- back to their own speed
-		s.running = false
-		s.inDuo = false
-		s.aim = nil
-		s.codexUnits = nil
-		deps.setFighting(s.player, false)
 	end
 	-- If one of them is gone at the end, the pair splits up now.
 	if players[1].closed or players[2].closed then
-		for _, s in players do
-			s.duoPartner = nil
-			s.duoHost = false
+		for i, s in players do
+			if s.duoPartner == players[3 - i].player then -- not a new pair they made after surrendering
+				s.duoPartner = nil
+				s.duoHost = false
+			end
 		end
 	end
 	return players
@@ -209,6 +236,17 @@ local function leftSeat(userId: number): (Fight?, number)
 		end
 	end
 	return nil, 0
+end
+
+-- Surrender: the fight ends for this player only. True if they were in one.
+function DuoFight.surrender(session: Session): boolean
+	local fight = live[session.player.UserId]
+	local i = fight and table.find(fight.players, session)
+	if not fight or not i then
+		return false
+	end
+	fight.surrender(i)
+	return true
 end
 
 function DuoFight.hasSeat(userId: number): boolean

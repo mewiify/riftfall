@@ -58,7 +58,7 @@ end
 
 local SECOND_ENEMY = `My attacks also hit a second enemy for {percent(T.SECOND_TARGET)} of my attack.`
 local EXTRA_TEXT: { [string]: string } = {
-	Brewer = "My attacks Rally the two allies with the highest attack.",
+	Brewer = "My attacks also Rally a second ally: the one with the next highest attack.",
 	Drummer = "My starting Rally also reaches the back-row ally with the highest attack.",
 	IceFisher = `Ice Hook also hits a nearby enemy for {percent(T.SECOND_HOOK)} of its damage and Chills it.`,
 	Puppeteer = "My attacks copy debuffs to two enemies.",
@@ -98,7 +98,7 @@ local ROLES: { [string]: { Option } } = {
 			return `I take {percent(n)} less damage.`
 		end },
 		{ key = "Bodyguard", name = "Bodyguard", number = T.BODYGUARD_SELF, text = function(_, n)
-			return `I take {percent(n)} less damage. I also take {percent(T.BODYGUARD_SHARE)} of every hit on an ally, at half damage.`
+			return `I take {percent(n)} less damage. I also take {percent(T.BODYGUARD_SHARE)} of every hit on an ally, at half damage. Two Bodyguards don't share a hit.`
 		end },
 	},
 	Support = {

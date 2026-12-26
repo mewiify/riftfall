@@ -1377,15 +1377,12 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 			session.campaignAuto = nil
 			send(session, { type = "campaignAuto", value = false }) -- not every fight's end message reaches the switches
 		end
-		if session.running and not session.quit then
+		if session.inDuo then
+			DuoFight.surrender(session :: any) -- the partner plays on
+		elseif session.running and not session.quit then
 			session.quit = true
 			if session.waitingFor then
 				session.choiceSignal:Fire(nil)
-			end
-			-- In Duo the partner may be the one choosing: don't make the end wait for their timer.
-			local partner = if session.inDuo and session.duoPartner then sessions[session.duoPartner] else nil
-			if partner and partner.waitingFor then
-				partner.choiceSignal:Fire(nil)
 			end
 		end
 	elseif action == "setSpeed" then

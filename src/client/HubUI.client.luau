@@ -1885,6 +1885,13 @@ Exp.buildEvents = function()
 			else "Not running now"
 	end
 
+	-- The time left in the event's last 3 days while the player still has its currency, which is no use afterwards.
+	function Ev.lastDays(): string?
+		local w = (view :: any).winter
+		local left = if w.ends then w.ends - workspace:GetServerTimeNow() else 0
+		return if left > 0 and left < 3 * 86400 and w.bells > 0 then timeLeft(left) else nil
+	end
+
 	local function drawWinter()
 		if not view then
 			return
@@ -1903,7 +1910,7 @@ Exp.buildEvents = function()
 			if running then string.format("<b>Run:</b> floor %d next", floorN) else "No run going",
 			money.one,
 			money.many,
-			if w.ends then "\n\nEnds in " .. timeLeft(w.ends - os.time()) else ""
+			if w.ends then "\n\nEnds in " .. timeLeft(w.ends - os.time()) .. (if Ev.lastDays() then string.format(". Spend your %s before then!", money.many) else "") else ""
 		)
 		winterResult.Text = Ev.result
 		winterTitle.Text = string.format("%s%s   +%d %s", f.name, if f.boss then "  Boss" else "", f.bells, money.many)
@@ -2014,7 +2021,10 @@ Exp.buildEvents = function()
 		cards[3].card.BackgroundColor3 = if view.weeklyOpen then cards[3].color else COLORS.cooling
 		local shut = Ev.shutText()
 		cards[1].status.Text = if view.winterOpen then string.format("%s %d  ·  Best %d", money, view.winter.bells, view.winter.best) else shut
-		cards[2].status.Text = if view.winterOpen then string.format("%s %d", money, view.winter.bells) else shut
+		local left = Ev.lastDays()
+		cards[2].status.Text = if not view.winterOpen then shut
+			elseif left then string.format("Ends in %s! Spend your %d %s", left, view.winter.bells, Ev.event.currency.many)
+			else string.format("%s %d", money, view.winter.bells)
 		cards[3].status.Text = if view.weeklyOpen then "Ends in " .. timeLeft(view.weekly.endsIn) else "Clear stage " .. Campaign[WeeklyChallenge.UNLOCK_STAGE].name
 	end
 

@@ -237,13 +237,13 @@ static void hit(Battle *B, int ai, int ti, double base, int isAbility, int count
 	if (countsMarked) { dmg *= 1 + MARK_BONUS + (t->marked ? t->markUp : 0) + (own->passive == P_HuntWeakest ? own->value : 0); B->combos++; }
 	applyDamage(B, ti, floor(dmg), ai);
 	if (isAbility && wasMarked && t->alive && own->passive != P_HuntWeakest) t->marked = 0;
-	if (!t->alive) {
-		if (own->passive == P_HuntWeakest && wasMarked && a->extraRound != B->round) { a->extraRound = B->round; qFront(B, ai); }
-		return;
-	}
 	if (!counter && foe && t->row == FRONT) {
 		List l = hittable(B, t->side) & B->pm[P_StrikeBack];
 		EACH(l) if (B->u[k].counterTurn != B->turn) { B->u[k].counterTurn = B->turn; hit(B, k, ai, B->u[k].atk * B->u[k].d->value, 0, 1); }
+	}
+	if (!t->alive) {
+		if (own->passive == P_HuntWeakest && wasMarked && a->alive && a->extraRound != B->round) { a->extraRound = B->round; qFront(B, ai); }
+		return;
 	}
 	switch (own->passive) {
 	case P_BurnAndDouble: addBurn(B, ti, ai, BURN_T); break;

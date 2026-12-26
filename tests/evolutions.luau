@@ -186,6 +186,10 @@ do -- Extra target
 	get(b, "Guard").atk, get(b, "Pyre").atk = 3000, 2000
 	attack(b, get(b, "Brewer"))
 	assert(get(b, "Guard").rally > 0 and get(b, "Pyre").rally > 0 and get(b, "Stoker").rally == 0, "Brewer: the two highest attacks")
+	b = fight({ Front = { "Warden", "Guard" }, Back = { "Brewer", "Pyre" } }, { Brewer = "Extra" })
+	get(b, "Guard").atk, get(b, "Warden").atk, get(b, "Pyre").atk = 3000, 4000, 500
+	attack(b, get(b, "Brewer"))
+	assert(get(b, "Pyre").rally > 0 and get(b, "Warden").rally > 0 and get(b, "Guard").rally == 0, "Brewer: the damage dealer first, like before evolving")
 
 	b = fight({ Front = { "Guard" }, Back = { "Drummer", "Pyre", "Stoker" } }, { Drummer = "Extra" }, nil, true)
 	get(b, "Pyre").atk = 2000
@@ -263,6 +267,7 @@ do
 	near(shield("Baker", 50000, { Baker = "Overflow" }), 15000, "up to 15% of max health")
 	local own = HeroData.Lamplighter.passive.value or 0
 	near(shield("Lamplighter", 50000, { Lamplighter = "Overflow" }), HP * (own + 0.15), "on top of Lamplighter's passive")
+	near(shield("Lamplighter", 5000, { Lamplighter = "Overflow" }), 5000, "the extra healing counts once")
 end
 
 -- 6. Picking an option on the save
