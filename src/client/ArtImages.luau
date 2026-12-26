@@ -8,7 +8,6 @@ local IDS: { [string]: { [string]: number } } = {
 	Alchemist = { Parts = 93406571128583, Icons = 72437998478482 },
 	Beekeeper = { Parts = 105412090990588 },
 	Brawler = { Icons = 133841092749010 },
-	Drummer = { Parts = 101523272490048 },
 	FrostKnight = { Parts = 118333882477035 },
 	Grunt = { Parts = 103379792292174 },
 	Guard = { Parts = 124193209738901, Icons = 92762795763218 },

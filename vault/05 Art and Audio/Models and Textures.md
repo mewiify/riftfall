@@ -825,6 +825,14 @@ Godot passed timing, recovery and interruption checks at all three speeds. The s
 
 ## Drummer
 
+### Drummer 01 · Scarlet Standard · Selected 2026-12-25
+
+Earl selected the scarlet shako, sweeping ivory plume, split coat tails and triangular red and ivory snare. The v2 record below documents the previous art.
+
+[Full illustration](../../art/UnitPortraits/Drummer.png) · [Roster, party and summon](Assets/Drummer/01/Portraits.png) · [Five motions](Assets/Drummer/01/Motion.webp) · [Battle atlas](../../art/HeroSheets/Drummer/Parts.png) · [Loading artwork](../../art/LoadingScreen/HeroDrummer.png)
+
+The [actor](../../src/client/DrummerArt/init.luau) samples [poses](../../src/client/DrummerArt/Motion.luau) at 24 fps with interpolation. The sticks meet the drum at frame 7 for Attack, 10 for Rally and 2 for Pickup. The corresponding impacts remain at frames 10, 16 and 5. The existing Rally icon, targeting, duration and combat stats are preserved. The current HeroData defines four turns of Rally. Main-place testing is pending.
+
 ### Drummer v2 · Approved and playable · 2026-12-16
 
 Earl approved [[D-126 Drummer v2]]. This Common back-row hero has a textured scarlet coat, antique brass details and an ivory plume. The opening passive grants the front row Rally for three turns. It has no cooldown. The original hero stats, damage and targeting are unchanged.

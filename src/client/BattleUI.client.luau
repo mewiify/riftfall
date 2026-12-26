@@ -1440,6 +1440,7 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 	local move = ""
 	local source: string? = nil
 	local rallied = {}
+	local baked = {}
 	local primary: string? = nil
 	local flurryHit = 0
 	local attackerId: string? = nil
@@ -1467,7 +1468,10 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 				move = event.name or "Attack"
 				source = event.source
 				local big = move == "Volley"
-				if card.art.shortlist then
+				if card.art == HeroArt.Baker then
+					move = if event.type == "ability" then "FreshBread" else "Attack"
+					card.actor.play(move,speed,true)
+				elseif card.art.shortlist then
 					move = string.gsub(move,"%s+","")
 					primary = event.target
 					if card.art == Skater and snapshot then
@@ -1588,6 +1592,15 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 		end
 		local sender = cards[event.source]
 		local recipient = cards[event.target]
+		if event.type == "regenGain" and sender and sender.art == HeroArt.Baker and sender.actor and recipient then
+			local fresh = source == event.source and move == "FreshBread"
+			if not fresh and not baked[event.source] then
+				baked[event.source] = true
+				sender.actor.play("Regen",speed,true)
+			end
+			local cue = sender.art.cast(fx(),sender.body,recipient.body,if fresh then "FreshBread" else "Regen",speed)
+			impact = math.max(impact,cue)
+		end
 		impact = math.max(impact,Shortlist.support(event,sender,recipient,battlefield,if source and event.source==source then move else nil,speed))
 		if move=="PullStrings" and source and sender and event.type=="damage" and event.source~=source then
 			impact=math.max(impact,cards[source].art.cast(fx(),cards[source].body,sender.body,move,speed))
