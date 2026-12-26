@@ -177,7 +177,10 @@ function Art.cast(field,src,dest,move,speed,number)
 	local debris=game:GetService("Debris")
 	-- Hold the atlas through delayed hits, even if the source leaves the field.
 	local owner = Instance.new("Folder")
-	if not acquire(owner) then owner:Destroy() return cue end
+	if not acquire(owner) then
+		owner:Destroy()
+		return cue
+	end
 	owner.Name = "DuelistEffects"
 	owner.Parent = field
 	debris:AddItem(owner, cue + .8/speed)
