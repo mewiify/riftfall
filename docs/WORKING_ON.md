@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl | `earl/passive-every-star` | Show a hero's passive at every star | `HubView/init.luau`, `TeamBuilder/init.luau`, `Effects.luau` (text helper only) | 2026-12-25 |
