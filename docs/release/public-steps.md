@@ -58,6 +58,9 @@ post, so each post's joins show up separately. Use one for every code post (Disc
 ## 4. On release day
 - [ ] Final go from the team, written on issue #6.
 - [ ] Beta wipe and Founder frames (docs/tests/save-test.md, "Beta wipe"), with Gabr.
+- [ ] **Set the season start:** in `src/shared/Progression/DuoTower.luau`, change `DuoTower.SEASON_START` from `nil` to
+      the launch time in Unix seconds, and merge it before publishing. Without it, Tower and Duo Tower stay in
+      preseason: no resets and no season rewards.
 - [ ] Publish from `main`, then watch the F9 server log, saves and purchases for the first hours.
 
 ## Results

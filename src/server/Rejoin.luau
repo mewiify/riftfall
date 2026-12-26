@@ -69,7 +69,7 @@ function Rejoin.arrived(player: Player): Farm?
 	local version = if typeof(farm.version) == "number" and farm.version == farm.version then math.clamp(math.floor(farm.version), 0, 1e9) else nil
 	local hops = if typeof(farm.hops) == "number" and farm.hops == farm.hops then math.clamp(math.floor(farm.hops), 0, MAX_HOPS) else 0
 	return {
-		speed = if farm.speed == 2 then 2 else 1,
+		speed = if farm.speed == 2 or farm.speed == 3 then farm.speed else 1, -- BattleService checks the Rift Pass before using 3
 		wins = wins,
 		stage = if chain then stage else nil, -- BattleService also checks the stage is unlocked
 		chain = if stage then chain else nil,

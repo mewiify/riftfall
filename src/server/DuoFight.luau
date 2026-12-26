@@ -43,7 +43,7 @@ export type Deps = {
 	delays: { start: number, turn: number, action: number },
 }
 
-type Fight = { players: { Session }, seat: (number) -> (), battle: any }
+type Fight = { players: { Session }, seat: (number) -> (), battle: any, speed: number }
 local live: { [number]: Fight } = {} -- running fights by UserId
 
 -- info: the floor number, its name and its rule text. Returns the sessions that held the seats at the end.
@@ -51,10 +51,11 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 	local send, delays = deps.send, deps.delays
 	local stats = BattleStats.new(battle)
 	local players = { host, guest } -- index = the owner number of their heroes. A rejoin swaps in the new session.
-	-- The host's speed, but never 3x: that is a Rift Pass perk and the partner shares the fight.
-	-- (Setting 3x is blocked in Duo, but a speed set before the fight used to carry in.)
+	local fight: Fight
+	-- Starts at the host's speed, and either player can change it (DuoFight.setSpeed). Never 3x: that is a Rift Pass
+	-- perk and the partner shares the fight.
 	local function duoSpeed(): number
-		return math.clamp(players[1].speed, 1, 2)
+		return fight.speed
 	end
 	local function both(message: { [string]: any })
 		for _, s in players do
@@ -90,8 +91,9 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 			state = battle:snapshot(),
 			auto = s.auto,
 		})
+		send(s, { type = "auto", auto = s.auto, speed = fight.speed }) -- their speed button shows the shared speed
 	end
-	local fight: Fight = { players = players, seat = seat, battle = battle }
+	fight = { players = players, seat = seat, battle = battle, speed = math.clamp(host.speed, 1, 2) }
 	for i, s in players do
 		live[s.player.UserId] = fight
 		seat(i)
@@ -179,6 +181,7 @@ function DuoFight.run(host: Session, guest: Session, battle: any, info: { index:
 			stats = stats:summary(),
 			you = i,
 		})
+		send(s, { type = "auto", auto = s.auto, speed = s.speed }) -- back to their own speed
 		s.running = false
 		s.inDuo = false
 		s.aim = nil
@@ -225,6 +228,21 @@ function DuoFight.rejoin(session: Session, send: (Session, { [string]: any }) ->
 	fight.seat(i)
 	send(partner, { type = "duoNote", text = session.player.DisplayName .. " is back." })
 	return true
+end
+
+-- One player changed the speed: both see the fight at the new one. value comes from the client, so anything.
+-- A Rift Pass owner's button also offers 3x, which wraps back to 1x here.
+function DuoFight.setSpeed(session: Session, value: any, send: (Session, { [string]: any }) -> ())
+	local fight = live[session.player.UserId]
+	if not fight or not table.find(fight.players, session) or not (value == 1 or value == 2 or value == 3) then
+		return
+	end
+	fight.speed = if value == 2 then 2 else 1
+	for _, s in fight.players do
+		if not s.closed then
+			send(s, { type = "auto", auto = s.auto, speed = fight.speed })
+		end
+	end
 end
 
 local signalTimes: { [Player]: { number } } = setmetatable({}, { __mode = "k" }) :: any

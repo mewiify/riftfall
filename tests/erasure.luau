@@ -253,6 +253,23 @@ do
 	assert(w.ordered.RiftfallGuildBoard_S1.rows.g1 == 40)
 end
 
+-- The guild's weekly goals keep who helped and who collected under user IDs: theirs go, the others' stay.
+do
+	local w = fakeGame(0, 1)
+	local g = {
+		id = "g1", name = "Goals", xp = 0, requests = {},
+		members = { [tostring(A)] = { name = "a", role = "Member", joined = 1 }, [tostring(B)] = { name = "b", role = "Leader", joined = 1 } },
+		goals = { week = 1, ids = { "x" }, progress = { x = 3 }, contrib = { [tostring(A)] = { x = 1 }, [tostring(B)] = { x = 2 } }, claimed = { [tostring(A)] = { x = true } } },
+	}
+	w.access.data(DataErasure.GUILDS).rows["G_g1"] = g
+	w.access.data(DataErasure.SOCIAL).rows["S_" .. A] = { guild = "g1" }
+	local report = DataErasure.erase(A, w.access)
+	local after = w.access.data(DataErasure.GUILDS).rows["G_g1"]
+	assert(report and report.done, "the erasure should finish")
+	assert(after.goals.contrib[tostring(A)] == nil and after.goals.claimed[tostring(A)] == nil, "their ID stayed in the weekly goals")
+	assert(after.goals.contrib[tostring(B)].x == 2 and after.goals.progress.x == 3, "the guild's goals changed for the others")
+end
+
 -- A join request waiting in another guild (record.applied) is removed from that guild, and its other requests stay.
 do
 	local w = filled("Member")

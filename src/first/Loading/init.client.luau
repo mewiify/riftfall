@@ -18,6 +18,7 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
 local UserInputService = game:GetService("UserInputService")
 
 -- These heroes' pictures come with the game (<Hero>1 and <Hero>2 here), not from an uploaded image.
@@ -80,6 +81,10 @@ local function run()
 	end)
 	local calm = GuiService.ReducedMotionEnabled
 	show.calm = calm
+	-- An idle player who was moved here mid-farm (server/Rejoin) isn't at the screen to tap, and the farming only
+	-- starts again once the hub opens.
+	local sent = TeleportService:GetLocalPlayerTeleportData()
+	show.noTap = type(sent) == "table" and type(sent.farm) == "table"
 	local stage = Stage.new(gui)
 	stage.calm = calm
 	stage:draw(show, 0)

@@ -120,7 +120,7 @@ function Show:step(dt)
 		end
 		length = self.exitAt + (self.calm and 0.05 or 0.6)
 	elseif part == "ready" then
-		length = self.tapped and 0 or math.huge
+		length = (self.tapped or self.noTap) and 0 or math.huge
 	end
 	if self.t >= length then
 		if part == "hold" or part == "title" or part == "ready" then

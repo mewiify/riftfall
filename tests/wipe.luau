@@ -131,6 +131,21 @@ for key in Shop.newSave() do
 end
 assert(BetaWipe.isWiped(wiped, fresh()))
 
+-- Weekly Challenge: this week's score is cleared and finished weeks count as paid, so old scores can't pay the new save.
+do
+	local weekly = newStore()
+	local cleared = {}
+	local done = BetaWipe.run(options(weekly, { week = 5, clearScore = function(id: number, week: number)
+		cleared[id] = week
+	end }))
+	assert(done and #done.wiped == 1 and cleared[TESTER] == 5 and weekly.saved[TESTER].weekly.paid == 4)
+	weekly = newStore()
+	done = BetaWipe.run(options(weekly, { week = 5, clearScore = function()
+		error("store down")
+	end }))
+	assert(done and #done.wiped == 0 and #weekly.writes == 0, "a failed score clear leaves the save alone")
+end
+
 -- Non-testers are never read or written, and their saves stay exactly as they were.
 assert(not table.find(store.reads, OTHER) and not table.find(store.writes, OTHER), "a non-tester was touched")
 assert(same(store.saved[OTHER], before[OTHER]), "a non-tester's save changed")
