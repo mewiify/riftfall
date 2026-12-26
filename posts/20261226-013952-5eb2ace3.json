@@ -1,0 +1,12 @@
+{
+  "area": "heroes",
+  "at": "2026-12-26T01:39:52Z",
+  "body": "In the new passive window (PR 333) the text for heroes such as Puppeteer, Lamplighter and Tracker shrinks to fit, because the keyword explanations share the same box. It is readable but small, and Tracker's last line nearly touches the star boxes. A scrolling text box would keep it full size.",
+  "commit": "1260cc63",
+  "evidence": "Studio play of main 66a238d3 on an emulated iPhone 16; headless layout estimate of about 13 pt for Puppeteer at 5 stars",
+  "id": "20261226-013952-5eb2ace3",
+  "session": "earl-passive-every-star",
+  "title": "The longest passives read small on a phone",
+  "type": "needswork",
+  "who": "earl"
+}
