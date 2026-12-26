@@ -156,7 +156,7 @@ static void addPoison(Battle *B, int t, int s) {
 	Unit *u = &B->u[t];
 	push(u->p, &u->np, (Dot){ fmax(1, floor(B->u[s].atk * POISON_RATIO * (1 + teamBonus(B, B->u[s].side, P_PoisonOnAttack)) * (1 + poisonPower(B, s)))), (int)POISON_T, s });
 }
-static void addRegen(Battle *B, int t, int ticks, double up) { Unit *u = &B->u[t]; if (!u->alive) return; if (!u->regen || up > u->regenUp) u->regenUp = up; u->regen = ticks; }
+static void addRegen(Battle *B, int t, int ticks, double up) { Unit *u = &B->u[t]; if (!u->alive) return; if (!u->regen || up > u->regenUp) u->regenUp = up; if (ticks > u->regen) u->regen = ticks; }
 static void addMark(Battle *B, int t, int s) {
 	if (blocked(B, t, s)) return;
 	Unit *u = &B->u[t]; double up = B->u[s].d->passive == P_MarkAfterChill ? B->u[s].d->power : 0;
@@ -237,13 +237,13 @@ static void hit(Battle *B, int ai, int ti, double base, int isAbility, int count
 	if (countsMarked) { dmg *= 1 + MARK_BONUS + (t->marked ? t->markUp : 0) + (own->passive == P_HuntWeakest ? own->value : 0); B->combos++; }
 	applyDamage(B, ti, floor(dmg), ai);
 	if (isAbility && wasMarked && t->alive && own->passive != P_HuntWeakest) t->marked = 0;
-	if (!t->alive) {
-		if (own->passive == P_HuntWeakest && wasMarked && a->extraRound != B->round) { a->extraRound = B->round; qFront(B, ai); }
-		return;
-	}
 	if (!counter && foe && t->row == FRONT) {
 		List l = hittable(B, t->side) & B->pm[P_StrikeBack];
 		EACH(l) if (B->u[k].counterTurn != B->turn) { B->u[k].counterTurn = B->turn; hit(B, k, ai, B->u[k].atk * B->u[k].d->value, 0, 1); }
+	}
+	if (!t->alive) {
+		if (own->passive == P_HuntWeakest && wasMarked && a->alive && a->extraRound != B->round) { a->extraRound = B->round; qFront(B, ai); }
+		return;
 	}
 	switch (own->passive) {
 	case P_BurnAndDouble: addBurn(B, ti, ai, BURN_T); break;
@@ -278,14 +278,13 @@ static void afterAttack(Battle *B, int ui, int ti) {
 	case P_FrostStance: if (u->row == BACK) EACH(foes) addChill(B, k, ui); break;
 	}
 }
-static int ready(Battle *B, int ui, int i) {
+static int idle(Battle *B, int ui, int id) { // would do nothing right now (BattleEngine wouldDoNothing)
 	Unit *u = &B->u[ui];
 	{
-		if (u->cd[i] > 0) return 0;
 		int no = 0; List l;
-		switch (u->d->ab[i].id) {
+		switch (id) {
 		case A_Bulwark: case A_IceArmor: no = u->shield > 0; break;
-		case A_Encore: { const Ability *x = B->last[u->side]; no = !x || ((x->id == A_Bulwark || x->id == A_IceArmor) && u->shield > 0); break; }
+		case A_Encore: { const Ability *x = B->last[u->side]; no = !x || (x->id != A_TimeBreak && idle(B, ui, x->id)); break; }
 		case A_Catalyst: no = 1; l = hittable(B, !u->side); EACH(l) if (B->u[k].np) no = 0; break;
 		case A_Tangle: l = aliveOn(B, !u->side); no = __builtin_popcount(l) < 2 || mostEffects(B, l) < 0; break;
 		case A_Rewind: no = 1; l = aliveOn(B, u->side); EACH(l) if (k != ui) for (int c = 0; c < 3; c++) if (B->u[k].cd[c] > 0) no = 0; break;
@@ -295,9 +294,10 @@ static int ready(Battle *B, int ui, int i) {
 		case A_PullStrings: no = __builtin_popcount(hittable(B, !u->side)) < 2; break;
 		case A_Snowglobe: no = 1; l = hittable(B, u->side); EACH(l) if (B->u[k].hp < B->u[k].maxHp) no = 0; break;
 		}
-		return !no;
+		return no;
 	}
 }
+static int ready(Battle *B, int ui, int i) { return B->u[ui].cd[i] <= 0 && !idle(B, ui, B->u[ui].d->ab[i].id); }
 static int firstReady(Battle *B, int ui) { for (int i = 0; i < B->u[ui].d->n; i++) if (ready(B, ui, i)) return i; return -1; }
 static void trap(Battle *B, int t, int s, int turns) { Unit *u = &B->u[t]; if (!u->alive) return; if (turns > u->trapped) u->trapped = turns; if (u->trapped > 0) B->trapM[u->side] |= 1u << t; u->trapSrc = s; }
 static void runAbility(Battle *B, int ui, const Ability *ab) {
@@ -324,7 +324,7 @@ static void runAbility(Battle *B, int ui, const Ability *ab) {
 	case A_Bulwark: addShield(B, ui, floor(u->maxHp * BULWARK_R), ui); break;
 	case A_Flare: EACH(l) addBurn(B, k, ui, FLARE_T); break;
 	case A_Detonate:
-		x = -1; EACH(l) if (x < 0 || totalBurn(&B->u[k]) > totalBurn(&B->u[x])) x = k;
+		if ((x = taunter(B, l)) < 0) EACH(l) if (x < 0 || totalBurn(&B->u[k]) > totalBurn(&B->u[x])) x = k;
 		if (x >= 0) { double total = totalBurn(&B->u[x]); B->u[x].nb = 0; hit(B, ui, x, fmax(total, power), 1, 0); }
 		break;
 	case A_RibbonDance: case A_LongShot: case A_LineUp:
@@ -841,7 +841,7 @@ static void qAbility(const Battle *B, Est *E, int ui, const Ability *ab) {
 	case A_IceArmor: qShield(B, E, ui, floor(u->maxHp * ab->value)); break;
 	case A_Flare: EACH(l) qBurn(B, E, k, ui, FLARE_T); break;
 	case A_Detonate:
-		x = -1; EACH(l) if (x < 0 || totalBurn(&B->u[k]) > totalBurn(&B->u[x])) x = k;
+		if ((x = taunter(B, l)) < 0) EACH(l) if (x < 0 || totalBurn(&B->u[k]) > totalBurn(&B->u[x])) x = k;
 		if (x >= 0) { double total = totalBurn(&B->u[x]); { Sh *X = qs(B, E, x); X->burn = 0; X->dot -= total; } qHit(B, E, ui, x, fmax(total, power), 1); }
 		break;
 	case A_RibbonDance: case A_LongShot: case A_LineUp:

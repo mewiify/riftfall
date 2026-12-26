@@ -352,6 +352,7 @@ function PlayerData.view(player: Player): { [string]: any }?
 			tenCost = event.banner.tenPullCost,
 			chance = event.banner.chance,
 			heroes = EventTower.pool(event),
+			starts = event.start,
 			ends = event.finish,
 		},
 		winterTeam = PlayerData.modeTeam(data, event.save.team),

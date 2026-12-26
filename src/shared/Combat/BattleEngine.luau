@@ -751,50 +751,54 @@ local function weakest(list: { Unit }): Unit?
 	return best
 end
 
+-- Abilities that would do nothing right now are not offered.
+local function wouldDoNothing(self: Battle, unit: Unit, id: string): boolean
+	local blocked = false
+	if id == "Bulwark" or id == "IceArmor" then
+		blocked = unit.shield > 0
+	elseif id == "Encore" then
+		local last = self.lastAbility[unit.side]
+		-- Time Break asks for things only the Riftwalker builds up; repeated, it hits without them.
+		blocked = not last or (last.id ~= "TimeBreak" and wouldDoNothing(self, unit, last.id))
+	elseif id == "Catalyst" then
+		blocked = true
+		for _, foe in self:hittable(other(unit.side)) do -- Poison inside a snow globe can't be reached
+			blocked = blocked and #foe.poisons == 0
+		end
+	elseif id == "Tangle" then
+		local foes = self:aliveOn(other(unit.side))
+		blocked = #foes < 2 or mostEffects(foes) == nil
+	elseif id == "Rewind" then
+		blocked = true
+		for _, ally in self:aliveOn(unit.side) do
+			for _, left in ally.cooldowns do
+				blocked = blocked and (ally == unit or left <= 0)
+			end
+		end
+	elseif id == "TimeBreak" then
+		blocked = not (unit.shield > 0 and unit.turnsTaken > 1 and unit.turnsTaken % 3 == 1)
+	elseif id == "Mend" then
+		blocked = true
+		for _, ally in self:aliveOn(unit.side) do
+			blocked = blocked and ally.hp >= ally.maxHp
+		end
+	elseif id == "FastForward" then
+		blocked = #self:hittable(unit.side) < 2 -- an ally inside a snow globe can't take the extra turn
+	elseif id == "PullStrings" then
+		blocked = #self:hittable(other(unit.side)) < 2 -- the puppet needs an ally of its own to hit
+	elseif id == "Snowglobe" then
+		blocked = true
+		for _, ally in self:hittable(unit.side) do
+			blocked = blocked and ally.hp >= ally.maxHp
+		end
+	end
+	return blocked
+end
+
 function BattleEngine.readyAbilities(self: Battle, unit: Unit): { number }
 	local ready = {}
 	for i, cd in unit.cooldowns do
-		-- Abilities that would do nothing right now are not offered.
-		local id = unit.def.abilities[i].id
-		local blocked = false
-		if id == "Bulwark" or id == "IceArmor" then
-			blocked = unit.shield > 0
-		elseif id == "Encore" then
-			local last = self.lastAbility[unit.side]
-			blocked = not last or ((last.id == "Bulwark" or last.id == "IceArmor") and unit.shield > 0)
-		elseif id == "Catalyst" then
-			blocked = true
-			for _, foe in self:hittable(other(unit.side)) do -- Poison inside a snow globe can't be reached
-				blocked = blocked and #foe.poisons == 0
-			end
-		elseif id == "Tangle" then
-			local foes = self:aliveOn(other(unit.side))
-			blocked = #foes < 2 or mostEffects(foes) == nil
-		elseif id == "Rewind" then
-			blocked = true
-			for _, ally in self:aliveOn(unit.side) do
-				for _, left in ally.cooldowns do
-					blocked = blocked and (ally == unit or left <= 0)
-				end
-			end
-		elseif id == "TimeBreak" then
-			blocked = not (unit.shield > 0 and unit.turnsTaken > 1 and unit.turnsTaken % 3 == 1)
-		elseif id == "Mend" then
-			blocked = true
-			for _, ally in self:aliveOn(unit.side) do
-				blocked = blocked and ally.hp >= ally.maxHp
-			end
-		elseif id == "FastForward" then
-			blocked = #self:hittable(unit.side) < 2 -- an ally inside a snow globe can't take the extra turn
-		elseif id == "PullStrings" then
-			blocked = #self:hittable(other(unit.side)) < 2 -- the puppet needs an ally of its own to hit
-		elseif id == "Snowglobe" then
-			blocked = true
-			for _, ally in self:hittable(unit.side) do
-				blocked = blocked and ally.hp >= ally.maxHp
-			end
-		end
-		if cd <= 0 and not blocked then
+		if cd <= 0 and not wouldDoNothing(self, unit, unit.def.abilities[i].id) then
 			table.insert(ready, i)
 		end
 	end
@@ -813,9 +817,10 @@ function BattleEngine.heal(self: Battle, target: Unit, amount: number, sourceId:
 	target.hp = math.min(target.maxHp, target.hp + amount)
 	local extra = before + amount - target.maxHp
 	if extra > 0 then
+		local shield = target.shield -- the extra healing counts once, even when Overflow and a passive both use it
 		local overflow = math.floor(target.maxHp * Evolutions.overflow(healer)) -- Evolution: Overflow
 		if target.shield < overflow then
-			self:addShield(target, math.min(overflow, target.shield + extra), sourceId, events)
+			self:addShield(target, math.min(overflow, shield + extra), sourceId, events)
 		end
 		for _, ally in self:aliveOn(target.side) do
 			if ally.def.passive.id == "OverhealToShield" then
@@ -823,8 +828,8 @@ function BattleEngine.heal(self: Battle, target: Unit, amount: number, sourceId:
 					codex(events, "Spillover", ally, target)
 				end
 				local cap = math.floor(target.maxHp * (ally.def.passive.value or 0))
-				if target.shield < cap then
-					self:addShield(target, math.min(cap, target.shield + extra), ally.id, events)
+				if target.shield < math.min(cap, shield + extra) then
+					self:addShield(target, math.min(cap, shield + extra), ally.id, events)
 				end
 				break
 			end
@@ -842,7 +847,8 @@ function BattleEngine.suddenDeathBonus(self: Battle): number
 	return (self.round - pvp.suddenDeathRound + 1) * (pvp.suddenDeathStep or 0)
 end
 
-function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, sourceId: string, kind: string, events: { Event })
+-- traitKind: what the target's trait counts it as, when that isn't `kind`.
+function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, sourceId: string, kind: string, events: { Event }, traitKind: string?)
 	local guardian, share, hurts = Evolutions.bodyguard(self, target, amount, kind) -- Evolution: Bodyguard
 	if guardian and share > 0 then
 		amount -= share
@@ -853,7 +859,7 @@ function BattleEngine.applyDamage(self: Battle, target: Unit, amount: number, so
 		amount = math.floor(amount * (1 + bonus))
 	end
 	if target.trait then
-		amount = math.floor(amount * Traits.damageMult(target.trait, kind, target.chill > 0))
+		amount = math.floor(amount * Traits.damageMult(target.trait, traitKind or kind, target.chill > 0))
 	end
 	local ignored = 0 -- what Guard's passive (or an evolution) took off this hit
 	local guard = if target.def.passive.id == "DamageReduction" then target.def.passive.value or 0 else 0
@@ -945,7 +951,7 @@ function BattleEngine.addPoison(self: Battle, target: Unit, source: Unit, events
 	table.insert(events, { type = "poisonApplied", target = target.id, source = source.id })
 end
 
--- Regen does not stack: a new one replaces the old one, but never makes it weaker.
+-- Regen does not stack: a new one replaces the old one, but never makes it weaker or shorter.
 -- power: healed on top each turn (Baker's starting Regen grows with stars).
 function BattleEngine.addRegen(self: Battle, target: Unit, sourceId: string, events: { Event }, ticks: number?, power: number?)
 	if not target.alive then
@@ -953,7 +959,7 @@ function BattleEngine.addRegen(self: Battle, target: Unit, sourceId: string, eve
 	end
 	target.regen = {
 		ratio = math.max(Effects.REGEN_RATIO + (power or 0), if target.regen then target.regen.ratio else 0),
-		ticks = (ticks or Effects.REGEN_TICKS) + self.extraTurns,
+		ticks = math.max((ticks or Effects.REGEN_TICKS) + self.extraTurns, if target.regen then target.regen.ticks else 0),
 		source = sourceId,
 	}
 	table.insert(events, { type = "regenGain", target = target.id, source = sourceId })
@@ -1210,20 +1216,8 @@ function BattleEngine.hit(
 	end
 
 	local passive = attacker.def.passive.id
-	if not target.alive then
-		-- (Only for defeating an enemy: Puppeteer's Pull Strings can make a Sniper hit its own ally.)
-		if passive == "HuntWeakest" and wasMarked and target.side ~= attacker.side and attacker.extraRound ~= self.round then
-			if markedByOther then
-				codex(events, "One More", attacker, target)
-			end
-			attacker.extraRound = self.round
-			table.insert(self.queue, 1, attacker.id)
-			table.insert(events, { type = "extraTurn", target = attacker.id, source = attacker.id })
-		end
-		return
-	end
 	if not counter and target.side ~= attacker.side and target.row == "Front" then
-		-- Duelist strikes back for anyone in the front row, once per turn.
+		-- Duelist strikes back for anyone in the front row, once per turn, also when the hit defeats them.
 		for _, duelist in self:hittable(target.side) do
 			if duelist.def.passive.id == "StrikeBack" and duelist.counterTurn ~= self.turn then
 				duelist.counterTurn = self.turn
@@ -1233,6 +1227,18 @@ function BattleEngine.hit(
 				self:hit(duelist, attacker, duelist.atk * (duelist.def.passive.value or 0), false, events, true)
 			end
 		end
+	end
+	if not target.alive then
+		-- (Only for defeating an enemy: Puppeteer's Pull Strings can make a Sniper hit its own ally.)
+		if passive == "HuntWeakest" and wasMarked and target.side ~= attacker.side and attacker.alive and attacker.extraRound ~= self.round then
+			if markedByOther then
+				codex(events, "One More", attacker, target)
+			end
+			attacker.extraRound = self.round
+			table.insert(self.queue, 1, attacker.id)
+			table.insert(events, { type = "extraTurn", target = attacker.id, source = attacker.id })
+		end
+		return
 	end
 	if passive == "BurnAndDouble" then
 		-- Stoker: the extra damage check above runs first, so only later hits benefit from this Burn.
@@ -1277,15 +1283,17 @@ function BattleEngine.afterAttack(self: Battle, u: Unit, target: Unit, events: {
 			self:addRegen(ally, u.id, events, passive.turns)
 		end
 	elseif passive.id == "RallyOnAttack" then
-		if Evolutions.extraTargets(u) > 0 then -- Evolution: the allies with the highest attack, DPS or not
-			for _, ally in topAttackers(self:aliveOn(u.side), u, 1 + Evolutions.extraTargets(u)) do
-				self:addRally(ally, u.id, events, passive.turns)
-			end
+		local allies = self:aliveOn(u.side)
+		local ally = bestAttacker(allies, u)
+		if not ally then
 			return
 		end
-		local ally = bestAttacker(self:aliveOn(u.side), u)
-		if ally then
-			self:addRally(ally, u.id, events, passive.turns)
+		self:addRally(ally, u.id, events, passive.turns)
+		if Evolutions.extraTargets(u) > 0 then -- Evolution: Extra target, then the highest attack of the others
+			table.remove(allies, table.find(allies, ally))
+			for _, other in topAttackers(allies, u, Evolutions.extraTargets(u)) do
+				self:addRally(other, u.id, events, passive.turns)
+			end
 		end
 	elseif passive.id == "Pierce" then
 		for _, foe in foes do
@@ -1565,11 +1573,13 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 			self:addBurn(foe, unit, events, Effects.FLARE_BURN_TICKS)
 		end
 	elseif id == "Detonate" then
-		-- Picks the enemy with the most Burn left.
-		local target: Unit? = nil
-		for _, foe in self:hittable(foeSide) do
-			if not target or totalBurn(foe) > totalBurn(target) then
-				target = foe
+		-- Picks the enemy with the most Burn left, unless one is Taunting (Earl's Taunt rule, 2026-12-22).
+		local target: Unit? = self:taunter(foeSide)
+		if not target then
+			for _, foe in self:hittable(foeSide) do
+				if not target or totalBurn(foe) > totalBurn(target) then
+					target = foe
+				end
 			end
 		end
 		if target then
@@ -1734,7 +1744,7 @@ function BattleEngine.runAbility(self: Battle, unit: Unit, ability: HeroData.Abi
 				end
 				foe.poisons = {}
 				local before = foe.hp
-				self:applyDamage(foe, total, unit.id, "ability", events)
+				self:applyDamage(foe, total, unit.id, "ability", events, "poison") -- it is Poison dealt at once, so Ironhide does not cut it
 				dealt += math.max(0, before - foe.hp)
 			end
 		end

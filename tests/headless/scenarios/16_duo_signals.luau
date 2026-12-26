@@ -153,7 +153,13 @@ return {
 			alice:fire("BattleAction", "duoSignal", { id = "nice" })
 			t.equal(#signals(bob) - before, 1, "and a refused signal doesn't use up the limit")
 		end
+		-- Alice surrenders: Bob plays on, and Alice can't signal into the fight any more. Then Bob gives up too.
 		alice:fire("BattleAction", "endBattle")
+		u:advance(1)
+		if t.check(latest("end") == nil, "Alice's surrender ended the fight for Bob") then
+			t.equal(sent({ id = "go" }), 0, "no signals from a player who surrendered")
+		end
+		bob:fire("BattleAction", "endBattle")
 		u:advance(15)
 		t.check(latest("end") ~= nil, "the fight never ended")
 		t.equal(sent({ id = "go" }), 0, "no signals after the fight")

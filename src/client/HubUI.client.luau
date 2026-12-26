@@ -1079,7 +1079,8 @@ function drawDuo()
 			if #lines == 0 then
 				table.insert(lines, "No pair has cleared a Duo floor this season yet.")
 			end
-			capsuleNote.Text = string.format("Top %d get rewards when the season ends. Capsules: %d", board.capsules or 50, mine)
+			capsuleNote.Text = if board.season == 0 then string.format("Rewards start with Season 1. Capsules: %d", mine)
+				else string.format("Top %d get rewards when the season ends. Capsules: %d", board.capsules or 50, mine)
 		else
 			boardTitle.Text = "Leaderboard"
 			table.insert(lines, "Loading...")
@@ -1871,6 +1872,26 @@ Exp.buildEvents = function()
 		return if Ev.event.tower.milestones then "<b>Floor rewards:</b> all earned" else ""
 	end
 
+	-- Why the event can't be played now: locked, not open yet (with a countdown), or over.
+	function Ev.shutText(): string
+		local v = view :: any
+		if not EventTower.unlocked(Ev.event, v.stage, v.campaignDone) then
+			return EventTower.lockText(Ev.event)
+		end
+		local now = workspace:GetServerTimeNow()
+		local starts, ends = v.winter.starts, v.winter.ends
+		return if starts and now < starts then "Opens in " .. timeLeft(starts - now)
+			elseif ends and now >= ends then "This event is over"
+			else "Not running now"
+	end
+
+	-- The time left in the event's last 3 days while the player still has its currency, which is no use afterwards.
+	function Ev.lastDays(): string?
+		local w = (view :: any).winter
+		local left = if w.ends then w.ends - workspace:GetServerTimeNow() else 0
+		return if left > 0 and left < 3 * 86400 and w.bells > 0 then timeLeft(left) else nil
+	end
+
 	local function drawWinter()
 		if not view then
 			return
@@ -1889,7 +1910,7 @@ Exp.buildEvents = function()
 			if running then string.format("<b>Run:</b> floor %d next", floorN) else "No run going",
 			money.one,
 			money.many,
-			if w.ends then "\n\nEnds in " .. timeLeft(w.ends - os.time()) else ""
+			if w.ends then "\n\nEnds in " .. timeLeft(w.ends - os.time()) .. (if Ev.lastDays() then string.format(". Spend your %s before then!", money.many) else "") else ""
 		)
 		winterResult.Text = Ev.result
 		winterTitle.Text = string.format("%s%s   +%d %s", f.name, if f.boss then "  Boss" else "", f.bells, money.many)
@@ -1902,6 +1923,9 @@ Exp.buildEvents = function()
 		winterProblem.Text = problem or ""
 		if inBattle then
 			startOne.Text = "Back to battle"
+			startSkip.Visible = false
+		elseif not view.winterOpen then -- it ended while this page was open
+			startOne.Text = Ev.shutText()
 			startSkip.Visible = false
 		elseif running then
 			startOne.Text = "Next floor " .. floorN
@@ -1995,9 +2019,12 @@ Exp.buildEvents = function()
 		cards[1].card.BackgroundColor3 = if view.winterOpen then cards[1].color else COLORS.cooling
 		cards[2].card.BackgroundColor3 = if view.winterOpen then cards[2].color else COLORS.cooling
 		cards[3].card.BackgroundColor3 = if view.weeklyOpen then cards[3].color else COLORS.cooling
-		local shut = if EventTower.unlocked(Ev.event, view.stage, view.campaignDone) then "Not running now" else EventTower.lockText(Ev.event)
+		local shut = Ev.shutText()
 		cards[1].status.Text = if view.winterOpen then string.format("%s %d  ·  Best %d", money, view.winter.bells, view.winter.best) else shut
-		cards[2].status.Text = if view.winterOpen then string.format("%s %d", money, view.winter.bells) else shut
+		local left = Ev.lastDays()
+		cards[2].status.Text = if not view.winterOpen then shut
+			elseif left then string.format("Ends in %s! Spend your %d %s", left, view.winter.bells, Ev.event.currency.many)
+			else string.format("%s %d", money, view.winter.bells)
 		cards[3].status.Text = if view.weeklyOpen then "Ends in " .. timeLeft(view.weekly.endsIn) else "Clear stage " .. Campaign[WeeklyChallenge.UNLOCK_STAGE].name
 	end
 
@@ -2546,7 +2573,7 @@ Exp.wireEvents = function()
 			showToast(EventTower.lockText(ev.event) .. " to open the " .. ev.event.tower.name .. ".")
 			return
 		elseif (name == "winter" or name == "banner") and not view.winterOpen then
-			showToast("The " .. ev.event.tower.name .. " event is not running right now.")
+			showToast(ev.event.tower.name .. ": " .. ev.shutText())
 			return
 		elseif name == "banner" and not styled then
 			showToast("The " .. ev.event.banner.name .. " can't open right now. Please try again in a moment.")
@@ -2579,6 +2606,9 @@ Exp.wireEvents = function()
 			return
 		elseif inBattle then
 			goBack()
+			return
+		elseif not view.winterOpen then
+			showToast(ev.event.tower.name .. ": " .. ev.shutText())
 			return
 		end
 		local floorN = if how == "continue" then ev.run or 1 elseif how == "skip" then EventTower.startFloor(view.winter.best, true) else 1
@@ -2957,8 +2987,11 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		end
 		if jump and jump.stage and not inBattle then -- Retry or Next stage
 			selectedStage = jump.stage
-			lastResult = ""
-			battleAction:FireServer("start", jump.stage)
+			-- Like the Fight button: a stage reached for the first time tells its story first.
+			require(script.Parent:WaitForChild("StoryScene")).start(view, jump.stage, function(index: number)
+				lastResult = ""
+				battleAction:FireServer("start", index)
+			end)
 		end
 		-- Auto next stage and auto replay are run by the server now (CampaignAuto.client.luau, free for everyone).
 	end

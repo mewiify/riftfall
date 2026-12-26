@@ -30,7 +30,7 @@ Shop.Pass = {
 	perks = {
 		"3x battle speed",
 		"3 saved teams for every mode",
-		"VIP name badge",
+		"Gold VIP name color",
 		"Gold card frame",
 		"+50% gold from battles and AFK",
 	},
@@ -82,7 +82,7 @@ Shop.Cosmetics = {
 	{ id = "nameSunset", kind = "name", name = "Sunset Name", color = Color3.fromRGB(255, 150, 110), source = "shop", gems = 200, ready = true },
 	{ id = "nameMint", kind = "name", name = "Mint Name", color = Color3.fromRGB(130, 240, 190), source = "shop", gems = 200, ready = true },
 	{ id = "nameViolet", kind = "name", name = "Violet Name", color = Color3.fromRGB(190, 130, 255), source = "shop", gems = 200, ready = true },
-	{ id = "nameVip", kind = "name", name = "VIP Badge", color = Color3.fromRGB(255, 214, 90), source = "pass", ready = true },
+	{ id = "nameVip", kind = "name", name = "VIP Gold", color = Color3.fromRGB(255, 214, 90), source = "pass", ready = true },
 	{ id = "nameRiftwalker", kind = "name", name = "Riftwalker Name", color = Color3.fromRGB(110, 200, 255), source = "track", ready = true },
 	-- Effect colors (the effect works the same, only its color changes)
 	{ id = "burnBlue", kind = "effect", name = "Blue Flame", effect = "Burn", color = Color3.fromRGB(70, 150, 255), source = "shop", gems = 500, ready = true },

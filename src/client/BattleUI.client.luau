@@ -766,7 +766,7 @@ local function badge(parent: Instance, name: string, color: Color3, order: numbe
 		label({Name = "EffectText", Text = "", TextColor3 = Color3.new(0,0,0), MaxText = 14, Outline = false, ZIndex = 3}).Parent = b
 	end
 	Keywords.hint(b, function()
-		return if b.Text == "Frozen" then "Frozen" else name -- one badge shows both Chill and Frozen
+		return if b.Text == "Frozen" or b.Text == "Trapped" then b.Text else name -- one badge shows Chill, Frozen and Trapped
 	end)
 	b.Parent = parent
 	return b
@@ -1207,8 +1207,8 @@ local function render(state: { [string]: any })
 			card.poisonBadge.Visible = u.poisonCount > 0
 			card.poisonBadge.Text = if u.poisonCount > 1 then "Poison x" .. u.poisonCount else "Poison"
 			card.regenBadge.Visible = u.regen
-			card.chillBadge.Visible = u.chill or u.frozen
-			card.chillBadge.Text = if u.frozen then "Frozen" else "Chill"
+			card.chillBadge.Visible = u.chill or u.frozen or u.trapped > 0
+			card.chillBadge.Text = if u.trapped > 0 then "Trapped" elseif u.frozen then "Frozen" else "Chill"
 			card.rallyBadge.Visible = u.rally
 			card.shieldBadge.Visible = u.shield > 0
 			card.markBadge.Visible = u.marked
@@ -1227,12 +1227,13 @@ local function render(state: { [string]: any })
 				if art then
 					local caption = b:FindFirstChild("EffectText") :: TextLabel
 					local suffix = string.match(b.Text, "x%d+$")
-					local wide = not compact or suffix ~= nil or b.Text == "Frozen"
+					local stuck = b.Text == "Frozen" or b.Text == "Trapped" -- a letter tells them from Chill
+					local wide = not compact or suffix ~= nil or stuck
 					art.Position = UDim2.fromScale(0.02, 0)
 					art.Size = UDim2.fromScale(if wide then 0.33 else 0.96, 1)
 					caption.Position = UDim2.fromScale(0.35, 0.05)
 					caption.Size = UDim2.fromScale(0.63, 0.90)
-					caption.Text = if compact then suffix or (if b.Text == "Frozen" then "F" else "") else b.Text
+					caption.Text = if compact then suffix or (if stuck then string.sub(b.Text, 1, 1) else "") else b.Text
 				end
 			end
 			card.ring.Visible = state.current == u.id
@@ -1372,7 +1373,11 @@ local function describe(e: { [string]: any }): string?
 	elseif e.type == "rule" then -- a Tower floor rule did something
 		return string.format("%s: %s", nameOf(e.target), e.text)
 	elseif e.type == "skipped" then
-		return string.format("%s is frozen and skips a turn.", nameOf(e.target))
+		return string.format(if e.reason == "globe" then "%s is inside a snow globe and skips a turn." else "%s is frozen and skips a turn.", nameOf(e.target))
+	elseif e.type == "trapped" then
+		return string.format("%s is trapped in a snow globe!", nameOf(e.target))
+	elseif e.type == "globeBreak" then
+		return string.format("The snow globe around %s breaks!", nameOf(e.target))
 	elseif e.type == "rescue" then
 		return string.format("%s saves %s!", nameOf(e.source), nameOf(e.target))
 	elseif e.type == "extraTurn" then
@@ -1673,6 +1678,10 @@ local function playEvents(events: { any }, timed: { [any]: boolean })
 			floatText(e.target, "Chill!", effectColor("Chill"))
 		elseif e.type == "frozen" then
 			floatText(e.target, "Frozen!", effectColor("Chill"))
+		elseif e.type == "trapped" then
+			floatText(e.target, "Trapped!", effectColor("Chill"))
+		elseif e.type == "globeBreak" then
+			floatText(e.target, "Globe breaks!", effectColor("Chill"))
 		elseif e.type == "skipped" then
 			floatText(e.target, "Skips turn", effectColor("Chill"))
 		elseif e.type == "rallyGain" then
@@ -1719,7 +1728,8 @@ local function showSpeed()
 end
 local function toggleSpeed()
 	-- Rift Pass owners also get 3x (set by ShopService). The server checks it too.
-	local top = if player:GetAttribute("RiftPass") == true then 3 else 2
+	-- Not in a Duo fight, where both players share the speed.
+	local top = if player:GetAttribute("RiftPass") == true and not (fighting and you) then 3 else 2
 	speed = if speed >= top then 1 else speed + 1
 	showSpeed()
 	battleAction:FireServer("setSpeed", speed)
@@ -1728,15 +1738,20 @@ end
 speedButton.Activated:Connect(toggleSpeed)
 
 local function showAuto()
-	gui:SetAttribute("BattleAuto", autoOn)
-	autoButton.Text = if autoOn then "Auto: ON" else "Auto: OFF"
-	autoButton.BackgroundColor3 = if autoOn then Color3.fromRGB(60, 130, 80) else COLORS.panelLight
+	local on = autoOn or gui:GetAttribute("AutoLocked") == true -- the Daily Challenge always plays itself
+	gui:SetAttribute("BattleAuto", on)
+	autoButton.Text = if on then "Auto: ON" else "Auto: OFF"
+	autoButton.BackgroundColor3 = if on then Color3.fromRGB(60, 130, 80) else COLORS.panelLight
 	if autoOn then
 		awaitingUnit = nil
 		attackButton.Visible = false
 	end
 end
 local function toggleAuto()
+	if fighting and gui:GetAttribute("AutoLocked") then
+		showToast("The Daily Challenge always plays on Auto.")
+		return
+	end
 	autoOn = not autoOn
 	showAuto()
 	battleAction:FireServer("setAuto", autoOn)
@@ -1751,6 +1766,9 @@ local ABILITY_KEYS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.Key
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed or not fighting or not gui.Enabled or UserInputService:GetFocusedTextBox() then
 		return
+	end
+	if gui:GetAttribute("Center") == "panel" or gui:GetAttribute("Window") == true then
+		return -- a hub page or window covers the fight
 	end
 	local key = input.KeyCode
 	if key == Enum.KeyCode.Space then
@@ -1993,6 +2011,8 @@ battleEvent.OnClientEvent:Connect(function(message: { [string]: any })
 		signals.setOpen(you ~= nil)
 		setFocus(nil)
 		canFocus = message.mode ~= "tutorial" and message.mode ~= "echo" and not message.autoLocked
+		gui:SetAttribute("AutoLocked", message.autoLocked == true)
+		showAuto()
 		resetEndButton()
 		endButton.Visible = message.mode ~= "tutorial"
 		logLabel.Text = ""

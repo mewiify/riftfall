@@ -75,7 +75,7 @@ local function fill(record: any): Record
 	r.friends = r.friends or {} -- userId -> time added
 	r.incoming = r.incoming or {} -- userId -> time asked
 	r.outgoing = r.outgoing or {}
-	r.giftsIn = r.giftsIn or {} -- userId -> day sent
+	r.giftsIn = r.giftsIn or {} -- userId -> days sent, oldest first (one number in older records)
 	r.sent = r.sent or {} -- userId -> day of the last gift sent
 	r.claimDay = r.claimDay or 0
 	r.claimed = r.claimed or 0
@@ -489,13 +489,21 @@ local function friendList(player: Player): { any }
 	return list
 end
 
+-- The days one friend's unopened gifts were sent. Records from before gifts stacked hold one day as a number.
+local function giftDays(kept: any): { number }
+	local days, oldest = {}, Social.day(now()) - Social.GiftKeepDays + 1
+	for _, day in if type(kept) == "table" then kept else { kept } do
+		if type(day) == "number" and day >= oldest then
+			table.insert(days, day)
+		end
+	end
+	return days
+end
+
 local function giftCount(record: Record): number
 	local count = 0
-	local oldest = Social.day(now()) - Social.GiftKeepDays + 1
-	for _, day in record.giftsIn do
-		if day >= oldest then
-			count += 1
-		end
+	for _, kept in record.giftsIn do
+		count += #giftDays(kept)
 	end
 	return count
 end
@@ -909,7 +917,13 @@ local function sendGift(player: Player, target: number): boolean
 		return false
 	end
 	local delivered, err = pcall(updateRecord, target, function(r: any): any
-		r.giftsIn[key(player.UserId)] = today
+		-- Unopened gifts from earlier days stay, one a day, until they are GiftKeepDays old.
+		local from = key(player.UserId)
+		local days = giftDays(r.giftsIn[from])
+		if not table.find(days, today) then
+			table.insert(days, today)
+		end
+		r.giftsIn[from] = days
 		return r
 	end)
 	if not delivered then
@@ -973,9 +987,8 @@ actions.claimGifts = function(player)
 		return false, "Still loading"
 	end
 	local today = Social.day(now())
-	local oldest = today - Social.GiftKeepDays + 1
 	local opened = 0
-	local openedIds: { [string]: number } = {}
+	local openedIds: { [string]: { number } } = {}
 	updateRecord(player.UserId, function(r)
 		opened = 0
 		openedIds = {}
@@ -983,14 +996,16 @@ actions.claimGifts = function(player)
 			r.claimDay = today
 			r.claimed = 0
 		end
-		for id, day in r.giftsIn do
-			if day < oldest then
-				r.giftsIn[id] = nil
-			elseif r.claimed < Social.GiftClaimsPerDay then
-				r.giftsIn[id] = nil
+		for id, kept in r.giftsIn do
+			local days, taken = giftDays(kept), {}
+			while #days > 0 and r.claimed < Social.GiftClaimsPerDay do -- the oldest first
+				table.insert(taken, table.remove(days, 1) :: number)
 				r.claimed += 1
 				opened += 1
-				openedIds[id] = day
+			end
+			r.giftsIn[id] = if #days > 0 then days else nil
+			if #taken > 0 then
+				openedIds[id] = taken
 			end
 		end
 		return r
@@ -1002,8 +1017,13 @@ actions.claimGifts = function(player)
 		-- They left (or the save closed) while the gifts were being opened: put the gifts back for next time,
 		-- instead of adding the gold to a save that is no longer kept.
 		pcall(updateRecord, player.UserId, function(r: any): any
-			for id, day in openedIds do
-				r.giftsIn[id] = day
+			for id, taken in openedIds do
+				for _, day in giftDays(r.giftsIn[id]) do
+					if not table.find(taken, day) then
+						table.insert(taken, day)
+					end
+				end
+				r.giftsIn[id] = taken
 			end
 			if r.claimDay == today then
 				r.claimed = math.max(0, r.claimed - opened)

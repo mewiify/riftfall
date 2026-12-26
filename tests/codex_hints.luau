@@ -69,6 +69,21 @@ assert(solid and not has(solid.setupHeroes, "FrostKnight") and has(solid.setupHe
 local setOff = ComboHints.hint("Set It Off", {}, own("Pyre", "Stoker"))
 assert(setOff and has(setOff.setupHeroes, "Stoker"), "Stoker's attacks Burn")
 
+-- An evolution can add an effect the hero doesn't have of its own.
+do
+	local list = own("Beekeeper", "Lancer", "Herbalist", "Alchemist", "Lamplighter", "Duelist", "Guard")
+	local without = ComboHints.hint("Bad Medicine", {}, list)
+	assert(without and not has(without.setupHeroes, "Lancer"), "Lancer doesn't Poison on his own")
+	list[2].evo = "Dot"
+	list[3].evo = "Overflow"
+	local with = ComboHints.hint("Bad Medicine", {}, list)
+	assert(with and has(with.setupHeroes, "Lancer"), "Lancer's Damage over time Poisons, so he can set up Bad Medicine")
+	local safe = ComboHints.hint("Safe Challenge", {}, list)
+	assert(safe and has(safe.setupHeroes, "Herbalist"), "Herbalist's Overflow gives Shields")
+	list[1].evo = "A" -- an old path id is no option
+	assert(ComboHints.hint("Bad Medicine", {}, list))
+end
+
 -- Comeback needs Timekeeper; Second Verse needs any ally with an ability.
 local comeback = ComboHints.hint("Comeback", {}, own("Brawler", "Timekeeper", "Pyre"))
 assert(comeback and comeback.setupHeroes[1] == "Timekeeper" and #comeback.setupHeroes == 1, "only Timekeeper sets up Comeback")
