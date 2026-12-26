@@ -411,6 +411,19 @@ end
 
 local redraw: () -> ()
 
+-- For low cards on phones: a smaller picture, so the two lines of text under it can be larger.
+local function largerText(card: TextButton)
+	local y = 0.36
+	for _, child in card:GetChildren() do
+		if child:IsA("Frame") then
+			child.Position, child.Size = UDim2.fromScale(0.06, 0.02), UDim2.fromScale(0.88, 0.42)
+		elseif child:IsA("TextLabel") then
+			child.Position, child.Size = UDim2.fromScale(0.02, y), UDim2.fromScale(0.96, 0.32)
+			y += 0.32
+		end
+	end
+end
+
 local function drawEnemies(row: Frame, stage: any)
 	clear(row)
 	local count = 0
@@ -435,7 +448,11 @@ local function drawEnemies(row: Frame, stage: any)
 			local hpScale = if hero then stage.heroMult or 1 else stage.hpScale or stage.scale
 			local atkScale = if hero then stage.heroMult or 1 else stage.scale
 			local footer = string.format("%d HP  %d ATK", math.floor(def.hp * hpScale), math.floor(def.atk * atkScale))
-			unitCard(id, footer, { Size = UDim2.fromScale(width, if twoRows then 0.48 else 1), LayoutOrder = order, AutoButtonColor = false, ZIndex = 7 }).Parent = row
+			local card = unitCard(id, footer, { Size = UDim2.fromScale(width, if not twoRows then 1 elseif UIKit.isPhone() then 0.46 else 0.48), LayoutOrder = order, AutoButtonColor = false, ZIndex = 7 })
+			if twoRows and UIKit.isPhone() then
+				largerText(card)
+			end
+			card.Parent = row
 		end
 	end
 end
@@ -928,12 +945,16 @@ function drawDuo()
 	-- Invites waiting for an answer come first.
 	for _, invite in duoState.invites or {} do
 		order += 1
-		local row = make("Frame", { Size = UDim2.new(1, -14, 0, DUO_ROW), BackgroundTransparency = 1, LayoutOrder = order, ZIndex = 7 })
+		-- On phones the words get a line of their own above the two buttons.
+		local phone = UIKit.isPhone()
+		local row = make("Frame", { Size = UDim2.new(1, -14, 0, if phone then DUO_ROW * 1.8 else DUO_ROW), BackgroundTransparency = 1, LayoutOrder = order, ZIndex = 7 })
 		row.Parent = playerList
-		label({ Size = UDim2.fromScale(0.5, 1), Text = invite.name .. " invites you" .. (if locked then "" else "\n(partners for the whole season)"), TextXAlignment = Enum.TextXAlignment.Left, MaxText = 28, ZIndex = 7 }).Parent = row
-		local yes = button({ Position = UDim2.fromScale(0.52, 0), Size = UDim2.fromScale(0.23, 1), Text = "Join", BackgroundColor3 = COLORS.green, ZIndex = 7, MaxText = 28 })
+		local buttonY, buttonH = if phone then 0.46 else 0, if phone then 0.54 else 1
+		local yesX, buttonW = if phone then 0 else 0.52, if phone then 0.49 else 0.23
+		label({ Size = if phone then UDim2.fromScale(1, 0.44) else UDim2.fromScale(0.5, 1), Text = invite.name .. " invites you" .. (if locked then "" else "\n(partners for the whole season)"), TextXAlignment = Enum.TextXAlignment.Left, MaxText = 28, ZIndex = 7 }).Parent = row
+		local yes = button({ Position = UDim2.fromScale(yesX, buttonY), Size = UDim2.fromScale(buttonW, buttonH), Text = "Join", BackgroundColor3 = COLORS.green, ZIndex = 7, MaxText = 28 })
 		yes.Parent = row
-		local no = button({ Position = UDim2.fromScale(0.77, 0), Size = UDim2.fromScale(0.23, 1), Text = "No", BackgroundColor3 = COLORS.red, ZIndex = 7, MaxText = 28 })
+		local no = button({ Position = UDim2.fromScale(1 - buttonW, buttonY), Size = UDim2.fromScale(buttonW, buttonH), Text = "No", BackgroundColor3 = COLORS.red, ZIndex = 7, MaxText = 28 })
 		no.Parent = row
 		yes.Activated:Connect(function()
 			battleAction:FireServer("duoAnswer", { userId = invite.userId, accept = true })
@@ -1511,7 +1532,8 @@ local function buildExpeditions()
 	local pickHint = label({ Position = UDim2.fromScale(0.41, 0.43), Size = UDim2.fromScale(0.57, 0.05), Text = "", TextColor3 = COLORS.muted, TextXAlignment = Enum.TextXAlignment.Left, MaxText = 16, ZIndex = 6 })
 	pickHint.Parent = expeditionsPanel
 	local pickGrid = scroller(expeditionsPanel, UDim2.fromScale(0.41, 0.49), UDim2.fromScale(0.57, 0.34))
-	make("UIGridLayout", { CellSize = UDim2.new(0.18, 0, 0, 120), CellPadding = UDim2.new(0.02, 0, 0, 8), SortOrder = Enum.SortOrder.LayoutOrder }).Parent = pickGrid
+	local pickCells = make("UIGridLayout", { CellPadding = UDim2.new(0.02, 0, 0, 8), SortOrder = Enum.SortOrder.LayoutOrder })
+	pickCells.Parent = pickGrid
 	make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 6) }).Parent = pickGrid
 	local sendButton = button({ Position = UDim2.fromScale(0.41, 0.85), Size = UDim2.fromScale(0.17, 0.12), Text = "Send", Icon = "Campaign", IconSide = "Left", BackgroundColor3 = COLORS.green, ZIndex = 6 })
 	sendButton.Parent = expeditionsPanel
@@ -1588,6 +1610,8 @@ local function buildExpeditions()
 		local ex = view.expeditions
 		clear(missionList)
 		clear(pickGrid)
+		-- Four larger cards a row on phones, five elsewhere.
+		pickCells.CellSize = if UIKit.isPhone() then UDim2.new(0.23, 0, 0, 160) else UDim2.new(0.18, 0, 0, 120)
 		clear(expeditionRewards)
 		table.clear(awayClocks)
 		local order = 0
