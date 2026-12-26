@@ -20,7 +20,7 @@ P.cast={
 	Skater={"Glide","trail",rgb(94,219,255),780,540,2.15,"spin"},
 	Baker={"FreshBread","leaves",rgb(251,138,174),830,503,2.06,"bow"},
 	Drummer={"Rally","rhythm",rgb(255,169,86),808,574,2.15,"tap"},
-	Herbalist={"Regen","leaves",rgb(125,231,159),735,563,2.1,"sprout"},
+	Herbalist={"Regen","leaves",rgb(125,231,159),847,533,2.1,"sprout"},
 }
 function P.ease(a,b,t)
 	local x=math.clamp((t-a)/(b-a),0,1)

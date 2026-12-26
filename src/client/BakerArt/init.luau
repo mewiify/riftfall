@@ -122,7 +122,7 @@ end
 function Art.actor(parent, scale, manual)
 	local battle = false
 	local stage = Instance.new("Frame")
-	stage.Name = "Brawler"
+	stage.Name = "Baker"
 	stage.AnchorPoint = Vector2.new(0.5, 0.5)
 	stage.Position = UDim2.fromScale(0.5, 0.5)
 	stage.Size = UDim2.fromScale(scale or 1, scale or 1)

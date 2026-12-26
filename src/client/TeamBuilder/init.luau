@@ -13,6 +13,7 @@ local Rules = require(Shared.Progression.Rules) :: any
 local UnitFilter = require(Shared.Progression.UnitFilter)
 local Heroes = require(Shared.Combat.HeroData) :: { [string]: any }
 local Evolutions = require(Shared.Combat.Evolutions) :: any
+local Evolution = require(Shared.Progression.Evolution) :: any
 local Effects = require(Shared.Combat.Effects)
 local NewHeroes = require(Shared.Progression.NewHeroes)
 local SavedTeams = require(Shared.Progression.SavedTeams)
@@ -35,6 +36,11 @@ local EVENT_TEAMS: { [string]: string } = { winterTeam = "Event", weeklyTeam = "
 local OPEN = { towerTeam = "towerOpen", bossTeam = "bossOpen", duoTeam = "duoOpen" }
 
 local TeamBuilder = {}
+
+-- The hero with its evolution's numbers and texts, if it has one.
+local function evolved(d: any, h: any): any
+	return if h.evo then Evolutions.def(d, d.id .. "." .. h.evo) else d
+end
 
 -- The red NEW tag on heroes from the latest update (NewHeroes). Used on the unit tiles, the unit card and the
 -- Summon page's featured heroes.
@@ -288,7 +294,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		local mult = {}
 		local health, attack = 0, 0
 		for _, id in partyOrder(draft) do
-			local d = Heroes[id]
+			local d = evolved(Heroes[id], c.owned[id])
 			local row = if table.find(draft.Front, id) then "Front" else "Back"
 			local buff = d.rowBuff[row] or {}
 			mult[id] = c.owned[id].mult
@@ -661,18 +667,24 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			local textHeight = TextService:GetTextSize(skill.text, size, font, Vector2.new(if compact then 314 else 335, 3000)).Y + (if compact then 12 else 5)
 			local rowHeight = math.max(76, 42 + textHeight)
 			local row = ui.hit(list, "Skill" .. i, 2, at + 2, 420, rowHeight, function()
-				c.modal(title, Keywords.explain(skill.text), nil, nil, true)
+				if i == 1 then
+					c.passiveStars(d.id)
+				else
+					c.modal(title, Keywords.explain(skill.text), nil, nil, true)
+				end
 			end)
 			local plate = panel(row, "Band", 0, 0, 420, rowHeight, 1, 16, ink, accent, 1, 0.55)
 			plate.BackgroundTransparency = 0.14
 			ui.picture(row, "Skill_slot", 5, 10, 62, 62, 2)
 			ui.icon(row, key, 13, 18, 46)
-			local heading = ui.label(row, title, 70, 6, if skill.cooldown then 224 else 335, 29, ivory, true, true)
+			local heading = ui.label(row, title, 70, 6, if skill.cooldown or i == 1 then 224 else 335, 29, ivory, true, true)
 			bold(heading)
 			if i > 1 and i < #entries then
 				abilityShimmer(heading)
 			end
-			if skill.cooldown then
+			if i == 1 then
+				ui.label(row, "All stars", 294, 9, 115, 22, accent)
+			elseif skill.cooldown then
 				ui.label(row, (if c.phone then "" else "Every ") .. skill.cooldown .. " turns", 298, 9, 111, 22, accent)
 			end
 			local text = ui.label(row, "", 70, 39, 341, textHeight, WHITE, true)
@@ -700,6 +712,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 
 	local function portraitCard(p: Frame, c: any, d: any, h: any)
 		local id = c.detail
+		local kit = evolved(d, h) -- its evolution shows in the numbers, the passive and the cooldowns
 		local accent = ui.colors[d.rarity] or GOLD
 		local face = panel(p, "Portrait", 4, 5, 466, 866, 2, 29, Color3.new(1, 1, 1), ink, 3)
 		local metal = gradient(face, ivory, brass)
@@ -740,7 +753,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		end
 		local seal = panel(face, "Health", 14, 14, 99, 99, 5, 50, Color3.new(1, 1, 1), GOLD, 5)
 		gradient(seal, Color3.fromHex("9E434B"), Color3.fromHex("3D1427"))
-		ui.label(seal, ui.num(math.floor(d.hp * h.mult)), 6, 13, 87, 39, WHITE, false, true)
+		ui.label(seal, ui.num(math.floor(kit.hp * h.mult)), 6, 13, 87, 39, WHITE, false, true)
 		ui.label(seal, "HP", 10, 53, 79, 29, ivory)
 		for i = 1, h.stars do
 			local y = 122 + (i - 1) * 46
@@ -748,7 +761,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			shadow.ImageColor3, shadow.ImageTransparency = ink, 0.22
 			ui.picture(face, "Star", 16, y, 46, 46, 5)
 		end
-		for i, stat in { { "ATK", math.floor(d.atk * h.mult) }, { "SPD", d.spd } } do
+		for i, stat in { { "ATK", math.floor(kit.atk * h.mult) }, { "SPD", d.spd } } do
 			local y = 126 + (i - 1) * 96
 			local badge = panel(face, stat[1], 377, y, 67, 67, 4, 9, navy, ivory, 3)
 			badge.Rotation = 45
@@ -771,7 +784,6 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			ui.icon(preview, "Preview", 7, 5, 34)
 			ui.label(preview, "Preview", 45, 8, 94, 27, WHITE)
 		end
-		local kit = if h.evo then Evolutions.def(d, id .. "." .. h.evo) else d
 		skills(face, kit, h.stars, c, accent)
 
 		-- Keep the row bonus in sight when a long kit scrolls underneath the portrait.
@@ -844,7 +856,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			ui.label(star, ui.num(starGold), 94, 38, 148, 23, if richEnough then MINT else MIST)
 		elseif not h.starCost and Evolutions.ByHero[id] and c.evolve then
 			-- At max stars the button becomes Evolve, as on the hero page (the same dialog: HubView evolve).
-			ui.action(p, "StarUp", if h.evo then "Path " .. h.evo else "Evolve", "StarUp", 0, 278, 258, 72, function()
+			ui.action(p, "StarUp", Evolution.button(id, h.evo), "StarUp", 0, 278, 258, 72, function()
 				c.evolve(id)
 			end)
 		else
@@ -867,7 +879,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			ui.label(buy, "Buy copy", 65, 9, 177, 28, WHITE)
 			ui.label(buy, ui.num(price) .. " Rift Cores", 65, 39, 177, 23, if enough then MINT else MIST)
 		else
-			ui.label(p, why or "Can't be bought", 12, 397, 234, 57, MIST).TextWrapped = true
+			ui.label(p, why or "Can't be bought", 12, 384, 234, 86, MIST).TextWrapped = true
 		end
 		-- Upgrades first, then formation, then Reset and Story at the bottom (Gabr), as on the hero page.
 		ui.label(p, "FORMATION", 10, 474, 238, 22, MIST)

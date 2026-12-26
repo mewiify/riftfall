@@ -11,7 +11,7 @@ local TestedTeams = require(script.Parent.TestedTeams)
 
 local Rules = {}
 
--- evo: chosen evolution path ("A" or "B"), nil until the hero evolves (Progression/Evolution).
+-- evo: chosen evolution option (Combat/Evolutions), nil until the hero evolves. Old saves can still hold "A" or "B".
 export type HeroSave = { level: number, stars: number, dupes: number, goldSpent: number, coresSpent: number, evo: string? }
 export type Layout = { Front: { string }, Back: { string } }
 

@@ -28,9 +28,12 @@ return {
 				data.heroes[id] = Rules.newHero()
 			end
 		end
-		-- A full team, with an evolved hero who has four ability buttons.
+		-- A full team, with an evolved hero.
 		data.xp = 1e6
-		data.heroes.Riftwalker.stars, data.heroes.Riftwalker.evo = 5, "A"
+		data.heroes.Riftwalker.stars, data.heroes.Riftwalker.evo = 5, "Dot"
+		-- Heroes ready to evolve: a Support has three options, and Guard paid for one of the old paths.
+		data.heroes.Conductor.stars, data.heroes.Conductor.dupes = 5, 3
+		data.heroes.Guard.stars, data.heroes.Guard.evo = 5, "A"
 		data.team.Front, data.team.Back = { "Guard", "Duelist" }, { "Riftwalker", "Puppeteer", "Falconer" }
 		client:loadScreens()
 		u:advance(10)
@@ -100,11 +103,24 @@ return {
 		measure("Campaign", HUB)
 		press("HeroGuard")
 		measure("Hero details", HUB)
+		press("Skill1")
+		measure("Passive at every star", HUB)
+		press("Star2")
+		measure("Passive at 2 stars", HUB)
+		press("Cancel")
+		press("StarUp")
+		measure("Evolution choice", HUB)
+		press("PickTough") -- free, he already paid
+		u:advance(2)
+		t.check(data.heroes.Guard.evo == "Tough" and data.cores == 412, "Guard did not get his free new evolution")
 		press("Back")
 		press("GoUnits")
 		measure("Units", { "RiftfallHubView" })
 		press("TileGuard")
 		measure("Unit card", { "RiftfallHubView" })
+		press("Skill1")
+		measure("Passive from the unit card", { "RiftfallHubView" })
+		press("Cancel")
 		press("Back")
 		press("GoModes")
 		measure("Modes", HUB)
@@ -159,7 +175,6 @@ return {
 			end
 		end
 		t.check(social and strip and strip.x >= social.x + social.w, "Social covers the start of the turn order")
-		t.check(find("Convergence") ~= nil, "The evolved hero's fourth ability button is missing")
 		t.clean(u)
 	end,
 }

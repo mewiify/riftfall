@@ -80,31 +80,6 @@ AutoUse.Abilities = {
 	Snowglobe = { when = "allyLow", below = 0.33 }, -- hide a badly hurt ally
 	FlurryShake = SCORED,
 	SnowDome = SCORED,
-
-	-- Evolution abilities (Evolutions)
-	EvoRallytheRanks = SCORED,
-	EvoLastBastion = { when = "allyLow", below = 0.5 },
-	EvoOvercharge = SCORED,
-	EvoStormFront = { when = "enemyCount", atLeast = 2 },
-	EvoRiposteStance = { when = "enemyCount", atLeast = 2 },
-	EvoLunge = SCORED,
-	EvoMarionette = { when = "enemyActsNext" }, -- stop the strongest enemy's next turn
-	EvoCutStrings = { when = "enemiesWith", effect = "buff", atLeast = 1 },
-	EvoRicochet = SCORED,
-	EvoExecution = SCORED,
-	EvoLighthouse = SCORED,
-	EvoEmberGlow = SCORED,
-	EvoWildfire = SCORED,
-	EvoTransmute = { when = "enemiesWith", effect = "Burn", atLeast = 2 },
-	EvoElixir = SCORED,
-	EvoAvalanche = SCORED,
-	EvoPermafrost = { when = "enemiesWith", effect = "Chill", atLeast = 2 },
-	EvoFortissimo = SCORED,
-	EvoOverture = SCORED,
-	EvoConvergence = SCORED,
-	EvoRiftAnchor = SCORED,
-	EvoParadox = SCORED,
-	EvoHourglass = { when = "enemyCount", atLeast = 2 },
 } :: { [string]: Condition }
 
 return AutoUse

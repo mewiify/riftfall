@@ -69,6 +69,7 @@ local TeamBuilder=require(script.Parent:WaitForChild("TeamBuilder"))
 local rewards=require(script.Parent.SummonResults)
 local Observatory=require(script:WaitForChild("Observatory"))
 local preview=require(script.Parent.PyreShowcase)
+local PassiveStars=require(script.Parent.PassiveStars)
 local Keywords=require(script.Parent.Keywords)
 local Results=require(script.Parent.Results)
 local Backstory=require(script.Parent:WaitForChild("Backstory"))
@@ -593,8 +594,8 @@ function View.new(player,dispatch,battleGui,legacy)
  player:GetAttributeChangedSignal("AutoReplay"):Connect(refreshControls) -- campaign auto replay (CampaignAuto.client.luau)
  player:GetAttributeChangedSignal("RiftPass"):Connect(refreshControls) -- bought: the Units page opens saved teams 2 and 3
  player:GetAttributeChangedSignal("AutoNext"):Connect(refreshControls) -- campaign auto next stage
- local function modal(title,body,confirm,fn,explained,paint)
-  dialog={title,body,confirm,fn,nil,explained,paint} -- paint draws its own content
+ local function modal(title,body,confirm,fn,explained,paint,tall)
+  dialog={title,body,confirm,fn,nil,explained,paint,tall} -- paint draws its own content, in a window this tall
   draw()
  end
  local function askLeave(fn)
@@ -653,24 +654,40 @@ function View.new(player,dispatch,battleGui,legacy)
    label(b,h.levelCores,209,34,32,30,c,true)
   end
  end
- -- Hero evolution: at max stars the star button becomes Evolve, then shows the path (swap is free).
+ -- Hero evolution: at max stars the star button becomes Evolve, and picks one option for the hero's role.
+ -- Swapping is free, and so is the first pick of a hero who paid for one of the old paths.
  -- Shared by the hero page and the hero card on the Units page.
  local function evolve(id)
   local d,h=Heroes[id],owned[id]
-  local paths=Evolution.paths(id)
+  local options=Evolutions.ByHero[id]
   local dupes,cores=Evolution.cost(id)
-  local lines={}
-  for _,p in paths do
-   table.insert(lines,string.format("%s  %s%s: %s",p.key,p.name,if p.cooldown then " (cooldown "..p.cooldown..")" else "",p.text))
-  end
-  table.insert(lines,if h.evo then "Swapping paths is free." else string.format("Costs %d spare duplicates (you have %d) and %d Rift Cores.",dupes,h.dupes,cores))
-  modal(if h.evo then "Change "..d.name.."'s path" else "Evolve "..d.name,table.concat(lines,"\n\n"),nil,nil,nil,function(p)
-   for i,path in paths do
-    local mine=h.evo==path.key
-    action(p,"Path"..path.key,(if mine then "Current: " else "Take ")..path.name,nil,if i==1 then 80 else 410,325,286,79,
-     if mine then nil else function() dialog=nil draw() change("evolve",{id=id,path=path.key}) end,"Gold")
+  local able=Evolution.unaffordable(id,h,state.cores)==nil
+  local step=133 -- room for two full-size lines of text in each row
+  local height=#options*step+260
+  modal(if h.evo then "Change "..d.name.."'s evolution" else "Evolve "..d.name,"",nil,nil,nil,function(p)
+   for i,option in options do
+    local mine=h.evo==option.key
+    local tall=step-8
+    local row=frame(p,"Option"..option.key,40,112+(i-1)*step,696,tall)
+    picture(row,"Skill_bar",0,0,696,tall,1)
+    label(row,option.name,22,8,470,32,if mine then mint else gold,true)
+    local text=label(row,option.text,22,42,490,tall-50,white,true)
+    text.Font=Enum.Font.BuilderSansMedium
+    text.TextWrapped=true
+    text.TextYAlignment=Enum.TextYAlignment.Top
+    local limit=Instance.new("UITextSizeConstraint")
+    limit.MaxTextSize=27 limit.Parent=text
+    action(row,"Pick"..option.key,if mine then "Chosen" else "Choose",nil,524,(tall-70)/2,160,70,
+     if mine or not able then nil else function() dialog=nil draw() change("evolve",{id=id,path=option.key}) end,"Gold")
    end
-  end)
+   label(p,if h.evo then "Changing it is free." else string.format("Costs %d spare copies (you have %d) and %d Rift Cores (you have %s).",dupes,h.dupes,cores,num(state.cores)),40,height-152,696,28,if able then mist else gold)
+  end,height)
+ end
+ -- The passive at every star, from the hero page and the hero card on the Units page.
+ local function passiveStars(id)
+  modal(Heroes[id].name.."'s passive","",nil,nil,nil,function(p)
+   PassiveStars.paint(p,{label=label,picture=picture,hit=hit,colors={gold=gold}},Heroes[id],owned[id])
+  end,PassiveStars.HEIGHT)
  end
  local function selectHero(id,list)
   fromList=list
@@ -1185,7 +1202,7 @@ function View.new(player,dispatch,battleGui,legacy)
  end
  local function team(l,r)
   builder.paint(l,r,portrait,{state=state,owned=owned,which=which,draft=draft,dirty=dirty,detail=detail,list=fromList,all=all,filters=filters,scroll=scroll,
-   select=selectHero,heading=function(n) heading=n end,place=place,change=change,levelButton=levelButton,evolve=evolve,modal=modal,nav=nav,back=back,
+   select=selectHero,heading=function(n) heading=n end,place=place,change=change,levelButton=levelButton,evolve=evolve,passiveStars=passiveStars,modal=modal,nav=nav,back=back,
    filterBy=function(kind,value) if kind then filters[kind]=value end scroll=0 draw() end,
    phone=phone,
    toggleAll=function() all=not all scroll=0 draw() end,
@@ -1238,7 +1255,9 @@ function View.new(player,dispatch,battleGui,legacy)
   picture(r,"Hero_panel",0,5,729,762,1)
   label(r,string.upper(d.name),48,40,322,30,gold,true)
   label(r,if h then "Lv. "..h.level.."   •   "..num(h.power or Rules.power(id,h)).." power" else "Base stats",348,39,330,30,mist)
-  for i,a in {{"HP",math.floor(d.hp*mult)},{"ATK",math.floor(d.atk*mult)},{"SPD",d.spd}} do
+  -- An evolved hero shows its option: in the numbers, the passive and the cooldowns.
+  local shown=if h and h.evo then Evolutions.def(d,id.."."..h.evo) else d
+  for i,a in {{"HP",math.floor(shown.hp*mult)},{"ATK",math.floor(shown.atk*mult)},{"SPD",d.spd}} do
    local x=44+(i-1)*217
    picture(r,"Stats_panel",x,88,208,83,2)
    icon(r,a[1],x+15,106,49)
@@ -1246,19 +1265,20 @@ function View.new(player,dispatch,battleGui,legacy)
    label(r,num(a[2]),x+80,if phone then 128 else 124,118,31,white,true)
   end
   label(r,"Normal attack: 100% of attack   •   "..d.rowBuffText,50,182,628,26,mint,true)
-  -- An evolved hero shows its path: the passive names it, and Epic+ heroes list the new ability.
-  local shown=if h and h.evo then Evolutions.def(d,id.."."..h.evo) else d
   local skills={{id=shown.passive.id,text=require(Shared.Combat.Effects).passiveText(shown.passive,stars)}}
   for _,a in shown.abilities do table.insert(skills,a) end
   local gap=math.min(100,282/#skills) -- leaves room for the three rows of buttons below
   for i,a in skills do
    local y=225+(i-1)*gap
-   local b=hit(r,"Skill"..i,45,y,640,gap-5,function() modal(a.name or "Passive",Keywords.explain(a.text),nil,nil,true) end)
+   local b=hit(r,"Skill"..i,45,y,640,gap-5,function()
+    if i==1 then passiveStars(id) else modal(a.name,Keywords.explain(a.text),nil,nil,true) end
+   end)
    picture(b,"Skill_bar",0,0,640,gap-5,1)
    picture(b,"Skill_slot",18,(gap-73)/2,66,66,2)
    icon(b,if i==1 then a.id else UIKit.abilityKey(a.id),26,(gap-57)/2,50)
    label(b,a.name or "Passive",103,8,351,28,white,true,true)
-   if a.cooldown then label(b,a.cooldown.." turns",466,10,145,22,gold) end
+   if i==1 then label(b,"All stars",466,10,145,22,gold)
+   elseif a.cooldown then label(b,a.cooldown.." turns",466,10,145,22,gold) end
    local desc=label(b,Keywords.mark(a.text),103,39,505,gap-49,mist,true)
    desc.RichText=true
    Keywords.attach(desc)
@@ -1300,7 +1320,7 @@ function View.new(player,dispatch,battleGui,legacy)
     label(b,num(starGold),106,36,92,28,c,true)
    end
   elseif Evolutions.ByHero[id] then
-   action(r,"StarUp",if h.evo then "Path "..h.evo else "Evolve","StarUp",307,row1,204,75,function() evolve(id) end)
+   action(r,"StarUp",Evolution.button(id,h.evo),"StarUp",307,row1,204,75,function() evolve(id) end)
   else
    action(r,"StarUp","Max stars","StarUp",307,row1,204,75,nil)
   end
@@ -1400,7 +1420,7 @@ function View.new(player,dispatch,battleGui,legacy)
   pad.Parent=mask
   mask.Active=true
   if item.chapter then chapters(mask,item,dismiss,art) return end
-  local h=if item[5] or item[6] or item[7] then 570 else 458
+  local h=item[8] or if item[5] or item[6] or item[7] then 570 else 458
   -- On a phone the page is drawn very small, so a window there is drawn larger to keep its text readable.
   local zoom=math.clamp(.55/k,1,math.max(1,math.min(1.7,(width-40)/776,(height-60)/h)))
   local holder=frame(mask,"Window",width/2,height/2,776,h)

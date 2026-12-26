@@ -6,7 +6,7 @@
 --   lune run tests/lune/smart_auto_check pvp [teams]
 --       Echo Duels (both sides Smart Auto): mirror fights must flip with the round-1 tie, and the side split.
 --       Add "old" (before "evo") to play both sides with the old Auto rule instead, for comparison.
--- Add "evo" as the last argument to give every hero a random evolution path (if evolutions exist).
+-- Add "evo" as the last argument to give every hero a random evolution (if evolutions exist).
 local process = require("@lune/process")
 local game = require("./roblox")("tests/lune/Game.luau")
 local BattleEngine, HeroData, EnemyData, Campaign, Tower =
@@ -21,6 +21,7 @@ local oldAuto = args[#args] == "old" -- pvp only: both sides use the old Auto ru
 if oldAuto then
 	table.remove(args)
 end
+local Evolutions = game.Evolutions
 local MODE = args[1] or "pve"
 local TEAMS = tonumber(args[2]) or 40
 
@@ -45,7 +46,8 @@ local function teams(seed: number, n: number)
 		end
 		local evo = {}
 		for _, id in ids do
-			evo[id] = if rng:NextInteger(1, 2) == 1 then "A" else "B"
+			local options = Evolutions.ByHero[id]
+			evo[id] = options[rng:NextInteger(1, #options)].key
 		end
 		t.evo = evo
 		table.insert(list, t)

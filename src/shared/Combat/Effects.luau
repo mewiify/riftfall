@@ -135,11 +135,24 @@ function Effects.passiveText(passive: any, stars: number?): string
 		return passive.text
 	end
 	local grown = Effects.atStars(passive, stars)
-	for key, value in passive.fixed or {} do
-		grown[key] = value
-	end
 	local text = passive.template .. (if passive.starText then " " .. passive.starText else "")
 	return Effects.fillText(text, grown) .. (passive.evolvedText or "")
+end
+
+-- Only the numbers that grow with stars, as they are at that many stars and in the order the text says them,
+-- like { "31%", "7%" }.
+function Effects.starNumbers(passive: any, stars: number): { string }
+	local out: { string } = {}
+	if not passive.template then
+		return out
+	end
+	local one, two, now = Effects.atStars(passive, 1), Effects.atStars(passive, 2), Effects.atStars(passive, stars)
+	for token in string.gmatch(passive.template .. (passive.starText or ""), "{%w+}%%?") do
+		if Effects.fillText(token, one) ~= Effects.fillText(token, two) then
+			table.insert(out, Effects.fillText(token, now))
+		end
+	end
+	return out
 end
 
 return Effects
