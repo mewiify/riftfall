@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl | `earl/lancer-preview-fit` | Lancer fits the hero page preview | `src/client/PyreShowcase.luau` | 2026-12-26 |
