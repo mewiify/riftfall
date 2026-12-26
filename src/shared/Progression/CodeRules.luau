@@ -84,7 +84,11 @@ function CodeRules.check(
 			return nil, CodeRules.JOIN_GROUP
 		end
 	end
-	return { gold = amount(entry.gold), gems = amount(entry.gems), cores = amount(entry.cores) }, nil
+	local pay = { gold = amount(entry.gold), gems = amount(entry.gems), cores = amount(entry.cores) }
+	if pay.gold + pay.gems + pay.cores <= 0 then
+		return nil, "That code doesn't work" -- a typo in the reward: don't use the code up for nothing
+	end
+	return pay, nil
 end
 
 return CodeRules

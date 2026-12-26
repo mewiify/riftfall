@@ -32,6 +32,8 @@ export type Options = {
 	read: (userId: number) -> any?, -- a save view with .Data and :SetAsync(), or nil if there is no save
 	fresh: () -> any, -- a brand new save
 	online: (userId: number) -> boolean, -- in this server now
+	week: number?, -- the current Weekly Challenge week
+	clearScore: ((userId: number, week: number) -> ())?, -- deletes their Weekly Challenge score for a week
 }
 
 export type Report = {
@@ -58,12 +60,16 @@ function BetaWipe.check(options: Options): (boolean, string?)
 end
 
 -- The save a tester gets: a brand new save that owns the Founder Frame. Robux receipts already paid are kept.
-function BetaWipe.newSave(old: any, fresh: any): any
+-- `week` is the current Weekly Challenge week: earlier weeks count as paid, or their old scores would pay again.
+function BetaWipe.newSave(old: any, fresh: any, week: number?): any
 	local shop = Shop.newSave()
 	shop.owned[BetaWipe.FRAME] = true
 	local oldShop = if type(old) == "table" then old.shop else nil
 	if type(oldShop) == "table" and type(oldShop.receipts) == "table" then
 		shop.receipts = table.clone(oldShop.receipts)
+	end
+	if week then
+		fresh.weekly = { paid = math.max(0, week - 1) }
 	end
 	fresh.shop = shop -- the shop's own save entry, the same one ShopService keeps
 	return fresh
@@ -118,7 +124,18 @@ function BetaWipe.run(options: Options): (Report?, string?)
 				continue
 			end
 			if not options.dryRun then
-				view.Data = BetaWipe.newSave(view.Data, options.fresh())
+				-- This week's score goes first: if that fails, the save is left alone and can be tried again.
+				local clear, week = options.clearScore, options.week
+				if clear and week then
+					local clearOk, clearErr = pcall(function()
+						clear(id, week)
+					end)
+					if not clearOk then
+						table.insert(report.skipped, { id = id, reason = "could not clear the weekly score: " .. tostring(clearErr) })
+						continue
+					end
+				end
+				view.Data = BetaWipe.newSave(view.Data, options.fresh(), week)
 				local setOk, setErr = pcall(function()
 					view:SetAsync()
 				end)

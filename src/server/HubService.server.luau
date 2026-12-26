@@ -321,12 +321,17 @@ handlers.autoFill = function(player, data)
 	return true, nil
 end
 
+local function offlineBonus(player: Player): number
+	return GoldBoost.total(player, SocialServer.goldBonus(player))
+end
+PlayerData.offlineGoldBonus = offlineBonus -- so the amount shown is the amount paid
+
 handlers.claimOffline = function(player, data)
 	local pay = PlayerData.afkPay(player, data)
 	if pay.minutes < 1 then
 		return false, "Nothing to collect yet"
 	end
-	local gold = math.floor(pay.gold * (1 + GoldBoost.total(player, SocialServer.goldBonus(player))))
+	local gold = math.floor(pay.gold * (1 + offlineBonus(player)))
 	data.gold += gold
 	Analytics:earned(player, data, "gold", gold, "TimedReward", "offline")
 	local joined = Rules.addXp(data, pay.xp)

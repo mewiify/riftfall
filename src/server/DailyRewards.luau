@@ -34,11 +34,14 @@ end
 local DailyRewards = {}
 
 local function openModes(data: any): { [string]: boolean }
+	local dailies = data.dailies
+	local wonToday = typeof(dailies) == "table" and dailies.challengeDay == Dailies.dayNumber(os.time())
 	return {
 		tower = Tower.unlocked(data.stage, data.campaignDone),
 		boss = BossChallenge.unlocked(data.stage, data.campaignDone),
 		-- The Daily Challenge task is offered only where the Daily Challenge is in the game (server/DailyChallenge).
-		challenge = script.Parent:FindFirstChild("DailyChallenge") ~= nil and not PlayerData.needsTutorial(data),
+		challenge = script.Parent:FindFirstChild("DailyChallenge") ~= nil and not PlayerData.needsTutorial(data)
+			and not wonToday, -- won already: it is locked until tomorrow, so a swap must not offer it
 		newStage = not data.campaignDone, -- nothing new to clear once the campaign is done
 	}
 end

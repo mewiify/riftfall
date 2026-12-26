@@ -20,7 +20,7 @@ DuoTower.SCALE_MULT = 1.5 -- enemies are tougher than in the solo Tower (placeho
 DuoTower.SEASON_DAYS = 28 -- the leaderboard resets every 4 weeks (approved)
 -- Season 1 starts at launch. Until then (nil) everything is "preseason" (season 0): the board works,
 -- but it never ends and earns no capsules, so testers can't take the exclusive unit.
-DuoTower.SEASON_START = nil :: number? -- set to the launch time (os.time) when the game goes live
+DuoTower.SEASON_START = nil :: number? -- set to the launch time (os.time) when the game goes live: a step in docs/release/public-steps.md
 DuoTower.CAPSULE_RANKS = 50 -- ranks 1-50 of a season each earn a mystery capsule (Earl, 2026-12-17)
 DuoTower.CAPSULE_LOOKBACK = 2 -- finished seasons checked for a capsule when a player joins
 -- Matchmaking across servers (Earl, 2026-12-18): see server/DuoQueue.luau.

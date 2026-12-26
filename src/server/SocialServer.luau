@@ -500,6 +500,17 @@ local function giftCount(record: Record): number
 	return count
 end
 
+-- The join requests that haven't run out (Social.GuildRequestDays).
+local function liveRequests(guild: Guild): { [string]: any }
+	local live = {}
+	for id, request in guild.requests or {} do
+		if now() - (request.at or 0) < Social.GuildRequestDays * 86400 then
+			live[id] = request
+		end
+	end
+	return live
+end
+
 local function guildView(player: Player): any
 	local guild = myGuild(player)
 	if not guild then
@@ -527,7 +538,7 @@ local function guildView(player: Player): any
 		return a.xp > b.xp
 	end)
 	local requests = {}
-	for id, request in guild.requests or {} do
+	for id, request in liveRequests(guild) do
 		table.insert(requests, { userId = tonumber(id), name = request.name, at = request.at })
 	end
 	table.sort(requests, function(a, b)
@@ -594,7 +605,8 @@ local function state(player: Player): any
 		party = party,
 		partyInvites = partyInvites,
 		shop = shop,
-		appliedTo = record.applied,
+		-- Their button reads "Asked" only while the request still stands.
+		appliedTo = if record.applied and now() - (record.appliedAt or 0) < Social.GuildRequestDays * 86400 then record.applied else nil,
 		here = (function()
 			-- Everyone else in this server, so any player's profile is one tap away.
 			local list = {}
@@ -1082,20 +1094,25 @@ local function filterText(text: string, userId: number): string?
 	return if ok then result else nil
 end
 
+local ALREADY_IN = "Already in a guild"
+
 -- Puts the player in a guild: their record first (so they can't be in two), then the guild.
 local function enterGuild(userId: number, name: string, id: string, asRole: string): (boolean, string?)
 	local claimed = false
+	local applied: string?, inOther = nil, false
 	updateRecord(userId, function(r)
-		if r.guild and r.guild ~= id then
+		inOther = r.guild ~= nil and r.guild ~= id
+		if inOther then
 			return nil
 		end
+		applied = r.applied
 		r.guild = id
 		r.applied = nil
 		claimed = true
 		return r
 	end)
 	if not claimed then
-		return false, "Already in a guild"
+		return false, if inOther then ALREADY_IN else "Couldn't join, try again"
 	end
 	local full = false
 	local wrote, guild = pcall(updateGuild, id, function(g: any): any
@@ -1119,6 +1136,7 @@ local function enterGuild(userId: number, name: string, id: string, asRole: stri
 				return nil
 			end
 			r.guild = nil
+			r.applied = applied -- their request still stands
 			return r
 		end)
 		if not wrote then
@@ -1255,6 +1273,7 @@ actions.joinGuild = function(player, arg)
 	local result = "sent"
 	updateGuild(guild.id, function(g)
 		g.requests = g.requests or {}
+		g.requests = liveRequests(g) -- old requests don't keep the list full
 		local count = 0
 		for _ in g.requests do
 			count += 1
@@ -1271,6 +1290,7 @@ actions.joinGuild = function(player, arg)
 	end
 	updateRecord(player.UserId, function(r)
 		r.applied = guild.id
+		r.appliedAt = now()
 		return r
 	end)
 	pingGuild(guild.id)
@@ -1311,18 +1331,22 @@ actions.acceptMember = function(player, arg)
 	if not hasRank(stored, player.UserId, "Officer") then
 		return false, "Only the leader and officers can do that"
 	end
-	local request = guild.requests and guild.requests[key(target)]
+	local request = liveRequests(guild)[key(target)]
 	if not request then
 		return false, "That request is gone"
 	end
 	local ok, err = enterGuild(target, request.name or nameOf(target), guild.id, "Member")
 	if not ok then
-		updateGuild(guild.id, function(g)
-			if g.requests then
-				g.requests[key(target)] = nil
-			end
-			return g
-		end)
+		-- Only a player who joined another guild loses the request. When this one is full or the save failed, it
+		-- stays, so the officer can try again.
+		if err == ALREADY_IN then
+			updateGuild(guild.id, function(g)
+				if g.requests then
+					g.requests[key(target)] = nil
+				end
+				return g
+			end)
+		end
 		return false, err
 	end
 	ping(target)
@@ -1485,7 +1509,14 @@ local function setRole(player: Player, target: number?, newRole: string): (boole
 			end
 		end
 		if newRole == "Leader" then
-			g.members[key(player.UserId)].role = "Officer"
+			-- The old leader becomes an officer if there is room (the new leader's own officer place counts as free).
+			local officers = 0
+			for id, m in g.members do
+				if m.role == "Officer" and id ~= key(target) then
+					officers += 1
+				end
+			end
+			g.members[key(player.UserId)].role = if officers < Social.GuildMaxOfficers then "Officer" else "Member"
 		end
 		member.role = newRole
 		return g
@@ -1902,7 +1933,7 @@ actions.partyDecline = function(player, arg)
 	return true, nil
 end
 
--- Takes a member out. A leaving leader hands the party to the member who joined first.
+-- Takes a member out. A leaving leader hands the party to the member who joined first, of those still playing.
 local function leaveParty(userId: number, partyId: string)
 	local ended = false
 	local party = Stores.updateParty("P", partyId, function(old)
@@ -1915,14 +1946,15 @@ local function leaveParty(userId: number, partyId: string)
 			return old -- ended below, so the last member is cleared too
 		end
 		if old.leader == userId then
-			local nextLeader, first = nil, math.huge
+			local nextLeader, first, firstAway = nil, math.huge, true
 			for id, member in old.members do
-				if (member.joined or 0) < first then
-					nextLeader, first = tonumber(id), member.joined or 0
+				local away, joined = member.away ~= nil, member.joined or 0
+				if nextLeader == nil or (firstAway and not away) or (away == firstAway and joined < first) then
+					nextLeader, first, firstAway = tonumber(id), joined, away
 				end
 			end
 			old.leader = nextLeader
-			old.leaderAway = nil
+			old.leaderAway = if nextLeader and firstAway then old.members[key(nextLeader)].away else nil
 			old.job = nil -- set below from where the new leader is
 		end
 		return old
@@ -2224,7 +2256,10 @@ local function setPresence(player: Player)
 end
 
 local function onPlayerAdded(player: Player)
-	local data = PlayerData.wait(player, 30)
+	local data = nil
+	while not data and player.Parent do -- a slow save must not leave friends and guilds on "Still loading" all visit
+		data = PlayerData.wait(player, 30)
+	end
 	if not data or not player.Parent then
 		return
 	end

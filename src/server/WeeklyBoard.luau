@@ -45,6 +45,15 @@ local function storeFor(week: number): OrderedDataStore?
 	return if ok then stores[week] else nil
 end
 
+-- Deletes a player's score for a week (the private-test wipe, BetaWipe). Errors if it can't.
+function WeeklyBoard.clear(userId: number, week: number)
+	local store = storeFor(week)
+	if not store then
+		error("the weekly board can't be reached")
+	end
+	store:RemoveAsync(tostring(userId))
+end
+
 local function nameOf(userId: number): string
 	if names[userId] then
 		return names[userId]

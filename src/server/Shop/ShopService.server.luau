@@ -76,18 +76,24 @@ local function gemsRestricted(player: Player): boolean
 	return restricted[player]
 end
 
+-- Asks Roblox whether the player owns a game pass and remembers a yes for this visit. Also returns false as the
+-- second value when Roblox could not answer.
+local function askRoblox(player: Player, passId: number, known: { [Player]: boolean }): (boolean, boolean)
+	if known[player] then
+		return true, true
+	end
+	local ok, owns = pcall(function()
+		return MarketplaceService:UserOwnsGamePassAsync(player.UserId, passId)
+	end)
+	if ok and owns == true and player.Parent then
+		known[player] = true
+	end
+	return ok and owns == true, ok
+end
+
 local realPass: { [Player]: boolean } = {}
 local function ownsRealPass(player: Player): boolean
-	if Shop.Pass.gamePassId == 0 then
-		return false
-	end
-	if not realPass[player] then
-		local ok, owns = pcall(function()
-			return MarketplaceService:UserOwnsGamePassAsync(player.UserId, Shop.Pass.gamePassId)
-		end)
-		realPass[player] = ok and owns == true
-	end
-	return realPass[player]
+	return Shop.Pass.gamePassId ~= 0 and (askRoblox(player, Shop.Pass.gamePassId, realPass))
 end
 
 local realGold: { [Player]: boolean } = {}
@@ -95,16 +101,7 @@ local function ownsGoldBooster(player: Player, s: any): boolean
 	if s.goldPass == true and RunService:IsStudio() then
 		return true -- Studio test only (the live game asks Roblox about the game pass)
 	end
-	if Shop.GoldBooster.gamePassId == 0 then
-		return false
-	end
-	if not realGold[player] then
-		local ok, owns = pcall(function()
-			return MarketplaceService:UserOwnsGamePassAsync(player.UserId, Shop.GoldBooster.gamePassId)
-		end)
-		realGold[player] = ok and owns == true
-	end
-	return realGold[player]
+	return Shop.GoldBooster.gamePassId ~= 0 and (askRoblox(player, Shop.GoldBooster.gamePassId, realGold))
 end
 
 local function hasPass(player: Player, s: any): boolean
@@ -191,7 +188,8 @@ end
 -- Roblox calls this for every Developer Product purchase, possibly more than once.
 MarketplaceService.ProcessReceipt = function(receipt: any)
 	local player = Players:GetPlayerByUserId(receipt.PlayerId)
-	local data = player and PlayerData.get(player)
+	-- Roblox sends an unfinished purchase again as the player joins, often before their save has loaded.
+	local data = player and PlayerData.wait(player, 30)
 	if not player or not data then
 		return Enum.ProductPurchaseDecision.NotProcessedYet -- Roblox tries again on their next visit
 	end
@@ -234,15 +232,48 @@ MarketplaceService.ProcessReceipt = function(receipt: any)
 	return if saved then Enum.ProductPurchaseDecision.PurchaseGranted else Enum.ProductPurchaseDecision.NotProcessedYet
 end
 
+-- Asks Roblox about a pass until it gets the answer it is waiting for, then turns the perks on. Waits longer after
+-- each try. `untilOwned` (just bought): keep asking on a no too, because Roblox can answer from an old copy for a
+-- while after a purchase. Otherwise only a failed check is tried again.
+local RECHECKS = { 0, 2, 3, 5, 10, 20, 30, 60, 120, 300 }
+local checking: { [Player]: { [number]: boolean } } = {}
+local function recheck(player: Player, passId: number, known: { [Player]: boolean }, untilOwned: boolean)
+	local mine = checking[player] or {}
+	checking[player] = mine
+	if mine[passId] then
+		return
+	end
+	mine[passId] = true
+	for _, seconds in RECHECKS do
+		if seconds > 0 then
+			task.wait(seconds)
+		end
+		if not player.Parent then
+			break
+		end
+		local owns, answered = askRoblox(player, passId, known)
+		if owns then
+			local data = PlayerData.wait(player, 30)
+			if data then
+				publish(player, save(data))
+			end
+			break
+		elseif answered and not untilOwned then
+			break
+		end
+	end
+	mine[passId] = nil
+end
+
+-- A cheater can fire this signal themselves, so it only says "ask Roblox now". It never gives the perks.
+-- Each new visit asks again, so a refunded pass stops working.
 MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, passId: number, bought: boolean)
-	local data = PlayerData.get(player)
-	if bought and passId == Shop.Pass.gamePassId and passId ~= 0 and data then
-		-- This visit only: each new visit asks Roblox, so a refunded pass stops working.
-		realPass[player] = true
-		publish(player, save(data))
-	elseif bought and passId == Shop.GoldBooster.gamePassId and passId ~= 0 and data then
-		realGold[player] = true
-		publish(player, save(data))
+	if not bought or passId == 0 then
+		return
+	elseif passId == Shop.Pass.gamePassId then
+		recheck(player, passId, realPass, true)
+	elseif passId == Shop.GoldBooster.gamePassId then
+		recheck(player, passId, realGold, true)
 	end
 end)
 
@@ -379,9 +410,19 @@ shopRequest.OnServerInvoke = function(player: Player, action: any, arg: any)
 end
 
 local function onPlayer(player: Player)
-	local data = PlayerData.wait(player, 30)
-	if data then
-		publish(player, save(data))
+	local data = nil
+	while not data and player.Parent do -- a slow save must not leave the paid perks off for the whole visit
+		data = PlayerData.wait(player, 30)
+	end
+	if not data then
+		return
+	end
+	publish(player, save(data))
+	-- One failed check must not either.
+	for passId, known in { [Shop.Pass.gamePassId] = realPass, [Shop.GoldBooster.gamePassId] = realGold } do
+		if passId ~= 0 and not known[player] then
+			task.spawn(recheck, player, passId, known, false)
+		end
 	end
 end
 Players.PlayerAdded:Connect(onPlayer)
@@ -392,4 +433,5 @@ Players.PlayerRemoving:Connect(function(player)
 	restricted[player] = nil
 	realPass[player] = nil
 	realGold[player] = nil
+	checking[player] = nil
 end)

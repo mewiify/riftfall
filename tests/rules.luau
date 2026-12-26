@@ -305,8 +305,10 @@ do
 	assert(not check("NOPE", {}) and not check("", {}) and not check(5, {}) and not check(string.rep("A", 500), {}))
 	assert(check("DATED", {}) and not check("DATED", {}, day + 2 * 86400), "a code ends after its last day")
 	assert(not check("TYPO", {}), "a wrong date closes the code")
-	local odd = check("ODD", {})
-	assert(odd and odd.gold == 0 and odd.gems == 0, "strange amounts pay nothing")
+	assert(not check("ODD", {}), "a code with a typo in its reward is refused, so it isn't used up for nothing")
+	codes.HALF = { gold = 7, gems = -5 }
+	local half = check("HALF", {})
+	assert(half and half.gold == 7 and half.gems == 0, "a strange amount pays nothing")
 end
 
 -- Group-only codes: pay only members of the group, and fail closed when the group can't be checked
