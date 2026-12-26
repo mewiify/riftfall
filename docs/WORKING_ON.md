@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl | `earl/phone-screens-2` | Larger text and buttons on phones: Shop, News, Daily Challenge, Expeditions, Duo, Battle log | `HubUI.client.luau`, `RewardsUI`, `NewsUI`, `Shop/ShopUI`, `BattleLog` | 2026-12-26 |
