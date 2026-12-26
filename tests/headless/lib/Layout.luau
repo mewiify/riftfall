@@ -220,6 +220,20 @@ local function inList(inst: any, layout: any, area: Box): Box
 	local parent = Instance.state[inst].parent
 	local flat = tostring(layout.FillDirection):find("Horizontal") ~= nil
 	local gap = layout.Padding.Scale * (if flat then area.w else area.h) + layout.Padding.Offset * area.k
+	if flat and layout.Wraps then -- rows from the top left, which is all the game uses
+		local x, y, tallest = 0, 0, 0
+		for _, child in ordered(parent, layout) do
+			local cw, ch, ck = sizeIn(child, area)
+			if x > 0 and x + cw > area.w + 0.01 then
+				x, y, tallest = 0, y + tallest + gap, 0
+			end
+			if child == inst then
+				return { x = area.x + x, y = area.y + y, w = cw, h = ch, k = ck }
+			end
+			x += cw + gap
+			tallest = math.max(tallest, ch)
+		end
+	end
 	local total, mine, w, h, k = -gap, 0, 0, 0, 1
 	for _, child in ordered(parent, layout) do
 		local cw, ch, ck = sizeIn(child, area)

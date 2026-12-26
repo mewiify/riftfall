@@ -471,7 +471,7 @@ local function heroCard(parent: Instance, id: string, props: { [string]: any }):
 	make("Frame", { Name = "Rarity", Position = UDim2.fromScale(0.025, 0.14), Size = UDim2.fromScale(0.04, 0.66), BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = card.ZIndex + 1 }, { UIKit.corner(0.4) :: Instance }).Parent = card
 	label({ Position = UDim2.fromScale(0.1, 0.06), Size = UDim2.fromScale(0.86, 0.5), ZIndex = card.ZIndex + 2, MaxText = 18,
 		Text = if def then def.name else id }).Parent = card
-	label({ Position = UDim2.fromScale(0.1, 0.56), Size = UDim2.fromScale(0.86, 0.36), ZIndex = card.ZIndex + 2, MaxText = 13, Outline = false,
+	label({ Position = UDim2.fromScale(0.1, 0.56), Size = UDim2.fromScale(0.86, 0.36), ZIndex = card.ZIndex + 2, MaxText = if UIKit.isPhone() then 16 else 13, Outline = false,
 		TextColor3 = color, Text = rarity .. (if def and def.class then "  " .. def.class else "") }).Parent = card
 	return card
 end
@@ -484,11 +484,13 @@ local function drawChallenge()
 		return
 	end
 	syncPicks(c)
+	-- Phones: this window has no tabs, so the page starts higher (see redraw) and the heroes get taller cards.
+	local phone = UIKit.isPhone()
 
 	-- Header: the name is the only hint, so it is big.
-	label({ Position = UDim2.fromScale(0, 0), Size = UDim2.fromScale(1, 0.09), ZIndex = 3, MaxText = 34, TextColor3 = COLORS.active,
+	label({ Position = UDim2.fromScale(0, 0), Size = UDim2.fromScale(1, if phone then 0.08 else 0.09), ZIndex = 3, MaxText = 34, TextColor3 = COLORS.active,
 		Text = c.name }).Parent = body
-	local y = 0.09
+	local y = if phone then 0.08 else 0.09
 	if c.trait then
 		label({ Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, 0.055), ZIndex = 3, MaxText = 18, TextColor3 = COLORS.muted, Outline = false, TextWrapped = true,
 			Text = string.format("%s: %s", c.trait.name, c.trait.text) }).Parent = body
@@ -512,17 +514,18 @@ local function drawChallenge()
 		Text = string.format("First win today: %s.  Pick 5 of these 10 heroes.", rewardText(c.reward or {})) }).Parent = body
 
 	-- The pool: two rows of five. Tap to add to the team or take out.
-	local poolTop = 0.27
+	local poolTop = if phone then 0.25 else 0.27
+	local poolStep, poolHeight = if phone then 0.138 else 0.105, if phone then 0.13 else 0.095
 	for i, id in c.pool do
 		local col, rowIndex = (i - 1) % 5, (i - 1) // 5
 		local picked = indexOf(chosen, id) ~= nil
 		local card = heroCard(body, id, {
-			Position = UDim2.fromScale(col * 0.2 + 0.004, poolTop + rowIndex * 0.105),
-			Size = UDim2.fromScale(0.192, 0.095),
+			Position = UDim2.fromScale(col * 0.2 + 0.004, poolTop + rowIndex * poolStep),
+			Size = UDim2.fromScale(0.192, poolHeight),
 			BackgroundColor3 = if picked then COLORS.green else COLORS.panelLight,
 		})
 		if picked then
-			label({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.98, 0.02), Size = UDim2.fromScale(0.2, 0.45), ZIndex = card.ZIndex + 3, MaxText = 18,
+			label({ AnchorPoint = Vector2.new(1, 0), Position = if phone then UDim2.fromScale(1.01, -0.1) else UDim2.fromScale(0.98, 0.02), Size = UDim2.fromScale(if phone then 0.12 else 0.2, 0.45), ZIndex = card.ZIndex + 3, MaxText = 18,
 				Text = "✓", TextColor3 = COLORS.hp }).Parent = card
 		end
 		card.Activated:Connect(function()
@@ -541,7 +544,7 @@ local function drawChallenge()
 	end
 
 	-- The team: Front (2 slots) and Back (3 slots).
-	local teamTop = 0.5
+	local teamTop = if phone then 0.53 else 0.5
 	local full = #chosen == TEAM_SIZE
 	local rows = {
 		{ key = "Front", slots = Rules.MAX_FRONT, x = 0, width = 0.39 },
@@ -555,7 +558,7 @@ local function drawChallenge()
 			local id = layout[row.key][s]
 			local props = {
 				Position = UDim2.fromScale(row.x + (s - 1) * slotWidth + 0.004, teamTop + 0.055),
-				Size = UDim2.fromScale(slotWidth - 0.008, 0.1),
+				Size = UDim2.fromScale(slotWidth - 0.008, if phone then 0.13 else 0.1),
 			}
 			local slot: TextButton
 			if id then
@@ -599,17 +602,18 @@ local function drawChallenge()
 			end)
 		end
 	end
-	label({ Position = UDim2.fromScale(0, teamTop + 0.165), Size = UDim2.fromScale(1, 0.045), ZIndex = 3, MaxText = 15, TextColor3 = COLORS.muted, Outline = false,
+	label({ Position = UDim2.fromScale(0, teamTop + (if phone then 0.19 else 0.165)), Size = UDim2.fromScale(1, if phone then 0.05 else 0.045), ZIndex = 3, MaxText = 15, TextColor3 = COLORS.muted, Outline = false,
 		Text = if full then "To swap rows, tap a hero in the team, then a hero in the other row."
 			else string.format("%d/%d picked. Tap a picked hero in the pool to take them out.", #chosen, TEAM_SIZE) }).Parent = body
 
 	-- Fight: only with exactly 2 in front and 3 in back.
+	local buttonY, buttonH = if phone then 0.785 else 0.74, if phone then 0.13 else 0.12
 	local ready = full and #layout.Front == Rules.MAX_FRONT and #layout.Back == Rules.MAX_BACK
-	label({ Position = UDim2.fromScale(0, 0.75), Size = UDim2.fromScale(0.36, 0.1), ZIndex = 3, MaxText = 17, TextColor3 = COLORS.muted, Outline = false, TextWrapped = true,
+	label({ Position = UDim2.fromScale(0, buttonY + 0.01), Size = UDim2.fromScale(0.36, 0.1), ZIndex = 3, MaxText = 17, TextColor3 = COLORS.muted, Outline = false, TextWrapped = true,
 		Text = "The fight plays itself with Smart Auto. Your choice is the team." }).Parent = body
 	-- The same Auto-fill as every other mode (Earl, 2026-12-23): the strongest team in general, not this puzzle's
 	-- answer. Every challenge is built to beat that team (tests/challenge.luau), so it is only a starting point.
-	local fill = button({ Name = "ChallengeFill", Position = UDim2.fromScale(0.38, 0.74), Size = UDim2.fromScale(0.22, 0.12), ZIndex = 3, MaxText = 24,
+	local fill = button({ Name = "ChallengeFill", Position = UDim2.fromScale(0.38, buttonY), Size = UDim2.fromScale(0.22, buttonH), ZIndex = 3, MaxText = 24,
 		Text = "Auto-fill", BackgroundColor3 = COLORS.blue })
 	fill.Parent = body
 	fill.Activated:Connect(function()
@@ -624,7 +628,7 @@ local function drawChallenge()
 		layout = team -- its own rows, not the ones relayout guesses
 		redraw()
 	end)
-	local fight = button({ Name = "ChallengeFight", Position = UDim2.fromScale(0.62, 0.74), Size = UDim2.fromScale(0.38, 0.12), ZIndex = 3, MaxText = 24,
+	local fight = button({ Name = "ChallengeFight", Position = UDim2.fromScale(0.62, buttonY), Size = UDim2.fromScale(0.38, buttonH), ZIndex = 3, MaxText = 24,
 		Text = "Fight (auto)", BackgroundColor3 = if ready then COLORS.green else COLORS.cooling, AutoButtonColor = ready })
 	fight.Parent = body
 	fight.Activated:Connect(function()
@@ -654,6 +658,8 @@ function redraw()
 	for _, o in { dailyTab, calendarTab, weeklyTab, claimAll, resetLabel } :: { GuiObject } do
 		o.Visible = not alone
 	end
+	local bodyTop = if alone and UIKit.isPhone() then 0.135 else 0.25
+	body.Position, body.Size = UDim2.fromScale(0.03, bodyTop), UDim2.fromScale(0.94, 0.97 - bodyTop)
 	local title = page:FindFirstChild("Title")
 	if title and title:IsA("TextLabel") then
 		title.Text = if alone then "Daily Challenge" else "Rewards"

@@ -434,6 +434,7 @@ end
 function draw()
 	for name, tab in tabs do
 		UIKit.tab(tab, name == page)
+		tab.Size = UDim2.fromScale(0.226, if UIKit.isPhone() then 0.1 else 0.084)
 	end
 	for _, child in body:GetChildren() do
 		if child:IsA("GuiObject") then

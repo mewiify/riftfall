@@ -262,10 +262,14 @@ end)
 -- The two tabs
 local pages: { [string]: GuiObject } = { Now = nowPage, Updates = log, Codes = codePage }
 local tabs: { [string]: TextButton } = {}
+local shownPage = "Now"
 local function openPage(name: string)
+	shownPage = name
+	local tabHeight = if UIKit.isPhone() then 0.105 else 0.085
 	for page, object in pages do
 		object.Visible = page == name
 		UIKit.tab(tabs[page], page == name)
+		tabs[page].Size = UDim2.fromScale(0.23, tabHeight)
 	end
 end
 for i, name in { "Now", "Updates", "Codes" } do
@@ -288,6 +292,7 @@ openPage("Now")
 
 local function setOpen(open: boolean)
 	if open and not window.Visible then
+		openPage(shownPage) -- fits the tabs to the screen, which may have changed size
 		drawNow() -- events start and end by date, so check again on every open
 	end
 	window.Visible = open
