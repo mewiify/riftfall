@@ -5,7 +5,7 @@ return {
         Spotlight = {960, 505, 12},
         SpotlightP1_ = {960, 505, 12},
         SpotlightP2_ = {960, 505, 12},
-        SpotlightP3_ = {960, 505, 22},
+        SpotlightP3_ = {960, 505, 12},
         SpotlightP4_ = {640, 505, 8},
     },
     Rects = {

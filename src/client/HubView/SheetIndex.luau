@@ -7,7 +7,7 @@ return {
         SpotlightP1_ = {1024, 678, 14},
         SpotlightP2_ = {1024, 678, 15},
         SpotlightP3_ = {1024, 678, 16},
-        SpotlightP4_ = {1024, 678, 28},
+        SpotlightP4_ = {1024, 678, 14},
         SpotlightP5_ = {1024, 678, 15},
         SpotlightP6_ = {1024, 678, 15},
     },
