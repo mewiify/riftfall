@@ -38,6 +38,33 @@ local clash: any = { heroes = { Gone = hero(2, 1) }, retiredHeroes = { Gone = he
 SaveMigrations.keepHeroes(clash, known)
 assert(clash.heroes.Gone == nil and clash.retiredHeroes.Gone.level == 9 and clash.retiredHeroes["Gone#2"].level == 2)
 
+-- Teams: a server that doesn't know a hero takes it out of the team, and the next server that does puts it back.
+do
+	local function teamsOf(save: any): any
+		return { team = save.team, towerTeam = save.towerTeam }
+	end
+	local save: any = { team = { Front = { "Guard" }, Back = { "Newbie", "Stoker" } }, towerTeam = { Front = { "Newbie" }, Back = {} } }
+	local older = { Guard = true, Stoker = true }
+	local newer = { Guard = true, Stoker = true, Newbie = true }
+	SaveMigrations.keepTeams(save, teamsOf(save), older)
+	assert(table.concat(save.team.Back, " ") == "Stoker" and #save.towerTeam.Front == 0, "an unknown hero leaves the teams")
+	SaveMigrations.keepTeams(save, teamsOf(save), older) -- a second older server changes nothing
+	assert(save.heldTeams.team ~= nil and save.heldTeams.towerTeam ~= nil)
+	save.towerTeam.Front = { "Stoker" } -- the player picks a new Tower team there
+	SaveMigrations.keepTeams(save, teamsOf(save), newer)
+	assert(table.concat(save.team.Back, " ") == "Newbie Stoker", "the hero is back in its own place")
+	assert(table.concat(save.towerTeam.Front, " ") == "Stoker", "a team changed since is the player's own")
+	assert(next(save.heldTeams) == nil, "nothing stays held")
+
+	-- A campaign team emptied and filled again by the game still comes back.
+	save.team = { Front = { "Newbie" }, Back = {} }
+	SaveMigrations.keepTeams(save, teamsOf(save), older)
+	save.team = { Front = { "Guard" }, Back = {} }
+	SaveMigrations.replacedTeam(save, "team", save.team)
+	SaveMigrations.keepTeams(save, teamsOf(save), newer)
+	assert(table.concat(save.team.Front, " ") == "Newbie", "the player's own team replaces the filled one")
+end
+
 -- Version steps: a save with no version counts as 0, every step runs once, in order.
 local ran = {}
 local steps = {

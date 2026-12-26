@@ -9,3 +9,4 @@ that person first.
 | Earl | `earl/audit-2-server` | Dec 26 audit fixes: server, shop, saves, friends, Duo | `ShopService`, `Rejoin`, `PlayerData` (no save keys), `SocialServer`, `DuoQueue`, `DuoFight`, `BattleService`, `DailyRewards`, `CodeRules`, `DataErasure`, `BetaWipe`, `src/first/Loading` | Dec 26 |
 | Earl | `earl/audit-2-fights` | Dec 26 audit fixes: fight rules | `BattleEngine`, `ComboHints`, `PassiveStars`, `tools/balance/fast.c` | Dec 26 |
 | Earl | `earl/audit-2-screens` | Dec 26 audit fixes: screens | `HubUI`, `BattleUI`, `HubView/init`, `TeamBuilder`, `SocialUI`, `ShopUI`, `Backstory`, `PyreShowcase` | Dec 26 |
+| Earl | `earl/audit-2-save-teams` | Dec 26 audit fix 32: teams keep a brand-new hero on an older server. New save entry: needs an OK | `PlayerData`, `SaveMigrations` | Dec 26 |

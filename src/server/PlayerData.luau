@@ -93,6 +93,8 @@ local TEMPLATE = {
 	-- The teams a Rift Pass owner has put away, per mode (Progression/SavedTeams). The team in use stays in `team`,
 	-- `towerTeam` and so on. Earl OK'd this save entry 2026-12-22.
 	savedTeams = {} :: SavedTeams.Save,
+	-- Teams that lost a hero this server's code doesn't know, kept whole until it does (SaveMigrations.keepTeams).
+	heldTeams = {} :: { [string]: any },
 }
 
 local store = ProfileStore.New("RiftfallPlayers_v1", TEMPLATE)
@@ -384,24 +386,20 @@ local function updateRoster(data: any)
 		end
 	end
 	local before = Rules.teamSize(data.team)
-	local rows = { data.team.Front, data.team.Back, data.towerTeam.Front, data.towerTeam.Back, data.bossTeam.Front, data.bossTeam.Back, data.duoTeam.Front, data.duoTeam.Back, data.weeklyTeam.Front, data.weeklyTeam.Back }
+	local teams = { team = data.team, towerTeam = data.towerTeam, bossTeam = data.bossTeam, duoTeam = data.duoTeam, weeklyTeam = data.weeklyTeam }
 	for _, event in Events.list do
-		table.insert(rows, data[event.save.team].Front)
-		table.insert(rows, data[event.save.team].Back)
+		teams[event.save.team] = data[event.save.team]
 	end
-	for _, row in SavedTeams.rows(data.savedTeams) do
-		table.insert(rows, row)
-	end
-	for _, row in rows do
-		for i = #row, 1, -1 do
-			if not HeroData[row[i]] then
-				table.remove(row, i)
-			end
+	for key, shelf in data.savedTeams do
+		for n, team in shelf.away do
+			teams[key .. " " .. n] = team
 		end
 	end
+	SaveMigrations.keepTeams(data, teams, HeroData)
 	-- A team the player emptied on purpose stays empty.
 	if before > 0 and Rules.teamSize(data.team) == 0 then
 		data.team = Rules.autoFill(data.heroes, Config.teamSlots(Rules.playerLevel(data.xp)))
+		SaveMigrations.replacedTeam(data, "team", data.team)
 	end
 end
 
