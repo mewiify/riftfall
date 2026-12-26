@@ -198,7 +198,11 @@ function DataErasure.erase(rawUserId: any, access: Access): (Report?, string?)
 					guildName = g.name
 					local wasMember = dropKey(g.members, userId)
 					local hadRequest = dropKey(g.requests, userId)
-					if not wasMember and not hadRequest then
+					-- The weekly goals keep what each member added and collected under their user ID.
+					local goals = if type(g.goals) == "table" then g.goals else {}
+					local helped = dropKey(goals.contrib, userId)
+					local collected = dropKey(goals.claimed, userId)
+					if not (wasMember or hadRequest or helped or collected) then
 						return nil
 					end
 					changed = true

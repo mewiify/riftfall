@@ -207,6 +207,11 @@ end
 
 -- Today's expedition board. A new day clears the list of missions already sent.
 function PlayerData.expeditionBoard(player: Player, data: Data): { Expeditions.Mission }
+	-- No board before Expeditions unlock. It is kept for the day and pays by the best stage, so one made on the
+	-- first join (stage 1) left a player who unlocked them that day with almost worthless missions.
+	if not Expeditions.unlocked(data.stage, data.campaignDone) then
+		return {}
+	end
 	local day = Expeditions.today(os.time())
 	local save = data.expeditions :: any
 	if save.day ~= day then
@@ -261,6 +266,9 @@ function PlayerData.duoLockedPartner(data: Data): (number?, string?)
 	end
 	return id, data.duoSeason.partnerName
 end
+
+-- The gold bonus on offline rewards (Rift Pass, boosts, guild). HubService sets it; those modules need this one.
+PlayerData.offlineGoldBonus = (nil :: any) :: ((Player) -> number)?
 
 function PlayerData.view(player: Player): { [string]: any }?
 	local data = PlayerData.get(player)
@@ -331,7 +339,7 @@ function PlayerData.view(player: Player): { [string]: any }?
 		shards = data.shards,
 		pity = data.pity,
 		firstTenDone = data.firstTenDone,
-		offline = { gold = afk.gold, xp = afk.xp, minutes = afk.minutes },
+		offline = { gold = math.floor(afk.gold * (1 + (if PlayerData.offlineGoldBonus then PlayerData.offlineGoldBonus(player) else 0))), xp = afk.xp, minutes = afk.minutes },
 		winterOpen = PlayerData.winterOpen(data),
 		winter = {
 			id = event.id,
@@ -341,6 +349,7 @@ function PlayerData.view(player: Player): { [string]: any }?
 			tenCost = event.banner.tenPullCost,
 			chance = event.banner.chance,
 			heroes = EventTower.pool(event),
+			starts = event.start,
 			ends = event.finish,
 		},
 		winterTeam = PlayerData.modeTeam(data, event.save.team),

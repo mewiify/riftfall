@@ -57,6 +57,11 @@ Effects.Info = {
 		color = Color3.fromRGB(140, 220, 255),
 		text = "Skips its next turn.",
 	},
+	Trapped = {
+		name = "Trapped",
+		color = Color3.fromRGB(140, 220, 255),
+		text = "Inside a snow globe: it skips its turn and enemies can't hit it until the globe breaks.",
+	},
 	Rally = {
 		name = "Rally",
 		color = Color3.fromRGB(255, 205, 80),

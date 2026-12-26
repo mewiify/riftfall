@@ -16,7 +16,8 @@ local DragDrop = {}
 
 -- options:
 --   gui = the screen, scale() = size of a hub unit in pixels, draw(parent, id) = draws a hero tile
---   aim(id, point) = what a drop there would do ({ label = text, ... }) or nil; called on every move
+--   aim(id, point, fromList) = what a drop there would do ({ label = text, ... }) or nil; called on every move.
+--     fromList: the hero was picked up in the scrolling list
 --   drop(id, target) = let go over a target, done() = the drag is over, shown() = the page is open
 function DragDrop.new(options: any)
 	local gui = options.gui :: ScreenGui
@@ -57,7 +58,7 @@ function DragDrop.new(options: any)
 			at -= Vector2.new(0, HEIGHT * 0.75 * press.scale)
 		end
 		press.ghost.Position = UDim2.fromOffset(at.X, at.Y)
-		press.target = options.aim(press.id, point)
+		press.target = options.aim(press.id, point, press.list ~= nil)
 		press.caption.Text = if press.target then press.target.label else ""
 	end
 

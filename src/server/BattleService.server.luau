@@ -522,7 +522,14 @@ end
 local function runBoss(session: Session, wins: number?)
 	session.replayWins = wins or 0
 	local again = false
-	while runBattle(session, "boss", 1, again) == "win" and session.replay do
+	while true do
+		local result = runBattle(session, "boss", 1, again)
+		if again and not result then
+			send(session, { type = "replayStopped" }) -- no fight started (an empty team), and the client is waiting for one
+		end
+		if result ~= "win" or not session.replay then
+			break
+		end
 		again = true
 		session.running = true -- nothing else may start during the pause
 		task.wait(REPLAY_DELAY)
@@ -546,7 +553,10 @@ end
 local function runCampaign(session: Session, index: number)
 	local again = false
 	while true do
-		local _, nextStage = runBattle(session, "campaign", index, again)
+		local result, nextStage = runBattle(session, "campaign", index, again)
+		if again and not result then
+			send(session, { type = "replayStopped", mode = "campaign" }) -- no fight started: the party was emptied during the pause
+		end
 		if not nextStage then
 			break
 		end
@@ -837,6 +847,13 @@ local function runDuo(host: Session, guest: Session)
 	local index = DuoTower.nextFloor(PlayerData.duoSeasonBest(hostData), PlayerData.duoSeasonBest(guestData))
 	local floor = DuoTower.floor(index)
 	local season = DuoTower.season(os.time())
+	-- A pair that stayed together over a season reset is locked for the new season too.
+	if not PlayerData.duoLockedPartner(hostData) and not PlayerData.duoLockedPartner(guestData) then
+		hostData.duoSeason.partnerId, hostData.duoSeason.partnerName = guest.player.UserId, guest.player.DisplayName
+		guestData.duoSeason.partnerId, guestData.duoSeason.partnerName = host.player.UserId, host.player.DisplayName
+		task.spawn(DuoBoard.setSeen, host.player.UserId, guest.player.UserId)
+		task.spawn(DuoBoard.setSeen, guest.player.UserId, host.player.UserId)
+	end
 	for _, pair in { { host, hostTeam }, { guest, guestTeam } } do
 		local problem = if pair[2] then DuoTower.teamProblem(floor, pair[2] :: Rules.Layout) else "Set up your Duo team first."
 		if problem then
@@ -1133,9 +1150,36 @@ local function moveIdleHub(session: Session)
 		return
 	end
 	session.running = true -- nothing else may start while the move is tried
-	Rejoin.send(player, { speed = session.speed, wins = 0 })
+	-- Farming that never started here (the hub was still loading) goes along to the next server.
+	local farm: Rejoin.Farm = if session.resume then table.clone(session.resume) else { speed = session.speed, wins = 0 }
+	farm.hops = nil
+	Rejoin.send(player, farm)
 	session.running = false
 	session.idleMoveAt = os.clock() + IDLE_MOVE_RETRY
+end
+
+-- Farming goes on at the speed it had. 3x needs the Rift Pass, which can take a moment to load after a join.
+local function resumeSpeed(session: Session, farm: Rejoin.Farm)
+	local player = session.player
+	local function pass(): boolean
+		return player:GetAttribute("RiftPass") == true
+	end
+	session.speed = if farm.speed == 3 and not pass() then 2 else farm.speed
+	send(session, { type = "auto", auto = true, speed = session.speed })
+	if session.speed == farm.speed then
+		return
+	end
+	local connection: RBXScriptConnection
+	connection = player:GetAttributeChangedSignal("RiftPass"):Connect(function()
+		if not pass() then
+			return
+		end
+		connection:Disconnect()
+		if session.speed == 2 and not session.closed and not session.inDuo and not session.inEcho then
+			session.speed = 3
+			send(session, { type = "auto", auto = session.auto, speed = 3 })
+		end
+	end)
 end
 
 -- The hub has loaded and can follow a fight: pick up farming after an idle rejoin, or offer a Duo return.
@@ -1170,15 +1214,13 @@ local function hubReady(session: Session)
 		-- Campaign auto replay / auto next stage carries on after an idle rejoin.
 		session.auto = true
 		session.campaignAuto = farm.chain
-		session.speed = farm.speed
-		send(session, { type = "auto", auto = true, speed = farm.speed })
+		resumeSpeed(session, farm)
 		send(session, { type = "campaignAuto", value = farm.chain })
 		task.spawn(runCampaign, session, farm.stage)
 	elseif farm and farm.wins > 0 and BossChallenge.unlocked(data.stage, data.campaignDone) then
 		session.auto = true
 		session.replay = true
-		session.speed = farm.speed
-		send(session, { type = "auto", auto = true, speed = farm.speed })
+		resumeSpeed(session, farm)
 		task.spawn(runBoss, session, farm.wins)
 	elseif PlayerData.duoLockedPartner(data) then -- only a player with a Duo partner can have a fight to go back to
 		local arrived: any = player:GetJoinData().TeleportData
@@ -1351,6 +1393,9 @@ battleAction.OnServerEvent:Connect(function(player: Player, action: any, value: 
 		-- Echo Duels lock speed at 1x: both players watch the same fight.
 		if session.inEcho then
 			return
+		end
+		if session.inDuo then
+			DuoFight.setSpeed(session, value, send :: any)
 		end
 		if value == 1 or value == 2 or (value == 3 and player:GetAttribute("RiftPass") == true and not session.inDuo) then
 			session.speed = value

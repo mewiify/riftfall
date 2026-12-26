@@ -226,6 +226,12 @@ local function animate(cards: { [string]: any }, layer: Frame, events: { any }, 
 				source.art.chill(layer, to.body, move, speed)
 			elseif id == "Herbalist" and e.type == "regenGain" then
 				source.art.regen(layer, to.body, speed)
+			elseif id == "Brewer" and e.type == "rallyGain" and source.art.cheers then
+				source.art.cheers(layer, to.body, move, speed)
+			elseif id == "Falconer" and e.type == "marked" and source.art.mark then
+				source.art.mark(layer, to.body, move, speed)
+			elseif id == "Mason" and e.type == "shieldGain" and source.art.wall then
+				source.art.wall(layer, to.body, move, speed)
 			elseif (move == "Protect" and e.type == "shieldGain")
 				or (move == "Flare" and e.type == "burnApplied")
 				or (move ~= "Flare" and e.type == "damage") then
@@ -250,7 +256,7 @@ local function activeEffects(u: any): { [string]: string }
 	return {
 		Burn = if u.burnCount > 0 then (if u.burnCount > 1 then "x" .. u.burnCount else "") else nil,
 		Poison = if u.poisonCount > 0 then (if u.poisonCount > 1 then "x" .. u.poisonCount else "") else nil,
-		Chill = if u.chill or u.frozen then (if u.frozen then "F" else "") else nil,
+		Chill = if u.trapped > 0 then "T" elseif u.frozen then "F" elseif u.chill then "" else nil,
 		Shield = if u.shield > 0 then "" else nil,
 		Mark = if u.marked then "" else nil,
 		Taunt = if (u.taunt or 0) > 0 then "" else nil,

@@ -12,6 +12,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local BetaTesters = require(script.Parent.BetaTesters)
 local BetaWipe = require(script.Parent.BetaWipe)
 local DataErasureLive = require(script.Parent.DataErasureLive)
+local WeeklyBoard = require(script.Parent.WeeklyBoard)
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BattleEngine = require(Shared:WaitForChild("Combat"):WaitForChild("BattleEngine")) :: any
 local HeroData = require(Shared.Combat:WaitForChild("HeroData"))
@@ -22,6 +23,7 @@ local DuoTower = require(Progression:WaitForChild("DuoTower"))
 local Config = require(Progression:WaitForChild("Config"))
 local Rules = require(Progression:WaitForChild("Rules"))
 local Tower = require(Progression:WaitForChild("Tower"))
+local WeeklyChallenge = require(Progression:WaitForChild("WeeklyChallenge"))
 local Tweaks = require(Shared:WaitForChild("Dev"):WaitForChild("Tweaks"))
 local Events = require(Shared:WaitForChild("Events"))
 
@@ -460,6 +462,8 @@ actions.betaWipe = function(player, _data, arg)
 		online = function(userId: number): boolean
 			return Players:GetPlayerByUserId(userId) ~= nil
 		end,
+		week = WeeklyChallenge.weekOf(os.time()),
+		clearScore = WeeklyBoard.clear,
 	})
 	if not report then
 		return false, why

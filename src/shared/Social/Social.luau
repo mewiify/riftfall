@@ -22,6 +22,7 @@ Social.GuildNameMin = 3
 Social.GuildNameMax = 20
 Social.GuildAboutMax = 80
 Social.GuildMaxRequests = 30
+Social.GuildRequestDays = 14 -- a join request nobody answered runs out after this many days
 Social.GuildMaxOfficers = 3
 Social.LeaderAwayDays = 7 -- after this long away, the leader role passes on
 Social.ChatKeep = 50 -- guild chat messages kept

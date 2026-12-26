@@ -81,6 +81,11 @@ end
 
 window:GetPropertyChangedSignal("Visible"):Connect(function()
 	shade.Visible = window.Visible -- it only blocks the screen behind: the X closes the window
+	-- Notices share this window's layer, and on a phone they show where the window is: keep them above it.
+	local notices = playerGui:FindFirstChild("RiftfallNotices")
+	if notices and notices:IsA("ScreenGui") then
+		notices.DisplayOrder = if window.Visible then gui.DisplayOrder + 1 else gui.DisplayOrder
+	end
 end)
 
 local balance = make("Frame", {Position=UDim2.fromScale(0.54,0.026), Size=UDim2.fromScale(0.26,0.077), BackgroundColor3=COLORS.bg, ZIndex=7}, {corner(0.5)})
@@ -395,7 +400,7 @@ local function drawTrack(v: { [string]: any })
 	local head = row(0, 96, "XP")
 	local inTier = v.trackPoints % track.pointsPerTier
 	title(head, string.format("%s  ·  tier %d of %d", track.name, v.trackTier, track.tiers),
-		if v.trackTier >= track.tiers then "Track complete" else string.format("%d / %d XP to the next tier. Earn XP in any mode.", inTier, track.pointsPerTier))
+		if v.trackTier >= track.tiers then "Track complete" else string.format("%d / %d XP to the next tier. Earn XP in the Campaign, Boss Challenge and offline rewards.", inTier, track.pointsPerTier))
 	local claimable = v.trackTier > v.trackClaimed
 	price(if claimable then "Claim" elseif v.trackClaimed > 0 then "Claimed" else "Keep playing", COLORS.green, claimable, function()
 		request("claimTrack")

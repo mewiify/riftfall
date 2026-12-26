@@ -12,10 +12,11 @@
 local Players = game:GetService("Players")
 local MemoryStoreService = game:GetService("MemoryStoreService")
 local RunService = game:GetService("RunService")
-local TeleportService = game:GetService("TeleportService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local DuoTower = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"):WaitForChild("DuoTower"))
+
+local Rejoin = require(script.Parent.Rejoin)
 
 local DuoQueue = {}
 
@@ -103,12 +104,12 @@ end
 local function travel(player: Player, job: string, hostId: number)
 	DuoQueue.leave(player)
 	status(player, "Partner found! Travelling to their server...")
-	local ok, err = pcall(function()
-		TeleportService:TeleportToPlaceInstance(game.PlaceId, job, player, nil, { duoMatch = hostId })
-	end)
-	if not ok then
-		warn("Duo queue teleport failed:", err)
-		status(player, "Couldn't reach your partner's server. Try again.")
+	local options = Instance.new("TeleportOptions")
+	options.ServerInstanceId = job
+	options:SetTeleportData({ duoMatch = hostId })
+	-- Waits for the move, so a full or closed server is noticed too (Roblox reports that later, not as an error).
+	if not Rejoin.teleport(player, options) and player.Parent then
+		status(player, "Couldn't reach your partner's server. Tap Find a partner to look again.")
 	end
 end
 
@@ -131,6 +132,19 @@ local function claim(player: Player, otherKey: string): boolean
 	end)
 	if not ok or not taken then
 		return false
+	end
+	if not player.Parent or not DuoQueue.isQueued(player) then
+		-- Our player stopped looking or started a fight while the match was being written: take it back.
+		pcall(function()
+			map:UpdateAsync(otherKey, function(old: any)
+				if typeof(old) ~= "table" or old.joinJob ~= game.JobId or old.host ~= player.UserId then
+					return nil
+				end
+				old.joinJob, old.host = nil, nil
+				return old
+			end, DuoTower.QUEUE_ENTRY_TTL)
+		end)
+		return true -- nothing more to look for with this player
 	end
 	DuoQueue.leave(player)
 	local otherId = tonumber(otherKey) :: number
@@ -164,8 +178,11 @@ local function pollOnce()
 			end, DuoTower.QUEUE_ENTRY_TTL)
 		end)
 		if found then
+			local looking = DuoQueue.isQueued(player) -- false: they cancelled or started a fight during the write
 			removeShared(player)
-			travel(player, found.joinJob, found.host)
+			if looking then
+				task.spawn(travel, player, found.joinJob, found.host)
+			end
 		elseif not DuoQueue.isQueued(player) then
 			-- They stopped looking or left while the write was on its way, and leave()'s remove may have
 			-- landed first: take the fresh entry out again, so no server claims a player who isn't coming.

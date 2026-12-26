@@ -24,11 +24,11 @@ all heroes kept) and `tests/wipe.luau` (the private-test wipe).
 ## Beta wipe (D-165), only with Earl or Gabr's OK
 
 1. Put the testers' Roblox user IDs in `src/server/BetaTesters.luau`.
-2. In Studio with API access to the game (or a private server as the owner), from the client command bar:
+2. In Studio with API access to the game (the dev panel's requests only work in Studio), from the client command bar:
    `game.ReplicatedStorage.RiftfallRemotes.DevRequest:InvokeServer("betaWipe", { dryRun = true })`
    and read the dry-run list in the server Output. Nothing is changed.
-3. Ask testers to leave the game. For the real run outside Studio, set `BetaWipe.ALLOW_LIVE = true`, run
-   `DevRequest:InvokeServer("betaWipe", { dryRun = false, confirm = "WIPE PRIVATE TEST SAVES" })`,
-   then set it back to `false` and commit that.
+3. Ask testers to leave the game. Then, still in Studio with API access, run
+   `DevRequest:InvokeServer("betaWipe", { dryRun = false, confirm = "WIPE PRIVATE TEST SAVES" })`.
+   It also clears their Weekly Challenge score for this week, so the old score can't pay the new save.
 4. Check the Output: each wiped ID is listed; anything skipped says why (run again for those).
 5. Join as one tester: fresh save, and the Founder Frame shows as owned in the shop.
