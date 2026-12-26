@@ -3,7 +3,7 @@ return {
         Valley = {1024, 1000, 18},
         Pulls = {1024, 1000, 16},
         Spotlight = {960, 505, 22},
-        SpotlightP1_ = {960, 505, 12},
+        SpotlightP1_ = {960, 505, 22},
         SpotlightP2_ = {960, 505, 12},
         SpotlightP3_ = {960, 505, 22},
         SpotlightP4_ = {640, 505, 8},

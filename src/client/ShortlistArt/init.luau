@@ -190,10 +190,21 @@ local function unit(id,spec)
 			shot.Position=start
 			shot.Size=UDim2.fromOffset(radius*.55,radius*.55)
 			shot.Visible=false
-			task.delay(cue*.38,function()
-				if not root.Parent then return end
+			-- Optional firing frame and muzzle in the same artboard space as the actor.
+			local launch = clips.launch and clips.launch[move]
+			local delayTime = if launch then launch[1] / (24 * rate) else cue * .38
+			task.delay(delayTime,function()
+				if not root.Parent or not shot.Parent then return end
+				if launch then
+					local stage = src:FindFirstChild(id, true)
+					if stage and stage:IsA("Frame") then
+						local muzzle = Vector2.new(.5 + (launch[2]-180)/402, .905 + (launch[3]-335)/402)
+						local origin = stage.AbsolutePosition + stage.AbsoluteSize * muzzle - field.AbsolutePosition
+						shot.Position = UDim2.fromScale(origin.X/math.max(size.X,1), origin.Y/math.max(size.Y,1))
+					end
+				end
 				shot.Visible=true
-				tween:Create(shot,TweenInfo.new(cue*.62,Enum.EasingStyle.Linear),{Position=finish,Rotation=if spec.enemy then 180 else 0}):Play()
+				tween:Create(shot,TweenInfo.new(cue-delayTime,Enum.EasingStyle.Linear),{Position=finish,Rotation=if spec.enemy then 180 else 0}):Play()
 			end)
 			debris:AddItem(shot,cue)
 		end
