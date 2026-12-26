@@ -7,6 +7,13 @@ export type Entry = { date: string, title: string, lines: { string } }
 local LOG: { Entry } = {
 	{
 		date = "December 25, 2026",
+		title = "See a passive at every star",
+		lines = {
+			"Tap a hero's passive to see its numbers at 1 to 5 stars. Tap a star to read the passive at that star.",
+		},
+	},
+	{
+		date = "December 25, 2026",
 		title = "New evolutions for every role",
 		lines = {
 			"A 5-star hero now picks one evolution made for its role, with 2 or 3 to choose from.",

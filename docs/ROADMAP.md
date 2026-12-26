@@ -122,7 +122,7 @@ From the team checklist of December 18, 2026 ("Riftfall checklist: now through l
 
 ### Before beta: screens (FE)
 - [ ] AFK rewards hub screens
-- [ ] Show the passive at every star, and the evolution choice at 5 stars
+- [x] Show the passive at every star, and the evolution choice at 5 stars
 - [ ] Shop screens: gem packs, paid season track, cosmetics, starter pack, convenience pass
 - [ ] Battle speed: 2x free, 3x in the convenience pass
 - [ ] Finish Expeditions, Duo Tower, Weekly Challenge and Winter Tower screens

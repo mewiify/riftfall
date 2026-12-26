@@ -667,18 +667,24 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 			local textHeight = TextService:GetTextSize(skill.text, size, font, Vector2.new(if compact then 314 else 335, 3000)).Y + (if compact then 12 else 5)
 			local rowHeight = math.max(76, 42 + textHeight)
 			local row = ui.hit(list, "Skill" .. i, 2, at + 2, 420, rowHeight, function()
-				c.modal(title, Keywords.explain(skill.text), nil, nil, true)
+				if i == 1 then
+					c.passiveStars(d.id)
+				else
+					c.modal(title, Keywords.explain(skill.text), nil, nil, true)
+				end
 			end)
 			local plate = panel(row, "Band", 0, 0, 420, rowHeight, 1, 16, ink, accent, 1, 0.55)
 			plate.BackgroundTransparency = 0.14
 			ui.picture(row, "Skill_slot", 5, 10, 62, 62, 2)
 			ui.icon(row, key, 13, 18, 46)
-			local heading = ui.label(row, title, 70, 6, if skill.cooldown then 224 else 335, 29, ivory, true, true)
+			local heading = ui.label(row, title, 70, 6, if skill.cooldown or i == 1 then 224 else 335, 29, ivory, true, true)
 			bold(heading)
 			if i > 1 and i < #entries then
 				abilityShimmer(heading)
 			end
-			if skill.cooldown then
+			if i == 1 then
+				ui.label(row, "All stars", 294, 9, 115, 22, accent)
+			elseif skill.cooldown then
 				ui.label(row, (if c.phone then "" else "Every ") .. skill.cooldown .. " turns", 298, 9, 111, 22, accent)
 			end
 			local text = ui.label(row, "", 70, 39, 341, textHeight, WHITE, true)

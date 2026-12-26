@@ -69,6 +69,7 @@ local TeamBuilder=require(script.Parent:WaitForChild("TeamBuilder"))
 local rewards=require(script.Parent.SummonResults)
 local Observatory=require(script:WaitForChild("Observatory"))
 local preview=require(script.Parent.PyreShowcase)
+local PassiveStars=require(script.Parent.PassiveStars)
 local Keywords=require(script.Parent.Keywords)
 local Results=require(script.Parent.Results)
 local Backstory=require(script.Parent:WaitForChild("Backstory"))
@@ -682,6 +683,12 @@ function View.new(player,dispatch,battleGui,legacy)
    label(p,if h.evo then "Changing it is free." else string.format("Costs %d spare copies (you have %d) and %d Rift Cores (you have %s).",dupes,h.dupes,cores,num(state.cores)),40,height-152,696,28,if able then mist else gold)
   end,height)
  end
+ -- The passive at every star, from the hero page and the hero card on the Units page.
+ local function passiveStars(id)
+  modal(Heroes[id].name.."'s passive","",nil,nil,nil,function(p)
+   PassiveStars.paint(p,{label=label,picture=picture,hit=hit,colors={gold=gold}},Heroes[id],owned[id])
+  end,PassiveStars.HEIGHT)
+ end
  local function selectHero(id,list)
   fromList=list
   detail=id
@@ -1195,7 +1202,7 @@ function View.new(player,dispatch,battleGui,legacy)
  end
  local function team(l,r)
   builder.paint(l,r,portrait,{state=state,owned=owned,which=which,draft=draft,dirty=dirty,detail=detail,list=fromList,all=all,filters=filters,scroll=scroll,
-   select=selectHero,heading=function(n) heading=n end,place=place,change=change,levelButton=levelButton,evolve=evolve,modal=modal,nav=nav,back=back,
+   select=selectHero,heading=function(n) heading=n end,place=place,change=change,levelButton=levelButton,evolve=evolve,passiveStars=passiveStars,modal=modal,nav=nav,back=back,
    filterBy=function(kind,value) if kind then filters[kind]=value end scroll=0 draw() end,
    phone=phone,
    toggleAll=function() all=not all scroll=0 draw() end,
@@ -1263,12 +1270,15 @@ function View.new(player,dispatch,battleGui,legacy)
   local gap=math.min(100,282/#skills) -- leaves room for the three rows of buttons below
   for i,a in skills do
    local y=225+(i-1)*gap
-   local b=hit(r,"Skill"..i,45,y,640,gap-5,function() modal(a.name or "Passive",Keywords.explain(a.text),nil,nil,true) end)
+   local b=hit(r,"Skill"..i,45,y,640,gap-5,function()
+    if i==1 then passiveStars(id) else modal(a.name,Keywords.explain(a.text),nil,nil,true) end
+   end)
    picture(b,"Skill_bar",0,0,640,gap-5,1)
    picture(b,"Skill_slot",18,(gap-73)/2,66,66,2)
    icon(b,if i==1 then a.id else UIKit.abilityKey(a.id),26,(gap-57)/2,50)
    label(b,a.name or "Passive",103,8,351,28,white,true,true)
-   if a.cooldown then label(b,a.cooldown.." turns",466,10,145,22,gold) end
+   if i==1 then label(b,"All stars",466,10,145,22,gold)
+   elseif a.cooldown then label(b,a.cooldown.." turns",466,10,145,22,gold) end
    local desc=label(b,Keywords.mark(a.text),103,39,505,gap-49,mist,true)
    desc.RichText=true
    Keywords.attach(desc)
