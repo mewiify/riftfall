@@ -61,9 +61,11 @@ function BattleLog.show(message: { [string]: any })
 	panel.Parent = stage
 
 	label({ Position = UDim2.fromScale(0.04, 0.02), Size = UDim2.fromScale(0.5, 0.1), Text = "Battle log", FontFace = UIKit.TITLE_FONT, Outline = false, TextColor3 = COLORS.active, TextXAlignment = LEFT, MaxText = 40, ZIndex = 3 }).Parent = panel
-	local mineTab = button({ Name = "YourTeam", Text = "Your team", Position = UDim2.fromScale(0.04, 0.13), Size = UDim2.fromScale(0.2, 0.075), MaxText = 20, ZIndex = 3 })
+	-- Taller tabs on phones.
+	local tabY, tabH = if UIKit.isPhone() then 0.12 else 0.13, if UIKit.isPhone() then 0.1 else 0.075
+	local mineTab = button({ Name = "YourTeam", Text = "Your team", Position = UDim2.fromScale(0.04, tabY), Size = UDim2.fromScale(0.2, tabH), MaxText = 20, ZIndex = 3 })
 	mineTab.Parent = panel
-	local enemyTab = button({ Name = "Enemies", Text = "Enemies", Position = UDim2.fromScale(0.26, 0.13), Size = UDim2.fromScale(0.2, 0.075), MaxText = 20, ZIndex = 3 })
+	local enemyTab = button({ Name = "Enemies", Text = "Enemies", Position = UDim2.fromScale(0.26, tabY), Size = UDim2.fromScale(0.2, tabH), MaxText = 20, ZIndex = 3 })
 	enemyTab.Parent = panel
 	local totals = label({ Name = "Totals", Position = UDim2.fromScale(0.48, 0.13), Size = UDim2.fromScale(0.49, 0.075), Text = "", TextColor3 = COLORS.muted, TextXAlignment = Enum.TextXAlignment.Right, Outline = false, MaxText = 17, ZIndex = 3 })
 	totals.Parent = panel

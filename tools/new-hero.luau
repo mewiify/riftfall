@@ -7,7 +7,6 @@ local process = require("@lune/process")
 local SKILLS = { Common = 0, Rare = 1, Epic = 2, Legendary = 2, Mythic = 3 }
 local NEXT = { Common = "Rare", Rare = "Epic", Epic = "Legendary", Legendary = "Mythic", Mythic = "Event" }
 local HERO_DATA = "src/shared/Combat/HeroData.luau"
-local EVOLUTIONS = "src/shared/Combat/Evolutions.luau"
 local ENGINE = "src/shared/Combat/BattleEngine.luau"
 local FAST = "tools/balance/fast.c"
 
@@ -108,18 +107,9 @@ list = if string.find(list, ",%s*$")
 	else string.gsub(list, "%s*$", "", 1) .. `, "{id}" `
 files[HERO_DATA] = string.sub(data, 1, listOpen) .. list .. string.sub(data, listEnd)
 
--- Two evolution paths: a passive upgrade for Common and Rare, a new skill from Epic up
-local paths = ""
-for _, key in { "A", "B" } do
-	paths ..= if SKILLS[rarity] < 2
-		then `\tpassive("{id}", "{key}", "TODO {id} {key}", "TODO: evolution {key} does nothing yet."),\n`
-		else `\tability("{id}", "{key}", "TODO {id} {key}", 4, nil, "TODO: evolution {key} does nothing yet."),\n`
-end
-insertBefore(EVOLUTIONS, if rarity == "Mythic" then "}\n\n-- Every path by id" else `\t-- {NEXT[rarity]}\n`, paths)
-
 -- A place for each skill's code in the battle engine, and its name in the balance simulator
 if skills ~= "" then
-	insertBefore(ENGINE, "\telseif Evolutions.Abilities[id] then\n\t\tEvolutions.runAbility(", branches)
+	insertBefore(ENGINE, "\telseif id == \"Smash\" then\n", branches)
 	local _, macro = string.find(open(FAST), "\n#define ABILITIES [^\n]*")
 	if not macro then
 		stop(`The ABILITIES list in {FAST} was not found.`)
@@ -143,7 +133,7 @@ Made by `tools/new-hero` ({rarity} {role}, {row} row). Guide: `docs/NEW-HERO.md`
 
 - [ ] Stats, color, passive and skill texts: `src/shared/Combat/HeroData.luau`
 - [ ] Passive and skill code: `src/shared/Combat/BattleEngine.luau`
-- [ ] Both evolution paths: `src/shared/Combat/Evolutions.luau`
+- [ ] A Support also needs its Extra target and Stronger effects lines (`EXTRA_TEXT`, `EFFECTS_TEXT`), and a DPS that Burns or Poisons goes in `OWN_DOT`: `src/shared/Combat/Evolutions.luau`
 - [ ] Strength, and the effects it gives and wants, for auto-fill: `src/shared/Progression/Rules.luau`
 - [ ] The same passive and skills in the balance simulator: `tools/balance/fast.c`
 - [ ] Approved backstory: `src/shared/Codex/Backstories.luau`

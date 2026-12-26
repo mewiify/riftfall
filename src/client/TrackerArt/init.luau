@@ -16,7 +16,7 @@ local users = 0
 local function sagePixels()
 	local enc = game:GetService("EncodingService")
 	local chunks = {}
-	for i = 1, 16 do
+	for i = 1, 11 do
 		chunks[i] = require(script:WaitForChild("Sage" .. i, 8))
 	end
 	local packed = enc:Base64Decode(buffer.fromstring(table.concat(chunks)))

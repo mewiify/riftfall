@@ -66,7 +66,7 @@ local button = UIKit.button
 
 local PYRE_BATTLE_SCALE = 1.39 * 1.5
 
--- evo: the unit's evolution path, so an evolved hero shows its new ability and passive.
+-- evo: the unit's evolution, so an evolved hero shows its own numbers and passive.
 local function defFor(defId: string, evo: string?)
 	local def = HeroData[defId]
 	if def and evo then
@@ -1124,7 +1124,7 @@ local function buildPortraits(state: { [string]: any })
 		})
 		dotsRow.Parent = frame
 		local dots = {}
-		-- Up to three keep their full size; an evolved hero's fourth makes all of them a little smaller, so they fit the card.
+		-- Up to three keep their full size; a fourth would make all of them a little smaller, so they fit the card.
 		local dotWidth = math.min(if small then 0.48 else 0.32, 1.02 / math.max(1, #def.abilities) - 0.02)
 		for i, ability in def.abilities do
 			local dot = button({
@@ -1446,6 +1446,7 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 	local attackerId: string? = nil
 	local hexed = {} -- enemies that just got a debuff, for Riftwalker's passive
 	for _,event in events do
+		if event.kind == "bodyguard" then continue end -- the Bodyguard's share of a hit: only its number shows
 		if event.type == "burnApplied" or event.type == "poisonApplied" or event.type == "chillApplied" then
 			table.insert(hexed, event.target)
 		end
@@ -1744,7 +1745,7 @@ end
 autoButton.Activated:Connect(toggleAuto)
 
 -- Keyboard shortcuts (listed on the Controls page of Settings): Space attacks, 1 to 4 use the
--- hero's abilities (an evolution can add a 4th), A switches Auto, S changes the speed. Only when the
+-- hero's abilities, A switches Auto, S changes the speed. Only when the
 -- matching button could be pressed.
 local ABILITY_KEYS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4 }
 UserInputService.InputBegan:Connect(function(input, processed)

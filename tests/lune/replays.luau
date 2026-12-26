@@ -67,7 +67,9 @@ local function heroTeam(rng, first, evo)
 			end
 			table.insert(team[row], id)
 			mult[id] = 2 + rng:NextNumber()
-			paths[id] = if id == first then evo else ({ "A", "B" })[rng:NextInteger(1, 4)]
+			local options = Evolutions.ByHero[id]
+			local pick = options[rng:NextInteger(1, #options * 2)]
+			paths[id] = if id == first then evo else pick and pick.key
 			stars[id] = if paths[id] then 5 else rng:NextInteger(1, 5)
 		end
 		if #team.Front + #team.Back == 5 then
@@ -90,12 +92,12 @@ local function build(rng, kind, hero, evo, tie)
 	local scale = rng:NextNumber(0.8, 2.2)
 	local opts: any = { heroMult = mult, heroStars = stars, heroEvo = paths, tieFirst = tie, enemyScale = scale, enemyHpScale = scale * 1.2 }
 	if kind == "pvp" then
-		local other, otherMult, _, otherPaths = heroTeam(rng, HEROES[rng:NextInteger(1, #HEROES)], "A")
+		local other, otherMult, _, otherPaths = heroTeam(rng, HEROES[rng:NextInteger(1, #HEROES)])
 		opts.enemyMult, opts.enemyEvo = otherMult, otherPaths
 		opts.pvp = { roundLimit = 30, suddenDeathRound = 8, suddenDeathStep = 0.25, limitRule = "health" }
 		return BattleEngine.new(team, other, opts)
 	elseif kind == "duo" then
-		opts.partnerTeam, opts.partnerMult, opts.partnerStars, opts.partnerEvo = heroTeam(rng, HEROES[rng:NextInteger(1, #HEROES)], "B")
+		opts.partnerTeam, opts.partnerMult, opts.partnerStars, opts.partnerEvo = heroTeam(rng, HEROES[rng:NextInteger(1, #HEROES)])
 		local group: any = enemyGroup(rng)
 		group.Mid = { HEROES[rng:NextInteger(1, #HEROES)], ENEMIES[rng:NextInteger(1, #ENEMIES)] }
 		opts.enemyHeroMult = scale
@@ -129,7 +131,11 @@ end
 local function replayAll()
 	local fights, n = {}, 0
 	for _, hero in HEROES do
-		for _, evo in { "", "A", "B" } do
+		local evos = { "" }
+		for _, option in Evolutions.ByHero[hero] do
+			table.insert(evos, option.key)
+		end
+		for _, evo in evos do
 			for _, kind in { "campaign", "tower", "duo", "pvp" } do
 				n += 1
 				local rng = Game.Random.new(n * 7919)

@@ -1,0 +1,330 @@
+{
+  "canvas": [
+    1440,
+    1440
+  ],
+  "groundAnchor": [
+    720,
+    1307
+  ],
+  "units": "pixels, clockwise degrees, pivot in local and canvas coordinates",
+  "layers": [
+    {
+      "name": "Ponytail",
+      "file": "Layers/Ponytail.png",
+      "left": 282,
+      "top": 151,
+      "width": 494,
+      "height": 682,
+      "parent": "Head",
+      "pivot": [
+        318,
+        143
+      ],
+      "canvasPivot": [
+        600,
+        294
+      ],
+      "z": 1
+    },
+    {
+      "name": "BootFar",
+      "file": "Layers/BootFar.png",
+      "left": 752,
+      "top": 876,
+      "width": 175,
+      "height": 431,
+      "parent": null,
+      "pivot": [
+        65,
+        408
+      ],
+      "canvasPivot": [
+        817,
+        1284
+      ],
+      "z": 2
+    },
+    {
+      "name": "BootNear",
+      "file": "Layers/BootNear.png",
+      "left": 515,
+      "top": 877,
+      "width": 181,
+      "height": 431,
+      "parent": null,
+      "pivot": [
+        57,
+        407
+      ],
+      "canvasPivot": [
+        572,
+        1284
+      ],
+      "z": 3
+    },
+    {
+      "name": "SleeveFar",
+      "file": "Layers/SleeveFar.png",
+      "left": 818,
+      "top": 677,
+      "width": 212,
+      "height": 171,
+      "parent": "Tunic",
+      "pivot": [
+        40,
+        66
+      ],
+      "canvasPivot": [
+        858,
+        743
+      ],
+      "z": 4
+    },
+    {
+      "name": "Tunic",
+      "file": "Layers/Tunic.png",
+      "left": 459,
+      "top": 583,
+      "width": 480,
+      "height": 556,
+      "parent": null,
+      "pivot": [
+        246,
+        342
+      ],
+      "canvasPivot": [
+        705,
+        925
+      ],
+      "z": 5
+    },
+    {
+      "name": "Satchel",
+      "file": "Layers/Satchel.png",
+      "left": 462,
+      "top": 767,
+      "width": 197,
+      "height": 287,
+      "parent": "Tunic",
+      "pivot": [
+        113,
+        22
+      ],
+      "canvasPivot": [
+        575,
+        789
+      ],
+      "z": 6
+    },
+    {
+      "name": "Head",
+      "file": "Layers/Head.png",
+      "left": 499,
+      "top": 219,
+      "width": 494,
+      "height": 480,
+      "parent": "Tunic",
+      "pivot": [
+        226,
+        387
+      ],
+      "canvasPivot": [
+        725,
+        606
+      ],
+      "z": 7
+    },
+    {
+      "name": "Bow",
+      "file": "Layers/Bow.png",
+      "left": 369,
+      "top": 199,
+      "width": 406,
+      "height": 426,
+      "parent": "Head",
+      "pivot": [
+        231,
+        95
+      ],
+      "canvasPivot": [
+        600,
+        294
+      ],
+      "z": 8
+    },
+    {
+      "name": "Mortar",
+      "file": "Layers/Mortar.png",
+      "left": 811,
+      "top": 597,
+      "width": 247,
+      "height": 289,
+      "parent": "Sleeve",
+      "pivot": [
+        35,
+        245
+      ],
+      "canvasPivot": [
+        846,
+        842
+      ],
+      "z": 9
+    },
+    {
+      "name": "Palm",
+      "file": "Layers/Palm.png",
+      "left": 1005,
+      "top": 761,
+      "width": 73,
+      "height": 108,
+      "parent": "Mortar",
+      "pivot": [
+        24,
+        65
+      ],
+      "canvasPivot": [
+        1029,
+        826
+      ],
+      "z": 10
+    },
+    {
+      "name": "Sleeve",
+      "file": "Layers/Sleeve.png",
+      "left": 590,
+      "top": 672,
+      "width": 314,
+      "height": 244,
+      "parent": "Tunic",
+      "pivot": [
+        57,
+        77
+      ],
+      "canvasPivot": [
+        647,
+        749
+      ],
+      "z": 11
+    }
+  ],
+  "regions": {
+    "Ponytail": [
+      3,
+      3,
+      195,
+      269
+    ],
+    "Bow": [
+      203,
+      3,
+      195,
+      269
+    ],
+    "Tunic": [
+      403,
+      3,
+      190,
+      219
+    ],
+    "Head": [
+      3,
+      277,
+      195,
+      189
+    ],
+    "Blink": [
+      203,
+      277,
+      195,
+      189
+    ],
+    "Hurt": [
+      403,
+      277,
+      195,
+      189
+    ],
+    "Smile": [
+      3,
+      471,
+      195,
+      189
+    ],
+    "Cast": [
+      203,
+      471,
+      195,
+      189
+    ],
+    "BootFar": [
+      603,
+      277,
+      69,
+      170
+    ],
+    "Mortar": [
+      403,
+      471,
+      98,
+      114
+    ],
+    "Satchel": [
+      506,
+      471,
+      78,
+      113
+    ],
+    "Sleeve": [
+      3,
+      665,
+      124,
+      96
+    ],
+    "Portrait": [
+      598,
+      3,
+      160,
+      160
+    ],
+    "Palm": [
+      403,
+      227,
+      41,
+      26
+    ],
+    "BootNear": [
+      603,
+      277,
+      69,
+      170
+    ],
+    "SleeveFar": [
+      3,
+      665,
+      124,
+      96
+    ]
+  },
+  "expressions": [
+    "Blink",
+    "Hurt",
+    "Smile",
+    "Cast"
+  ],
+  "seconds": {
+    "Idle": 2.4,
+    "Attack": 0.72,
+    "Regen": 0.88,
+    "Hit": 0.48
+  },
+  "framesPerClip": 16,
+  "releaseSeconds": {
+    "Attack": 0.315,
+    "Regen": 0.44
+  },
+  "impactSeconds": {
+    "Attack": 0.515
+  },
+  "chunks": 8
+}

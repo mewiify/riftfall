@@ -296,25 +296,22 @@ for id, def in HeroData do
 	assert(Effects.passiveText(def.passive, 1) == def.passive.text and string.find(def.passive.text, want[1], 1, true), id .. " at 1 star: " .. def.passive.text)
 	assert(string.find(text, want[2], 1, true) and string.find(text, SECOND[id] or "", 1, true), id .. " at 5 stars: " .. text)
 	assert(not string.find(text, "[{}]"), id .. " has an unfilled number: " .. text)
+	-- The numbers under each star in the Passive window (PassiveStars) are the ones in the text, and they all grow.
+	local before: { string } = {}
+	for stars = 1, 5 do
+		local numbers = Effects.starNumbers(def.passive, stars)
+		assert(#numbers == (if SECOND[id] then 2 else 1), id .. " shows " .. #numbers .. " star numbers")
+		for i, number in numbers do
+			assert(stars == 1 or string.find(Effects.passiveText(def.passive, stars), number, 1, true), `{id}: {number} is not in the text at {stars} stars`)
+			assert(stars == 1 or tonumber((string.gsub(number, "%%", ""))) > tonumber((string.gsub(before[i], "%%", ""))), `{id} does not grow at {stars} stars`)
+		end
+		before = numbers
+	end
 end
+assert(#Effects.starNumbers(EnemyData.ClockBoss.passive, 5) == 0, "creatures have no star numbers")
 assert(Effects.passiveText(EnemyData.ClockBoss.passive, 5) == EnemyData.ClockBoss.passive.text, "creatures have no star text")
-local evolvedText = Effects.passiveText(Evolutions.def(HeroData.Guard, "Guard.A").passive, 5)
-assert(string.find(evolvedText, "17%", 1, true) and string.find(evolvedText, "Bodyguard", 1, true), evolvedText)
-
-for path, want in { ["Falconer.A"] = "80%", ["Brawler.B"] = "150%", ["Lancer.A"] = "80%" } do
-	local hero = string.split(path, ".")[1]
-	local def = Evolutions.def(HeroData[hero], path)
-	local text = string.split(Effects.passiveText(def.passive, 5), " Evolved")[1]
-	assert(string.find(text, want, 1, true), "a number the evolution sets does not grow in the text: " .. text)
-	local b = fight({ heroStars = { [hero] = 5 }, heroEvo = { [hero] = string.sub(path, -1) } }, { Front = { hero }, Back = {} })
-	assert(string.format("%d%%", math.round(b.units[1].def.passive.value * 100)) == want, path .. " in the fight")
-end
--- An evolution needs 5 stars, so the number it sets has to beat what the 5-star passive already has.
-do
-	local own = HeroData.Falconer.passive :: any
-	local best = own.value + 4 * own.perStar.value
-	assert((Evolutions.def(HeroData.Falconer, "Falconer.A").passive :: any).value > best + 0.01, "Falconer A adds something at 5 stars")
-end
+local evolvedText = Effects.passiveText(Evolutions.def(HeroData.Guard, "Guard.Tough").passive, 5)
+assert(string.find(evolvedText, "17%", 1, true) and string.find(evolvedText, "Tough: I take 12% less", 1, true), evolvedText)
 
 local function duel(hero: string, stars: number, evo: string?): (any, any, any)
 	local b = fight({ heroStars = { [hero] = stars }, heroEvo = if evo then { [hero] = evo } else nil }, { Front = { hero }, Back = { "Stoker" } })
@@ -367,22 +364,11 @@ for _, case in { { 1, 0 }, { 5, 1 } } do
 	b:addRegen(unit(b, "Stoker"), u.id, {})
 	assert(math.abs(unit(b, "Stoker").regen.ratio - (0.06 + 0.04 * grown)) < 1e-9, "Fresh Bread does not weaken it")
 
-	b, u = duel("Guard", stars, "A")
-	b:applyDamage(u, 100, "E1", "attack", {})
-	assert(u.maxHp - u.hp == (if grown == 1 then 83 else 85), "an evolved Guard keeps the better number")
+	b, u = duel("Guard", stars, "Tough")
+	b:applyDamage(u, 1000, "E1", "attack", {})
+	local passive = 0.09 + 0.08 * grown
+	assert(math.abs((u.maxHp - u.hp) - 1000 * (1 - passive) * 0.88) <= 1, "Tough adds to Guard's own passive at any stars")
 end
-
-local evolved = Evolutions.def(HeroData.Falconer, "Falconer.A") :: any -- shared by every fight, so the real one goes back after
-local realPassive = evolved.passive
-evolved.passive = table.clone(realPassive)
-evolved.passive.team, evolved.passive.perStar = 0.1, { value = 0.05, team = 0.1 }
-for _, stars in { 5, 1 } do
-	local b = fight({ heroStars = { Falconer = stars }, heroEvo = { Falconer = "A" } }, { Front = {}, Back = { "Falconer" } })
-	local p = b.units[1].def.passive
-	assert(b.units[1].evo == "Falconer.A" and p.value == Evolutions.Paths["Falconer.A"].passive.value)
-	assert(math.abs(p.team - 0.1 * stars) < 1e-9, "numbers the path does not set still grow")
-end
-evolved.passive = realPassive
 
 local HOOKS, GIVES, TARGETS = {}, {}, {}
 for id in Effects.Hooks do
@@ -482,11 +468,6 @@ for id, def in HeroData do
 end
 for id, def in EnemyData do
 	checkPassive(id, def.passive)
-end
-for id, path in Evolutions.Paths do
-	if path.passive then
-		checkPassive(id, Evolutions.def(HeroData[path.hero], id).passive)
-	end
 end
 assert(not pcall(checkPassive, "typo", { triggers = { { on = "onKill", give = "Heal", to = "self" } } }), "a typo is caught")
 assert(not pcall(checkPassive, "typo", { perStar = { valeu = 1 } }), "a perStar typo is caught")
