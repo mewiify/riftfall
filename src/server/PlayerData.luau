@@ -94,6 +94,7 @@ local TEMPLATE = {
 	-- `towerTeam` and so on. Earl OK'd this save entry 2026-12-22.
 	savedTeams = {} :: SavedTeams.Save,
 	-- Teams that lost a hero this server's code doesn't know, kept whole until it does (SaveMigrations.keepTeams).
+	-- Earl OK'd this save entry 2026-12-26.
 	heldTeams = {} :: { [string]: any },
 }
 
