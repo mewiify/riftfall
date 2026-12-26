@@ -71,4 +71,52 @@ function SaveMigrations.keepHeroes(data: any, known: { [string]: any }): (number
 	return retired, restored
 end
 
+type Layout = { Front: { string }, Back: { string } }
+local function copyTeam(team: Layout): Layout
+	return { Front = table.clone(team.Front), Back = table.clone(team.Back) }
+end
+local function sameRow(a: any, b: any): boolean
+	return type(a) == "table" and type(b) == "table" and table.concat(a, ",") == table.concat(b, ",")
+end
+
+-- Takes heroes that are not in `known` out of every team, and remembers the full team in data.heldTeams. A later load
+-- where they are all known again puts them back, unless the player changed that team in between. During an update a
+-- player can land on a server with older code, which would otherwise drop a brand-new hero from their teams for good.
+-- teams: every team in the save, by a name that stays the same. Changes the teams in place. Run after keepHeroes.
+function SaveMigrations.keepTeams(data: any, teams: { [string]: Layout }, known: { [string]: any })
+	local before = if type(data.heldTeams) == "table" then data.heldTeams else {}
+	local held = {}
+	for name, team in teams do
+		local full = copyTeam(team)
+		local old = before[name]
+		if type(old) == "table" and sameRow(old.leftFront, team.Front) and sameRow(old.leftBack, team.Back) then
+			full = { Front = table.clone(old.Front), Back = table.clone(old.Back) }
+		end
+		local missing = false
+		local left: Layout = { Front = {}, Back = {} }
+		for _, row in { "Front", "Back" } do
+			for _, id in (full :: any)[row] do
+				if known[id] then
+					table.insert((left :: any)[row], id)
+				else
+					missing = true
+				end
+			end
+		end
+		team.Front, team.Back = left.Front, left.Back
+		if missing then
+			held[name] = { Front = full.Front, Back = full.Back, leftFront = table.clone(left.Front), leftBack = table.clone(left.Back) }
+		end
+	end
+	data.heldTeams = held
+end
+
+-- The game itself replaced a team that keepTeams emptied: the held team still comes back later.
+function SaveMigrations.replacedTeam(data: any, name: string, team: Layout)
+	local entry = data.heldTeams[name]
+	if entry then
+		entry.leftFront, entry.leftBack = table.clone(team.Front), table.clone(team.Back)
+	end
+end
+
 return SaveMigrations
