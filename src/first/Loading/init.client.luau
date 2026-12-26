@@ -21,7 +21,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 -- These heroes' pictures come with the game (<Hero>1 and <Hero>2 here), not from an uploaded image.
-local EMBEDDED = { Stoker = true, Brawler = true, Herbalist = true, Drummer = true, Baker = true }
+local EMBEDDED = { Stoker = true, Brawler = true, Herbalist = true, Drummer = true, Baker = true, Tracker = true, Sniper = true }
 
 local player = Players.LocalPlayer
 player:SetAttribute("Loading", "on")
