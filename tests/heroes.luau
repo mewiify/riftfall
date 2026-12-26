@@ -562,42 +562,6 @@ do
 	grunt.chill = 1
 	turn(b, grunt)
 	check("Ice Fisher: no Mark once she has fallen", not grunt.marked)
-
-	-- Deep Freeze (evolution B): attacking a Chilled enemy freezes it.
-	local evo = { heroEvo = { IceFisher = "B" } }
-	b = fight({ Front = { "Guard" }, Back = { "IceFisher" } }, nil, evo)
-	fisher, grunt = get(b, "IceFisher"), get(b, "Grunt", "E")
-	act(b, fisher)
-	check("Ice Fisher: Deep Freeze does nothing to an enemy that isn't Chilled yet", not grunt.frozen)
-	act(b, fisher)
-	check("Ice Fisher: Deep Freeze freezes a Chilled enemy", grunt.frozen)
-	local _, canAct = turn(b, grunt, "attack")
-	check("Ice Fisher: a frozen enemy skips its next turn", not canAct and not grunt.frozen)
-	grunt.chill = 2
-	act(b, fisher)
-	check("Ice Fisher: an enemy never skips two turns in a row", not grunt.frozen)
-	turn(b, grunt, "attack")
-	grunt.chill = 2
-	act(b, fisher)
-	check("Ice Fisher: it can be frozen again after a normal turn", grunt.frozen)
-
-	b = fight({ Front = { "Guard" }, Back = { "IceFisher" } }, { Front = { "ClockBoss" }, Back = {} }, evo)
-	fisher = get(b, "IceFisher")
-	local clock = get(b, "ClockBoss", "E")
-	clock.chill = 2
-	act(b, fisher)
-	check("Ice Fisher: the Clock Boss is never frozen", not clock.frozen)
-
-	-- A globe break is a skipped turn too, so a freeze right after it is a second skip in a row.
-	b = fight({ Front = { "Guard" }, Back = { "IceFisher", "SnowglobeKeeper" } }, nil, evo)
-	fisher, grunt = get(b, "IceFisher"), get(b, "Grunt", "E")
-	trapFoe(b, grunt, get(b, "SnowglobeKeeper"), 1)
-	local _, actedInGlobe = turn(b, grunt, "attack")
-	grunt.chill = 2
-	act(b, fisher)
-	local _, actedAfter = turn(b, grunt, "attack")
-	check("Snowglobe: the globe turn is skipped", not actedInGlobe)
-	check("Ice Fisher: no freeze right after a globe turn (never two skipped turns in a row)", actedAfter)
 end
 
 hero("Baker")
@@ -718,22 +682,6 @@ do
 	check("Warden: Taunt counts down on his turn", warden.taunt == T.TAUNT_TURNS - 1)
 	events = turn(b, warden)
 	check("Warden: Taunt ends after its turns", warden.taunt == 0 and count(events, "tauntEnd") == 1)
-
-	-- Last Bastion (evolution): the Warden takes the hit for an ally, and its effects too (Earl 2026-12-22).
-	b = fight({ Front = { "Guard", "Warden" }, Back = {} }, { Front = { "Tracker" }, Back = {} }, { enemyHeroMult = 1 })
-	guard, warden = get(b, "Guard"), get(b, "Warden")
-	local tracker = get(b, "Tracker", "E")
-	warden.evoState.bastionEnd = warden.turnsTaken + 5
-	events = act(b, tracker)
-	check("Last Bastion: the Warden takes the hit", took(events, warden) > 0 and took(events, guard) == 0)
-	check("Last Bastion: the Warden takes its Poison and Mark", #warden.poisons > 0 and warden.marked and #guard.poisons == 0 and not guard.marked)
-
-	-- Effects that evolutions add after a whole basic attack go to the Warden as well.
-	b = fight({ Front = { "Guard", "Warden" }, Back = {} }, { Front = { "Lancer" }, Back = {} }, { enemyHeroMult = 1, enemyEvo = { Lancer = "B" } })
-	guard, warden = get(b, "Guard"), get(b, "Warden")
-	warden.evoState.bastionEnd = warden.turnsTaken + 5
-	act(b, get(b, "Lancer", "E"))
-	check("Last Bastion: the Warden takes an evolution's Mark", warden.marked and not guard.marked)
 
 	-- Taunt also draws abilities with their own aim (Earl 2026-12-22).
 	b = fight({ Front = { "Warden" }, Back = { "Herbalist" } }, { Front = { "Grunt" }, Back = { "Sniper" } }, { enemyHeroMult = 1 })
@@ -1298,22 +1246,6 @@ do
 	act(b, rift, "VoidStep")
 	check("Riftwalker: Void Step spends at most 3 debuffs", #s.burns == 0 and #s.poisons == 0 and not s.marked and s.chill > 0)
 
-	-- Evolutions: Convergence uses Rift Power's cap; Rift Anchor lays four debuffs.
-	b = fight({ Front = { "Riftwalker" }, Back = {} }, { Front = { "Grunt" }, Back = { "Slinger", "Slinger" } }, { heroEvo = { Riftwalker = "A" } })
-	rift = get(b, "Riftwalker")
-	for _, foe in foes(b) do
-		dot(foe, "burns", 1, 5, rift)
-		dot(foe, "poisons", 1, 5, rift)
-		foe.chill = 3
-	end
-	events = act(b, rift, "EvoConvergence")
-	local n = math.min(9, cap)
-	check("Riftwalker A, Convergence: counts debuffs up to the cap", near(took(events, get(b, "Slinger", "E", 2)), ATK * 0.2 * n * (1 + per * n)))
-	b = fight({ Front = { "Riftwalker" }, Back = {} }, { Front = { "Grunt" }, Back = {} }, { heroEvo = { Riftwalker = "B" } })
-	rift, grunt = get(b, "Riftwalker"), get(b, "Grunt", "E")
-	act(b, rift, "EvoRiftAnchor")
-	check("Riftwalker B, Rift Anchor: Burns, Poisons, Chills and Marks one enemy", #grunt.burns == 1 and #grunt.poisons == 1 and grunt.chill > 0 and grunt.marked)
-
 	-- Two Mythics in one team weaken each other.
 	local alone = get(BattleEngine.new({ Front = { "Riftwalker" }, Back = {} }, { Front = { "Grunt" }, Back = {} }), "Riftwalker")
 	local pair = get(BattleEngine.new({ Front = { "Riftwalker" }, Back = { "Timekeeper" } }, { Front = { "Grunt" }, Back = {} }), "Riftwalker")
@@ -1455,22 +1387,6 @@ do
 	act(b, keeper, "SnowDome")
 	local dome = math.floor(HP * value("SnowglobeKeeper", "SnowDome"))
 	check("Snowglobe Keeper: Snow Dome Shields every ally", stoker.shield == dome and keeper.shield == dome)
-
-	-- Evolutions: Glass Shelf globes two allies; Thaw gives Rally to an ally leaving the globe.
-	b = fight({ Front = { "Stoker", "Guard" }, Back = { "SnowglobeKeeper" } }, nil, { heroEvo = { SnowglobeKeeper = "A" } })
-	keeper, stoker = get(b, "SnowglobeKeeper"), get(b, "Stoker")
-	local guard = get(b, "Guard")
-	stoker.hp, guard.hp = 2000, 3000
-	act(b, keeper, "Snowglobe")
-	local heal = math.floor(HP * value("SnowglobeKeeper", "Snowglobe"))
-	check("Snowglobe Keeper A, Glass Shelf: the two most hurt allies are globed and healed",
-		stoker.trapped > 0 and guard.trapped > 0 and keeper.trapped == 0 and stoker.hp == 2000 + heal and guard.hp == 3000 + heal)
-	b = fight({ Front = { "Stoker" }, Back = { "SnowglobeKeeper" } }, nil, { heroEvo = { SnowglobeKeeper = "B" } })
-	keeper, stoker = get(b, "SnowglobeKeeper"), get(b, "Stoker")
-	stoker.hp = 2000
-	act(b, keeper, "Snowglobe")
-	events = turn(b, stoker, "attack")
-	check("Snowglobe Keeper B, Thaw: an ally leaving the globe gets Rally", stoker.trapped == 0 and stoker.rally > 0 and count(events, "rallyGain", stoker) == 1)
 end
 
 -------------------------------------------------------------------------------

@@ -457,7 +457,7 @@ do
 	local wallet = { cores = 0 }
 	local mine = { [plain] = Rules.newHero() }
 	local done: any = mine[plain]
-	done.evo = "A" -- already evolved (or nothing to evolve): no copies held back
+	done.evo = "A" -- already evolved, on one of the old paths: no copies held back
 	mine[plain].stars = Config.MaxStars - 1
 	local isNew, cores = Rules.grantHero(mine, plain, wallet)
 	assert(not isNew and cores == 0 and mine[plain].dupes == 1, "below max stars every copy is kept")
@@ -480,7 +480,7 @@ do
 	assert(cores == rate and mine[evo].dupes == need, "copies past the Evolution reserve convert")
 	assert(Rules.copyProblem(mine, evo, 1e9) == Rules.MAX_STARS_NOTE, "reserve full: no buying")
 	local evolved: any = mine[evo]
-	evolved.evo = "A"
+	evolved.evo = "Power"
 	mine[evo].dupes = 0
 	isNew, cores = Rules.grantHero(mine, evo)
 	assert(cores == rate and mine[evo].dupes == 0, "after evolving every new copy converts")
@@ -644,18 +644,6 @@ do
 	assert(not u.Back2.alive and b.focus[1] == nil, "the focus clears when that enemy dies")
 	assert(not b:setFocus(1, u.Back2.id), "a fallen enemy can't be focused")
 	assert(b:setFocus(1, u.Back1.id) and b:setFocus(1, nil) and b.focus[1] == nil, "nil clears it")
-
-	local lunger = BattleEngine.new({ Front = { "Duelist" }, Back = {} }, { Front = { "Grunt" }, Back = { "Slinger", "Slinger" } }, { heroEvo = { Duelist = "B" }, tieFirst = "P" })
-	local duelist, wanted = lunger.units[1], lunger.units[4]
-	lunger.current = duelist
-	lunger:setFocus(1, wanted.id)
-	local slot
-	for i, ability in duelist.def.abilities do
-		slot = if ability.id == "EvoLunge" then i else slot
-	end
-	duelist.cooldowns[slot] = 0
-	lunger:resolveAction(slot)
-	assert(wanted.hp < wanted.maxHp, "Lunge hits the focused back row enemy")
 
 	local d, v = fight(true)
 	d:setFocus(2, v.Front2.id)

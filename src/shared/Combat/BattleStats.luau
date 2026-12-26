@@ -6,7 +6,6 @@
 -- and resolveAction, then stats:summary().
 
 local BattleEngine = require(script.Parent.BattleEngine)
-local Evolutions = require(script.Parent.Evolutions)
 
 export type UnitStats = {
 	id: string,
@@ -16,7 +15,7 @@ export type UnitStats = {
 	owner: number, -- which player controls it in Duo Tower: 1 or 2
 	turns: number, -- turns started, including ones lost to being frozen
 	damage: number, -- health taken from the other side; overkill does not count
-	damageByKind: { [string]: number }, -- the same damage split into attack, ability, burn, poison and thorns
+	damageByKind: { [string]: number }, -- the same damage split into attack, ability, burn, poison, thorns and bodyguard
 	absorbed: number, -- damage the other side's Shields took from this unit
 	taken: number, -- own health lost, from any source
 	blocked: number, -- damage own Shields took, plus what Guard's passive took off
@@ -159,10 +158,8 @@ function BattleStats.record(self: BattleStats, events: { BattleEngine.Event })
 				by.defeats += 1
 			end
 		elseif kind == "rescue" and source and target then
-			-- The event does not carry the new health, so work it out the way the engine does. A unit that
-			-- rescues itself is Pyre's Phoenix Flame (an evolution, not her passive: before, her health was
-			-- tracked as 1 here); anyone else was saved by Timekeeper's passive.
-			local value = if source == target then Evolutions.Tuning.PHOENIX_HEALTH else self.battle.byId[source.id].def.passive.value or 0
+			-- The event does not carry the new health, so work it out the way the engine does.
+			local value = self.battle.byId[source.id].def.passive.value or 0
 			hp[target.id] = math.max(1, math.floor(target.maxHp * value))
 			source.rescues += 1
 		elseif kind == "heal" and target then

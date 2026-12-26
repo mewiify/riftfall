@@ -13,7 +13,7 @@ lune run tools/new-hero "Snow Fox" Epic DPS
 - **Row** (optional, last): Front, Back or Either. Tanks start in Front, everyone else in Back.
 - Add `--dry-run` to check that it would work without changing anything.
 
-It edits hotspot files, so claim them in `docs/WORKING_ON.md` first: `HeroData.luau`, `Evolutions.luau`, `BattleEngine.luau`
+It edits hotspot files, so claim them in `docs/WORKING_ON.md` first: `HeroData.luau`, `BattleEngine.luau`
 and `tools/balance/fast.c`.
 
 ## What it makes
@@ -21,7 +21,6 @@ and `tools/balance/fast.c`.
 | Where | What |
 |---|---|
 | `src/shared/Combat/HeroData.luau` | The hero with 10 health, 10 attack, 10 speed, a grey color, an empty passive, its skills, its role, and the draft line |
-| `src/shared/Combat/Evolutions.luau` | Two empty evolution paths |
 | `src/shared/Combat/BattleEngine.luau` | An empty place for each skill's code |
 | `tools/balance/fast.c` | The skill names, so the balance simulator can read the hero |
 | `art/HeroSheets/<Id>/TODO.md` | The list of everything left to do, art included |
@@ -63,7 +62,7 @@ If nothing is committed yet, undo the four edits and delete the art folder. This
 those files:
 
 ```powershell
-git restore src/shared/Combat/HeroData.luau src/shared/Combat/Evolutions.luau src/shared/Combat/BattleEngine.luau tools/balance/fast.c
+git restore src/shared/Combat/HeroData.luau src/shared/Combat/BattleEngine.luau tools/balance/fast.c
 ```
 
 ```powershell

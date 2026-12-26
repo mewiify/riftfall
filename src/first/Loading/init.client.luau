@@ -20,6 +20,9 @@ local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+-- These heroes' pictures come with the game (<Hero>1 and <Hero>2 here), not from an uploaded image.
+local EMBEDDED = { Stoker = true, Brawler = true, Herbalist = true, Drummer = true, Baker = true, Tracker = true, Sniper = true }
+
 local player = Players.LocalPlayer
 player:SetAttribute("Loading", "on")
 
@@ -135,7 +138,7 @@ local function run()
 			table.insert(order, random:NextInteger(1, #order + 1), hero.id)
 		end
 		for _, id in ipairs(order) do
-			if id == "Stoker" or id == "Brawler" or id == "Drummer" or id == "Baker" then
+			if EMBEDDED[id] then
 				here[id] = stage:prepareEmbedded(id)
 				continue
 			end

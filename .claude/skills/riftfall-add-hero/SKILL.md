@@ -10,11 +10,11 @@ Riftfall (github.com/mewiify/riftfall) is a 2D Roblox autobattler built by Gabr 
 ## 0. Before you touch code
 - Pull main and read CLAUDE.md and docs/WORKING_ON.md.
 - Claim the files you will change with a row in docs/WORKING_ON.md, as the repo's rules say. Don't edit files another open PR has claimed; ask instead.
-- Get the hero's spec from Gabr or the design doc: name, rarity, role, base stats, abilities, passive, both evolution paths, and how players get it (summon pool, banner, shards, event).
+- Get the hero's spec from Gabr or the design doc: name, rarity, role, base stats, abilities, passive, and how players get it (summon pool, banner, shards, event).
 
 ## 1. Data
 - Add the hero to HeroData with stats, rarity, role, abilities and passive id.
-- Add both A and B evolution paths in Evolutions.luau and wire them.
+- Evolution options come from the hero's role by themselves. In Evolutions.luau, add a Support's Extra target and Stronger effects lines (EXTRA_TEXT, EFFECTS_TEXT), and list a DPS whose attacks Burn or Poison in OWN_DOT.
 - Add a backstory (an event hero is not an excuse; the test exemption is not a design choice).
 - Add it to the right summon pool or banner, and check the odds still add up.
 
@@ -38,7 +38,7 @@ Riftfall (github.com/mewiify/riftfall) is a 2D Roblox autobattler built by Gabr 
 - Run a quick balance pass and report the hero's rating against its rarity target (Gabr's targets: Timekeeper 1.79, Mythic 1.75, Legendary 1.715, others 1.67).
 
 ## 6. Tests
-- Add hero-specific Lune tests: each ability's effect, the passive trigger, and both evolutions. Generic data and fuzz tests are not enough.
+- Add hero-specific Lune tests: each ability's effect, the passive trigger, and any evolution option it has special code for. Generic data and fuzz tests are not enough.
 - Run the full Lune rule tests and the quick nightly. All must pass.
 
 ## 7. Save data
