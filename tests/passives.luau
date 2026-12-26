@@ -296,7 +296,19 @@ for id, def in HeroData do
 	assert(Effects.passiveText(def.passive, 1) == def.passive.text and string.find(def.passive.text, want[1], 1, true), id .. " at 1 star: " .. def.passive.text)
 	assert(string.find(text, want[2], 1, true) and string.find(text, SECOND[id] or "", 1, true), id .. " at 5 stars: " .. text)
 	assert(not string.find(text, "[{}]"), id .. " has an unfilled number: " .. text)
+	-- The numbers under each star in the Passive window (PassiveStars) are the ones in the text, and they all grow.
+	local before: { string } = {}
+	for stars = 1, 5 do
+		local numbers = Effects.starNumbers(def.passive, stars)
+		assert(#numbers == (if SECOND[id] then 2 else 1), id .. " shows " .. #numbers .. " star numbers")
+		for i, number in numbers do
+			assert(stars == 1 or string.find(Effects.passiveText(def.passive, stars), number, 1, true), `{id}: {number} is not in the text at {stars} stars`)
+			assert(stars == 1 or tonumber((string.gsub(number, "%%", ""))) > tonumber((string.gsub(before[i], "%%", ""))), `{id} does not grow at {stars} stars`)
+		end
+		before = numbers
+	end
 end
+assert(#Effects.starNumbers(EnemyData.ClockBoss.passive, 5) == 0, "creatures have no star numbers")
 assert(Effects.passiveText(EnemyData.ClockBoss.passive, 5) == EnemyData.ClockBoss.passive.text, "creatures have no star text")
 local evolvedText = Effects.passiveText(Evolutions.def(HeroData.Guard, "Guard.Tough").passive, 5)
 assert(string.find(evolvedText, "17%", 1, true) and string.find(evolvedText, "Tough: I take 12% less", 1, true), evolvedText)
