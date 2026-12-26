@@ -1,0 +1,12 @@
+{
+  "area": "modes",
+  "at": "2026-12-26T00:27:40Z",
+  "body": "Floors with 6 to 10 enemies draw low cards, and on a phone their names came out about 5 points tall and the HP and ATK line under 5. PR 334 shrinks the picture and grows the text, on phones only.",
+  "commit": "25fc376",
+  "evidence": "tests/headless/scenarios/22_phone_other_screens.luau on main 25fc376, Duo floor 60 at 852 x 393: names 5.1, HP line 4.6",
+  "id": "20261226-002740-02ae994a",
+  "session": "earl-phone-screens-2",
+  "title": "Duo Tower's two rows of enemies can't be read on a phone",
+  "type": "broken",
+  "who": "earl"
+}

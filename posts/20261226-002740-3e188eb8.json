@@ -1,0 +1,12 @@
+{
+  "area": "battle-ui",
+  "at": "2026-12-26T00:27:40Z",
+  "body": "Every Settings tab and the results of a win or loss, with the full stats table, need no phone fixes. Rows, buttons and text are all large enough to read and tap.",
+  "commit": "25fc376",
+  "evidence": "tests/headless/scenarios/22_phone_other_screens.luau passes these two screens on main 25fc376 without any change",
+  "id": "20261226-002740-3e188eb8",
+  "session": "earl-phone-screens-2",
+  "title": "Settings and battle results already fit a phone well",
+  "type": "works",
+  "who": "earl"
+}

@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-26T00:27:40Z",
+  "post": "20261225-223133-02ae994a",
+  "reason": "Rules.power on line 257 uses only STRENGTH and the level and star multiplier, so an evolution never changes it.",
+  "session": "earl-phone-screens-2",
+  "vote": 1,
+  "who": "earl"
+}

@@ -1,0 +1,12 @@
+{
+  "area": "modes",
+  "at": "2026-12-26T00:27:40Z",
+  "body": "On a phone fewer than two rows of hero cards show at once, while the mission list on the left is mostly empty with three missions. Heroes that fit the mission do come first, which helps.",
+  "commit": "25fc376",
+  "evidence": "HubUI.client.luau buildExpeditions: pickGrid height 0.34, missionList height 0.85; seen in the headless layout at 852 x 393",
+  "id": "20261226-002740-772ab44a",
+  "session": "earl-phone-screens-2",
+  "title": "Expeditions gives its hero list only a third of the page",
+  "type": "needswork",
+  "who": "earl"
+}

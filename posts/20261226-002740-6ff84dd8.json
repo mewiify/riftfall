@@ -1,0 +1,12 @@
+{
+  "area": "modes",
+  "at": "2026-12-26T00:27:40Z",
+  "body": "The window has no tabs, but the page still left their space empty and packed the heroes below it. PR 334 uses the gap on phones: buttons go from 20 to 30 points tall.",
+  "commit": "25fc376",
+  "evidence": "Headless layout at 852 x 393 on main 25fc376: pool buttons 87 x 19, team slots 85 x 20, small line 7.0 points",
+  "id": "20261226-002740-6ff84dd8",
+  "session": "earl-phone-screens-2",
+  "title": "The Daily Challenge squeezes 20-point hero buttons under an empty gap on a phone",
+  "type": "broken",
+  "who": "earl"
+}
