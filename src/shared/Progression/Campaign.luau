@@ -32,10 +32,12 @@ local Campaign: { Stage } = {
 	-- Chapter 2 introduces Mender, Shieldbearer, Spitter and Lurker one at a time.
 	{ name = "2-1", enemies = { Front = { "Brute", "Grunt" }, Back = { "Slinger", "Mender" } }, scale = 2.9, rewards = { gold = 340, gems = 330, xp = 160, cores = 1 } },
 	{ name = "2-2", enemies = { Front = { "Brute", "Brute" }, Back = { "Slinger", "Mender" } }, scale = 2.9, rewards = { gold = 370, gems = 330, xp = 170, cores = 1 } },
-	{ name = "2-3", enemies = { Front = { "Shieldbearer", "Brute" }, Back = { "Slinger", "Slinger" } }, scale = 2.8, rewards = { gold = 400, gems = 330, xp = 180, cores = 1 } },
+	-- 2-3 and 2-6 hold the monsters their stories talk about: the Mender and the Lurker (audit, 2026-12-26). The scales
+	-- were moved to keep both about as hard as before.
+	{ name = "2-3", enemies = { Front = { "Shieldbearer", "Brute" }, Back = { "Slinger", "Mender" } }, scale = 2.6, rewards = { gold = 400, gems = 330, xp = 180, cores = 1 } },
 	{ name = "2-4", enemies = { Front = { "Shieldbearer", "Brute" }, Back = { "Slinger", "Mender" } }, scale = 3.2, rewards = { gold = 430, gems = 330, xp = 190, cores = 1 } },
 	{ name = "2-5", enemies = { Front = { "Brute", "Grunt" }, Back = { "Spitter", "Slinger" } }, scale = 3.3, rewards = { gold = 460, gems = 330, xp = 200, cores = 2 } },
-	{ name = "2-6", enemies = { Front = { "Shieldbearer", "Brute" }, Back = { "Spitter", "Spitter", "Mender" } }, scale = 2.9, rewards = { gold = 490, gems = 330, xp = 210, cores = 2 } },
+	{ name = "2-6", enemies = { Front = { "Shieldbearer", "Lurker" }, Back = { "Spitter", "Spitter", "Mender" } }, scale = 2.8, rewards = { gold = 490, gems = 330, xp = 210, cores = 2 } },
 	{ name = "2-7", enemies = { Front = { "Lurker", "Brute" }, Back = { "Slinger", "Slinger" } }, scale = 3.6, rewards = { gold = 520, gems = 330, xp = 220, cores = 2 } },
 	{ name = "2-8", enemies = { Front = { "Lurker", "Shieldbearer" }, Back = { "Spitter", "Slinger" } }, scale = 3.9, rewards = { gold = 560, gems = 330, xp = 230, cores = 2 } },
 	{ name = "2-9", enemies = { Front = { "Lurker", "Brute" }, Back = { "Spitter", "Slinger", "Mender" } }, scale = 3.35, rewards = { gold = 600, gems = 330, xp = 240, cores = 3 } },

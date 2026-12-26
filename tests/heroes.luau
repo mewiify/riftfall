@@ -753,6 +753,18 @@ do
 	local events = act(b, grunt)
 	check("Duelist: strikes back when hit", near(took(events, grunt), ATK * back))
 	check("Duelist: one strike back per hit", count(events, "damage", grunt) == 1)
+	do -- a front-row ally the hit defeats is answered too, but a fallen Duelist can't answer
+		local d = fight({ Front = { "Guard", "Duelist" }, Back = {} })
+		local foe, ally = get(d, "Grunt", "E"), get(d, "Guard")
+		ally.hp, get(d, "Duelist").hp = 1, 1
+		local seen = {}
+		d:hit(foe, ally, ATK, false, seen)
+		check("Duelist: strikes back when the hit defeats an ally", not ally.alive and near(took(seen, foe), ATK * back))
+		d.turn += 1
+		seen = {}
+		d:hit(foe, get(d, "Duelist"), ATK, false, seen)
+		check("Duelist: no strike back after falling", took(seen, foe) == 0)
+	end
 	b.turn += 1
 	events = act(b, grunt)
 	check("Duelist: again in the next turn", count(events, "damage", grunt) == 1)

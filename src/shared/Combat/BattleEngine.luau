@@ -817,9 +817,10 @@ function BattleEngine.heal(self: Battle, target: Unit, amount: number, sourceId:
 	target.hp = math.min(target.maxHp, target.hp + amount)
 	local extra = before + amount - target.maxHp
 	if extra > 0 then
+		local shield = target.shield -- the extra healing counts once, even when Overflow and a passive both use it
 		local overflow = math.floor(target.maxHp * Evolutions.overflow(healer)) -- Evolution: Overflow
 		if target.shield < overflow then
-			self:addShield(target, math.min(overflow, target.shield + extra), sourceId, events)
+			self:addShield(target, math.min(overflow, shield + extra), sourceId, events)
 		end
 		for _, ally in self:aliveOn(target.side) do
 			if ally.def.passive.id == "OverhealToShield" then
@@ -827,8 +828,8 @@ function BattleEngine.heal(self: Battle, target: Unit, amount: number, sourceId:
 					codex(events, "Spillover", ally, target)
 				end
 				local cap = math.floor(target.maxHp * (ally.def.passive.value or 0))
-				if target.shield < cap then
-					self:addShield(target, math.min(cap, target.shield + extra), ally.id, events)
+				if target.shield < math.min(cap, shield + extra) then
+					self:addShield(target, math.min(cap, shield + extra), ally.id, events)
 				end
 				break
 			end
@@ -1215,20 +1216,8 @@ function BattleEngine.hit(
 	end
 
 	local passive = attacker.def.passive.id
-	if not target.alive then
-		-- (Only for defeating an enemy: Puppeteer's Pull Strings can make a Sniper hit its own ally.)
-		if passive == "HuntWeakest" and wasMarked and target.side ~= attacker.side and attacker.extraRound ~= self.round then
-			if markedByOther then
-				codex(events, "One More", attacker, target)
-			end
-			attacker.extraRound = self.round
-			table.insert(self.queue, 1, attacker.id)
-			table.insert(events, { type = "extraTurn", target = attacker.id, source = attacker.id })
-		end
-		return
-	end
 	if not counter and target.side ~= attacker.side and target.row == "Front" then
-		-- Duelist strikes back for anyone in the front row, once per turn.
+		-- Duelist strikes back for anyone in the front row, once per turn, also when the hit defeats them.
 		for _, duelist in self:hittable(target.side) do
 			if duelist.def.passive.id == "StrikeBack" and duelist.counterTurn ~= self.turn then
 				duelist.counterTurn = self.turn
@@ -1238,6 +1227,18 @@ function BattleEngine.hit(
 				self:hit(duelist, attacker, duelist.atk * (duelist.def.passive.value or 0), false, events, true)
 			end
 		end
+	end
+	if not target.alive then
+		-- (Only for defeating an enemy: Puppeteer's Pull Strings can make a Sniper hit its own ally.)
+		if passive == "HuntWeakest" and wasMarked and target.side ~= attacker.side and attacker.alive and attacker.extraRound ~= self.round then
+			if markedByOther then
+				codex(events, "One More", attacker, target)
+			end
+			attacker.extraRound = self.round
+			table.insert(self.queue, 1, attacker.id)
+			table.insert(events, { type = "extraTurn", target = attacker.id, source = attacker.id })
+		end
+		return
 	end
 	if passive == "BurnAndDouble" then
 		-- Stoker: the extra damage check above runs first, so only later hits benefit from this Burn.
@@ -1282,15 +1283,17 @@ function BattleEngine.afterAttack(self: Battle, u: Unit, target: Unit, events: {
 			self:addRegen(ally, u.id, events, passive.turns)
 		end
 	elseif passive.id == "RallyOnAttack" then
-		if Evolutions.extraTargets(u) > 0 then -- Evolution: the allies with the highest attack, DPS or not
-			for _, ally in topAttackers(self:aliveOn(u.side), u, 1 + Evolutions.extraTargets(u)) do
-				self:addRally(ally, u.id, events, passive.turns)
-			end
+		local allies = self:aliveOn(u.side)
+		local ally = bestAttacker(allies, u)
+		if not ally then
 			return
 		end
-		local ally = bestAttacker(self:aliveOn(u.side), u)
-		if ally then
-			self:addRally(ally, u.id, events, passive.turns)
+		self:addRally(ally, u.id, events, passive.turns)
+		if Evolutions.extraTargets(u) > 0 then -- Evolution: Extra target, then the highest attack of the others
+			table.remove(allies, table.find(allies, ally))
+			for _, other in topAttackers(allies, u, Evolutions.extraTargets(u)) do
+				self:addRally(other, u.id, events, passive.turns)
+			end
 		end
 	elseif passive.id == "Pierce" then
 		for _, foe in foes do

@@ -15,10 +15,10 @@ return {
 	{ all = 1.08, starters = 2.34 }, -- 1-10 Mini-boss
 	{ all = 1, starters = 2.68 }, -- 2-1
 	{ all = 1.15, starters = 2.96 }, -- 2-2
-	{ all = 1.08, starters = 2.99 }, -- 2-3
+	{ all = 1.08, starters = 3.07 }, -- 2-3
 	{ all = 1.15, starters = 3.24 }, -- 2-4
 	{ all = 1.15, starters = 3.45 }, -- 2-5
-	{ all = 1.24, starters = 3.59 }, -- 2-6
+	{ all = 1.24, starters = 3.54 }, -- 2-6
 	{ all = 1.24, starters = 3.63 }, -- 2-7
 	{ all = 1.32, starters = 3.73 }, -- 2-8
 	{ all = 1.3, starters = 3.9 }, -- 2-9
