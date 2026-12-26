@@ -48,6 +48,22 @@ local function windowOpen(): boolean
 	return false
 end
 
+local function closeWindows()
+	for _, name in { "RewardsGui", "SocialGui" } do
+		local gui = playerGui:FindFirstChild(name)
+		if gui and gui:IsA("ScreenGui") then
+			gui.Enabled = false
+		end
+	end
+	for name, inside in { RiftfallShop = "ShopWindow", CodexGui = "Codex" } do -- News closes itself
+		local gui = playerGui:FindFirstChild(name)
+		local window = gui and gui:FindFirstChild(inside, true)
+		if window and window:IsA("GuiObject") then
+			window.Visible = false
+		end
+	end
+end
+
 -- True when a pop-up may open by itself now: this return's turn is free and only the home page shows.
 function HubPopups.homeFree(): boolean
 	return free
@@ -95,6 +111,10 @@ battleEvent.OnClientEvent:Connect(function(message: any)
 	if message.type == "start" then
 		fightCount += 1
 		fighting = true
+		if message.mode == "duo" then
+			-- The partner can start a Duo fight at any time: whatever is open must not cover it.
+			closeWindows()
+		end
 	elseif message.type == "replayStopped" then
 		fighting = false
 	elseif message.type == "end" then
