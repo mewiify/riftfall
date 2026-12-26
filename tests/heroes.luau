@@ -691,6 +691,15 @@ do
 	warden.taunt = 2
 	events = act(b, esniper, "LongShot")
 	check("Warden: Taunt draws Long Shot away from the weakest", took(events, warden) > 0 and took(events, herb) == 0)
+	-- Detonate too, even when someone else Burns more.
+	b = fight({ Front = { "Warden" }, Back = { "Herbalist" } }, { Front = { "Grunt" }, Back = { "Pyre" } }, { enemyHeroMult = 1 })
+	warden, herb = get(b, "Warden"), get(b, "Herbalist")
+	local epyre = get(b, "Pyre", "E")
+	b:addBurn(herb, epyre, {})
+	warden.taunt = 2
+	events = act(b, epyre, "Detonate")
+	check("Warden: Taunt draws Detonate away from the most Burned", took(events, warden) > 0 and took(events, herb) == 0)
+	check("Warden: a Burn Detonate didn't aim at stays", #herb.burns > 0)
 
 	b = fight({ Front = { "Warden" }, Back = {} })
 	warden = get(b, "Warden")
@@ -1160,6 +1169,40 @@ do
 	guard.hp = 2000
 	act(b, cond, "Encore")
 	check("Conductor: Encore of Snowglobe globes and heals the most hurt ally", guard.trapped == T.GLOBE_TURNS and guard.hp == 2000 + math.floor(HP * value("SnowglobeKeeper", "Snowglobe")))
+end
+
+-- Encore is offered only when the ability it repeats would do something.
+do
+	local b = fight({ Front = { "Guard" }, Back = { "Conductor", "Alchemist", "SnowglobeKeeper" } }, { Front = { "Grunt" }, Back = {} })
+	local cond, alch, keeper, grunt = get(b, "Conductor"), get(b, "Alchemist"), get(b, "SnowglobeKeeper"), get(b, "Grunt", "E")
+	b:addPoison(grunt, alch, {})
+	act(b, alch, "Catalyst")
+	check("Conductor: Encore of Catalyst is not offered with no Poison left", not ready(b, cond, "Encore"))
+	b:addPoison(grunt, alch, {})
+	check("Conductor: Encore of Catalyst is offered once an enemy is Poisoned", ready(b, cond, "Encore"))
+	alch.hp = 3000
+	act(b, keeper, "Snowglobe")
+	check("Conductor: Encore of Snowglobe is not offered with nobody hurt", not ready(b, cond, "Encore"))
+end
+
+-- Regen: a shorter one never cuts a longer one short.
+do
+	local b = fight({ Front = { "Guard" }, Back = { "Baker" } })
+	local guard = get(b, "Guard")
+	b:addRegen(guard, get(b, "Baker").id, {}, 5)
+	b:addRegen(guard, get(b, "Baker").id, {})
+	check("Regen: a new, shorter Regen keeps the longer one's turns", guard.regen.ticks == 5)
+end
+
+-- Ironhide cuts hits, not Poison, and Catalyst's damage is Poison dealt at once.
+do
+	local b = fight({ Front = { "Guard" }, Back = { "Alchemist" } }, { Front = { "Grunt" }, Back = {} }, { trait = "Ironhide" })
+	local alch, grunt = get(b, "Alchemist"), get(b, "Grunt", "E")
+	b:addPoison(grunt, alch, {})
+	local total = grunt.poisons[1].dmg * grunt.poisons[1].ticks
+	local events = act(b, alch, "Catalyst")
+	check("Ironhide: Catalyst deals the full Poison", near(took(events, grunt), total))
+	check("Ironhide: a normal attack is still cut", near(took(act(b, get(b, "Guard")), grunt), ATK * 0.6))
 end
 
 -- Copied Poison respects a Poison-proof floor too.
