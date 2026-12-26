@@ -80,7 +80,8 @@ function PassiveStars.paint(p: Frame, ui: any, def: any, owned: any?)
 		local tall = if #numbers > 1 then 33 else 42
 		for i, number in numbers do
 			local y = if #numbers > 1 then 36 + (i - 1) * 34 else 46
-			ui.label(b, number, 6, y, w - 12, tall, if stars == mine then ui.colors.gold else nil)
+			-- A bonus that only starts at 2 stars would read as a bare "0%" here.
+			ui.label(b, if string.match(number, "^0%%?$") then "None yet" else number, 6, y, w - 12, tall, if stars == mine then ui.colors.gold else nil)
 		end
 		if stars == mine then
 			ui.label(b, "Yours", 6, 108, w - 12, 26, ui.colors.gold)

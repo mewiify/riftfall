@@ -8,6 +8,7 @@
 local Shared = script.Parent.Parent
 local Lore = require(Shared:WaitForChild("Codex"):WaitForChild("Lore"))
 local HeroData = require(Shared:WaitForChild("Combat"):WaitForChild("HeroData"))
+local Evolutions = require(Shared:WaitForChild("Combat"):WaitForChild("Evolutions"))
 
 export type Setup = { words: { string }?, ability: boolean?, hero: string? }
 export type Hint = { stage: "setup" | "hero", title: string, lines: { string }, setupHeroes: { string } }
@@ -62,7 +63,8 @@ local function heroText(def: any): string
 	return table.concat(texts, " ")
 end
 
-local function canSetUp(setup: Setup, id: string, def: any): boolean
+-- newEffect: an effect this player's copy of the hero gives because of its evolution.
+local function canSetUp(setup: Setup, id: string, def: any, newEffect: string?): boolean
 	if setup.hero then
 		return id == setup.hero
 	end
@@ -73,6 +75,9 @@ local function canSetUp(setup: Setup, id: string, def: any): boolean
 	local all = string.gsub(heroText(def), "have an? %a+", "")
 	all = string.gsub(all, "[Gg]ive myself[^.]*", "") .. " "
 	local words: { string } = setup.words or {}
+	if newEffect and table.find(words, newEffect) then
+		return true
+	end
 	for _, word in words do
 		-- The word or its "-s" form, so "Burns" and "Shields" count but "Marked enemies" and "Burning" don't:
 		-- those describe a target someone else set up.
@@ -83,14 +88,15 @@ local function canSetUp(setup: Setup, id: string, def: any): boolean
 	return false
 end
 
--- Hero ids the player owns, from view.heroes ({ { id = ... }, ... }). Junk entries are skipped.
-local function owned(heroes: any): { [string]: boolean }
+-- Hero ids the player owns, from view.heroes ({ { id = ..., evo = ... }, ... }), each with the effect its evolution
+-- adds ("" for none). Junk entries are skipped.
+local function owned(heroes: any): { [string]: string }
 	local set = {}
 	if type(heroes) == "table" then
 		for _, entry in heroes do
 			local id = if type(entry) == "table" then entry.id else nil
 			if heroDef(id) then
-				set[id] = true
+				set[id] = Evolutions.newEffect(id, entry.evo) or ""
 			end
 		end
 	end
@@ -98,13 +104,13 @@ local function owned(heroes: any): { [string]: boolean }
 end
 
 -- Your heroes who can do this combo's setup, sorted by name. The payoff hero never counts.
-local function setupHeroes(combo: Lore.Combo, mine: { [string]: boolean }): { string }
+local function setupHeroes(combo: Lore.Combo, mine: { [string]: string }): { string }
 	local setup = ComboHints.SETUP[combo.name]
 	local list = {}
 	if setup then
-		for id in mine do
+		for id, newEffect in mine do
 			local def = heroDef(id)
-			if id ~= combo.hero and def and canSetUp(setup, id, def) then
+			if id ~= combo.hero and def and canSetUp(setup, id, def, newEffect) then
 				table.insert(list, id)
 			end
 		end

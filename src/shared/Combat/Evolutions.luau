@@ -151,6 +151,16 @@ function Evolutions.pathId(heroId: string, key: any): string?
 	return if Evolutions.Paths[id] then id else nil
 end
 
+-- An effect the option lets a hero give that they may not give otherwise ("Poison" or "Shield"), for the Codex hints.
+function Evolutions.newEffect(heroId: string, key: any): string?
+	if not Evolutions.pathId(heroId, key) then
+		return nil
+	elseif key == "Dot" and not OWN_DOT[heroId] then
+		return "Poison"
+	end
+	return if key == "Overflow" then "Shield" else nil
+end
+
 -- A copy of the hero's def with the option applied: its health, attack and cooldowns, and its text on the
 -- passive. Copies are cached, so units share them.
 local cache: { [string]: UnitDef } = {}
