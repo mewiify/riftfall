@@ -114,7 +114,7 @@ function Backstory.open(heroId: string, stars: number)
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top,
-			TextSize = UIKit.px(size),
+			TextSize = math.max(UIKit.px(size), size * 0.7), -- never tiny on a phone; the page scrolls
 			TextColor3 = color or COLORS.text,
 			Font = font or Enum.Font.BuilderSans,
 			LayoutOrder = order,

@@ -727,7 +727,7 @@ function View.new(player,dispatch,battleGui,legacy)
   elseif battle then
    -- On phones it fills the room between Social, which moves with Roblox's own buttons, and Auto.
    local wide=if short then math.min(420,x-32-(offset+270)) else 2*w+16
-   action(p,"BackToBattle",if wide<300 then "Battle" else "Back to battle","Attack",if short then x-16-wide else x,up,wide,h,function() dispatch("back") end,"Gold")
+   action(p,"BackToBattle",if wide<300 then "Battle" else "Back to battle","Attack",if short then x-16-wide else x,up,wide,h,function() nav("back") end,"Gold")
   end
  end
  local function launch(key)

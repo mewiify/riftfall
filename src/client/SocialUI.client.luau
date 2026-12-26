@@ -265,6 +265,29 @@ end
 
 -- Drawing helpers ----------------------------------------------------------------------------
 
+-- What is typed or chosen but not sent yet, by field. Updates redraw the page, and must not empty it.
+local drafts: { [string]: any } = {}
+local waiting = false -- an update came while the player was typing: draw it when they stop
+
+local function keep(b: TextBox, key: string, first: string?)
+	b.Text = drafts[key] or first or ""
+	b:GetPropertyChangedSignal("Text"):Connect(function()
+		drafts[key] = b.Text
+	end)
+	b.FocusLost:Connect(function()
+		task.delay(0.3, function() -- after the button that was tapped, if any
+			if waiting then
+				draw()
+			end
+		end)
+	end)
+end
+
+local function typing(): boolean
+	local focused = game:GetService("UserInputService"):GetFocusedTextBox()
+	return focused ~= nil and focused:IsDescendantOf(body)
+end
+
 local function clear()
 	for _, child in body:GetChildren() do
 		if not child:IsA("UICorner") then
@@ -758,12 +781,15 @@ local function drawNoGuild()
 		local about = box("About (optional)", 420, Social.GuildAboutMax)
 		about.Position = UDim2.fromOffset(8, 50)
 		about.Parent = r
-		local open = true
-		local openButton = button("Anyone can join", COLORS.green, 170)
+		keep(name, "newName")
+		keep(about, "newAbout")
+		local open = drafts.newOpen ~= false
+		local openButton = button(if open then "Anyone can join" else "Ask to join", if open then COLORS.green else COLORS.blue, 170)
 		openButton.Position = UDim2.fromOffset(318, 8)
 		openButton.Parent = r
 		openButton.Activated:Connect(function()
 			open = not open
+			drafts.newOpen = open
 			openButton.Text = if open then "Anyone can join" else "Ask to join"
 			openButton.BackgroundColor3 = if open then COLORS.green else COLORS.blue
 		end)
@@ -780,6 +806,7 @@ local function drawNoGuild()
 	local search = box("Guild name", 300, Social.GuildNameMax)
 	search.Position = UDim2.fromOffset(8, 8)
 	search.Parent = r
+	keep(search, "search")
 	local go = button("Search", COLORS.blue, 100)
 	go.Position = UDim2.fromOffset(316, 8)
 	go.Parent = r
@@ -903,9 +930,9 @@ local function drawGuild()
 	if mine == "Leader" then
 		local r = row(s, 50)
 		local about = box("Change the About text", 380, Social.GuildAboutMax)
-		about.Text = g.about or ""
 		about.Position = UDim2.fromOffset(8, 8)
 		about.Parent = r
+		keep(about, "about", g.about)
 		local save = button("Save", COLORS.green, 70)
 		save.Activated:Connect(function()
 			act("editGuild", { about = about.Text })
@@ -1124,10 +1151,18 @@ end
 
 -- Drawing -------------------------------------------------------------------------------------
 
+-- Which page is up. A redraw of the same page stays where it was scrolled to.
+local function pageKey(): string
+	return tab .. (if profile then tostring(profile.userId) else "") .. (if state and state.guild then "G" else "")
+end
+local drawn, page = nil :: string?, nil :: ScrollingFrame?
+
 draw = function()
 	if not gui.Enabled then
 		return
 	end
+	waiting = false
+	local at = if page and page.Parent and drawn == pageKey() then page.CanvasPosition else nil
 	for name, b in tabButtons do
 		local badge = 0
 		if state and name == "Friends" then
@@ -1157,6 +1192,14 @@ draw = function()
 	else
 		drawShop()
 	end
+	drawn, page = pageKey(), body:FindFirstChildOfClass("ScrollingFrame")
+	local new = page
+	if at and at.Y > 0 and new and new ~= chatScroller then
+		new.CanvasPosition = at
+		task.defer(function() -- the list only has its full height after a layout pass
+			new.CanvasPosition = at
+		end)
+	end
 end
 
 local function open()
@@ -1175,6 +1218,7 @@ local function hide()
 	gui.Enabled = false
 	profile = nil
 	armed = nil
+	table.clear(drafts)
 end
 
 local close = UIKit.closeButton(window, hide) -- the dark background no longer closes the window
@@ -1201,7 +1245,11 @@ socialEvent.OnClientEvent:Connect(function(kind: string, data: any)
 				call("state", nil, true)
 				-- Keep the chat box (and what is typed in it) unless the guild changed.
 				if not state or tab ~= "Chat" or not state.guild or chatGuild ~= state.guild.id then
-					draw()
+					if typing() then
+						waiting = true
+					else
+						draw()
+					end
 				end
 			end)
 		end

@@ -178,14 +178,15 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 		scale = function(): number
 			return (now.right :: Frame).AbsoluteSize.X / (now.right :: Frame).Size.X.Offset
 		end,
-		aim = function(id: string, point: Vector2): any
+		aim = function(id: string, point: Vector2, fromList: boolean): any
 			if not targets then
 				targets = targetsFor(id)
 				fight.mark(targets)
 			end
 			local best = fight.aim(targets, point)
 			local from, at = find(now.draft, id)
-			if not best and from and roster and roster.Parent then -- back to the roster: leaves the party
+			-- Back to the roster: leaves the party. Not for a hero picked up in the roster, which is still over it.
+			if not best and from and not fromList and roster and roster.Parent then
 				local corner = point - roster.AbsolutePosition
 				if corner.X >= 0 and corner.Y >= 0 and corner.X <= roster.AbsoluteSize.X and corner.Y <= roster.AbsoluteSize.Y then
 					local team = { Front = table.clone(now.draft.Front), Back = table.clone(now.draft.Back) } :: any
@@ -452,7 +453,7 @@ function TeamBuilder.new(ui: any, gui: ScreenGui, speed: () -> number, pick: (st
 					c.filterBy()
 				end)
 				if UnitFilter.count(filters) > 0 then
-					ui.action(box, "ClearFilters", "Clear", "Remove", 540, 32, 180, 62, function()
+					ui.action(box, "ClearFilters", "Clear", "Remove", 551, 450, 180, 79, function()
 						UnitFilter.clear(filters)
 						c.filterBy()
 					end)

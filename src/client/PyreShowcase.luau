@@ -102,7 +102,7 @@ return function(root,hero,owned)
 	label(right,0,0,.99,.06,"RIFTFALL     /     "..string.upper(hero.rarity).."     /     "..role,15,gold)
 	local title = label(right,0,.065,.43,.145,hero.name,if storm or rift then 41 else 54,ivory)
 	title.Font = Enum.Font.Antique
-	label(right,.42,.075,.57,.1,string.format("%d HP    %d ATK    %d SPD",math.floor(hero.hp*mult),math.floor(hero.atk*mult),hero.spd),18,light)
+	label(right,.42,.075,.57,.1,string.format("%d HP    %d ATK    %d SPD",math.floor(shown.hp*mult),math.floor(shown.atk*mult),shown.spd),18,light)
 	if Art == HeroArt.Baker or Art.shortlist or duelist or rift or storm or drummer or keeper or frost or acrobat then
 		local box = add(right,UI.make("Frame",{BackgroundTransparency=1,Position=UDim2.fromScale(.01,.195),Size=UDim2.fromScale(.1,.11)}))
 		Art.icon(box,Art.passiveIndex or (if rift then 4 else 3))
@@ -114,7 +114,7 @@ return function(root,hero,owned)
 	local passive = label(right,if Art == HeroArt.Baker or Art.shortlist or duelist or rift or storm or drummer or keeper or frost or acrobat then .125 else 0,.205,if Art == HeroArt.Baker or Art.shortlist or duelist or rift or storm or drummer or keeper or frost or acrobat then .87 else 1,.09,Keywords.mark(passiveText),18,ivory)
 	passive.RichText = true
 	Keywords.attach(passive)
-	for i,ability in hero.abilities do
+	for i,ability in shown.abilities do
 		local row = btn(right,0,.32+(i-1)*.155,1,.14,"",plum)
 		row.Name = ability.id
 		local iconBox = add(row,UI.make("Frame",{
