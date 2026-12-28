@@ -726,5 +726,19 @@
     0,
     256,
     522
+  ],
+  "TileConductor": [
+    "SpotlightP7_",
+    0,
+    522,
+    144,
+    156
+  ],
+  "CardConductor": [
+    "SpotlightP7_",
+    0,
+    0,
+    256,
+    522
   ]
 }
