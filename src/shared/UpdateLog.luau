@@ -6,6 +6,13 @@ export type Entry = { date: string, title: string, lines: { string } }
 
 local LOG: { Entry } = {
 	{
+		date = "December 27, 2026",
+		title = "Auto next skips the story",
+		lines = {
+			"With Auto next on, campaign fights start without story scenes. Read them any time in the Codex, under Archive.",
+		},
+	},
+	{
 		date = "December 25, 2026",
 		title = "See a passive at every star",
 		lines = {

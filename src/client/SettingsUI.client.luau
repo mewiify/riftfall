@@ -329,7 +329,7 @@ do
 		{ make("UIAspectRatioConstraint", { AspectRatio = 7.5, AspectType = Enum.AspectType.ScaleWithParentSize }) })
 	UIKit.label({
 		Name = "AutoExplained",
-		Text = "With both on, a win moves on and a loss tries again.",
+		Text = "With both on, a win moves on and a loss tries again. Auto next also skips story scenes.",
 		TextColor3 = COLORS.muted,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextWrapped = true,

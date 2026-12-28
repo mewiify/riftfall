@@ -302,8 +302,12 @@ local function run(beats: Story.Scene, index: number, when: string)
 end
 
 -- Plays the scene before or after a campaign stage, once per visit. Returns when it is over, right away
--- if there is nothing to show.
+-- if there is nothing to show. Auto next skips every scene (Earl, 2026-12-27). A skipped scene doesn't count
+-- as seen, and the Codex Archive (replay below) still plays it.
 function StoryScene.play(index: number, when: string, team: Story.Layout)
+	if Players.LocalPlayer:GetAttribute("AutoNext") == true then
+		return
+	end
 	local key = when .. index
 	if playing or seen[key] then
 		return
