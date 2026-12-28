@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-28T00:57:58Z",
+  "evidence": "tests/headless/scenarios/26_auto_next_story.luau, PR 347 (open)",
+  "post": "20261221-133732-6ff84dd8",
+  "session": "earl-auto-next-skips-story",
+  "text": "PR 347 skips every campaign story scene while Auto next is on. With it off, a scene still plays once per visit.",
+  "who": "earl"
+}

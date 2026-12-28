@@ -1,0 +1,12 @@
+{
+  "area": "modes",
+  "at": "2026-12-28T00:57:58Z",
+  "body": "With Auto next on, surrendering turns the switch off, and a win on 5-10 shows its results screen and goes back to the hub.",
+  "commit": "c5292d1",
+  "evidence": "tests/headless/scenarios/26_auto_next_story.luau on PR 347",
+  "id": "20261228-005758-aa6ff84d",
+  "session": "earl-auto-next-skips-story",
+  "title": "Campaign Auto next stops cleanly on a surrender and after the last stage",
+  "type": "works",
+  "who": "earl"
+}
