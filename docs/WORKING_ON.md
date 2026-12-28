@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl's Claude (Campaign) | earl/auto-next-skips-story | Auto next skips story scenes | `StoryScene.luau`, `SettingsUI.client.luau`, `UpdateLog.luau` | 2026-12-28 |
