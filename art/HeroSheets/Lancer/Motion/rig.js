@@ -8,9 +8,9 @@ const ease = { lin: u => u, io: u => u * u * (3 - 2 * u), in2: u => u * u, in3: 
 // lx ly: free hand. gp: how much it holds the spear instead, gd: how far down the haft from the other hand. wp: how much the spear stands on the ground instead, with the hand at wx wy. n* near boot, f* far boot (offset, tilt). ca: cape lifted, bl: braid lifted.
 const REST = { gx: 0, gy: 0, gr: 0, sp: 1, al: 1, rx: 0, ry: 0, hr: 0, tr: 0, hd: 0, hx: 0, hy: 0, mx: 0, my: 0, st: 24.26, lx: 0, ly: 0, gp: 0, gd: 250, wp: 0, wx: 1122, wy: 805, nx: 0, ny: 0, nr: 0, fx: 0, fy: 0, fr: 0, ca: 0, bl: 0, wind: 0 };
 const KEYS = Object.keys(REST), GX = 740, GY = 1338, MID = 765, ART = {};
-const J = { hips: [775, 890], waist: [785, 835], neck: [765, 640], shL: [632, 692], elL: [592, 828], palm: [742, 905], shR: [882, 712], elR: [904, 814], fist: [1122, 761], haft: [726, 825], tip: [726, 195], butt: [726, 1355], hipL: [705, 905], knL: [682, 1035], anL: [574, 1226], hipR: [835, 905], knR: [888, 1050], anR: [924, 1238],
+const J = { hips: [775, 890], waist: [785, 835], neck: [765, 640], nape: [752, 660], jaw: [762, 584], shL: [632, 692], elL: [592, 828], palm: [742, 905], shR: [882, 712], elR: [904, 814], fist: [1122, 761], haft: [726, 825], tip: [726, 195], butt: [726, 1355], hipL: [705, 905], knL: [682, 1035], anL: [574, 1226], hipR: [835, 905], knR: [888, 1050], anR: [924, 1238],
   cape: [745, 690], brA: [650, 300], brB: [512, 398], brC: [470, 482], brD: [402, 622], tailL: [752, 600], tailR: [948, 606], banner: [819, 850] };
-const ORDER = ['CapeB', 'CapeA', 'BraidA', 'BraidB', 'BraidC', 'BraidD', 'ThighR', 'BootR', 'ShinR', 'ThighL', 'BootL', 'ShinL', 'UpperR', 'PadR', 'Skirt', 'Banner', 'Torso', 'UpperL', 'PadL', 'Head', 'FaceShut', 'FaceShout', 'FaceSmirk', 'FaceHurt', 'FaceCalm', 'TailL', 'TailR', 'Staff', 'ForeR', 'ForeL'];
+const ORDER = ['CapeB', 'CapeA', 'BraidA', 'BraidB', 'BraidC', 'BraidD', 'ThighR', 'BootR', 'ShinR', 'ThighL', 'BootL', 'ShinL', 'UpperR', 'PadR', 'Skirt', 'Banner', 'Torso', 'Neck', 'Collar', 'UpperL', 'PadL', 'Head', 'FaceShut', 'FaceShout', 'FaceSmirk', 'FaceHurt', 'FaceCalm', 'TailL', 'TailR', 'Staff', 'ForeR', 'ForeL'];
 const PIC = {};
 const AT = {}; ORDER.forEach((n, i) => AT[n] = i * 5);
 const JOINTS = ['hips', 'waist', 'neck', 'crown', 'shL', 'elL', 'palm', 'shR', 'elR', 'fist', 'tip', 'butt', 'knL', 'near', 'knR', 'away'], N = ORDER.length * 5 + JOINTS.length * 2;
@@ -24,7 +24,8 @@ function place(p, cl, out) {
   const hips = plus(J.hips, [p.rx, p.ry]), waist = plus(hips, rot(sub(J.waist, J.hips), p.hr)), H = j => plus(hips, rot(sub(j, J.hips), p.hr)), T = j => plus(waist, rot(sub(j, J.waist), p.tr));
   const cp = T(J.cape), sway = p.tr * .5 + p.ca; pic('CapeB', J.cape, cp, sway * .8 + cl[0]); pic('CapeA', J.cape, cp, sway + cl[1]);
   const sk = p.hr * .8 + cl[9]; pic('Skirt', J.waist, waist, sk); pic('Banner', J.banner, plus(waist, rot(sub(J.banner, J.waist), p.tr * .5)), sk * .5 + cl[8]); pic('Torso', J.waist, waist, p.tr);
-  const neck = plus(T(J.neck), [p.hx, p.hy]), N_ = q => plus(neck, rot(sub(q, J.neck), p.hd)); pic('Head', J.neck, neck, p.hd); ['FaceShut', 'FaceShout', 'FaceSmirk', 'FaceHurt', 'FaceCalm'].forEach((f, i) => pic(f, J.neck, neck, p.hd, p.face === i + 1 ? 1 : 0));
+  pic('Collar', J.waist, waist, p.tr); const neck = plus(T(J.neck), [p.hx - 6, p.hy * .7 + 27]), N_ = q => plus(neck, rot(sub(q, J.neck), p.hd)); pic('Head', J.neck, neck, p.hd); // the neck is tied to the chest at one end and the head at the other
+  { const a = T(J.nape), b = N_(J.jaw), d = sub(b, a), e = sub(J.jaw, J.nape), t = ang(d) - ang(e), z = len(d) / len(e), r = ART.Neck, o = rot([r[0] - J.nape[0], (r[1] - J.nape[1]) * z], t); put('Neck', a[0] + o[0], a[1] + o[1], r[2], r[3] * z, t); } ['FaceShut', 'FaceShout', 'FaceSmirk', 'FaceHurt', 'FaceCalm'].forEach((f, i) => pic(f, J.neck, neck, p.hd, p.face === i + 1 ? 1 : 0));
   pic('TailL', J.tailL, N_(J.tailL), p.hd * .5 + cl[6]); pic('TailR', J.tailR, N_(J.tailR), p.hd * .5 + cl[7]);
   // the braid: each link hangs from the one above it
   const b1 = p.hd * .7 + p.bl * .5 + cl[2], b2 = p.hd * .4 + p.bl * .8 + cl[2] * .7 + cl[3], b3 = p.hd * .2 + p.bl + cl[2] * .4 + cl[3] * .7 + cl[4], b4 = p.bl + cl[3] * .4 + cl[4] * .7 + cl[5];

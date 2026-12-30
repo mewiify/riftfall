@@ -12,78 +12,80 @@ return {
 	pieces = {
 		{ "CapeB", 153, 316, 264, 307 },
 		{ "CapeA", 2, 2, 334, 311 },
-		{ "BraidA", 619, 407, 190, 153 },
-		{ "BraidB", 520, 645, 142, 99 },
+		{ "BraidA", 619, 398, 190, 153 },
+		{ "BraidB", 532, 650, 142, 99 },
 		{ "BraidC", 847, 362, 148, 130 },
-		{ "BraidD", 289, 645, 116, 146 },
-		{ "ThighR", 805, 645, 89, 134 },
-		{ "BootR", 420, 563, 106, 73 },
-		{ "ShinR", 447, 786, 89, 165 },
-		{ "ThighL", 897, 645, 93, 126 },
-		{ "BootL", 539, 747, 72, 80 },
+		{ "BraidD", 812, 495, 116, 146 },
+		{ "ThighR", 425, 715, 89, 134 },
+		{ "BootR", 153, 908, 106, 73 },
+		{ "ShinR", 717, 554, 89, 165 },
+		{ "ThighL", 677, 722, 93, 126 },
+		{ "BootL", 262, 917, 72, 80 },
 		{ "ShinL", 847, 188, 125, 171 },
-		{ "UpperR", 938, 495, 62, 105 },
-		{ "PadR", 687, 825, 67, 55 },
-		{ "Skirt", 626, 221, 218, 183 },
+		{ "UpperR", 949, 582, 62, 105 },
+		{ "PadR", 412, 852, 67, 55 },
+		{ "Skirt", 626, 221, 218, 174 },
 		{ "Banner", 845, 2, 123, 183 },
-		{ "Torso", 812, 495, 123, 147 },
-		{ "UpperL", 408, 645, 109, 138 },
-		{ "PadL", 324, 925, 118, 72 },
+		{ "Torso", 420, 424, 123, 147 },
+		{ "Neck", 546, 497, 55, 54 },
+		{ "Collar", 143, 984, 53, 30 },
+		{ "UpperL", 420, 574, 109, 138 },
+		{ "PadL", 153, 833, 118, 72 },
 		{ "Head", 339, 2, 284, 259 },
-		{ "FaceShut", 153, 645, 133, 133 },
-		{ "FaceShout", 324, 794, 120, 128 },
-		{ "FaceSmirk", 897, 774, 111, 96 },
-		{ "FaceHurt", 420, 424, 133, 136 },
-		{ "FaceCalm", 153, 781, 133, 133 },
-		{ "TailL", 556, 424, 51, 58 },
+		{ "FaceShut", 153, 626, 133, 101 },
+		{ "FaceShout", 289, 819, 120, 95 },
+		{ "FaceSmirk", 289, 626, 111, 86 },
+		{ "FaceHurt", 289, 715, 133, 101 },
+		{ "FaceCalm", 153, 730, 133, 100 },
+		{ "TailL", 550, 898, 51, 58 },
 		{ "TailR", 971, 2, 48, 55 },
 		{ "Staff", 2, 316, 148, 634 },
-		{ "ForeR", 153, 917, 168, 93 },
-		{ "ForeL", 665, 563, 137, 99 },
+		{ "ForeR", 546, 554, 168, 93 },
+		{ "ForeL", 809, 644, 137, 99 },
 	},
 	sprites = {
 		{ 626, 2, 216, 216 }, -- Eclipse
 		{ 420, 264, 196, 157 }, -- Comet
-		{ 665, 665, 84, 84 }, -- Star
+		{ 931, 495, 84, 84 }, -- Star
 		{ 2, 953, 138, 37 }, -- Arc
-		{ 529, 563, 70, 70 }, -- Dust0
-		{ 539, 873, 70, 70 }, -- Dust1
-		{ 539, 946, 70, 70 }, -- Dust2
-		{ 612, 873, 70, 70 }, -- Dust3
-		{ 612, 946, 70, 70 }, -- Dust4
-		{ 614, 782, 70, 70 }, -- Dust5
-		{ 687, 752, 70, 70 }, -- Dust6
-		{ 760, 782, 70, 70 }, -- Dust7
-		{ 445, 954, 64, 64 }, -- Glow
-		{ 556, 485, 58, 42 }, -- Flare
-		{ 614, 752, 37, 27 }, -- Spark
+		{ 949, 690, 70, 70 }, -- Dust0
+		{ 546, 424, 70, 70 }, -- Dust1
+		{ 337, 917, 70, 70 }, -- Dust2
+		{ 410, 917, 70, 70 }, -- Dust3
+		{ 517, 752, 70, 70 }, -- Dust4
+		{ 590, 752, 70, 70 }, -- Dust5
+		{ 517, 825, 70, 70 }, -- Dust6
+		{ 590, 825, 70, 70 }, -- Dust7
+		{ 483, 898, 64, 64 }, -- Glow
+		{ 339, 264, 58, 42 }, -- Flare
+		{ 677, 650, 37, 27 }, -- Spark
 	},
 	tints = { Color3.fromHex("ead9cf"), Color3.fromHex("ffb03a"), Color3.fromHex("fff0c4") },
 	clips = {
 		Breathe = {at=0,frames=91,seconds=3,loop=true},
-		Idle = {at=15904,frames=91,seconds=3,loop=true},
-		Focus = {at=31808,frames=109,seconds=3.6,loop=true},
-		Flourish = {at=50340,frames=61,seconds=2},
-		Walk = {at=61504,frames=32,seconds=1.04,loop=true},
-		Run = {at=67688,frames=20,seconds=0.64,loop=true},
-		Dash = {at=71484,frames=36,seconds=1.15},
-		Jump = {at=78598,frames=42,seconds=1.35},
-		Attack = {at=86664,frames=40,seconds=1.3,hit=0.46,stop=236,dash={0,0,0,0,0,0.004,0.032,0.089,0.174,0.287,0.429,0.599,0.797,1,1,1,1,1,1,1,1,0.99,0.934,0.838,0.714,0.573,0.427,0.286,0.162,0.066,0.01,0,0,0,0,0,0,0,0,0}},
-		Pierce = {at=94522,frames=40,seconds=1.3,hit=0.66,launch={0,-117},stop=236,dash={0,0,0,0,0,0.004,0.032,0.089,0.174,0.287,0.429,0.599,0.797,1,1,1,1,1,1,1,1,0.99,0.934,0.838,0.714,0.573,0.427,0.286,0.162,0.066,0.01,0,0,0,0,0,0,0,0,0}},
-		Charge = {at=102458,frames=69,seconds=2.25,hit=0.96,stop=-170,dash={0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.197,0.373,0.527,0.66,0.77,0.859,0.927,0.972,0.996,1,1,1,1,1,1,1,1,1,0.987,0.951,0.896,0.825,0.741,0.648,0.55,0.45,0.352,0.259,0.175,0.104,0.049,0.013,0,0,0,0,0,0,0,0,0,0,0,0}},
-		Hit = {at=116254,frames=18,seconds=0.58},
-		HeavyHit = {at=119816,frames=46,seconds=1.5},
-		Dodge = {at=128610,frames=30,seconds=0.95},
-		LowHealth = {at=134492,frames=61,seconds=2,loop=true},
-		Stunned = {at=144936,frames=61,seconds=2,loop=true},
-		Defeat = {at=155620,frames=79,seconds=2.6,hold=true},
-		Revive = {at=170420,frames=55,seconds=1.8},
-		Victory = {at=180852,frames=58,seconds=1.9,hold=true},
-		VictoryLoop = {at=191944,frames=91,seconds=3,loop=true},
-		Select = {at=208028,frames=42,seconds=1.35},
-		LevelUp = {at=216012,frames=58,seconds=1.9},
-		Summon = {at=227104,frames=91,seconds=3,hold=true,solo=true},
-		SummonLoop = {at=245168,frames=97,seconds=3.2,loop=true,solo=true},
-		BattleEnter = {at=262092,frames=52,seconds=1.7},
+		Idle = {at=17204,frames=91,seconds=3,loop=true},
+		Focus = {at=34408,frames=109,seconds=3.6,loop=true},
+		Flourish = {at=54492,frames=61,seconds=2},
+		Walk = {at=66536,frames=32,seconds=1.04,loop=true},
+		Run = {at=73194,frames=20,seconds=0.64,loop=true},
+		Dash = {at=77296,frames=36,seconds=1.15},
+		Jump = {at=84940,frames=42,seconds=1.35},
+		Attack = {at=93620,frames=40,seconds=1.3,hit=0.46,stop=236,dash={0,0,0,0,0,0.004,0.032,0.089,0.174,0.287,0.429,0.599,0.797,1,1,1,1,1,1,1,1,0.99,0.934,0.838,0.714,0.573,0.427,0.286,0.162,0.066,0.01,0,0,0,0,0,0,0,0,0}},
+		Pierce = {at=102064,frames=40,seconds=1.3,hit=0.66,launch={0,-117},stop=236,dash={0,0,0,0,0,0.004,0.032,0.089,0.174,0.287,0.429,0.599,0.797,1,1,1,1,1,1,1,1,0.99,0.934,0.838,0.714,0.573,0.427,0.286,0.162,0.066,0.01,0,0,0,0,0,0,0,0,0}},
+		Charge = {at=110586,frames=69,seconds=2.25,hit=0.96,stop=-170,dash={0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.197,0.373,0.527,0.66,0.77,0.859,0.927,0.972,0.996,1,1,1,1,1,1,1,1,1,0.987,0.951,0.896,0.825,0.741,0.648,0.55,0.45,0.352,0.259,0.175,0.104,0.049,0.013,0,0,0,0,0,0,0,0,0,0,0,0}},
+		Hit = {at=125374,frames=18,seconds=0.58},
+		HeavyHit = {at=129214,frames=46,seconds=1.5},
+		Dodge = {at=138678,frames=30,seconds=0.95},
+		LowHealth = {at=145006,frames=61,seconds=2,loop=true},
+		Stunned = {at=156330,frames=61,seconds=2,loop=true},
+		Defeat = {at=167894,frames=79,seconds=2.6,hold=true},
+		Revive = {at=183826,frames=55,seconds=1.8},
+		Victory = {at=195054,frames=58,seconds=1.9,hold=true},
+		VictoryLoop = {at=206984,frames=91,seconds=3,loop=true},
+		Select = {at=224368,frames=42,seconds=1.35},
+		LevelUp = {at=232966,frames=58,seconds=1.9},
+		Summon = {at=244896,frames=91,seconds=3,hold=true,solo=true},
+		SummonLoop = {at=264260,frames=97,seconds=3.2,loop=true,solo=true},
+		BattleEnter = {at=282568,frames=52,seconds=1.7},
 	},
 }
