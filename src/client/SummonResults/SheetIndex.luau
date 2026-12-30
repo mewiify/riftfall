@@ -6,7 +6,7 @@ return {
         SpotlightP1_ = {960, 505, 12},
         SpotlightP2_ = {960, 505, 12},
         SpotlightP3_ = {960, 505, 12},
-        SpotlightP4_ = {640, 505, 8},
+        SpotlightP4_ = {800, 505, 10},
     },
     Rects = {
         Landscape = {"Valley", 0, 0, 1024, 576},
@@ -59,5 +59,6 @@ return {
         RevealIceFisher = {"SpotlightP4_", 160, 0, 160, 505},
         RevealSnowglobeKeeper = {"SpotlightP4_", 320, 0, 160, 505},
         RevealBaker = {"SpotlightP4_", 480, 0, 160, 505},
+        RevealConductor = {"SpotlightP4_", 640, 0, 160, 505},
     },
 }

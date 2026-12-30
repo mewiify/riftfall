@@ -10,6 +10,7 @@ return {
         SpotlightP4_ = {1024, 678, 14},
         SpotlightP5_ = {1024, 678, 15},
         SpotlightP6_ = {1024, 678, 15},
+        SpotlightP7_ = {256, 678, 4},
     },
     Rects = {
         EnemyGrunt = {"Party", 3, 921, 100, 100},
@@ -116,5 +117,7 @@ return {
         TileBaker = {"SpotlightP6_", 432, 522, 144, 156},
         CardSnowglobeKeeper = {"SpotlightP6_", 512, 0, 256, 522},
         CardBaker = {"SpotlightP6_", 768, 0, 256, 522},
+        TileConductor = {"SpotlightP7_", 0, 522, 144, 156},
+        CardConductor = {"SpotlightP7_", 0, 0, 256, 522},
     },
 }
