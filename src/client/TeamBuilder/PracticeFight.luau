@@ -214,6 +214,10 @@ local function animate(cards: { [string]: any }, layer: Frame, events: { any }, 
 		elseif e.type == "damage" and e.amount > 0 and to and to.actor and from ~= source then
 			to.actor.play("Hit", speed)
 		end
+		if e.type == "marked" and from and to and from.unit.defId == "IceFisher" and from.art.bite then
+			if from.actor and from ~= source then from.actor.play("MarkAfterChill", speed, true) end
+			from.art.bite(layer, to.body, speed)
+		end
 		impact=math.max(impact,Shortlist.support(e,from,to,layer,if source and from==source then move else nil,speed))
 		if source and move=="PullStrings" and e.type=="damage" and from and from~=source then
 			impact=math.max(impact,source.art.cast(layer,source.body,from.body,move,speed))

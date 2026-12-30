@@ -1606,6 +1606,12 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 			local cue = sender.art.cast(fx(),sender.body,recipient.body,if fresh then "FreshBread" else "Regen",speed)
 			impact = math.max(impact,cue)
 		end
+		-- Ice Fisher's Marks land on the enemy's own turn, when its Chill runs out.
+		if event.type == "marked" and sender and recipient and sender.art == HeroArt.IceFisher and sender.art.bite then
+			local fisher = unitById[event.source]
+			if sender.actor and event.source ~= attackerId and fisher and fisher.hp > 0 then sender.actor.play("MarkAfterChill", speed, true) end
+			sender.art.bite(fx(), recipient.body, speed)
+		end
 		impact = math.max(impact,Shortlist.support(event,sender,recipient,battlefield,if source and event.source==source then move else nil,speed))
 		if move=="PullStrings" and source and sender and event.type=="damage" and event.source~=source then
 			impact=math.max(impact,cards[source].art.cast(fx(),cards[source].body,sender.body,move,speed))
