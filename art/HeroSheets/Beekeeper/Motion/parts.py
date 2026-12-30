@@ -166,12 +166,9 @@ face('FaceHurt',E1+[EM,CREASE],[],hurt)
 def old(n,x,y,w,h,k): out[n]=small(OLD[y:y+h,x:x+w].copy(),(round(w*k),round(h*k)))
 old('fxBee0',3,598,153,127,.78); old('fxBee1',321,341,153,127,.78); old('fxSwirl',3,3,272,204,.66); old('fxFlash',3,465,153,127,.7)
 pz=OLD[640:718,286:336].copy(); pz[...,3]=np.minimum(pz[...,3],pm(pz.shape,[(25,2),(32,15),(45,42),(43,62),(25,75),(8,63),(5,44),(17,17)])); out['fxPoison']=small(pz,(50,78))
-cut('fxDrop',[(1156,540),(1182,545),(1186,580),(1194,612),(1180,638),(1156,640),(1134,622),(1134,594),(1150,568)],None,2.6)
+cut('fxDrop',[(1166,532),(1172,532),(1181,552),(1186,580),(1194,612),(1180,638),(1156,640),(1134,622),(1134,594),(1152,564)],None,2.6)
 cut('fxBlob',[(1050,334),(1056,303),(1084,284),(1130,284),(1174,303),(1190,330),(1190,354),(1150,346),(1100,332)],None,2.6)
-def comb(): # one cell of honeycomb, filled with the painted honey
-    P=[(60+54*math.cos(math.pi/6+k*math.pi/3),60+54*math.sin(math.pi/6+k*math.pi/3)) for k in range(6)]; I_=[(60+40*math.cos(math.pi/6+k*math.pi/3),60+40*math.sin(math.pi/6+k*math.pi/3)) for k in range(6)]
-    wax=canvas(120,120,lambda c:(poly(c,P,(236,176,74),5),poly(c,[P[3],P[4],P[5],I_[5],I_[4],I_[3]],(255,220,136)),poly(c,[P[0],P[1],P[2],I_[2],I_[1],I_[0]],(196,126,52)))); tex=cv2.resize(M[296:344,1080:1170,:3],(120,120),interpolation=cv2.INTER_CUBIC); im=over_(wax,np.dstack([tex,pm((120,120),I_)])); return over_(im,canvas(120,120,lambda c:(c.move_to(*I_[-1]),[c.line_to(*q) for q in I_],rgb(c,INK),c.set_line_width(4),c.stroke())))
-out['fxComb']=small(comb())
+for n in '01': out['fxLeft'+n]=out['fxBee'+n][:,::-1].copy() # the same bees, flying the other way
 Z=zipfile.ZipFile(ROOT+'/art/HeroSheets/Riftwalker/Riftwalker-Motion.zip'); sh=lambda n:np.array(Image.open(io.BytesIO(Z.read('Riftwalker-Motion/Sheets/'+n+'.png'))).convert('RGBA')); P,BT,HB=sh('Puffs'),sh('Bits'),sh('HaloB'); g=lambda s,x,y,w,h,to:small(s[y:y+h,x:x+w].copy(),to)
 for i,(x,y) in enumerate([(888,132),(888,396),(888,660),(724,164),(724,428),(724,692),(520,824),(520,560)]): q=g(P,x,y,128,128,(76,76)); q[...,:3]=np.clip(q[...,:3].astype(int)+40,0,255); out['fxDust%d'%i]=q
 out['fxStar']=g(HB,680,800,200,200,(84,84)); out['fxGlow']=g(P,724,0,160,160,(64,64)); out['fxRing']=g(P,260,0,256,256,(140,140)); out['fxBurst']=g(P,0,0,256,256,(120,120)); out['fxStreak']=g(BT,304,972,256,32,(130,16))

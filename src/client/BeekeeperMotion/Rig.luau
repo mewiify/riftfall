@@ -6,45 +6,45 @@ return {
 	soaks = false, -- small hits play Passive (Damage Reduction)
 	sheets = 12,
 	clipFiles = 2,
-	effectFiles = 1,
+	effectFiles = 2,
 	scale = { 16, 16, 8, 8, 64 },
 	-- picture on the sheet for each layer, back to front: x, y, width, height
 	pieces = {
-		{ "WingR", 901, 2, 91, 118 },
+		{ "WingR", 704, 104, 91, 118 },
 		{ "TailR", 543, 535, 118, 137 },
-		{ "TasselR", 704, 384, 71, 105 },
+		{ "TasselR", 826, 651, 71, 105 },
 		{ "TailL", 301, 835, 172, 158 },
-		{ "TasselL", 618, 183, 78, 110 },
+		{ "TasselL", 886, 427, 78, 110 },
 		{ "WingD", 2, 835, 296, 152 },
 		{ "WingU", 210, 266, 244, 248 },
 		{ "SkirtB", 490, 117, 209, 63 },
-		{ "ThighR", 702, 100, 72, 127 },
-		{ "ShinR", 777, 492, 65, 102 },
-		{ "BootR", 741, 782, 92, 115 },
-		{ "ThighL", 704, 654, 93, 125 },
-		{ "ShinL", 618, 296, 74, 108 },
-		{ "BootL", 888, 123, 84, 121 },
-		{ "UpperR", 800, 597, 57, 96 },
+		{ "ThighR", 704, 404, 72, 127 },
+		{ "ShinR", 741, 756, 65, 102 },
+		{ "BootR", 618, 225, 92, 115 },
+		{ "ThighL", 901, 2, 93, 125 },
+		{ "ShinL", 886, 540, 74, 108 },
+		{ "BootL", 713, 225, 84, 121 },
+		{ "UpperR", 820, 917, 57, 96 },
 		{ "Skirt", 2, 652, 393, 180 },
 		{ "Torso", 333, 2, 154, 185 },
-		{ "ForeR", 777, 104, 108, 97 },
-		{ "LockR", 764, 900, 83, 112 },
+		{ "ForeR", 826, 212, 108, 97 },
+		{ "LockR", 936, 312, 83, 112 },
 		{ "Head", 2, 2, 328, 261 },
 		{ "FaceShut", 210, 517, 158, 112 },
 		{ "FaceHappy", 457, 190, 158, 112 },
 		{ "FaceBrave", 490, 2, 158, 112 },
 		{ "FaceTired", 457, 305, 158, 112 },
 		{ "FaceHurt", 543, 420, 158, 112 },
-		{ "AntL", 704, 230, 57, 151 },
+		{ "AntL", 826, 404, 57, 151 },
 		{ "AntR", 651, 2, 125, 95 },
 		{ "Bow", 476, 975, 125, 44 },
 		{ "LockL", 398, 517, 142, 174 },
-		{ "Flower", 913, 563, 58, 56 },
-		{ "ForeL", 619, 900, 142, 79 },
+		{ "Flower", 880, 917, 58, 56 },
+		{ "ForeL", 826, 130, 142, 79 },
 		{ "UpperL", 664, 535, 110, 116 },
-		{ "Drip", 975, 123, 42, 92 },
+		{ "Drip", 779, 349, 42, 92 },
 		{ "Staff", 2, 266, 205, 383 },
-		{ "Fingers", 860, 644, 35, 47 },
+		{ "Fingers", 979, 578, 35, 47 },
 	},
 	sprites = {
 		{ 398, 694, 180, 135 }, -- Swirl
@@ -52,23 +52,24 @@ return {
 		{ 581, 675, 120, 120 }, -- Burst
 		{ 779, 2, 119, 99 }, -- Bee0
 		{ 619, 798, 119, 99 }, -- Bee1
-		{ 777, 204, 107, 89 }, -- Flash
-		{ 764, 296, 84, 84 }, -- Star
-		{ 457, 420, 79, 79 }, -- Comb
-		{ 778, 383, 76, 76 }, -- Dust0
-		{ 851, 296, 76, 76 }, -- Dust1
-		{ 930, 247, 76, 76 }, -- Dust2
-		{ 930, 326, 76, 76 }, -- Dust3
-		{ 857, 405, 76, 76 }, -- Dust4
-		{ 936, 405, 76, 76 }, -- Dust5
-		{ 850, 484, 76, 76 }, -- Dust6
-		{ 929, 484, 76, 76 }, -- Dust7
-		{ 333, 190, 93, 45 }, -- Blob
-		{ 800, 696, 64, 64 }, -- Glow
-		{ 860, 563, 50, 78 }, -- Poison
-		{ 913, 563, 58, 56 }, -- Daisy
-		{ 800, 763, 130, 16 }, -- Streak
-		{ 974, 563, 34, 61 }, -- Drop
+		{ 619, 900, 119, 99 }, -- Left0
+		{ 704, 654, 119, 99 }, -- Left1
+		{ 826, 312, 107, 89 }, -- Flash
+		{ 777, 558, 84, 84 }, -- Star
+		{ 937, 212, 76, 76 }, -- Dust0
+		{ 457, 420, 76, 76 }, -- Dust1
+		{ 900, 651, 76, 76 }, -- Dust2
+		{ 900, 730, 76, 76 }, -- Dust3
+		{ 809, 759, 76, 76 }, -- Dust4
+		{ 888, 809, 76, 76 }, -- Dust5
+		{ 809, 838, 76, 76 }, -- Dust6
+		{ 741, 917, 76, 76 }, -- Dust7
+		{ 618, 349, 93, 45 }, -- Blob
+		{ 333, 190, 64, 64 }, -- Glow
+		{ 967, 427, 50, 78 }, -- Poison
+		{ 880, 917, 58, 56 }, -- Daisy
+		{ 979, 508, 34, 67 }, -- Drop
+		{ 888, 888, 130, 16 }, -- Streak
 	},
 	tints = { Color3.fromHex("ffe2a0"), Color3.fromHex("f6e6c8"), Color3.fromHex("ffb52e"), Color3.fromHex("a24bd0") },
 	clips = {
@@ -94,8 +95,8 @@ return {
 		VictoryLoop = {at=227312,frames=73,seconds=2.4,loop=true},
 		Select = {at=242992,frames=42,seconds=1.35},
 		LevelUp = {at=252552,frames=55,seconds=1.8},
-		Summon = {at=264812,frames=91,seconds=3,hold=true,solo=true},
-		SummonLoop = {at=285676,frames=97,seconds=3.2,loop=true,solo=true},
-		BattleEnter = {at=305580,frames=58,seconds=1.9},
+		Summon = {at=264812,frames=100,seconds=3.3,hold=true,solo=true},
+		SummonLoop = {at=287692,frames=97,seconds=3.2,loop=true,solo=true},
+		BattleEnter = {at=307596,frames=58,seconds=1.9},
 	},
 }
