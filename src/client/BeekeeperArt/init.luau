@@ -207,4 +207,13 @@ function Art.cast(field,src,dest,move,speed)
 	end)
 	return cue
 end
-return Art
+
+-- Full motion set: 25 moves on one embedded sheet (art/HeroSheets/Beekeeper/Motion). The moves above stay as the fallback.
+local full: any = require(script.Parent:WaitForChild("MotionPlayer")).dress(Art, script.Parent:WaitForChild("BeekeeperMotion"), "Beekeeper")
+if full.motion then
+	-- Sweet medicine: a bee brings honey to the ally that Poison healed.
+	full.nectar = function(field, body, speed)
+		full.effect(field, body, "Nectar", speed)
+	end
+end
+return full
