@@ -297,6 +297,17 @@ if sleeper then
 		end
 	end
 end
+-- Ice Fisher's full motion set: 25 moves on one embedded sheet (art/HeroSheets/IceFisher/Motion).
+local angler: any = (book.heroes :: any).IceFisher
+if angler then
+	local fisher = require(script.Parent:WaitForChild("MotionPlayer")).dress(angler, script.Parent:WaitForChild("IceFisherMotion"), "IceFisher")
+	if fisher.motion then
+		-- A Chill ran out and the enemy is Marked: the hook closes on it.
+		function fisher.bite(field, body, speed)
+			fisher.effect(field, body, "Mark", speed)
+		end
+	end
+end
 function book.forUnit(u)
 	if u.defId=="Brute" and (u.slot or 1)%2==0 then return book.enemies.BruteBreaker end
 	return book.enemies[u.defId] or book.heroes[u.defId]
