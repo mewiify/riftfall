@@ -165,6 +165,7 @@ end
 local function animate(cards: { [string]: any }, layer: Frame, events: { any }, speed: number): number
 	local impact = 0
 	local source: any = nil
+	local first: any = nil -- the unit the attack was aimed at
 	local move = ""
 	local cheered = false
 	local baked = {}
@@ -188,7 +189,7 @@ local function animate(cards: { [string]: any }, layer: Frame, events: { any }, 
 			end
 			from.art.cast(layer, from.body, to.body, opening, speed)
 		elseif e.type == "attack" or e.type == "ability" then
-			attacker, flurryHit = from, 0
+			attacker, flurryHit, first = from, 0, to
 			source = if from and from.actor then from else nil
 			if source then
 				local clip
@@ -249,6 +250,8 @@ local function animate(cards: { [string]: any }, layer: Frame, events: { any }, 
 				if id == "Duelist" and move == "Flurry" then
 					flurryHit += 1
 					impact = source.art.cast(layer, source.body, to.body, move, speed, flurryHit)
+				elseif id == "Lancer" and move == "Attack" and first and to ~= first and source.art.through then
+					impact = math.max(impact, source.art.through(layer, first.body, to.body, speed))
 				else
 					impact = math.max(impact, source.art.cast(layer, source.body, to.body, move, speed) or 0)
 				end

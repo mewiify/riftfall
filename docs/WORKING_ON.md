@@ -6,3 +6,4 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
+| Earl (Claude, Lancer motion) | `earl/lancer-motion` | Lancer full motion set | `art/HeroSheets/Lancer/Motion`, `src/client/LancerMotion`, small hooks in `ShortlistArt/init.luau`, `BattleUI.client.luau`, `PracticeFight.luau` | 2026-12-30 |

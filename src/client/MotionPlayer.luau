@@ -459,9 +459,9 @@ function MotionPlayer.dress(art, folder, hero)
 		if not full[source] then return nil end
 		return player.perform(field, source, move, speed)
 	end
-	-- An effect on its own, on any unit.
-	function art.effect(field, body, move, speed)
-		return player.effect(field, move, speed or 1, body)
+	-- An effect on its own, on any unit. With a target, only what flies there and lands there is drawn.
+	function art.effect(field, body, move, speed, target)
+		return player.effect(field, move, speed or 1, body, target, target ~= nil)
 	end
 	-- Which move answers a damage event, and how long the hero takes to fall (nil without the set).
 	function art.reaction(source, event, unit)

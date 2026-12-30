@@ -27,7 +27,7 @@ R.Stage = function (art) { // art: { sheet, regions, bg, foe, ally }
     f.foes.forEach(p => shadow(p[0], p[1], 88, 1)); if (f.ally) shadow(f.ally[0], f.ally[1], 88, 1); shadow(f.hx + mid * f.k, f.hy, 100 * (f.c.scale || 1) * (1 - .45 * up), f.s[R.N] * (1 - .7 * up));
     f.back.forEach(p => put(g, p)); const bob = 2 * S(t * 2.6);
     const figure = (im, p, h, e, foot) => { const w = h * im.width / im.height, dr = b => { b.save(); b.translate(p[0] + (e.x || 0), p[1] + (e.y || 0)); b.rotate((e.r || 0) * D); b.drawImage(im, -w * .5, -h * foot + bob * .3, w, h - bob * .3); b.restore(); }; if (e.flash > .03) layer(g, dr, 1, '#fff', e.flash); else dr(g); };
-    if (f.ally && art.ally) figure(art.ally, f.ally, art.allyH || 330, {}, art.allyFoot || .965); if (art.foe) f.foes.forEach(p => figure(art.foe, p, 330, (f.c.foe && f.c.foe(t)) || {}, .965));
+    if (f.ally && art.ally) figure(art.ally, f.ally, art.allyH || 330, {}, art.allyFoot || .965); if (art.foe) f.foes.forEach((p, i) => figure(art.foe, p, 330, (f.c.foe && f.c.foe(t, i)) || {}, .965));
     const al = f.s[R.N]; if (al > .01) { const dr = b => body(b, f.s, f.hx, f.hy, f.k); if (al < .995 || f.flash > .03) layer(g, dr, al, '#fff', f.flash); else dr(g); }
     f.front.forEach(p => put(g, p)); g.restore(); return f;
   }
