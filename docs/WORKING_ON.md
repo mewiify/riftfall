@@ -6,4 +6,3 @@ that person first.
 
 | Who | Branch | Area | Files or folders claimed | Since |
 |---|---|---|---|---|
-| Earl (Claude, Beekeeper motion) | `earl/beekeeper-motion` | Full motion set for Beekeeper, and the battle calls that play it | new `src/client/BeekeeperMotion/`, `src/client/BeekeeperArt/init.luau`, the Beekeeper lines in `src/client/BattleUI.client.luau` and `src/client/TeamBuilder/PracticeFight.luau`, `art/HeroSheets/Beekeeper/Motion/` | 2026-12-29 |
