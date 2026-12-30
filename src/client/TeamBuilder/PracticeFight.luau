@@ -218,6 +218,10 @@ local function animate(cards: { [string]: any }, layer: Frame, events: { any }, 
 			if from.actor and from ~= source then from.actor.play("MarkAfterChill", speed, true) end
 			from.art.bite(layer, to.body, speed)
 		end
+		if e.type == "heal" and e.amount > 0 and from and to and from ~= source and from.unit.defId == "Beekeeper" and from.art.nectar then
+			if from.actor then from.actor.play("PoisonHeals", speed, true) end
+			from.art.nectar(layer, to.body, speed)
+		end
 		impact=math.max(impact,Shortlist.support(e,from,to,layer,if source and from==source then move else nil,speed))
 		if source and move=="PullStrings" and e.type=="damage" and from and from~=source then
 			impact=math.max(impact,source.art.cast(layer,source.body,from.body,move,speed))

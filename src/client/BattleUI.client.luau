@@ -1612,6 +1612,12 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 			if sender.actor and event.source ~= attackerId and fisher and fisher.hp > 0 then sender.actor.play("MarkAfterChill", speed, true) end
 			sender.art.bite(fx(), recipient.body, speed)
 		end
+		-- Beekeeper's Poison heals an ally on the poisoned enemy's own turn.
+		if event.type == "heal" and (event.amount or 0) > 0 and event.source ~= attackerId and sender and recipient and sender.art == Beekeeper and Beekeeper.nectar then
+			local keeper = unitById[event.source]
+			if sender.actor and keeper and keeper.hp > 0 then sender.actor.play("PoisonHeals", speed, true) end
+			Beekeeper.nectar(fx(), recipient.body, speed)
+		end
 		impact = math.max(impact,Shortlist.support(event,sender,recipient,battlefield,if source and event.source==source then move else nil,speed))
 		if move=="PullStrings" and source and sender and event.type=="damage" and event.source~=source then
 			impact=math.max(impact,cards[source].art.cast(fx(),cards[source].body,sender.body,move,speed))
