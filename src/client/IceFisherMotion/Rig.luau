@@ -4,94 +4,101 @@ return {
 	ground = 1303, -- where the feet stand on the 1440 artboard
 	drawn = 0.3015, -- stage pixels per art pixel when the effects were drawn
 	soaks = false, -- small hits play Passive (Damage Reduction)
-	sheets = 11,
+	sheets = 10,
 	clipFiles = 1,
 	effectFiles = 2,
 	scale = { 16, 16, 8, 8, 64 },
 	-- picture on the sheet for each layer, back to front: x, y, width, height
 	pieces = {
-		{ "DropA", 295, 533, 53, 57 },
-		{ "DropB", 351, 555, 45, 38 },
-		{ "DropC", 260, 533, 31, 29 },
-		{ "DropD", 992, 279, 27, 28 },
-		{ "DropE", 992, 279, 27, 28 },
-		{ "PlumeA", 342, 702, 341, 209 },
-		{ "PlumeB", 731, 558, 216, 146 },
-		{ "Tip", 402, 543, 46, 51 },
-		{ "Tail", 2, 318, 127, 172 },
-		{ "Torso", 2, 2, 468, 313 },
-		{ "Lower", 2, 702, 337, 247 },
-		{ "Panel", 822, 2, 176, 181 },
-		{ "Hood", 473, 2, 346, 304 },
-		{ "FaceShut", 670, 953, 104, 57 },
-		{ "FaceWide", 109, 623, 104, 57 },
-		{ "FaceHappy", 2, 623, 104, 57 },
-		{ "FaceSly", 153, 467, 104, 57 },
-		{ "FaceHurt", 153, 527, 104, 57 },
-		{ "Tassel", 945, 186, 58, 90 },
-		{ "Brooch", 2, 952, 250, 57 },
-		{ "Rod", 731, 309, 258, 246 },
-		{ "Bell", 402, 476, 46, 64 },
-		{ "Arm", 2, 493, 148, 127 },
-		{ "Hook", 473, 309, 255, 390 },
-		{ "Rope", 972, 688, 38, 145 },
-		{ "Fish", 686, 707, 108, 243 },
+		{ "DropA", 815, 889, 52, 55 },
+		{ "DropB", 460, 301, 44, 37 },
+		{ "DropC", 756, 734, 31, 29 },
+		{ "DropD", 835, 655, 26, 27 },
+		{ "DropE", 835, 655, 26, 27 },
+		{ "PlumeA", 253, 342, 331, 203 },
+		{ "PlumeB", 253, 548, 210, 142 },
+		{ "Tip", 896, 779, 44, 50 },
+		{ "Tail", 587, 543, 123, 167 },
+		{ "Torso", 2, 2, 455, 337 },
+		{ "Lower", 2, 724, 327, 240 },
+		{ "Panel", 840, 2, 171, 176 },
+		{ "Sleeve", 479, 836, 65, 122 },
+		{ "Hood", 460, 2, 336, 296 },
+		{ "FaceShut", 657, 950, 101, 56 },
+		{ "FaceWide", 865, 655, 101, 56 },
+		{ "FaceHappy", 761, 950, 101, 56 },
+		{ "FaceSly", 865, 714, 101, 56 },
+		{ "FaceHurt", 792, 773, 101, 56 },
+		{ "Tassel", 951, 307, 56, 88 },
+		{ "Brooch", 332, 962, 243, 55 },
+		{ "Rod", 587, 301, 250, 239 },
+		{ "Bell", 969, 714, 44, 62 },
+		{ "Arm", 332, 836, 144, 123 },
+		{ "Line1", 951, 398, 65, 12 },
+		{ "Line2", 951, 398, 65, 12 },
+		{ "Line3", 951, 398, 65, 12 },
+		{ "Line4", 951, 398, 65, 12 },
+		{ "Line5", 951, 398, 65, 12 },
+		{ "Line6", 951, 398, 65, 12 },
+		{ "Hook", 2, 342, 248, 379 },
+		{ "Rope", 799, 2, 37, 141 },
+		{ "Fish", 840, 181, 108, 243 },
 	},
 	sprites = {
-		{ 473, 309, 255, 390 }, -- Hook
-		{ 686, 707, 108, 243 }, -- Fish
-		{ 797, 707, 172, 144 }, -- Moon
-		{ 342, 914, 238, 84 }, -- Hole
-		{ 797, 854, 140, 140 }, -- Ring
-		{ 822, 186, 120, 120 }, -- Burst
-		{ 132, 318, 92, 146 }, -- Spike
-		{ 583, 914, 84, 84 }, -- Star
-		{ 950, 558, 50, 127 }, -- Ice0
-		{ 940, 854, 76, 76 }, -- Dust0
-		{ 940, 933, 76, 76 }, -- Dust1
-		{ 216, 587, 76, 76 }, -- Dust2
-		{ 227, 318, 76, 76 }, -- Dust3
-		{ 306, 318, 76, 76 }, -- Dust4
-		{ 385, 318, 76, 76 }, -- Dust5
-		{ 295, 397, 76, 76 }, -- Dust6
-		{ 374, 397, 76, 76 }, -- Dust7
-		{ 260, 476, 90, 54 }, -- Ice1
-		{ 227, 397, 64, 64 }, -- Glow
-		{ 353, 476, 46, 76 }, -- Ice2
-		{ 255, 952, 56, 56 }, -- Flake
-		{ 295, 533, 53, 57 }, -- Drop0
-		{ 2, 683, 130, 16 }, -- Streak
-		{ 351, 555, 45, 38 }, -- Drop1
-		{ 135, 683, 67, 13 }, -- Line
-		{ 260, 533, 31, 29 }, -- Drop2
-		{ 992, 279, 27, 28 }, -- Drop3
+		{ 2, 342, 248, 379 }, -- Hook
+		{ 840, 181, 108, 243 }, -- Fish
+		{ 840, 427, 167, 140 }, -- Moon
+		{ 332, 693, 140, 140 }, -- Ring
+		{ 713, 570, 231, 82 }, -- Hole
+		{ 475, 713, 120, 120 }, -- Burst
+		{ 466, 548, 90, 142 }, -- Spike
+		{ 547, 836, 84, 84 }, -- Star
+		{ 951, 181, 48, 123 }, -- Ice0
+		{ 578, 923, 76, 76 }, -- Dust0
+		{ 598, 713, 76, 76 }, -- Dust1
+		{ 634, 792, 76, 76 }, -- Dust2
+		{ 677, 713, 76, 76 }, -- Dust3
+		{ 657, 871, 76, 76 }, -- Dust4
+		{ 713, 792, 76, 76 }, -- Dust5
+		{ 756, 655, 76, 76 }, -- Dust6
+		{ 736, 871, 76, 76 }, -- Dust7
+		{ 2, 967, 88, 52 }, -- Ice1
+		{ 947, 570, 64, 64 }, -- Glow
+		{ 969, 637, 44, 74 }, -- Ice2
+		{ 815, 832, 54, 54 }, -- Flake
+		{ 815, 889, 52, 55 }, -- Drop0
+		{ 872, 832, 130, 16 }, -- Streak
+		{ 460, 301, 44, 37 }, -- Drop1
+		{ 756, 734, 31, 29 }, -- Drop2
+		{ 951, 398, 65, 12 }, -- Line
+		{ 835, 655, 26, 27 }, -- Drop3
 	},
 	tints = { Color3.fromHex("bccfff"), Color3.fromHex("eeeaff"), Color3.fromHex("6f86d8") },
 	clips = {
 		Breathe = {at=0,frames=97,seconds=3.2,loop=true},
-		Idle = {at=15692,frames=109,seconds=3.6,loop=true},
-		Focus = {at=33280,frames=127,seconds=4.2,loop=true},
-		Flourish = {at=54216,frames=70,seconds=2.3},
-		Walk = {at=66056,frames=49,seconds=1.6,loop=true},
-		Run = {at=74068,frames=25,seconds=0.8,loop=true},
-		Dash = {at=78240,frames=37,seconds=1.2},
-		Jump = {at=84452,frames=52,seconds=1.7},
-		Attack = {at=97828,frames=40,seconds=1.3,hit=0.5,launch={115,-155}},
-		IceHook = {at=104748,frames=58,seconds=1.9,hit=0.92},
-		MarkAfterChill = {at=114962,frames=42,seconds=1.35,hit=0.4},
-		Hit = {at=122128,frames=18,seconds=0.56},
-		HeavyHit = {at=126936,frames=45,seconds=1.45},
-		Dodge = {at=138548,frames=30,seconds=0.95},
-		LowHealth = {at=146264,frames=61,seconds=2,loop=true},
-		Stunned = {at=161188,frames=61,seconds=2,loop=true},
-		Defeat = {at=171312,frames=73,seconds=2.4,hold=true},
-		Revive = {at=190268,frames=55,seconds=1.8},
-		Victory = {at=204724,frames=58,seconds=1.9,hold=true},
-		VictoryLoop = {at=214938,frames=73,seconds=2.4,loop=true},
-		Select = {at=226694,frames=39,seconds=1.25},
-		LevelUp = {at=236262,frames=52,seconds=1.7},
-		Summon = {at=249740,frames=91,seconds=3,hold=true,solo=true},
-		SummonLoop = {at=273304,frames=109,seconds=3.6,loop=true,solo=true},
-		BattleEnter = {at=290892,frames=58,seconds=1.9},
+		Idle = {at=20056,frames=109,seconds=3.6,loop=true},
+		Focus = {at=42536,frames=127,seconds=4.2,loop=true},
+		Flourish = {at=70668,frames=76,seconds=2.5},
+		Walk = {at=86782,frames=49,seconds=1.6,loop=true},
+		Run = {at=97046,frames=25,seconds=0.8,loop=true},
+		Dash = {at=102366,frames=43,seconds=1.4},
+		Jump = {at=111514,frames=58,seconds=1.9},
+		Attack = {at=129506,frames=48,seconds=1.55,hit=0.5,launch={167,-165}},
+		IceHook = {at=139852,frames=64,seconds=2.1,hit=0.92},
+		MarkAfterChill = {at=154880,frames=42,seconds=1.35,hit=0.4},
+		Hit = {at=163990,frames=19,seconds=0.6},
+		HeavyHit = {at=168290,frames=46,seconds=1.5},
+		Dodge = {at=178044,frames=33,seconds=1.05},
+		LowHealth = {at=184916,frames=61,seconds=2,loop=true},
+		Stunned = {at=202740,frames=61,seconds=2,loop=true},
+		Defeat = {at=215644,frames=76,seconds=2.5,hold=true},
+		Revive = {at=239858,frames=58,seconds=1.9},
+		Victory = {at=258534,frames=61,seconds=2,hold=true},
+		VictoryLoop = {at=272758,frames=73,seconds=2.4,loop=true},
+		Select = {at=287822,frames=42,seconds=1.35},
+		LevelUp = {at=296850,frames=55,seconds=1.8},
+		Summon = {at=308530,frames=91,seconds=3,hold=true,solo=true},
+		SummonLoop = {at=337454,frames=109,seconds=3.6,loop=true,solo=true},
+		BattleEnter = {at=359934,frames=58,seconds=1.9},
 	},
 }
