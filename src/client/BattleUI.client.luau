@@ -1562,6 +1562,7 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 				flurryHit += 1
 			end
 			local isChain = source and cards[source].art == StormCaller and move == "Attack" and primary and event.target ~= primary
+			local isPierce = source and event.source == source and cards[source].art == HeroArt.Lancer and HeroArt.Lancer.through and move == "Attack" and primary and event.target ~= primary
 			-- Strike Back is a reverse damage event, without a separate attack event.
 			local counter = cards[event.source]
 			if attackerId and event.target == attackerId and event.source ~= attackerId
@@ -1585,7 +1586,7 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 				-- Guard and Warden only have a cue for their normal attack.
 				if art and (art.impact or move == "Attack") then
 					-- Match the reaction to the actual impact, even at double speed.
-					local cue = if art == Duelist then Duelist.impact(move,flurryHit) elseif art.impact then art.impact(if isChain then "ChainLightning" else move) else art.attackCue
+					local cue = if art == Duelist then Duelist.impact(move,flurryHit) elseif art.impact then art.impact(if isChain then "ChainLightning" elseif isPierce then "Pierce" else move) else art.attackCue
 					local hitSpeed = speed
 					task.delay(cue/hitSpeed,function()
 						if cards[event.target] == target and target.body.Parent then takeHit(target,event,hitSpeed) end
@@ -1643,6 +1644,8 @@ local function playAnimations(events: { any }, timed: { [any]: boolean }): numbe
 				if cards[source].art == Acrobat then cards[source].actor.target(cards[event.target].body) end
 				if cards[source].art == StormCaller and move == "Attack" and primary and cards[primary] and primary ~= event.target then
 					impact = math.max(impact,StormCaller.cast(fx(),cards[primary].body,cards[event.target].body,"ChainLightning",speed))
+				elseif cards[source].art == HeroArt.Lancer and HeroArt.Lancer.through and move == "Attack" and primary and cards[primary] and primary ~= event.target then
+					impact = math.max(impact, HeroArt.Lancer.through(fx(), cards[primary].body, cards[event.target].body, speed))
 				elseif cards[source].art == Duelist then
 					impact = Duelist.cast(fx(),cards[source].body,cards[event.target].body,move,speed,flurryHit)
 					if move == "Flurry" then onContact(event,impact) end

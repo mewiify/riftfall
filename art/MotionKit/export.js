@@ -19,8 +19,8 @@ for(const id in R.clips){const c=R.clips[id];
   const vals=[];for(const v of cols){const same=v.every(x=>x===v[0]);vals.push(same?1:0,v[0]);if(!same)for(let k=1;k<n;k++)vals.push(v[k]-v[k-1]);}
   for(const x of vals)if(x<-32768||x>32767)throw id+' is out of range: '+x;const b=Buffer.alloc(vals.length*2);vals.forEach((x,i)=>b.writeInt16LE(x,i*2));
   clips[id]={at,frames:n,seconds:c.dur};if(c.loop)clips[id].loop=true;if(c.hold)clips[id].hold=true;at+=b.length;parts.push(b);
-  if(c.hitAt)clips[id].hit=c.hitAt;if(c.launch)clips[id].launch=c.launch;if(c.solo)clips[id].solo=true;
-  if(c.move){clips[id].stop=c.stop;clips[id].dash=Array.from({length:n},(_,k)=>+c.move(k/30).toFixed(3));}
+  if(c.hitAt)clips[id].hit=c.hitAt;if(c.launch)clips[id].launch=c.gameLaunch||c.launch;if(c.solo)clips[id].solo=true;
+  if(c.move){clips[id].stop=c.gameStop||c.stop;clips[id].dash=Array.from({length:n},(_,k)=>+c.move(k/30).toFixed(3));}
  }
  if(c.fx){const L=[],len=Math.round((c.dur+(c.tail||0))*30);for(let k=0;k<=len;k++){const f=st.compose(id,k/30,{game:true});L.push([f.back,f.front].map(l=>l.map(q=>{const base=q[8]==='foe'?(f.foes[0]||[940,590]):q[8]==='ally'?[215,590]:q[8]==='home'?(c.solo?[640,650]:c.homeAt||[330,590]):[f.hx,f.hy],s=c.scale||1;let t=0;if(q[7]&&q[7]!=='#ffffff'){t=tints.indexOf(q[7])+1;if(!t)t=tints.push(q[7]);}
    const xy=q[8]==='path'?[Math.round(q[9]*1000),0]:[q[1]-base[0],q[2]-base[1]].map(x=>Math.round(x/s*10)/10);return [sprites.indexOf(q[0])+1,...xy,Math.round(q[3]/s*10)/10,Math.round(q[4]/s*10)/10,Math.round(q[8]==='path'?q[10]:q[5]),Math.round(q[6]*100),t,AN[q[8]]];})));}fx[id]=L;}

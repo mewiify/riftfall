@@ -308,6 +308,18 @@ if angler then
 		end
 	end
 end
+-- Lancer's full motion set: 25 moves on one embedded sheet (art/HeroSheets/Lancer/Motion).
+local rider: any = (book.heroes :: any).Lancer
+if rider then
+	local lancer = require(script.Parent:WaitForChild("MotionPlayer")).dress(rider, script.Parent:WaitForChild("LancerMotion"), "Lancer")
+	if lancer.motion then
+		-- Pierce: the thrust lands on the first enemy and its light goes on into the one behind. Returns when it gets there.
+		function lancer.through(field, first, behind, speed)
+			lancer.effect(field, first, "Pierce", speed, behind)
+			return lancer.impact("Pierce") / speed
+		end
+	end
+end
 function book.forUnit(u)
 	if u.defId=="Brute" and (u.slot or 1)%2==0 then return book.enemies.BruteBreaker end
 	return book.enemies[u.defId] or book.heroes[u.defId]
