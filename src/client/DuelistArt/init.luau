@@ -2,28 +2,57 @@
 local Art = {}
 local run = game:GetService("RunService")
 local tween = game:GetService("TweenService")
-local images = require(script.Parent:WaitForChild("ArtImages"))
-local ok, parts = pcall(function()
-	-- Prefer the group asset when the final sheet has been registered.
-	local registered, content = pcall(images.content,"Duelist","Parts")
-	if registered then return content end
-	local index = require(script:WaitForChild("Index"))
+Art.ready = true
+local motion = require(script:WaitForChild("Motion"))
+local parts, atlas
+local users = 0
+
+local function rosePixels()
+	local enc = game:GetService("EncodingService")
 	local chunks = {}
-	for i=1,index.Parts do
-		chunks[i] = require(script:WaitForChild("Parts"..i))
+	local index = require(script:WaitForChild("Index"))
+	for i = 1, index.Parts do
+		chunks[i] = require(script:WaitForChild("Parts" .. i, 8))
 	end
-	local encoding=game:GetService("EncodingService")
-	local pixels=encoding:DecompressBuffer(encoding:Base64Decode(buffer.fromstring(table.concat(chunks))),Enum.CompressionAlgorithm.Zstd)
-	local edge=1024
-	assert(buffer.len(pixels)==4*edge*edge,"Invalid Duelist sheet")
-	local size=Vector2.new(edge,edge)
-	local sheet=assert(require(script.Parent:WaitForChild("ImageMemory")).create(size,"Unit sheet Duelist (kept)"),"Image memory unavailable")
-	sheet:WritePixelsBuffer(Vector2.zero,size,pixels)
-	Art.sheet=sheet
-	return Content.fromObject(sheet)
-end)
-Art.ready = ok
-if not ok then warn("Duelist art unavailable. Using the original controls. ", parts) end
+	local packed = enc:Base64Decode(buffer.fromstring(table.concat(chunks)))
+	local rgba = enc:DecompressBuffer(packed, (Enum :: any).CompressionAlgorithm.Zstd)
+	assert(buffer.len(rgba) == 1024*1024*4, "Duelist atlas has the wrong size")
+	return rgba, 1024
+end
+-- The small portrait is cropped into its own image, so lists and summons don't hold the whole atlas.
+local cropRegion = require(script.Parent:WaitForChild("CardRegions"))(rosePixels,"Duelist icon")
+
+local function build()
+	local rgba = rosePixels()
+	if atlas then return end -- Another actor may have finished while the modules loaded.
+	local size = Vector2.new(1024, 1024)
+	local img = assert(require(script.Parent:WaitForChild("ImageMemory")).create(size, "Unit sheet Duelist"), "Duelist image memory unavailable")
+	img:WritePixelsBuffer(Vector2.zero, size, rgba)
+	atlas, parts = img, Content.fromObject(img)
+end
+
+local function acquire(view)
+	if not atlas then
+		local loaded, err = pcall(build)
+		if not loaded then
+			warn(err)
+			return false
+		end
+	end
+	users += 1
+	view.Destroying:Once(function()
+		users -= 1
+		if users == 0 then
+			task.delay(1.5, function()
+				if users == 0 and atlas then
+					require(script.Parent:WaitForChild("ImageMemory")).free(atlas)
+					atlas, parts = nil, nil
+				end
+			end)
+		end
+	end)
+	return true
+end
 
 local function image(parent, content, edge, pos, size)
 	local view = Instance.new("ImageLabel")
@@ -39,52 +68,19 @@ local function image(parent, content, edge, pos, size)
 	return view
 end
 
--- Crop the eyes and rose from the resting cutout.
-local PORTRAIT = {x=510,y=242,size=466}
-local PORTRAIT_LAYERS = {Head=true,Hair=true,Fringe=true,Locks=true,Collar=true,Mantle=true,Rose=true,Upper=true,Body=true}
-local portraitMotion = nil
-local function portrait(parent, scale)
-	portraitMotion = portraitMotion or require(script:WaitForChild("Motion"))
-	local frame = Instance.new("Frame")
-	frame.Name = "DuelistVisual"
-	frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	frame.Position = UDim2.fromScale(0.5, 0.5)
-	frame.Size = UDim2.fromScale(scale or 1, scale or 1)
-	frame.BackgroundTransparency = 1
-	frame.ClipsDescendants = true
-	Instance.new("UIAspectRatioConstraint", frame).AspectRatio = 1
-	for layerIndex, pose in portraitMotion.Idle[1] do
-		if PORTRAIT_LAYERS[pose[1]] then
-			local rect = portraitMotion.regions[pose[1]]
-			-- No rotation here: rotated images ignore clipping.
-			local view = image(
-				frame,
-				parts,
-				1,
-				UDim2.fromScale((pose[2] - PORTRAIT.x) / PORTRAIT.size, (pose[3] - PORTRAIT.y) / PORTRAIT.size),
-				UDim2.fromScale(pose[4] / PORTRAIT.size, pose[5] / PORTRAIT.size)
-			)
-			view.Name = pose[1]
-			view.ZIndex = layerIndex
-			view.ScaleType = Enum.ScaleType.Stretch
-			view.ImageRectOffset = Vector2.new(rect[1], rect[2])
-			view.ImageRectSize = Vector2.new(rect[3], rect[4])
-		end
-	end
-	frame.Parent = parent
-	return frame
-end
 
-local motion = require(script:WaitForChild("Motion"))
-
+local iconKeys = {"EnGarde","Flurry","StrikeBack","Attack"}
 function Art.icon(parent, number, scale)
-	if not ok then return nil end
-	if not number or number == 0 then return portrait(parent,scale) end
-	local key=({"EnGarde","Flurry","StrikeBack","Attack"})[number] or "StrikeBack"
-	local r=motion.regions[key]
-	local v=image(parent,parts,r[3],UDim2.fromScale(.5,.5),UDim2.fromScale(scale or 1,scale or 1))
-	v.ImageRectOffset=Vector2.new(r[1],r[2])
-	v.Name=key
+	local key = if not number or number == 0 then "Face" else iconKeys[number] or "StrikeBack"
+	local r = motion.regions[key]
+	local ok, content, release = pcall(cropRegion, "Parts", key, {"Parts", r[1], r[2], r[3], r[4]})
+	if not ok then
+		warn(content)
+		return nil
+	end
+	local v = image(parent, content, 0, UDim2.fromScale(.5,.5), UDim2.fromScale(scale or 1,scale or 1))
+	v.Name = if key == "Face" then "DuelistVisual" else key
+	v.Destroying:Once(release)
 	return v
 end
 
@@ -92,8 +88,11 @@ local cues={Attack=10,EnGarde=16,Flurry=9,StrikeBack=6}
 local releases={Attack=7,EnGarde=9,Flurry=6,StrikeBack=3}
 
 function Art.actor(parent, scale, static)
-	if not ok then return nil end
 	local stage = Instance.new("Frame")
+	if not acquire(stage) then
+		stage:Destroy()
+		return nil
+	end
 	stage.Name = "Duelist"
 	stage.BackgroundTransparency = 1
 	stage.AnchorPoint = Vector2.new(.5,.5)
@@ -174,8 +173,17 @@ end
 
 function Art.cast(field,src,dest,move,speed,number)
 	local cue=Art.impact(move,number)/speed
-	if not (ok and releases[move]) or move=="EnGarde" then return cue end
+	if not releases[move] or move=="EnGarde" then return cue end
 	local debris=game:GetService("Debris")
+	-- Hold the atlas through delayed hits, even if the source leaves the field.
+	local owner = Instance.new("Folder")
+	if not acquire(owner) then
+		owner:Destroy()
+		return cue
+	end
+	owner.Name = "DuelistEffects"
+	owner.Parent = field
+	debris:AddItem(owner, cue + .8/speed)
 	local function mark(key,at,w,h,angle)
 		local r=motion.regions[key]
 		local v=image(field,parts,1,UDim2.fromOffset(at.X,at.Y),UDim2.fromOffset(w,h))
@@ -191,7 +199,7 @@ function Art.cast(field,src,dest,move,speed,number)
 	local function alive()
 		-- Practice uses a sibling Effects frame above Field.
 		local arena=if field.Name=="Effects" then field.Parent else field
-		return field.Parent and src:IsDescendantOf(arena) and dest:IsDescendantOf(arena)
+		return owner.Parent and field.Parent and src:IsDescendantOf(arena) and dest:IsDescendantOf(arena)
 	end
 	local function center(body)
 		return body.AbsolutePosition+body.AbsoluteSize*.5-field.AbsolutePosition
